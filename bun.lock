@@ -19,6 +19,7 @@
         "@expo/metro-runtime": "~58.0.19",
         "@shopify/flash-list": "~2.3.2",
         "@vextr/core": "workspace:*",
+        "@vextr/native-crypto": "workspace:*",
         "expo": "~58.1.5",
         "expo-camera": "~58.0.15",
         "expo-clipboard": "~58.0.4",
@@ -65,6 +66,23 @@
       "devDependencies": {
         "@types/bun": "^1.5.0",
         "typescript": "~6.0.3",
+      },
+    },
+    "packages/native-crypto": {
+      "name": "@vextr/native-crypto",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/ciphers": "2.4.0",
+        "@noble/curves": "2.4.0",
+        "@noble/hashes": "2.4.0",
+        "nostr-tools": "^2.27.0",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.5.0",
+        "typescript": "~6.0.3",
+      },
+      "peerDependencies": {
+        "expo": "*",
       },
     },
     "services/node": {
@@ -496,6 +514,8 @@
     "@vextr/app": ["@vextr/app@workspace:apps/app"],
 
     "@vextr/core": ["@vextr/core@workspace:packages/core"],
+
+    "@vextr/native-crypto": ["@vextr/native-crypto@workspace:packages/native-crypto"],
 
     "@vextr/node": ["@vextr/node@workspace:services/node"],
 

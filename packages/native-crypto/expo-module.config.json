@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "podspecPath": "VextrNativeCrypto.podspec",
+    "modules": ["NativeCryptoModule"]
+  },
+  "android": {
+    "modules": ["codes.roguedave.vextr.nativecrypto.NativeCryptoModule"]
+  }
+}
