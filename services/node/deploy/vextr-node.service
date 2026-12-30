@@ -1,5 +1,5 @@
 [Unit]
-Description=Vextr contact directory and media server
+Description=Vextr contact directory
 After=network-online.target
 Wants=network-online.target
 
@@ -15,8 +15,8 @@ UMask=0077
 Restart=always
 RestartSec=2
 TimeoutStopSec=15
-MemoryHigh=140M
-MemoryMax=190M
+MemoryHigh=110M
+MemoryMax=150M
 OOMScoreAdjust=-200
 NoNewPrivileges=yes
 CapabilityBoundingSet=

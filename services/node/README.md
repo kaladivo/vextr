@@ -1,6 +1,6 @@
 # vextr-node
 
-The server side of Vextr, small enough for a 512 MB machine: a **contact directory** and a **media server** in one Bun process. You can run either or both. The app works with any number of them, run by anyone.
+The server side of Vextr, small enough for a 512 MB machine: a **contact directory** and a **media server** in one codebase. Each process runs the roles its settings name. The deploy files run them as separate services, so an upload never reaches the process that holds the directory's keys and the SMS token. The app works with any number of them, run by anyone.
 
 - The directory checks that someone controls a phone number or an npub, and signs an *attestation* for their app key. It also answers contact lookups without seeing which contact is looked up (RFC 9497 VOPRF).
 - The media server is a [Blossom](https://github.com/hzrd149/blossom) server for encrypted blobs. They expire after 90 days.
@@ -60,9 +60,17 @@ You need a machine with Bun 1.4.5 at `/usr/local/bin/bun`, [Caddy](https://caddy
    Never reuse a seed for a second directory. If the seed is lost, every user has to verify and look up contacts again. If it leaks, others can sign attestations and compute lookups in your name.
 2. Copy `deploy/node.env.example` to `/etc/vextr/node.env` (mode 600) and fill it in.
 3. Merge `deploy/Caddyfile.example` into `/etc/caddy/Caddyfile` and reload Caddy.
-4. Run `deploy/deploy.sh root@HOST vextr-node`. Run it again for every update. It goes back to the previous version if the new one does not start.
+4. For photos, make `/etc/vextr/media.seed` the same way with its own seed, and copy `deploy/media.env.example` to `/etc/vextr/media.env`. Leave this out if you only want a directory.
+5. Run `deploy/deploy.sh root@HOST vextr-node vextr-media`. Run it again for every update. It goes back to the previous version if the new one does not start.
 
 The server must sit behind a proxy on the same machine: it believes `X-Forwarded-For` only from loopback.
+
+### Why verification and lookup are one service
+
+- The hash in an attestation and the answers to lookups come from the same secret key. Two services would have to share it, or call each other for every verification.
+- Today directory 2 trusts the verification of directory 1. The planned fix is that every directory verifies numbers itself, so each one needs both parts anyway.
+
+A directory without verification is only a setting, `ATTESTS=false`.
 
 ### A second directory
 

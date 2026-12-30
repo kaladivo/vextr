@@ -1,0 +1,35 @@
+[Unit]
+Description=Vextr media server for encrypted photos
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/bun /opt/vextr-media/server.js
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3002 SEED_FILE=%d/seed
+EnvironmentFile=/etc/vextr/media.env
+LoadCredential=seed:/etc/vextr/media.seed
+DynamicUser=yes
+StateDirectory=vextr-media
+StateDirectoryMode=0700
+UMask=0077
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+MemoryHigh=110M
+MemoryMax=150M
+OOMScoreAdjust=-200
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# No MemoryDenyWriteExecute: Bun's JIT needs writable executable memory.
+
+[Install]
+WantedBy=multi-user.target
