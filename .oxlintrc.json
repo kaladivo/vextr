@@ -9,6 +9,7 @@
     "react/exhaustive-deps": "error",
     "import/no-unassigned-import": "off",
     "unicorn/require-module-specifiers": "off",
+    "no-underscore-dangle": "off",
     "unicorn/consistent-function-scoping": "off"
   },
   "ignorePatterns": ["apps/app/ios", "apps/app/android", "apps/app/dist", "apps/app/.expo"]

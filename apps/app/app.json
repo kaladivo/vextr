@@ -8,23 +8,47 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "codes.roguedave.vextr",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": {
+        "light": "./assets/brand/icon.png",
+        "dark": "./assets/brand/icon.png",
+        "tinted": "./assets/brand/icon-tinted.png"
+      }
     },
     "android": {
       "package": "codes.roguedave.vextr",
       "blockedPermissions": [
         "android.permission.WRITE_CONTACTS",
-        "android.permission.RECORD_AUDIO"
-      ]
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
+        "monochromeImage": "./assets/brand/adaptive-monochrome.png",
+        "backgroundColor": "#141414"
+      }
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/brand/favicon.png"
     },
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/splash-light.png",
+          "imageWidth": 140,
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/brand/splash-dark.png",
+            "backgroundColor": "#0A0A0A"
+          }
+        }
+      ],
       "expo-image",
       "expo-font",
       "expo-localization",
@@ -56,11 +80,25 @@
           "microphonePermission": false
         }
       ],
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/brand/notification.png",
+          "color": "#141414"
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Vextr adds a meeting to your calendar when you ask for it."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "icon": "./assets/brand/icon.png"
   }
 }

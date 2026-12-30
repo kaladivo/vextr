@@ -1,0 +1,99 @@
+import type { Area, Connection, Language as OfferLanguage, OfferPrice, OfferSummary, Payment } from "@/model/shared";
+import type { I18n } from ".";
+
+/** How the model is said in words. Screens use these, so that an offer reads the same on every one of them. */
+
+const payments = {
+  cash: "common.payment.cash",
+  bank: "common.payment.bankTransfer",
+  lightning: "common.payment.lightning",
+  onchain: "common.payment.onChain",
+  other: "common.payment.other",
+} as const;
+
+const languages = {
+  cs: "market.filters.language.cs",
+  sk: "market.filters.language.sk",
+  en: "market.filters.language.en",
+  other: "market.filters.language.other",
+} as const;
+
+export const paymentWords = ({ t, format }: I18n, items: readonly Payment[]) =>
+  format.terms(items.map((payment) => t(payments[payment])));
+
+export const languageWords = ({ t, format }: I18n, items: readonly OfferLanguage[]) =>
+  format.terms(items.map((language) => t(languages[language])));
+
+/** Sells, Buys, Offers or Needs. */
+export const sideWord = ({ t }: I18n, { type, side }: Pick<OfferSummary, "type" | "side">) => {
+  if (type === "service") return t(side === "sell" ? "common.side.offers" : "common.side.needs");
+  return t(side === "sell" ? "common.side.sells" : "common.side.buys");
+};
+
+const units = { hour: "market.card.perHour", day: "market.card.perDay", month: "market.card.perMonth" } as const;
+
+export const priceWords = (i18n: I18n, price: OfferPrice): string => {
+  const { t } = i18n;
+  if (price.type === "free") return t("market.card.free");
+  if (price.type === "ask") return t("market.card.makeOffer");
+  const amount = amountWords(i18n, price);
+  return "per" in price && price.per ? t(units[price.per], { price: amount }) : amount;
+};
+
+const amountWords = ({ t, format }: I18n, price: Exclude<OfferPrice, { type: "free" | "ask" }>) => {
+  if (price.type === "amount") return format.money(Number(price.amount), price.currency);
+  const [min, max] = [Number(price.min), Number(price.max)];
+  if (min === max) return format.money(max, price.currency);
+  if (min === 0) return t("market.card.upTo", { max: format.money(max, price.currency) });
+  return t("market.card.priceRange", { min: format.number(min), max: format.money(max, price.currency) });
+};
+
+/** "1% over market" */
+export const premiumWords = ({ t, format }: I18n, premium: number) => {
+  if (premium === 0) return t("market.card.atMarket");
+  const percent = format.number(Math.abs(premium), { decimals: 1, trim: true });
+  return t(premium > 0 ? "market.card.overMarket" : "market.card.underMarket", { percent });
+};
+
+export const placeWords = (
+  { t }: I18n,
+  { areas, remote }: { readonly areas: readonly Area[]; readonly remote: boolean },
+) => (areas.length > 0 ? areas.map(({ name }) => name).join(", ") : remote ? t("common.delivery.remote") : "");
+
+/** How an offer reached me. */
+export const offerConnectionWords = ({ t }: I18n, connection: Connection) => {
+  switch (connection.via) {
+    case "friend":
+      return t("common.connection.directFriend");
+    case "my number":
+    case "unproven":
+      return t("common.connection.hasYourNumber");
+    case "contact":
+      return t("common.connection.sharedContact", { name: connection.person.name });
+    case "friend of":
+      return t("common.connection.friendOfFriend", { name: connection.person.name });
+    case "club":
+      return t("common.connection.club", { club: connection.name });
+  }
+};
+
+/** How somebody who asked about my offer is connected to me. The proof is weaker, so the words are, too. */
+export const requestConnectionWords = ({ t }: I18n, connection: Connection) => {
+  switch (connection.via) {
+    case "friend":
+      return t("common.connection.requestDirectFriend");
+    case "my number":
+      return t("common.connection.hasYourNumber");
+    case "contact":
+      return t("common.connection.requestSharedContact", { name: connection.person.name });
+    case "friend of":
+      return t("common.connection.requestFriendOfFriend", { name: connection.person.name });
+    case "club":
+      return t("common.connection.requestClub", { club: connection.name });
+    case "unproven":
+      return t("common.connection.requestUnproven");
+  }
+};
+
+/** For a sentence: "This is Ondřej". */
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;

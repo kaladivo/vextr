@@ -1,0 +1,117 @@
+import { signal } from "@preact/signals-core";
+import { useEffect } from "react";
+import type { Access, AppModel, AppStatus } from "@/model/app";
+import type { Model } from "@/model/model";
+import type { PhotosModel } from "@/model/photos";
+import type { Config } from "./config";
+import type { Device } from "./device/device";
+import { createParts } from "./parts";
+import { useValue, view, viewOf } from "./reactive";
+import { createSession } from "./session";
+import { createAccount } from "./views/account";
+import { createChatsView } from "./views/chats";
+import { createClubs } from "./views/clubs";
+import { createDrafts } from "./views/drafts";
+import { createInvites } from "./views/invites";
+import { createMarket } from "./views/market";
+import { createMyOffers } from "./views/myOffers";
+import { createNetwork } from "./views/network";
+import { createNostrView } from "./views/nostr";
+import { createOfferCards } from "./views/offerCards";
+import { createPeople } from "./views/people";
+import { createPhone } from "./views/phone";
+import { createPlaces } from "./views/places";
+import { createRevealView } from "./views/reveal";
+
+/** Everything the screens read and do, on top of a device. */
+export function createModel(config: Config, device: Device): Model {
+  const parts = createParts(config, device);
+  const { state, relays, notices, photos, prices, friends } = parts;
+
+  const cards = createOfferCards(parts);
+  const market = createMarket(parts, cards);
+  const chats = createChatsView(parts, cards);
+  const myOffers = createMyOffers(parts, cards, chats);
+  const session = createSession(parts, () => {
+    const stops = [market.start(), notices.start(market.arrived, friends.questions)];
+    return () => {
+      for (const stop of stops) stop();
+      invites.stop();
+    };
+  });
+  const invites = createInvites(parts);
+
+  const status = view((): AppStatus => {
+    const offline = relays.isOffline.value;
+    return {
+      offline,
+      queued: offline ? chats.queued.value + myOffers.queued.value : 0,
+      storage: state.database.value?.health.value ?? "fine",
+      blocked: session.blocked.value,
+    };
+  });
+  const rateOf = viewOf(prices.rate);
+  const badges = view(() => ({ chats: chats.unread.value, people: friends.questions.value.length }));
+  const camera = signal<Access>("not asked");
+  void device.camera.access().then((access) => {
+    camera.value = access;
+  });
+
+  const app: AppModel = {
+    useStatus: () => useValue(status),
+    useBadges: () => useValue(badges),
+    retryConnection: relays.reconnect,
+    takeOver: () => void session.takeOver(),
+    restart: device.restart,
+    useCamera: () => useValue(camera),
+    async askForCamera() {
+      camera.value = await device.camera.ask();
+    },
+    openSystemSettings: device.openSettings,
+    setNoticeText: notices.setText,
+    useOpenedNotice: () => useValue(notices.opened),
+    forgetOpenedNotice: () => {
+      notices.opened.value = null;
+    },
+  };
+
+  const photosModel: PhotosModel = {
+    usePhoto(photo) {
+      const id = photo?.id ?? "";
+      useEffect(() => (id ? photos.watch(id) : undefined), [id]);
+      return useValue(photos.loadedOf(id));
+    },
+    allow: ({ id }) => photos.allow(id),
+    retry: ({ id }) => photos.retry(id),
+  };
+
+  void session.start();
+
+  return {
+    app,
+    session: {
+      useSession: () => useValue(session.stage),
+      lookAround: () => void session.lookAround(),
+      restore: session.restore,
+      keepWaiting: session.keepWaiting,
+      startFresh: session.startFresh,
+      finishRestore: () => void session.finishRestore(),
+      cancelRestore: () => void session.cancelRestore(),
+    },
+    phone: createPhone(parts).model,
+    nostr: createNostrView(parts).model,
+    invites: invites.model,
+    market: market.model,
+    offers: myOffers.model,
+    drafts: createDrafts(parts, cards).model,
+    chats: chats.model,
+    reveal: createRevealView(parts).model,
+    people: createPeople(parts).model,
+    clubs: createClubs(parts, cards, myOffers).model,
+    account: createAccount(parts, session).model,
+    network: createNetwork(parts).model,
+    prices: { useRate: (currency) => useValue(rateOf(currency)) },
+    photos: photosModel,
+    places: createPlaces().model,
+  };
+}

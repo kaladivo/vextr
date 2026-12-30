@@ -1,0 +1,28 @@
+# Engine
+
+The real implementation of `Model` from `src/model`. The protocol is in `@vextr/core`, the directory and photo clients in `@vextr/node/client`. This folder stores, decides when to do what, and shows it to the screens.
+
+## How it fits together
+
+- `storage/` keeps every table in memory as signals and writes changes to a `Database`: Evolu in the app (`src/evolu/database.ts`), maps in tests. Tables whose name starts with `_` stay on the device, all others sync.
+- `state.ts`, `offersState.ts` and `chatsState.ts` compute everything the account knows from the tables. Nothing in them writes.
+- The parts do the work: `relays`, `intake` (reading), `posting`, `friends`, `chats`, `reveal`, `directories`, `discovery`, `photos`, `nostr`, `prices`, `notices`. Most are loops that compare what should be there with what is there, so they continue after a crash or a restart.
+- `session.ts` opens, restores and deletes accounts. Nothing is sent before `run()`. After a restore that is when all sync servers finished a round, or the user has reviewed the contacts.
+- `views/` turns state into what the screens read.
+- `device/` is everything that differs between a browser and a phone. `parts.ts` and `model.ts` put it all together.
+
+## Another configuration
+
+`EXPO_PUBLIC_VEXTR` holds JSON that replaces parts of the defaults in `config.ts`. `isTest: true` allows servers on this machine. With the variable set, `/dev-engine` offers the model as `window.vextr`; without it that code is not in the build.
+
+## Tests
+
+- `bun run test` runs whole people against local relays, directories and photo servers in one process, and two devices against a local Evolu relay.
+- `bun test/browser/story.ts [folder]` builds the app and plays the story in separate browsers. The build stays in `folder` for the next run and must be deleted after a change.
+- `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.
+
+`BROWSER=webkit` fails at the last step of the story: after a reload, SQLite of `@evolu/web` 3.9.1 loses the first change that arrives from another device.
+
+## Data files
+
+`data/places.json` comes from `scripts/places.ts`, `data/licences.json` from `scripts/licences.ts`. Run the second one again when dependencies change.

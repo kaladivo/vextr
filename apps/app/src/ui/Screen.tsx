@@ -1,0 +1,126 @@
+import type { ReactNode, RefObject } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  type ScrollViewInstance,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { space, useColours, usePane, useRoom } from "./theme";
+import { useMoreBelow } from "./useMoreBelow";
+
+/** Text and forms do not get wider than this on a large screen. */
+const COLUMN = 560;
+
+/**
+ * A page: header, a middle that scrolls, and buttons that stay in view, also over the keyboard. For a page with a list
+ * of its own, set `scrolls` to false and put the list in as the only child.
+ */
+export function Screen({
+  header,
+  footer,
+  children,
+  scrolls = true,
+  wide = false,
+  maxWidth = COLUMN,
+  beside = false,
+  centred = false,
+  contentStyle,
+  scrollRef,
+}: {
+  readonly header?: ReactNode;
+  readonly footer?: ReactNode;
+  readonly children: ReactNode;
+  readonly scrolls?: boolean;
+  /** Uses the whole width of a large screen. */
+  readonly wide?: boolean;
+  /** For a page in columns. */
+  readonly maxWidth?: number;
+  /** Starts at the left edge instead of the middle. A page next to its list does it by itself. */
+  readonly beside?: boolean;
+  /** In the middle of the height of a wide screen. */
+  readonly centred?: boolean;
+  readonly contentStyle?: StyleProp<ViewStyle>;
+  readonly scrollRef?: RefObject<ScrollViewInstance | null>;
+}) {
+  const colours = useColours();
+  const insets = useSafeAreaInsets();
+  const { hasRail, isLow } = useRoom();
+  const { left, right, isAlone, isList } = usePane();
+  const { hasMore, scrollProps } = useMoreBelow();
+  const margins = left === right ? { paddingHorizontal: left } : { paddingLeft: left, paddingRight: right };
+  // Alone in the window the margins count, beside a list they come on top.
+  const widest = isAlone ? maxWidth : maxWidth + left + right;
+  const column = !wide && !isList && [styles.column, { maxWidth: widest }, (beside || !isAlone) && styles.beside];
+  const top = hasRail && !isLow ? 16 : 0;
+  // A browser has no status bar, and a picture without a header must not touch the edge.
+  const safeTop = header === undefined && scrolls ? Math.max(insets.top, hasRail ? 0 : 12) : insets.top;
+  const bottom = Math.max(insets.bottom, isLow ? 8 : space.margin);
+  const hasFooter = footer !== undefined;
+  // The list of the page scrolls by itself, so the line is always there.
+  const showsLine = hasMore || !scrolls;
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      enabled={Platform.OS !== "web"}
+      style={[
+        styles.screen,
+        centred && hasRail && styles.centred,
+        { backgroundColor: colours.page, paddingTop: safeTop + top },
+      ]}
+    >
+      {header !== undefined && <View style={column}>{header}</View>}
+      {scrolls ? (
+        <ScrollView
+          ref={scrollRef}
+          {...(hasFooter && scrollProps)}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={Platform.OS === "web" && hasRail}
+          style={hasRail && [scrolling, (centred || hasFooter) && styles.hugsContent]}
+          contentContainerStyle={[margins, column, { paddingBottom: hasFooter ? 12 : bottom }, contentStyle]}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.fill, column]}>{children}</View>
+      )}
+      {hasFooter && (
+        <View style={[styles.line, { borderColor: showsLine ? colours.raised : "transparent" }]}>
+          <View
+            style={[
+              styles.footer,
+              isLow && styles.lowFooter,
+              margins,
+              column,
+              { paddingBottom: bottom, backgroundColor: colours.page },
+            ]}
+          >
+            {footer}
+          </View>
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** The scrollbar has its own place, so that nothing moves when it comes. */
+const scrolling = Platform.select({ web: { scrollbarGutter: "stable" } as object });
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  centred: { justifyContent: "center" },
+  fill: { flex: 1 },
+  column: { width: "100%", alignSelf: "center" },
+  beside: { alignSelf: "flex-start" },
+  // The buttons follow the content, so that the mouse does not travel to the bottom of a tall window.
+  hugsContent: { flexGrow: 0, flexShrink: 1 },
+  // Two pixels less inside, so that the line moves nothing when it shows.
+  line: { borderTopWidth: 2, marginTop: -2 },
+  footer: { paddingTop: 12, gap: 8 },
+  lowFooter: { paddingTop: 8 },
+});

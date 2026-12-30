@@ -1,0 +1,98 @@
+import type { Hex, RelayLimits, RelayRoles } from "@vextr/core";
+import type { Notifications, Preferences } from "@/model/account";
+import type { Filters } from "@/model/filters";
+import type { SetupCard } from "@/model/market";
+import type { NostrVia } from "@/model/nostr";
+import type { Language } from "@/model/shared";
+import type { DirectoryConfig } from "./config";
+import type { StoredPicture, Tables } from "./storage/tables";
+import { rowId } from "./storage/tables";
+
+/** What an account keeps under one name. Null means the default. */
+export type Settings = {
+  readonly name: string;
+  readonly photo: StoredPicture;
+  readonly mainPhone: string;
+  readonly isBackedUp: boolean;
+  /** How I signed in to nostr, for devices without the signer. */
+  readonly nostrVia: NostrVia;
+  readonly preferences: Partial<Preferences>;
+  /** Added to the relays of the directories. */
+  readonly relays: readonly string[];
+  readonly syncRelays: readonly string[];
+  readonly photoServers: readonly string[];
+  readonly priceSources: readonly string[];
+  readonly directories: readonly DirectoryConfig[];
+  /** Asked for, but not every contact is looked up there yet. The old ones stay in use until then. */
+  readonly nextDirectories: readonly DirectoryConfig[];
+};
+
+export type Verifying = {
+  readonly number: string;
+  /** Null after too many tries: only a new code helps. */
+  readonly session: string | null;
+  readonly expiresAt: number;
+  readonly sendAgainAt: number;
+};
+
+/** What only this device needs. */
+export type LocalSettings = {
+  /** False until a restore is over. Before that nothing may be sent. */
+  readonly mayBeSent: boolean;
+  /** By directory domain. */
+  readonly recommended: Readonly<Record<string, RelayRoles>>;
+  readonly probes: Readonly<Record<string, { readonly limits: RelayLimits; readonly checkedAt: number }>>;
+  readonly filters: Filters;
+  readonly dismissed: readonly SetupCard["type"][];
+  readonly verifying: Verifying;
+  readonly verified: string;
+  readonly isLookingUp: boolean;
+  /** How the last read of the address book ended. */
+  readonly contactAccess: "all" | "limited" | "denied" | "imported";
+  readonly discoveredAt: number;
+  /** When my discovery event was published, by its content. */
+  readonly published: Readonly<Record<string, number>>;
+  /** Discovery hashes of phone numbers that somebody revealed. */
+  readonly revealed: Readonly<Record<string, Hex>>;
+  readonly notifications: Pick<Notifications, "isOn" | "types">;
+  readonly rates: { readonly perBitcoin: Readonly<Record<string, number>>; readonly at: number };
+  readonly cleanedAt: number;
+  readonly isLookupSeen: boolean;
+};
+
+type Store<Values> = {
+  get<Name extends keyof Values & string>(name: Name): Values[Name] | null;
+  set<Name extends keyof Values & string>(name: Name, value: Values[Name] | null): void;
+};
+
+/** Writing what is there already does nothing, so work that ends with a setting does not wake itself. */
+function createStore<Values>(table: Tables["setting"] | Tables["_value"]): Store<Values> {
+  const get = <Name extends keyof Values & string>(name: Name) => (table.get(rowId(name))?.value ?? null) as Values[Name] | null;
+  return {
+    get,
+    set(name, value) {
+      if (JSON.stringify(value) === JSON.stringify(get(name))) return;
+      if (value === null) table.remove(rowId(name));
+      else table.put(rowId(name), { key: name, value });
+    },
+  };
+}
+
+export type SettingsStore = { readonly shared: Store<Settings>; readonly local: Store<LocalSettings> };
+
+export const createSettings = (tables: Tables): SettingsStore => ({
+  shared: createStore<Settings>(tables.setting),
+  local: createStore<LocalSettings>(tables._value),
+});
+
+export function preferencesOf(stored: Partial<Preferences> | null): Preferences {
+  return { appearance: "system", currency: "CZK", language: "system", ...stored };
+}
+
+export const KNOWN_LANGUAGES: readonly Language[] = ["cs", "sk", "en"];
+
+export function languageOf({ language }: Preferences, systemLanguages: readonly string[]): Language {
+  if (language !== "system") return language;
+  return KNOWN_LANGUAGES.find((known) => known === systemLanguages[0]) ?? "en";
+}
+

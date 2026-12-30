@@ -1,0 +1,268 @@
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import { useIsFocused } from "expo-router";
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  StyleSheet,
+  type TextInputInstance,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { useI18n } from "@/i18n";
+import { type Chat, type MessageRow, model, useMessages } from "@/model";
+import { TradeBlock, TradeStrip } from "@/ui/chat/Trade";
+import { TradeDock } from "@/ui/chat/TradeDock";
+import { IconButton } from "@/ui/IconButton";
+import { Snack } from "@/ui/Messages";
+import { space, useColours, usePane, useRoom } from "@/ui/theme";
+import { ComposerArea } from "./ComposerArea";
+import { useDraft } from "./draft";
+import { type MessageActions, MessageLine } from "./MessageLine";
+import { type Chosen, MessageMenu } from "./MessageMenu";
+import { PhotoViewer } from "./PhotoViewer";
+import { ClosedStatus } from "./RequestPage";
+import { RevealLine } from "./RevealLine";
+import type { TradeActions } from "./useTradeActions";
+
+/** Messages closer together than this share one time. */
+const PAUSE = 10 * 60;
+/** Scrolled up on purpose, and so far up that the way back needs a button. */
+const AWAY = 60;
+const FAR = 500;
+/** Under this height of a browser window the messages need all the room. */
+const LOW_WINDOW = 600;
+
+const keyOf = ({ id }: MessageRow) => id;
+const typeOf = ({ content }: MessageRow) => content.type;
+
+const endsGroup = (message: MessageRow, next: MessageRow | undefined) =>
+  !next || next.startsDay || next.content.type === "event" || next.at - message.at > PAUSE;
+
+const isToday = ({ at }: MessageRow) => new Date(at * 1000).toDateString() === new Date().toDateString();
+
+/** The messages with the trade over them, and below them the composer or the reason why there is none. */
+export function Conversation({
+  chat,
+  trade,
+  hasAside,
+}: {
+  readonly chat: Chat;
+  readonly trade: TradeActions;
+  readonly hasAside: boolean;
+}) {
+  const { t } = useI18n();
+  const { id, phase } = chat;
+  const messages = useMessages(id);
+  const isFocused = useIsFocused();
+  const list = useRef<FlashListRef<MessageRow>>(null);
+  const field = useRef<TextInputInstance>(null);
+  const draft = useDraft(id);
+  const [isTyping, setIsTyping] = useState(false);
+  const [distance, setDistance] = useState<"end" | "away" | "far">("end");
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+
+  const last = messages.at(-1);
+  const lastId = last?.id;
+  const isMine = last?.mine ?? false;
+  useEffect(() => {
+    if (isFocused && lastId !== undefined) model.chats.markRead(id);
+  }, [id, isFocused, lastId]);
+
+  const seen = useRef(lastId);
+  useEffect(() => {
+    if (seen.current === lastId) return;
+    seen.current = lastId;
+    if (isMine) list.current?.scrollToEnd({ animated: true });
+  }, [isMine, lastId]);
+
+  const { replyTo, setReplyTo } = draft;
+  // An effect, because the menu that closes gives the focus back to the message first.
+  const answered = useRef(replyTo);
+  useEffect(() => {
+    if (replyTo && replyTo !== answered.current) field.current?.focus();
+    answered.current = replyTo;
+  }, [replyTo]);
+
+  const actions = useMemo<MessageActions>(
+    () => ({
+      onReply: setReplyTo,
+      onMenu: (message, anchor) => setChosen({ message, anchor }),
+      onOpenPhoto: setPhoto,
+    }),
+    [setReplyTo],
+  );
+
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
+    const left = contentSize.height - layoutMeasurement.height - contentOffset.y;
+    setDistance(left > FAR ? "far" : left > AWAY ? "away" : "end");
+  };
+
+  const isOpen = phase.type === "open";
+  return (
+    <>
+      <View style={[styles.column, styles.fill]}>
+        <Dock chat={chat} trade={trade} hasAside={hasAside} folded={isTyping || distance !== "end"}>
+          {(paddingTop) => (
+            <Messages
+              list={list}
+              messages={messages}
+              chat={chat}
+              actions={isOpen ? actions : undefined}
+              paddingTop={paddingTop}
+              onScroll={onScroll}
+            />
+          )}
+        </Dock>
+        {distance === "far" && <ToNewest onPress={() => list.current?.scrollToEnd({ animated: true })} />}
+        {trade.notice && <Snack key={trade.notice.text} text={trade.notice.text} onEnd={trade.forgetNotice} />}
+      </View>
+      <View style={styles.column}>
+        {isOpen ? (
+          <ComposerArea chat={chat} draft={draft} fieldRef={field} onFocusChange={setIsTyping} />
+        ) : (
+          <View style={styles.closed}>
+            <ClosedStatus phase={phase} />
+          </View>
+        )}
+      </View>
+      <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
+      <PhotoViewer uri={photo} label={t("chats.reveal.fields.photo")} onClose={() => setPhoto(null)} />
+    </>
+  );
+}
+
+function Dock({
+  chat,
+  trade,
+  hasAside,
+  folded,
+  children,
+}: {
+  readonly chat: Chat;
+  readonly trade: TradeActions;
+  readonly hasAside: boolean;
+  readonly folded: boolean;
+  readonly children: (paddingTop: number) => ReactNode;
+}) {
+  const { height } = useWindowDimensions();
+  const { hasRail } = useRoom();
+  const { width } = usePane();
+  const { summary, changed, onSuggest, onReview } = trade;
+  const { phase, reveal } = chat;
+  const isOpen = phase.type === "open";
+  // What was agreed on stays readable after somebody left.
+  const hasStrip = isOpen || summary.state === "agreed" || summary.state === "done";
+  if (hasAside || !hasStrip)
+    return (
+      <TradeDock block={null} strip={null} folded={false}>
+        {children}
+      </TradeDock>
+    );
+  const strip = (
+    <View style={styles.strip}>
+      <TradeStrip state={summary.state} changed={changed} onReview={onReview} />
+      {isOpen && reveal.question.state === "they asked" && (
+        <View style={styles.inStrip}>
+          <RevealLine chat={chat} />
+        </View>
+      )}
+    </View>
+  );
+  return (
+    <TradeDock
+      block={
+        isOpen ? (
+          <TradeBlock {...summary} {...(width >= 500 && { onSuggest })} reveal={<RevealLine chat={chat} />} />
+        ) : (
+          strip
+        )
+      }
+      strip={strip}
+      folded={folded || (hasRail && height < LOW_WINDOW)}
+    >
+      {children}
+    </TradeDock>
+  );
+}
+
+function Messages({
+  list,
+  messages,
+  chat,
+  actions,
+  paddingTop,
+  onScroll,
+}: {
+  readonly list: RefObject<FlashListRef<MessageRow> | null>;
+  readonly messages: readonly MessageRow[];
+  readonly chat: Chat;
+  readonly actions: MessageActions | undefined;
+  readonly paddingTop: number;
+  readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+}) {
+  const i18n = useI18n();
+  const pane = usePane();
+  const { hasRail } = useRoom();
+  const theirName = chat.person.known?.name ?? i18n.t("chats.hiddenName");
+  const maxWidth = hasRail ? Math.min(460, pane.width * 0.78) : 290;
+  return (
+    <FlashList
+      ref={list}
+      data={messages}
+      extraData={`${maxWidth} ${theirName}`}
+      keyExtractor={keyOf}
+      getItemType={typeOf}
+      renderItem={({ item, index }) => (
+        <MessageLine
+          chatId={chat.id}
+          message={item}
+          theirName={theirName}
+          showsTime={endsGroup(item, messages[index + 1])}
+          showsDay={item.startsDay && (index > 0 || !isToday(item))}
+          maxWidth={maxWidth}
+          actions={actions}
+        />
+      )}
+      maintainVisibleContentPosition={position}
+      onScroll={onScroll}
+      scrollEventThrottle={32}
+      drawDistance={600}
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={hasRail}
+      contentContainerStyle={{ paddingTop, paddingBottom: 4, paddingHorizontal: space.margin }}
+    />
+  );
+}
+
+const position = { startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 };
+
+function ToNewest({ onPress }: { readonly onPress: () => void }) {
+  const colours = useColours();
+  const { t } = useI18n();
+  return (
+    <Animated.View
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(160)}
+      style={[styles.newest, { backgroundColor: colours.raised, borderColor: colours.page }]}
+    >
+      <View style={styles.down}>
+        <IconButton icon="back" size={22} label={t("common.a11y.newestMessage")} onPress={onPress} />
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  column: { width: "100%", maxWidth: 776, alignSelf: "center" },
+  closed: { paddingHorizontal: space.margin, paddingTop: 8, paddingBottom: 24 },
+  strip: { gap: 2 },
+  inStrip: { marginHorizontal: space.margin },
+  newest: { position: "absolute", right: 12, bottom: 8, borderRadius: 26, borderWidth: 4 },
+  down: { transform: [{ rotate: "-90deg" }] },
+});

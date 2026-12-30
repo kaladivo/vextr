@@ -1,0 +1,150 @@
+import { expect } from "bun:test";
+import { bringPhone, offer, start } from "./steps";
+import { startWeb, type BrowserPerson } from "./web";
+
+/** Nobody has these numbers. */
+const [ANA, BEN, CLUELESS, CYRIL] = ["601000001", "601000002", "601000003", "601000004"];
+
+const web = await startWeb({ site: Bun.argv[2] });
+let started = performance.now();
+const step = (name: string) => {
+  console.log(`${((performance.now() - started) / 1000).toFixed(1)} s  ${name}`);
+  started = performance.now();
+};
+
+/** The same picture as a camera makes: with its place inside. */
+async function takePicture({ page }: BrowserPerson) {
+  return page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(3000, 2000);
+    const context = canvas.getContext("2d");
+    const colours = context?.createLinearGradient(0, 0, 3000, 2000);
+    colours?.addColorStop(0, "teal");
+    colours?.addColorStop(1, "orange");
+    if (context && colours) context.fillStyle = colours;
+    context?.fillRect(0, 0, 3000, 2000);
+    const jpeg = new Uint8Array(await (await canvas.convertToBlob({ type: "image/jpeg" })).arrayBuffer());
+    const secret = new TextEncoder().encode("Exif\0\0GPS 50.0755 14.4378");
+    const exif = new Uint8Array([0xff, 0xe1, 0, secret.length + 2, ...secret]);
+    const blob = new Blob([jpeg.slice(0, 2), exif, jpeg.slice(2)], { type: "image/jpeg" });
+    return { uri: URL.createObjectURL(blob), width: 3000, height: 2000 };
+  });
+}
+
+try {
+  const [ana, ben, cyril] = await Promise.all([web.open("ana"), web.open("ben"), web.open("cyril")]);
+  step("three browsers opened");
+  await Promise.all([ana, ben, cyril].map(start));
+  await Promise.all([
+    bringPhone(ana, ANA, `${BEN}, Ben\n${CLUELESS}, Taxi`),
+    bringPhone(ben, BEN, `${ANA}, Ana`),
+    bringPhone(cyril, CYRIL, `${CLUELESS}, Taxi`),
+  ]);
+  await Promise.all([ana, ben].map((person) => person.until("a friendship", (model) => model.people.usePeople().friends === 1)));
+  step("verified, contacts looked up, Ana and Ben are friends");
+
+  const picture = await takePicture(ana);
+  await ana.act((model, value) => model.drafts.addPhotos("new", [value]), picture);
+  await ana.act((model, value) => model.drafts.change("new", value), offer);
+  const published = await ana.act((model) => model.drafts.publish("new"));
+  expect(published.ok).toBe(true);
+  const seen = await cyril.until("the offer", (model) => {
+    const row = model.market.useMarket().rows[0];
+    return row?.type === "offer" && row.offer;
+  });
+  expect(seen).toMatchObject({ title: "Kolo", connections: [{ via: "contact", person: { name: "Taxi" } }] });
+  const photo = await cyril.until(
+    "the photo",
+    (model, value) => {
+      const loaded = model.photos.usePhoto(value);
+      return loaded.state === "ready" && loaded;
+    },
+    seen.photo,
+  );
+  const shown = await cyril.page.evaluate(async (uri) => {
+    const blob = await (await fetch(uri)).blob();
+    const { width, height } = await createImageBitmap(blob);
+    return { width, height, size: blob.size, hasPlace: (await blob.text()).includes("GPS") };
+  }, photo.state === "ready" ? photo.uri : "");
+  expect(shown).toMatchObject({ hasPlace: false });
+  expect(shown.width).toBeLessThan(3000);
+  step(`a friend of a friend sees the offer and its photo (${shown.width}×${shown.height}, ${Math.round(shown.size / 1000)} kB, no metadata)`);
+
+  const asked = await cyril.act((model, id) => model.market.request(id, "Ahoj, je kolo ještě volné?"), seen.id);
+  expect(asked.ok).toBe(true);
+  const chat = await ana.until("the request", (model) => model.chats.useChats("").requests[0]?.id);
+  await ana.act((model, id) => model.chats.accept(id), chat);
+  await cyril.until("an open chat", (model, id) => {
+    const page = model.chats.useChat(id);
+    return page.state === "ready" && page.chat.phase.type === "open";
+  }, chat);
+  await cyril.act((model, id) => model.chats.sendText(id, "Kdy se potkáme?", null), chat);
+  await ana.until("the message", (model, id) => model.chats.useMessages(id).some(({ content }) => content.type === "text"), chat);
+  step("request accepted, message in the chat");
+
+  await cyril.act((model, id) => {
+    model.chats.propose(id, { price: { amount: "3 400", currency: "CZK" }, sats: null, rate: null, place: "Nádraží", time: 2_000_000_000, payments: ["cash"] });
+  }, chat);
+  const trade = await ana.until("a proposal", (model, id) => {
+    const page = model.chats.useChat(id);
+    return page.state === "ready" && page.chat.trade.state === "proposed" && page.chat.trade.id;
+  }, chat);
+  await ana.act((model, value) => model.chats.agree(value.chat, value.trade), { chat, trade });
+  await cyril.until("an agreement", (model, id) => {
+    const page = model.chats.useChat(id);
+    return page.state === "ready" && page.chat.trade.state === "agreed";
+  }, chat);
+  step("trade agreed");
+
+  await Promise.all([ana.act((model) => model.account.setName("Ana")), cyril.act((model) => model.account.setName("Cyril"))]);
+  await ana.act((model, id) => model.reveal.ask(id, ["name", "phone"]), chat);
+  const question = await cyril.until("a question", (model, id) => {
+    const page = model.chats.useChat(id);
+    const found = page.state === "ready" && page.chat.reveal.question;
+    return found && found.state === "they asked" && found.id;
+  }, chat);
+  await cyril.act((model, value) => model.reveal.accept(value.chat, value.question), { chat, question });
+  const known = await Promise.all(
+    [ana, cyril].map((person) =>
+      person.until("a verified name", (model, id) => {
+        const page = model.chats.useChat(id);
+        const theirs = page.state === "ready" && page.chat.reveal.theirs;
+        return theirs && theirs.phone?.verified && theirs.name;
+      }, chat),
+    ),
+  );
+  expect(known).toEqual(["Cyril", "Ana"]);
+  step("both know each other, numbers verified");
+
+  const messages = await ana.until("messages", (model, id) => model.chats.useMessages(id), chat);
+  await ana.load();
+  await ana.until("the account after a reload", (model) => model.session.useSession().state === "ready");
+  await ana.until("the chat after a reload", (model, value) => model.chats.useMessages(value.chat).length >= value.count, { chat, count: messages.length });
+  step("Ana reloaded the page, everything is there");
+
+  const phrase = await ana.act((model) => model.account.readPhrase());
+  if (!phrase.ok) throw new Error(phrase.reason);
+  const second = await web.open("second");
+  await second.until("no account", (model) => model.session.useSession().state === "none");
+  await second.act((model, words) => model.session.restore(words), phrase.value.join(" "));
+  const found = await second.until("the account", (model) => {
+    const session = model.session.useSession();
+    return session.state === "restoring" && session.step.type !== "searching" && session.step;
+  }, undefined, 30_000);
+  expect(found).toEqual({ type: "found", friends: 1, offers: 1, chats: 1 });
+  await second.act((model) => model.session.finishRestore());
+  await second.until("the messages", (model, value) => model.chats.useMessages(value.chat).length >= value.count, { chat, count: messages.length });
+  await ben.until("still one offer", (model) => model.market.useMarket().rows.length === 1);
+  await second.act((model, id) => model.chats.sendText(id, "Píšu z notebooku", null), chat);
+  for (const person of [ana, cyril])
+    await person.until("the message of the second device", (model, id) => model.chats.useMessages(id).some(({ content }) => content.type === "text" && content.text === "Píšu z notebooku"), chat);
+  step("a second device was restored from the 12 words and both devices work");
+
+  for (const person of [ana, ben, cyril, second]) if (person.errors.length > 0) console.log(person.name, "errors:", person.errors);
+  process.exitCode = 0;
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  await web.stop();
+}
+process.exit();

@@ -1,0 +1,85 @@
+import type { ReactNode } from "react";
+import {
+  Platform,
+  StyleSheet,
+  Text as NativeText,
+  type TextProps as NativeTextProps,
+  type TextStyle,
+} from "react-native";
+import { type Colour, useColours, useTextScale } from "./theme";
+import { scalesItself } from "./theme/textScale";
+import { fonts, type TypeRole, type } from "./theme/type";
+
+/** In the title font the caron of a ď covers the space after it. */
+const clearCarons = (text: string) => text.replaceAll("ď ", "ď\u00a0 ");
+
+const titleRoles: ReadonlySet<TypeRole> = new Set(["display", "empty", "heading", "page"]);
+
+/** The size of a type role at the current text scale. On native it is unscaled, because the view scales it. */
+export const useTypeStyle = (variant: TypeRole, strong = false, cap: number = type[variant].cap): TextStyle => {
+  const role: (typeof type)[TypeRole] = type[variant];
+  const textScale = useTextScale();
+  const scale = scalesItself ? 1 : Math.min(textScale, cap);
+  return {
+    fontFamily: fonts[strong ? "strong" : role.font],
+    fontSize: role.size * scale,
+    lineHeight: role.line * scale,
+    ...("tracking" in role && {
+      letterSpacing: role.tracking * role.size * scale,
+    }),
+  };
+};
+
+export type TextProps = Pick<
+  NativeTextProps,
+  | "accessibilityLabel"
+  | "accessibilityLiveRegion"
+  | "nativeID"
+  | "numberOfLines"
+  | "onLayout"
+  | "role"
+  | "selectable"
+  | "style"
+  | "testID"
+> & {
+  readonly children: ReactNode;
+  readonly variant?: TypeRole;
+  readonly strong?: boolean;
+  readonly colour?: Colour;
+  readonly centred?: boolean;
+  /** The largest text scale this text follows. The role has a good default. */
+  readonly cap?: number;
+};
+
+export function Text({
+  variant = "body",
+  strong = false,
+  colour = "ink",
+  centred = false,
+  cap = type[variant].cap,
+  style,
+  children,
+  ...rest
+}: TextProps) {
+  const colours = useColours();
+  const typeStyle = useTypeStyle(variant, strong, cap);
+  const isTitle = titleRoles.has(variant);
+  return (
+    <NativeText
+      {...rest}
+      maxFontSizeMultiplier={cap}
+      {...(isTitle && { accessibilityRole: "header" })}
+      {...(Platform.OS === "android" && {
+        textBreakStrategy: isTitle ? "balanced" : "simple",
+      })}
+      style={[typeStyle, { color: colours[colour] }, centred && styles.centred, isTitle && balanced, style]}
+    >
+      {isTitle && typeof children === "string" ? clearCarons(children) : children}
+    </NativeText>
+  );
+}
+
+// textWrap is a style that only browsers know.
+const balanced = Platform.select({ web: { textWrap: "balance" } as object });
+
+const styles = StyleSheet.create({ centred: { textAlign: "center" } });

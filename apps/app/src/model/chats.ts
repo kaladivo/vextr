@@ -1,0 +1,192 @@
+import type { Page } from "./market";
+import type { Outcome, Reason } from "./outcome";
+import type { Reveal } from "./reveal";
+import type { AvatarSeed, Connection, Id, OfferSummary, Photo, PhotoProblem, PickedPhoto, Seconds } from "./shared";
+import type { SafetyTip, Trade, TradeTerms } from "./trade";
+
+/** Hidden until they show themselves. `known.name` stays null when they showed only a phone number or an npub. */
+export type ChatPerson = {
+  readonly avatar: AvatarSeed;
+  readonly known: { readonly name: string | null; readonly photo: Photo | null } | null;
+};
+
+/** `mine`: I am the author, so `connections` say how the person who asked is connected to me. */
+export type ChatOffer = OfferSummary & { readonly id: Id; readonly mine: boolean };
+
+export type Preview =
+  | { readonly type: "text"; readonly text: string; readonly mine: boolean }
+  | { readonly type: "photo" | "deleted"; readonly mine: boolean };
+
+/** The most important thing to know about a chat. */
+export type ChatNote =
+  | "new request"
+  | "waiting for answer"
+  | "accepted"
+  | "declined"
+  | "cancelled"
+  | "left"
+  | "blocked"
+  | "offer ended"
+  | "answer trade"
+  | "trade sent"
+  | "agreed"
+  | "done"
+  | "answer reveal"
+  | "revealed";
+
+export type ChatRow = {
+  readonly id: Id;
+  readonly person: ChatPerson;
+  readonly connections: readonly Connection[];
+  readonly offer: ChatOffer;
+  readonly preview: Preview;
+  readonly at: Seconds;
+  readonly unread: number;
+  readonly note: ChatNote;
+};
+
+export type ChatList = {
+  readonly isLoading: boolean;
+  /** Received ones that wait for my answer. */
+  readonly requests: readonly ChatRow[];
+  /** Newest first, with the requests I sent. */
+  readonly chats: readonly ChatRow[];
+  readonly empty: "no chats" | "nothing found" | null;
+};
+
+/** `waiting`: no connection, which is no error. `failed`: servers refused it, `retry` helps. */
+export type Delivery = "waiting" | "sending" | "sent" | "failed";
+
+/** Decides what is at the bottom: `open` has the composer, `asked me` the two buttons, `asked them` cancel. */
+export type ChatPhase =
+  | { readonly type: "asked me" }
+  | { readonly type: "asked them"; readonly delivery: Delivery }
+  | { readonly type: "open" }
+  /** `askAgainAt` is set when they declined me. */
+  | {
+      readonly type: "declined";
+      readonly by: "me" | "them";
+      readonly reason: string | null;
+      readonly askAgainAt: Seconds | null;
+    }
+  | { readonly type: "cancelled" | "left"; readonly by: "me" | "them" }
+  | { readonly type: "blocked" }
+  /** The offer ended before the request was answered. */
+  | { readonly type: "offer ended" };
+
+/** One pinned step at a time. */
+export type NextStep =
+  | "answer reveal"
+  | "answer trade"
+  | "answer changed trade"
+  | "wait for trade"
+  | "propose trade"
+  | "meet"
+  /** Say thanks. Offer to end the offer when it is mine and still active. */
+  | "done";
+
+export type Chat = {
+  readonly id: Id;
+  readonly person: ChatPerson;
+  readonly connections: readonly Connection[];
+  readonly offer: ChatOffer;
+  readonly phase: ChatPhase;
+  readonly trade: Trade;
+  readonly reveal: Reveal;
+  /** Null unless the chat is open. */
+  readonly next: NextStep | null;
+  /** For the current terms. */
+  readonly safety: readonly SafetyTip[];
+};
+
+export type MessageContent =
+  | { readonly type: "request" | "text"; readonly text: string }
+  | { readonly type: "photo"; readonly photo: Photo }
+  | { readonly type: "deleted" }
+  /** A line from the app itself. */
+  | { readonly type: "event"; readonly event: "accepted" | "agreed" | "revealed" };
+
+export type MessageRow = {
+  readonly id: Id;
+  readonly mine: boolean;
+  readonly at: Seconds;
+  /** The first one of a day here. */
+  readonly startsDay: boolean;
+  readonly content: MessageContent;
+  readonly replyTo: { readonly id: Id; readonly preview: Preview } | null;
+  readonly reactions: readonly { readonly emoji: string; readonly mine: boolean }[];
+  /** Null for their messages. */
+  readonly delivery: Delivery | null;
+};
+
+export type ChatsModel = {
+  useChats(search: string): ChatList;
+  useChat(id: Id): Page<"chat", Chat>;
+  /** Oldest first. A row keeps its object for as long as nothing in it changes. */
+  useMessages(chatId: Id): readonly MessageRow[];
+  markRead(chatId: Id): void;
+
+  accept(chatId: Id): void;
+  decline(chatId: Id, reason: string | null): void;
+  cancelRequest(chatId: Id): void;
+  leave(chatId: Id): void;
+  /** Only this chat. The person has another key for every offer. */
+  block(chatId: Id): void;
+
+  sendText(chatId: Id, text: string, replyTo: Id | null): Outcome<Reason<"empty" | "too long">>;
+  sendPhoto(chatId: Id, photo: PickedPhoto): Promise<Outcome<Reason<PhotoProblem>>>;
+  retry(chatId: Id, messageId: Id): void;
+  /** Null takes my reaction back. */
+  react(chatId: Id, messageId: Id, emoji: string | null): void;
+  /** Asks the other app to remove it, too. One that was never sent just disappears. */
+  deleteMessage(chatId: Id, messageId: Id): void;
+
+  propose(chatId: Id, terms: TradeTerms): Outcome<Reason<"empty" | "place too long" | "invalid amount">>;
+  /** `tradeId` is the one on screen, so nobody agrees to terms they did not see. */
+  agree(chatId: Id, tradeId: Id): Outcome<Reason<"terms changed">>;
+  markDone(chatId: Id): void;
+  addToCalendar(chatId: Id, title: string): Promise<Outcome<Reason<"denied" | "unavailable" | "no time">>>;
+};
+
+/** Theirs to answer comes before everything else. */
+export function nextStep(trade: Trade, { question }: Reveal): NextStep {
+  if (question.state === "they asked") return "answer reveal";
+  switch (trade.state) {
+    case "none":
+      return "propose trade";
+    case "proposed":
+      return trade.by === "me" ? "wait for trade" : "answer trade";
+    case "changed":
+      return trade.by === "me" ? "wait for trade" : "answer changed trade";
+    case "agreed":
+      return "meet";
+    case "done":
+      return "done";
+  }
+}
+
+export function chatNote(
+  { phase, trade, reveal, offer }: Pick<Chat, "phase" | "trade" | "reveal" | "offer">,
+): ChatNote {
+  switch (phase.type) {
+    case "asked me":
+      return offer.status === "ended" ? "offer ended" : "new request";
+    case "asked them":
+      return offer.status === "ended" ? "offer ended" : "waiting for answer";
+    case "open":
+      break;
+    default:
+      return phase.type;
+  }
+  if (reveal.question.state === "they asked") return "answer reveal";
+  switch (trade.state) {
+    case "proposed":
+    case "changed":
+      return trade.by === "me" ? "trade sent" : "answer trade";
+    case "agreed":
+    case "done":
+      return trade.state;
+    case "none":
+      return reveal.theirs ? "revealed" : "accepted";
+  }
+}

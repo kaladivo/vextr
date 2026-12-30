@@ -1,0 +1,75 @@
+import type { Access, Notice, NoticeText } from "@/model/app";
+import type { PickedPhoto } from "@/model/shared";
+import type { Database } from "../storage/database";
+
+export type AddressBook = {
+  /** The system shows only some of them. */
+  readonly limited: boolean;
+  readonly people: readonly { readonly name: string; readonly numbers: readonly string[] }[];
+};
+
+/** A new file without location, camera model, or anything else about the original. */
+export type CleanPhoto = {
+  readonly bytes: Uint8Array<ArrayBuffer>;
+  readonly mimeType: string;
+  readonly width: number;
+  readonly height: number;
+  readonly blurhash: string | null;
+};
+
+/** What differs between a phone, a browser, and a test. */
+export type Device = {
+  /** Of the app. */
+  readonly version: string;
+  /** Keychain, Keystore, or the local storage of a browser. */
+  readonly secrets: {
+    read(name: string): Promise<string | null>;
+    write(name: string, value: string): Promise<void>;
+    remove(name: string): Promise<void>;
+  };
+  /** Rejects with `StorageRefused`. */
+  openDatabase(secret: Uint8Array): Promise<Database>;
+  /** False when Vextr is open in another tab. `onLost` runs when another one takes over. */
+  claim(options: { readonly takeOver: boolean; readonly onLost: () => void }): Promise<boolean>;
+  restart(): void;
+  openSettings(): void;
+  openLink(url: string): void;
+  /** Of the owner of the device, such as "420". For numbers that were saved without one. */
+  readonly callingCode: string;
+  readonly languages: readonly string[];
+  isActive(): boolean;
+  /** Also runs when the network comes back. */
+  onActive(listener: (isActive: boolean) => void): void;
+  /** Phones freeze an app that is not on the screen. */
+  readonly sleepsInBackground: boolean;
+  isOffline(): boolean;
+  /** Null on the web. */
+  readonly contacts: {
+    access(): Promise<Access>;
+    /** Asks the system when it was never asked. Null when it says no. */
+    read(): Promise<AddressBook | null>;
+    choose(): Promise<void>;
+  } | null;
+  readonly camera: { access(): Promise<Access>; ask(): Promise<Access> };
+  readonly notifications: {
+    access(): Promise<Access>;
+    ask(): Promise<Access>;
+    /** One with the same `id` replaces the one before. */
+    show(id: string, text: NoticeText, notice: Notice): void;
+    onOpened(listener: (notice: Notice) => void): void;
+    readonly canBeLate: boolean;
+  };
+  readonly photos: {
+    /** `size` is the longest side. Null when the file is not a picture. */
+    clean(photo: PickedPhoto, size: number): Promise<CleanPhoto | null>;
+    /** An address for the picture on this device. `name` is made of letters and digits. */
+    keep(name: string, bytes: Uint8Array<ArrayBuffer>, mimeType: string): string;
+    /** Null when it is no longer there. */
+    find(name: string): string | null;
+    forget(name: string): void;
+    clear(): void;
+  };
+  addToCalendar(event: { readonly title: string; readonly place: string | null; readonly at: number }): Promise<"added" | "denied" | "unavailable">;
+  /** The system calls `run` from time to time while the app is in the background. */
+  runInBackground(run: () => Promise<void>): void;
+};

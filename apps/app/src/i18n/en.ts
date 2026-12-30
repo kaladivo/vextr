@@ -1,0 +1,1737 @@
+export type Plural = {
+  readonly one?: string;
+  readonly few?: string;
+  readonly many?: string;
+  readonly other: string;
+};
+
+type PluralKey = keyof Plural;
+
+type Widen<T> = T extends string
+  ? string
+  : [keyof T] extends [PluralKey]
+    ? T extends { readonly other: string }
+      ? Plural
+      : { readonly [K in keyof T]: Widen<T[K]> }
+    : { readonly [K in keyof T]: Widen<T[K]> };
+
+export const en = {
+  nav: {
+    market: "Market",
+    chats: "Chats",
+    people: "People",
+    account: "Account",
+    a11y: {
+      marketTab: "Market tab",
+      chatsTab: "Chats tab",
+      peopleTab: "People tab",
+      openAccount: "Open account",
+    },
+  },
+
+  common: {
+    actions: {
+      back: "Back",
+      close: "Close",
+      cancel: "Cancel",
+      done: "Done",
+      save: "Save",
+      edit: "Edit",
+      delete: "Delete",
+      retry: "Try again",
+      continue: "Continue",
+      skip: "Skip",
+      search: "Search",
+      clear: "Clear",
+      share: "Share",
+      copy: "Copy",
+      copied: "Copied",
+      confirm: "Confirm",
+      yes: "Yes",
+      no: "No",
+      learnMore: "Learn more",
+      openSettings: "Open settings",
+    },
+    a11y: {
+      back: "Go back",
+      close: "Close screen",
+      search: "Search",
+      clearSearch: "Clear search",
+      filters: "Open filters",
+      moreOptions: "More options",
+      saveOffer: "Save offer",
+      unsaveOffer: "Remove from saved",
+      addPhoto: "Add photo",
+      removePhoto: "Remove photo",
+      sendMessage: "Send message",
+      attachPhoto: "Attach photo",
+      reply: "Reply to message",
+      copy: "Copy to clipboard",
+      share: "Share",
+      scanQr: "Scan QR code",
+      showQr: "Show QR code",
+      dismiss: "Dismiss",
+      editField: "Edit {field}",
+      skipToContent: "Skip to content",
+      previousPhoto: "Previous photo",
+      nextPhoto: "Next photo",
+      newestMessage: "Go to newest message",
+    },
+    place: {
+      notFound: "No place with this name.",
+    },
+    connection: {
+      hasYourNumber: "Has your number",
+      sharedContact: "You both have {name}'s number",
+      friendOfFriend: "Also a friend of {name}",
+      directFriend: "Your friend",
+      club: "In {club}",
+      requestDirectFriend: "One of your friends",
+      requestSharedContact: "Is {name}, or has {name}'s number",
+      requestFriendOfFriend: "Also a friend of {name}",
+      requestClub: "In {club}",
+      requestUnproven: "Could read your offer",
+      nobodyVouches:
+        "This only shows how the offer reached you. Nobody vouches for this person.",
+      more: {
+        one: "+{count} more",
+        other: "+{count} more",
+      },
+    },
+    age: {
+      today: "Today",
+      thisWeek: "This week",
+      lastWeek: "Last week",
+      weeksAgo: {
+        one: "{count} week ago",
+        other: "{count} weeks ago",
+      },
+      older: "Earlier",
+    },
+    payment: {
+      cash: "Cash",
+      bankTransfer: "Bank transfer",
+      lightning: "Lightning",
+      onChain: "On-chain",
+      other: "Other",
+    },
+    offerType: {
+      bitcoin: "Bitcoin",
+      thing: "Thing",
+      service: "Service",
+    },
+    delivery: {
+      inPerson: "In person",
+      remote: "Remote",
+      both: "In person or remote",
+    },
+    side: {
+      sells: "Sells",
+      buys: "Buys",
+      offers: "Offers",
+      needs: "Needs",
+    },
+  },
+
+  start: {
+    welcome: {
+      title: "Vextr",
+      headline: "Someone you know knows someone",
+      promise:
+        "Trade bitcoin, things, and services with friends and people they know.",
+      note: "No sign-up form, no phone number needed to browse. Your device starts fresh on its own.",
+      lookAround: "Look around",
+      haveAccount: "I have an account",
+    },
+    restore: {
+      title: "Restore your account",
+      body: "Type or paste your 12 recovery words in order, separated by spaces.",
+      label: "Recovery phrase",
+      placeholder: "twelve words separated by spaces",
+      helper: "Nothing is sent to anyone until your saved data finishes loading.",
+      paste: "Paste",
+      submit: "Restore",
+      errors: {
+        wrongCount: {
+          one: "Enter all 12 words. You entered {count} word.",
+          other: "Enter all 12 words. You entered {count} words.",
+        },
+        wrongWords:
+          "Those words are not a valid recovery phrase. Check spelling and order, then try again.",
+        wordNotInList:
+          "\"{word}\" is not in the recovery word list. Check the spelling and try again.",
+      },
+    },
+    loading: {
+      title: "Getting your data",
+      body: "Checking sync servers for your friends, offers, and chats. Nothing is sent while you wait.",
+      found: {
+        title: "Welcome back!",
+        body: "Your synced data is back on this device.",
+        friends: {
+          one: "{count} friend",
+          other: "{count} friends",
+        },
+        offers: {
+          one: "{count} offer",
+          other: "{count} offers",
+        },
+        chats: {
+          one: "{count} chat",
+          other: "{count} chats",
+        },
+        openMarket: "Open market",
+      },
+      nothingFound: {
+        title: "Nothing found yet",
+        body: "Sync servers have not returned any saved data for these words yet. Wait a bit longer if you used Vextr elsewhere. Starting fresh means old offers, chats, clubs, blocks, and excluded contacts cannot be restored, and old offers may stay visible for up to 14 days without answers.",
+        keepWaiting: "Keep waiting",
+        startFresh: "Start fresh",
+      },
+      reviewContacts: {
+        title: "Review contacts first",
+        body: "Your previous block list could not be restored. Review who you want to connect with before anything is sent.",
+        button: "Review contacts",
+      },
+      error: {
+        title: "Could not reach sync servers",
+        body: "Check your internet connection and try again. Nothing has been sent.",
+        retry: "Try again",
+      },
+    },
+  },
+
+  bringPeople: {
+    choose: {
+      title: "Bring people",
+      subtitle: "Pick how to find people you know. You can add more ways later.",
+      skip: "Not now",
+      phone: {
+        title: "Phone number",
+        needs: "Needs your number and a text code",
+        gives:
+          "Finds people you know on Vextr and connects you through saved contacts",
+      },
+      nostr: {
+        title: "Nostr",
+        needs: "Needs a signer app, browser extension, or key",
+        gives: "Lets you add people you already follow",
+      },
+      qr: {
+        title: "QR code",
+        needs: "No phone number or account needed",
+        gives: "Add friends one by one in person or by link",
+      },
+    },
+    phone: {
+      title: "Verify your number",
+      whoSees: "Who sees your number",
+      privacyNotice:
+        "Prelude sends the text message to verify your number with the directory, so Prelude sees your phone number and gives no fixed time for deleting it.",
+      directoryNotice:
+        "Only the first directory sees your number while verifying it and does not store it, keeping only a coded limit counter. It can work out which numbers use Vextr. The second directory only gets a coded confirmation, and both see only blinded requests during lookup.",
+      countryLabel: "Country",
+      countryHelper: "Available for Czechia and Slovakia for now.",
+      countries: {
+        cz: "Czechia (+420)",
+        sk: "Slovakia (+421)",
+      },
+      numberLabel: "Phone number",
+      numberPlaceholder: "777 123 456",
+      submit: "Send code",
+      confirmSend: {
+        title: "Send code to {number}?",
+        body: "Check the digits before we send the text message.",
+        confirm: "Send code",
+        edit: "Edit number",
+      },
+      errors: {
+        invalidNumber:
+          "That does not look like a valid phone number. Check the digits and try again.",
+        countryNotSupported:
+          "Phone verification works in Czechia and Slovakia for now. Add friends by QR code or Nostr instead.",
+      },
+    },
+    smsCode: {
+      title: "Enter the code",
+      body: "We sent a 6-digit code to {number}.",
+      label: "6-digit code",
+      placeholder: "000000",
+      submit: "Verify",
+      resendIn: "Send again in {seconds}s",
+      resendInMinutes: "Send again in {minutes} min",
+      resend: "Send new code",
+      changeNumber: "Change number",
+      errors: {
+        wrongCode: "That code did not match. Check the message and try again.",
+        tooManyTries:
+          "Too many wrong tries for this code. Request a new code to continue.",
+        expired: "That code expired. Request a new code.",
+        smsUnavailable:
+          "Text messages are unavailable right now. Wait a few minutes and try again, or add friends by QR code.",
+        dailyLimit:
+          "The daily text message limit has been reached. Try again tomorrow, or add friends by QR code.",
+        countryNotSupported:
+          "This country is not supported yet. Only Czechia and Slovakia work right now.",
+        network:
+          "Could not verify the code because of a connection problem. Check your internet and try again.",
+      },
+    },
+    contacts: {
+      explainer: {
+        title: "Find people you know",
+        body: "Vextr checks which saved numbers are on Vextr and connects you through shared contacts. Names stay on your device, and numbers are blinded before lookup.",
+        allow: "Allow contacts",
+        skip: "Skip for now",
+      },
+      picker: {
+        title: "Choose contacts",
+        subtitle:
+          "Everyone is selected by default. Turn off anyone you want to leave out. Your choices are remembered.",
+        searchPlaceholder: "Search contacts",
+        selectedCount: {
+          one: "{count} contact selected",
+          other: "{count} contacts selected",
+        },
+        selectAll: "Select all",
+        clearAll: "Clear all",
+        leftOut: "Left out",
+        includeA11y: "Include {name}",
+        submit: "Continue",
+      },
+      denied: {
+        title: "Contacts access is off",
+        body: "Vextr cannot read your address book without permission. Turn it on in device settings, or add friends by QR code.",
+        openSettings: "Open settings",
+        useQr: "Use QR code",
+      },
+      limited: {
+        title: "Limited contacts access",
+        body: "Vextr only sees the contacts you selected. You can allow more in device settings any time.",
+        manage: "Manage access",
+      },
+      noneFound: {
+        title: "No phone numbers found",
+        body: "None of your contacts had a usable phone number. Add numbers on your device or connect by QR code.",
+        useQr: "Use QR code",
+        retry: "Try again",
+      },
+      web: {
+        title: "Add contacts",
+        body: "Pick a .vcf contacts file exported from your phone, or type phone numbers below.",
+        bodySideBySide:
+          "Pick a .vcf contacts file exported from your phone, or type phone numbers.",
+        dropTitle: "Drop your .vcf file here",
+        staysLocal: "The file is read on this computer and is not uploaded.",
+        howToExport: "How to export contacts",
+        howIphone: "Open Contacts, tap Lists, hold a list and choose Export.",
+        howAndroid: "Open Contacts, tap Organize, then Export to file.",
+        howMove:
+          "Then move the file to this computer. It holds all your contacts, so delete any spare copies.",
+        pickFile: "Choose .vcf file",
+        manualHeading: "Type numbers",
+        manualLabel: "Phone numbers",
+        manualPlaceholder: "+420 777 123 456",
+        manualHelper:
+          "Put one number per line. Add a comma and a label if you want, like +420 777 123 456, Bike shop.",
+        submit: "Continue",
+        invalidFile:
+          "Could not read that file. Export a standard .vcf contacts file and try again.",
+        invalidNumbers:
+          "Check the format of these numbers and try again: {numbers}.",
+      },
+    },
+    lookup: {
+      title: "Looking up contacts",
+      progress: "Checked {done} of {total}",
+      backgroundBody:
+        "This runs in the background. You can browse while it finishes.",
+      backgroundButton: "Run in background",
+      directoryWaiting: {
+        title: "Waiting for a directory",
+        body: "All configured directories must answer before lookup can finish, so results stay complete.",
+        retry: "Try again",
+      },
+      quotaReached: {
+        title: "Lookup limit reached",
+        body: "You have used your contact lookup allowance for now. More unlocks every week, and contacts already checked stay saved.",
+        moreAt: "More from {when}",
+        continue: "Continue",
+      },
+      newCodeNeeded:
+        "Directories need a fresh text code before they answer. Contacts already checked stay saved.",
+    },
+    result: {
+      title: "Contacts ready",
+      foundOnVextr: {
+        one: "{count} person you know is on Vextr",
+        other: "{count} people you know are on Vextr",
+      },
+      friendsNote:
+        "You become friends once they have your number saved too.",
+      connectingNumbers: {
+        one: "{count} saved number now connects you to people who share it",
+        other: "{count} saved numbers now connect you to people who share them",
+      },
+      noneOnVextr:
+        "None of your contacts are on Vextr yet. Your saved numbers still connect you to people who share them.",
+      openMarket: "Open market",
+      inviteFriends: "Invite friends",
+    },
+    nostr: {
+      title: "Connect Nostr",
+      body: "Your npub is not shown on offers or in chats unless you reveal it.",
+      privacyNote:
+        "The directory sees your npub while verifying it, and anyone who already has your npub can check that it uses Vextr.",
+      skip: "Skip",
+      signer: {
+        title: "Signer app",
+        body: "Approve with your signer app by link or QR code. Your key stays out of Vextr.",
+        openSigner: "Open signer",
+        showQr: "Show QR code",
+        pasteLink: "Paste a signer link",
+        linkLabel: "Signer link",
+        connect: "Connect",
+        wrongLink: "That is not a signer link. It starts with bunker://.",
+        unsupported: "This signer lacks something Vextr needs. Try another one.",
+        waiting: "Waiting for approval in your signer app...",
+      },
+      extension: {
+        title: "Browser extension",
+        body: "Connect using a Nostr extension in this browser.",
+        useExtension: "Use extension",
+        waiting: "Waiting for approval in your browser extension...",
+        missing:
+          "No Nostr browser extension found. Install one or use a signer app instead.",
+      },
+      key: {
+        title: "Paste a key",
+        warning:
+          "Pasting an nsec gives this device full access to that Nostr identity. Use a signer app if you can.",
+        label: "Private key (nsec)",
+        placeholder: "nsec1...",
+        show: "Show key",
+        hide: "Hide key",
+        connect: "Connect key",
+        invalidKey:
+          "That is not a valid nsec key. Check that you copied the full key starting with nsec1.",
+      },
+      follows: {
+        title: "Pick from your follows",
+        subtitle: "Only the people you choose here become friends on Vextr.",
+        mutualNote: "You become friends once they pick you too.",
+        loading: "Loading your follow list...",
+        empty: "No follows found for this Nostr account.",
+        noneOnVextr: "None of them are on Vextr yet.",
+        searchPlaceholder: "Search follows",
+        selectedCount: {
+          one: "{count} person selected",
+          other: "{count} people selected",
+        },
+        addSelected: "Add selected",
+      },
+      directorySilent:
+        "A directory did not answer, so nothing changed. Try again.",
+      error: "Could not connect to Nostr. Check your signer and try again.",
+    },
+    qr: {
+      title: "Add by QR code",
+      subtitle: "Connect directly with no phone number needed.",
+      tabs: {
+        myCode: "My code",
+        scan: "Scan",
+        link: "Link",
+      },
+      nicknameLabel: "Your nickname",
+      nicknamePlaceholder: "How your friend knows you",
+      nicknameHelper: "Sent only to the friend who scans this code.",
+      expiryNote: "Works once and expires in 15 minutes.",
+      friendScans: "Your friend points their phone at this code.",
+      scanWithCamera: "Scan their code with this camera",
+      orSendLink: "Or send this link",
+      haveLink: "I have a friend link",
+      noCamera: "This browser has no camera available. Paste a link instead.",
+      newCode: "New code",
+      addAnother: "Add another",
+      alreadyFriends: "You are already friends.",
+      shareLink: "Share link",
+      copyLink: "Copy link",
+      scanPrompt: "Point the camera at your friend's Vextr QR code.",
+      cameraDenied:
+        "Camera access is off. Allow camera access in device settings, or paste a friend link instead.",
+      pasteLinkLabel: "Paste a friend link",
+      pasteLinkPlaceholder: "vextr://...",
+      pasteSubmit: "Continue",
+      confirm: {
+        title: "Add {name} as a friend?",
+        yourNicknameLabel: "Your nickname for them",
+        yourNicknamePlaceholder: "How they know you",
+        addButton: "Add friend",
+      },
+      success: {
+        title: "Friend added!",
+        body: "{name} is now in your friend list.",
+      },
+      errors: {
+        invalidCode:
+          "That is not a Vextr friend code. Ask your friend for a fresh one.",
+        expiredCode:
+          "This code expired after 15 minutes. Ask your friend to make a new one.",
+        ownCode: "That is your own code. Scan a friend's code instead.",
+      },
+    },
+    clubConfirm: {
+      title: "Join {club}?",
+      body: "You will see offers shared in this club and can post to it too. Nobody sees a member list, so treat club offers with more care than offers from friends.",
+      relaysHeading: "Relays this club adds",
+      relaysNote:
+        "Joining connects your app to these relays so you can read and post in the club.",
+      join: "Join club",
+      decline: "No thanks",
+      errors: {
+        invalidLink:
+          "This club link is not valid. Ask the person who shared it for a new one.",
+        alreadyMember: "You are already in {club}.",
+        expiredLink:
+          "This club link no longer works. Ask for a fresh invite link.",
+      },
+    },
+  },
+
+  market: {
+    segments: {
+      market: "Market",
+      myOffers: "My offers",
+    },
+    chips: {
+      buyBitcoin: "Buy bitcoin",
+      sellBitcoin: "Sell bitcoin",
+      buyThings: "Buy things",
+      sellThings: "Sell things",
+      needService: "Need a service",
+      offerService: "Offer a service",
+    },
+    searchPlaceholder: "Search offers",
+    filtersButton: "Filters",
+    filtersActiveA11y: {
+      one: "Filters, {count} active",
+      other: "Filters, {count} active",
+    },
+    resultCount: {
+      one: "{count} offer",
+      other: "{count} offers",
+    },
+    newOffer: "New offer",
+    pick: "Open an offer to see it here",
+    pickMyOffer: "Open one of your offers to see it here",
+    circleHiddenToast: "Circle hidden.",
+    hiddenCircles: {
+      title: "Hidden circles",
+      body: "Offers that arrive only through these circles stay off your market.",
+      empty: "No hidden circles.",
+      show: "Show again",
+    },
+    refreshA11y: "Refresh offers",
+    newOffersPill: {
+      one: "{count} new offer",
+      other: "{count} new offers",
+    },
+    sections: {
+      saved: "Saved",
+      all: "All offers",
+      active: "Active",
+      paused: "Paused",
+      ended: "Ended",
+    },
+    card: {
+      free: "Free",
+      makeOffer: "Make an offer",
+      priceRange: "{min} – {max}",
+      upTo: "Up to {max}",
+      perHour: "{price} per hour",
+      perDay: "{price} per day",
+      perMonth: "{price} per month",
+      overMarket: "{percent}% over market",
+      underMarket: "{percent}% under market",
+      atMarket: "Market rate",
+      saved: "Saved",
+      alreadyTalking: "Already talking",
+      yours: "Yours",
+      paused: "Paused",
+      ended: "Ended",
+      swipeSave: "Save",
+      swipeUnsave: "Unsave",
+      swipeHide: "Hide",
+      hiddenToast: "Offer hidden.",
+      undo: "Undo",
+    },
+    popularCircle: {
+      collapsedRow: {
+        one: "{count} more through {name}",
+        other: "{count} more through {name}",
+      },
+      collapsedRowCapped: {
+        one: "{count} more through {name}. More were not loaded today.",
+        other: "{count} more through {name}. More were not loaded today.",
+      },
+      moreNotLoaded:
+        "More offers through this connection were not loaded today.",
+      ownNumberCapped:
+        "More offers through your number were not loaded today.",
+      suggestion:
+        "This contact carries many offers. You can leave {name} out of your own posts in People.",
+      showAll: "Show all",
+      manageInPeople: "Manage contact",
+    },
+    filters: {
+      title: "Filters",
+      clearAll: "Clear all",
+      applyCount: {
+        one: "Show {count} offer",
+        other: "Show {count} offers",
+      },
+      applyZero: "No matching offers",
+      connection: {
+        label: "Connection",
+        all: "All",
+        friends: "Friends only",
+        friendsOfFriends: "Friends of friends",
+        clubs: "Clubs",
+      },
+      place: {
+        label: "Place",
+        placeholder: "City or area",
+        any: "Any place",
+        distance: "Within {km} km",
+      },
+      price: {
+        label: "Price",
+        min: "Min",
+        max: "Max",
+        freeOnly: "Free only",
+        any: "Any price",
+      },
+      payment: {
+        label: "Payment",
+      },
+      delivery: {
+        label: "How",
+      },
+      language: {
+        label: "Language",
+        cs: "Czech",
+        sk: "Slovak",
+        en: "English",
+        other: "Other",
+      },
+      club: {
+        label: "Club",
+        all: "All clubs",
+      },
+      sort: {
+        label: "Sort by",
+        newest: "Newest",
+        oldest: "Oldest",
+        priceLow: "Lowest price",
+        priceHigh: "Highest price",
+        premiumLow: "Lowest premium",
+        closest: "Closest connection",
+      },
+    },
+    empty: {
+      noPeople: {
+        title: "Bring people to see offers",
+        body: "Offers come from friends and people they know. Add your phone contacts, scan a friend's QR code, or connect another way.",
+        action: "Bring people",
+      },
+      noOffers: {
+        title: "Quiet in your circle",
+        body: "Nobody in your circle has an active offer right now. Go first and post what you want to trade.",
+        action: "New offer",
+      },
+      allFiltered: {
+        title: "Nothing matches your filters",
+        body: "Try widening the area, price range, or payment methods.",
+        activeHeading: "Filters on now",
+        removeA11y: "Remove filter {filter}",
+        action: "Clear filters",
+      },
+      offline: {
+        title: "You are offline",
+        body: "Connect to the internet to check for offers from your circle.",
+        action: "Try again",
+      },
+      loadingFirst: {
+        title: "Checking your circle",
+        body: "Looking for offers from your friends and shared contacts.",
+        action: "Refresh",
+      },
+      myOffers: {
+        title: "No offers yet",
+        body: "Post bitcoin, a bike, or a skill. Only the people you pick will see it.",
+        action: "New offer",
+      },
+    },
+    setupCard: {
+      bringPeople: {
+        title: "Bring more people",
+        body: "Connect contacts, scan a friend's QR code, or add people another way to grow your market.",
+        action: "Bring people",
+      },
+      recoveryPhrase: {
+        title: "Write down your 12 words",
+        body: "You have something worth keeping now. Without these words, you cannot get your account back if you lose this device.",
+        action: "Show words",
+      },
+      notifications: {
+        title: "Turn on notifications",
+        body: "Know when someone answers your offer or sends a message.",
+        action: "Turn on",
+      },
+      firstOffer: {
+        title: "Post your first offer",
+        body: "A local market wakes up when someone puts a table out. Takes under a minute.",
+        action: "New offer",
+      },
+      dismissA11y: "Dismiss setup card",
+    },
+  },
+
+  offerDetail: {
+    title: "Offer",
+    labels: {
+      price: "Price",
+      place: "Place",
+      payment: "Payment",
+      how: "How",
+      languages: "Languages",
+      posted: "Posted",
+      ends: "Ends",
+      rate: "Rate",
+    },
+    placeHelper: "Approximate area only, never an exact address.",
+    endsOn: "Ends {date}",
+    photoA11y: "Offer photo {index} of {total}",
+    photos: {
+      loadFrom: "Load photo from {server}",
+      serverNote:
+        "This photo is on a server outside your list. Loading it shows {server} your IP address.",
+      gone: "This photo is no longer on the server.",
+      damaged: "This photo is damaged and cannot open.",
+      notLoaded: "Could not load this photo.",
+    },
+    youGet: "You get about",
+    youGive: "You give about",
+    theirPrice: "Their price",
+    marketNow: "Market now",
+    rateMoves: "The amount moves with the market.",
+    rateUnknown: "Live bitcoin rate is unavailable right now.",
+    actions: {
+      save: "Save offer",
+      unsave: "Remove saved",
+      hideOffer: "Hide offer",
+      hideCircle: "Hide everything from this circle",
+      hideCircleConfirm: {
+        title: "Hide everything from this circle?",
+        body: "Offers arriving through {circle} will stay hidden on your device. Nobody is notified or reported.",
+        myNumber: "your number",
+        friend: "this friend",
+        confirm: "Hide circle",
+      },
+    },
+    connection: {
+      heading: "How this reached you",
+      commonContacts: "People in common",
+      noCommonContacts:
+        "No shared contacts shown. Be extra careful before sending money or meeting.",
+      clubCaution:
+        "Shared in {club}. Anyone with the club link could join.",
+      nobodyVouches:
+        "This only shows how the offer reached you. Nobody vouches for this person.",
+      askFriend: "Ask a friend",
+      askNamed: "Ask {name} about them",
+      showMore: {
+        one: "Show {count} more",
+        other: "Show {count} more",
+      },
+      askSheet: {
+        title: "Ask a friend about them",
+        body: "Opens your own call or message app so you can check with a shared contact.",
+        call: "Call",
+        message: "Message",
+        copyMessage: "Copy message",
+        prefill: "Hey, got a minute? Wanted to ask you about someone we might both know.",
+      },
+    },
+    footer: {
+      writeRequest: "Write a request",
+      whatTheySee:
+        "They see your message and one way you are connected, not your name.",
+      requestPlaceholder: "Write a short note to start talking",
+      sendRequest: "Send request",
+      requestEmptyError: "Write a short message before sending.",
+      requestTooLong: "This message is too long. Make it shorter.",
+      requestFailedError:
+        "Could not send your request. Check your connection and try again.",
+      alreadyTalkingNote: "You already have a chat for this offer.",
+      openChat: "Open chat",
+      coolingDownNote: {
+        one: "Your previous request was declined. You can try again in {count} day.",
+        other: "Your previous request was declined. You can try again in {count} days.",
+      },
+      coolingDownButton: {
+        one: "Wait {count} day",
+        other: "Wait {count} days",
+      },
+      endedNote: "This offer has ended.",
+      pausedNote: "This offer is paused. It may come back.",
+      yoursNote: "This is your offer.",
+      manageOffer: "Manage offer",
+    },
+  },
+
+  newOffer: {
+    title: "New offer",
+    editTitle: "Edit offer",
+    preview: "Live preview",
+    previewNote: "Each person sees their own connection here.",
+    draftRestored: "Draft restored.",
+    discardDraft: "Discard draft",
+    leaveConfirm: {
+      title: "Leave this offer?",
+      body: "Your draft stays saved on this device so you can finish later, or you can discard it now.",
+      keep: "Keep draft",
+      discard: "Discard",
+    },
+    what: {
+      question: "What is it?",
+      bitcoin: "Bitcoin",
+      thing: "A thing",
+      service: "A service",
+    },
+    side: {
+      question: "Have or want?",
+      have: "I have",
+      want: "I want",
+    },
+    summary: {
+      haveBitcoin: "Selling bitcoin",
+      wantBitcoin: "Buying bitcoin",
+      haveThing: "Offering a thing",
+      wantThing: "Looking for a thing",
+      haveService: "Offering a service",
+      wantService: "Looking for a service",
+    },
+    price: {
+      question: "Price",
+      currency: "Currency",
+      from: "From",
+      to: "To",
+      liveRate: "Bitcoin rate: {rate}",
+      rateAge: {
+        justNow: "Updated just now",
+        minutesAgo: {
+          one: "Updated {count} min ago",
+          other: "Updated {count} min ago",
+        },
+        hoursAgo: {
+          one: "Updated {count} hour ago",
+          other: "Updated {count} hours ago",
+        },
+      },
+      rateUnknown:
+        "Live bitcoin rate is unavailable right now. You can still post using a percentage above or below market.",
+      premiumLabel: "Market adjustment",
+      premiumAtMarket: "At market rate",
+      premiumAbove: "{percent}% above market ({amount})",
+      premiumBelow: "{percent}% below market ({amount})",
+      betterPrice: "Better price",
+      fasterDeal: "Faster deal",
+      extremeWarning:
+        "This is far from market rate. Check the direction carefully before publishing.",
+      modes: {
+        fixed: "One price",
+        range: "Range",
+        free: "Free",
+        makeOffer: "Make me an offer",
+      },
+      priceLabel: "Amount",
+      pricePlaceholder: "0",
+      unitLabel: "Price per",
+      units: {
+        all: "Whole job",
+        hour: "Hour",
+        day: "Day",
+        month: "Month",
+      },
+      percentA11y: "Percent above or below market",
+      errors: {
+        minGreaterThanMax:
+          "The lower amount must be less than the higher amount.",
+        invalidAmount: "Enter a valid number for the price.",
+      },
+    },
+    details: {
+      question: "Words and photos",
+      titleLabel: "Title",
+      titlePlaceholder: "What are you trading?",
+      textLabel: "Details",
+      textPlaceholder: "Condition, timing, or anything helpful",
+      noText: "No text",
+      bitcoinHint: "Optional. Leave blank if the price says enough.",
+      charCount: "{used} / {max}",
+      photosHeading: "Photos (up to 5)",
+      photosHelper: "Location data is removed from photos before upload.",
+      photoOrder:
+        "The first photo is on the card. Hold and drag to change the order.",
+      photoOrderMouse:
+        "The first photo is on the card. Drag to change the order.",
+      dropPhotos: "Drop or paste photos here.",
+      moveEarlierA11y: "Move earlier",
+      moveLaterA11y: "Move later",
+      addPhoto: "Add photo",
+      takePhoto: "Take photo",
+      chooseLibrary: "Photo library",
+      maxPhotos: "You can add up to 5 photos.",
+      photoTooLarge: "This photo is over 5 MB. Choose a smaller one.",
+      photoUploadFailed:
+        "Could not upload this photo. Check your connection and try again.",
+      missingTextError:
+        "Add a title or short description so people know what this is.",
+    },
+    whereHow: {
+      question: "Where and how",
+      areasHeading: "Areas (up to 3)",
+      addArea: "Add area",
+      areaPlaceholder: "City or neighbourhood",
+      radiusLabel: "Within {km} km",
+      areaHelper: "Shared as an approximate area, never your exact address.",
+      maxAreas: "You can add up to 3 areas.",
+      paymentHeading: "Payment",
+      languagesHeading: "Languages",
+      remoteSafety: {
+        title: "Remote trade rules",
+        rule1:
+          "Trade remotely only with people you know or confirm through a shared friend.",
+        rule2:
+          "Wait until payment has fully settled before sending bitcoin or shipping.",
+        rule3: "Stop immediately if anything feels rushed or off.",
+      },
+      errors: {
+        selectMode: "Choose in person, remote, or both.",
+        selectArea: "Add at least one area for an in-person offer.",
+        selectPayment: "Choose at least one payment method.",
+      },
+    },
+    audience: {
+      question: "Who sees it",
+      friends: {
+        label: "Friends",
+        body: "Only people who added you too.",
+        count: {
+          one: "{count} friend",
+          other: "{count} friends",
+        },
+      },
+      friendsOfFriends: {
+        label: "Friends of friends",
+        reachWithFriends: {
+          one: "{count} friend and the people they know, and people who share your contacts.",
+          other:
+            "{count} friends and the people they know, and people who share your contacts.",
+        },
+        reachContactsOnly: "People who share your contacts.",
+      },
+      fewFriendsWarning:
+        "With fewer than 5 friends, they may guess this offer is from you.",
+      clubsHeading: "Clubs",
+      clubsHelper: "Also share this offer in selected clubs.",
+      excludedHeading: "Contacts left out",
+      excludedNote:
+        "Posts will not go through these contacts, though they can still see the offer through another contact you share.",
+      editExcluded: "Edit",
+      directoryLine:
+        "The contact directory operator could read friends-of-friends offers and may work out who posted them.",
+      directoryDetailsLink: "Privacy details",
+      selectAudienceError: "Choose who should see this offer before publishing.",
+    },
+    publish: {
+      publishButton: "Publish offer",
+      saveChanges: "Save changes",
+      backgroundNote:
+        "Publishing runs in the background. You can keep using the app.",
+      status: {
+        sending: "Sending {sent} of {total}",
+        sent: "Sent",
+        partialFailure: "Some servers did not answer",
+        retrying: "Retrying",
+        waitingConnection: "Waiting for connection",
+      },
+    },
+    myOffer: {
+      title: "Your offer",
+      editHint: "Tap any line to edit it.",
+      editHintMouse: "Click any line to edit it.",
+      autoRenewNote:
+        "Renews automatically while you use Vextr. Expires on {date} if unused.",
+      renew: "Renew for 14 days",
+      renewed: "Renewed. Expires on {date} if unused.",
+      gone: "This offer is not here.",
+      audienceHeading: "Who it goes to",
+      requestsCount: {
+        one: "{count} request",
+        other: "{count} requests",
+      },
+      pause: "Pause",
+      resume: "Resume",
+      end: "End offer",
+      pauseConfirm: {
+        title: "Pause this offer?",
+        body: "People will stop seeing it until you resume.",
+        confirm: "Pause",
+      },
+      endConfirm: {
+        title: "End this offer?",
+        body: "Ended offers cannot be reopened. Pause it instead if you only need a break. Copies already on servers expire within 14 days.",
+        pauseInstead: "Pause instead",
+        end: "End offer",
+      },
+    },
+  },
+
+  chats: {
+    title: "Chats",
+    pick: "Open a chat to read it here",
+    searchPlaceholder: "Search chats",
+    sections: {
+      requests: "Requests",
+      chats: "Chats",
+    },
+    hiddenName: "Hidden",
+    requestAccepted: "Request accepted",
+    closed: {
+      title: "Chat closed",
+      blocked: "Blocked",
+      youBlocked: "You blocked this person.",
+      youDeclined: "You declined this request.",
+    },
+    gone: {
+      title: "This chat is not here",
+      body: "It may belong to another account, or the link is wrong.",
+    },
+    unreadA11y: {
+      one: "{count} unread message",
+      other: "{count} unread messages",
+    },
+    empty: {
+      noChats: {
+        title: "No chats yet",
+        body: "When you request an offer or someone requests yours, the chat shows up here.",
+        action: "Open market",
+      },
+      noSearchResults: {
+        title: "No matching chats",
+        body: "Try a different word or name.",
+        action: "Clear search",
+      },
+    },
+    request: {
+      receivedLabel: "New request",
+      aboutOffer: "About your offer",
+      accept: "Accept",
+      acceptNote: "Accepting opens the chat. You both stay hidden.",
+      nobodyVouches:
+        "This only shows how you are connected. Nobody vouches for this person.",
+      unprovenNote:
+        "No connection was proven. All Vextr knows is that they could read your offer.",
+      decline: "Decline",
+      declineSheet: {
+        title: "Decline request?",
+        reasonLabel: "Reason (optional)",
+        reasonPlaceholder: "Already gone, bad timing, or leave blank",
+        confirm: "Decline",
+      },
+      sentTitle: "Waiting for an answer",
+      sentBody: "You can send messages once the other person accepts.",
+      cancelRequest: "Cancel request",
+      cancelConfirm: {
+        title: "Cancel this request?",
+        body: "The other person will see that you cancelled.",
+        confirm: "Cancel request",
+      },
+      declinedTitle: "Request declined",
+      declinedWithReason: "Reason: {reason}",
+      declinedNoReason: "The other person declined this request.",
+      cooldownNote: {
+        one: "You can request this offer again in {count} day.",
+        other: "You can request this offer again in {count} days.",
+      },
+      cancelledTitle: "Request cancelled",
+      cancelledBody: "The other person cancelled this request.",
+      cancelledByYou: "You cancelled this request.",
+      endedTitle: "Offer ended",
+      endedBody: "This offer is no longer active.",
+    },
+    chat: {
+      you: "You",
+      composerPlaceholder: "Write a message",
+      tooLong: "This message is too long. Split it into two.",
+      photoHelper: "Location data is removed before sending.",
+      photoFailed: "Could not load photo. Tap to try again.",
+      dropPhotos: "Drop photos here",
+      replyingTo: "Replying to {sender}",
+      actions: {
+        reply: "Reply",
+        react: "React",
+        copy: "Copy",
+        deleteForBoth: "Delete for both",
+      },
+      deleteConfirm: {
+        title: "Delete for both?",
+        body: "This removes the message here and asks the other app to remove it too. Vextr cannot promise it is deleted everywhere.",
+        confirm: "Delete",
+      },
+      deletedPlaceholder: "Message deleted",
+      status: {
+        sending: "Sending",
+        sent: "Sent",
+        failed: "Not sent. Tap to retry.",
+        failedMouse: "Not sent. Click to retry.",
+      },
+      viewOffer: "View offer",
+      noReadReceipts: "Vextr does not send read receipts.",
+      leaveChat: "Leave chat",
+      leaveConfirm: {
+        title: "Leave this chat?",
+        body: "You will stop getting messages here. Messages already sent remain on the other person's device.",
+        confirm: "Leave",
+      },
+      blockPerson: "Block",
+      blockConfirm: {
+        title: "Block this person?",
+        body: "They will not be able to message you in this chat. If you share a contact, offers can still pass through that contact's circle.",
+        confirm: "Block",
+      },
+      youLeft: "You left this chat.",
+      otherLeft: "The other person left this chat.",
+    },
+    trade: {
+      rowLabel: "Trade",
+      notSet: "Not set",
+      changed: "Changed",
+      unchanged: "Unchanged",
+      was: "Was {value}",
+      agreeTo: "Agree to {terms}",
+      termsChanged:
+        "The details just changed. Read them again before you agree.",
+      rateLine: "{rate}, about\u00A0{amount} BTC",
+      safetyBuyer:
+        "Count the cash together. Hand it over when you see the bitcoin arrive.",
+      safetySeller: "Count the cash together before you send the bitcoin.",
+      safetyOnChain:
+        "On-chain payments take longer. Agree how many confirmations you will both wait for before you part.",
+      fields: {
+        amount: "Amount",
+        rate: "Rate",
+        place: "Place",
+        time: "Time",
+        payment: "Payment",
+      },
+      states: {
+        nothingYet: "Set details",
+        theyProposed: "Review proposal",
+        youProposed: "Waiting for answer",
+        agreed: "Agreed",
+        changed: "Changed, review again",
+        done: "Done",
+      },
+      pinned: {
+        propose: "Ready to agree on amount, place, time, or payment?",
+        proposeAction: "Set details",
+        review: "The other person proposed trade details.",
+        reviewAction: "Review",
+        waiting: "Waiting for the other person to agree to your proposal.",
+        waitingAction: "View",
+        agreed: "Trade agreed for {time}.",
+        addCalendar: "Add to calendar",
+        markDone: "Mark as done",
+        reviewChange:
+          "Trade details changed after agreement. Both of you need to agree again.",
+        reviewChangeAction: "Review",
+      },
+      sheet: {
+        title: "Trade details",
+        subtitle:
+          "Every change sends a new proposal. Both of you must agree to the same one.",
+        amountPlaceholder: "Enter amount",
+        invalidAmount: "Enter the amount as a number, such as 10000.",
+        pricePerBitcoin: "Price of 1 BTC",
+        placePlaceholder: "Public place, or remote",
+        timePlaceholder: "Pick date and time",
+        proposeButton: "Send proposal",
+        agreeButton: "Agree",
+        changeButton: "Suggest changes",
+        emptyError: "Fill in at least one detail before sending a proposal.",
+      },
+      calendarTitle: "Meetup",
+      calendar: {
+        added: "Added to calendar.",
+        denied: "Calendar access is off. Allow it in device settings.",
+        unavailable: "No calendar found on this device.",
+      },
+      when: {
+        earlier: "15 minutes earlier",
+        later: "15 minutes later",
+        previousWeeks: "Previous weeks",
+        nextWeeks: "Next weeks",
+        past: "That time has passed. Pick a later one.",
+      },
+      safety: {
+        title: "Safety tips for meeting",
+        tip1: "Meet in a busy public place during daylight.",
+        tip2: "Count cash or wait for payment confirmation before leaving.",
+        tip3: "Tell someone you trust where you are going.",
+      },
+      doneConfirm: {
+        title: "Mark trade as done?",
+        body: "Confirm only after both sides have received what was agreed.",
+        confirm: "Mark done",
+      },
+      done: {
+        title: "Trade complete!",
+        body: "Thanks for trading on Vextr.",
+        endOfferPrompt: "Do you want to end this offer now?",
+        endOffer: "End offer",
+        keepOpen: "Keep open",
+      },
+    },
+    reveal: {
+      button: "Reveal",
+      bothHidden: "You are both still hidden",
+      question: "Show each other who you are?",
+      theyAsked: "They asked",
+      yourTurn: "Your turn",
+      nothingSent: "Nothing has been sent yet.",
+      inline: {
+        name: "name",
+        photo: "photo",
+        phone: "phone",
+        npub: "npub",
+      },
+      shareFields: "Share {fields}",
+      askFor: "Ask for {fields}",
+      askLess: "Ask for {fields} only",
+      askLessNote: "This sends a new request, so they must answer again.",
+      questionChanged: "They changed their request. Check it again.",
+      signerRefused: "Your signer app declined, so nothing was sent.",
+      signerUnreachable:
+        "Your signer app did not answer, so nothing was sent. Open it and try again.",
+      notAsked: "They did not ask for this",
+      waitingTitle: "Waiting for their details",
+      waitingNote:
+        "Their phone may be off, or they may not send them. You can keep chatting. This opens if their details arrive.",
+      youSent: "You sent",
+      theirs: "From them",
+      notArrived: "Not here yet",
+      thisIs: "This is {name}",
+      bothSee: "They can see your {fields} too.",
+      chosenByThem: "Chosen by them",
+      askAbout: "Ask {friend} about {name}",
+      askMore: "Ask for more",
+      needsMore:
+        "You need their phone number or npub to add them as a friend.",
+      alreadyFriends: "Added to your friends",
+      backToTrade: "Back to the trade",
+      subtitle:
+        "Pick what to exchange. Nothing is sent until both of you agree.",
+      fields: {
+        name: "Name",
+        nameHelper: "Self-chosen, not verified",
+        photo: "Photo",
+        photoHelper: "Self-chosen, not verified",
+        nameAndPhoto: "Name and photo",
+        phone: "Phone number",
+        phoneHelper: "Verified when linked to your number",
+        npub: "Nostr npub",
+        npubHelper: "Verified by your Nostr identity",
+      },
+      setInAccount: "Set in Account first",
+      previewHeading: "What you will send",
+      previewNote:
+        "The other person sees which fields you picked first, not the values.",
+      askButton: "Ask to reveal",
+      emptyError: "Choose at least one field to share.",
+      waiting: "Reveal requested. Waiting for the other person to answer.",
+      incoming: {
+        title: "Reveal request",
+        body: "The other person wants to exchange: {fields}.",
+        accept: "Accept",
+        chooseLess: "Choose less",
+        chooseLessNote:
+          "Declines this request and sends back a new one with fewer fields.",
+        decline: "Decline",
+        declineNote: "No reason needed. Nothing will be shared.",
+      },
+      declined: "Reveal declined. Nothing was shared.",
+      waitingTheirValues:
+        "Your details have been sent. Theirs have not arrived yet.",
+      revealed: {
+        title: "Identities revealed",
+        verified: "Verified",
+        notVerified: "Not verified",
+        selfChosenNote: "Name and photo are always self-chosen.",
+      },
+      postReveal: {
+        askFriendTitle: "Check with a common friend",
+        askFriendBody:
+          "Ask someone you both know about {name} before trading.",
+        askFriendButton: "Ask a friend",
+        askFriendPrefill:
+          "Hey, do you know {name}? Thinking of doing a quick deal with them.",
+        addFriendTitle: "Add {name} as a friend?",
+        addFriendBody: "You will see each other's friends-only offers.",
+        addFriendButton: "Add friend",
+      },
+    },
+  },
+
+  people: {
+    title: "People",
+    pick: "Pick a friend or a club",
+    searchPlaceholder: "Search people",
+    noMatch: "Nobody matches your search.",
+    friendsHeading: "Friends",
+    circleNote:
+      "and the people they know. Nobody can count how many that is.",
+    seeAll: "See all",
+    sources: {
+      phone: "Phone",
+      nostr: "Nostr",
+      qr: "QR code",
+    },
+    empty: {
+      title: "No friends yet",
+      body: "Add people from your contacts, by scanning a QR code, or from another account.",
+      action: "Bring people",
+    },
+    keyChange: {
+      heading: "Needs your answer",
+      title: "Did {name} change their phone?",
+      body: "{name}'s number is now linked to a different account. Confirm only after checking with {name}, so a stolen SIM cannot join your circle.",
+      nostrTitle: "Did {name} change their Nostr key?",
+      nostrBody:
+        "{name} now uses a different key. Confirm only after checking with {name}.",
+      confirm: "Yes, update",
+      reject: "No, keep old",
+      rejectedNote:
+        "Nothing changed. Your circle was not shared with the new account.",
+    },
+    qrRequest: {
+      lateCode:
+        "Someone used your QR code long after you showed it and sent this name. Add them only if you know who it is.",
+    },
+    connecting: {
+      heading: "Contacts connecting you",
+      subtitle:
+        "Not on Vextr yet, but offers from people who share these numbers can reach you.",
+      count: {
+        one: "{count} saved number in use",
+        other: "{count} saved numbers in use",
+      },
+      searchPlaceholder: "Search saved numbers",
+      leaveOut: "Leave out",
+      include: "Include",
+      leaveOutNote:
+        "Leaving someone out stops your offers going through their number. They can still see an offer through another contact you share.",
+    },
+    addFriend: "Add friend",
+    inviteLink: "Invite by link",
+    inviteMessage:
+      "Join me on Vextr, a marketplace among friends and people they know: {link}",
+    clubs: {
+      heading: "Clubs",
+      empty: {
+        title: "No clubs yet",
+        body: "Clubs let a group share offers without sharing phone numbers.",
+        create: "Create club",
+        join: "Join club",
+      },
+      create: {
+        title: "Create a club",
+        nameLabel: "Club name",
+        namePlaceholder: "Prague cyclists",
+        pictureLabel: "Club picture",
+        choosePicture: "Choose picture",
+        linkNote:
+          "Anyone with the club link can join, and links cannot be taken back yet. Share only with people you want in the club.",
+        submit: "Create club",
+        nameError: "Enter a name for the club.",
+      },
+      join: {
+        title: "Join a club",
+        body: "Scan a club QR code or paste an invite link.",
+        scanQr: "Scan QR",
+        linkLabel: "Club link",
+        linkPlaceholder: "vextr://...",
+        submit: "Continue",
+      },
+      detail: {
+        membersNote:
+          "Members are not listed because nobody knows who is in this club.",
+        shareNote:
+          "Anyone with this link or QR code can join, and it cannot be taken back yet.",
+        shareLink: "Share link",
+        showQr: "Show QR",
+        leave: "Leave club",
+      },
+      leaveConfirm: {
+        title: "Leave {club}?",
+        body: "You will stop seeing offers from this club and your offers there will end.",
+        confirm: "Leave club",
+      },
+    },
+    friendDetail: {
+      rename: "Rename",
+      notAddedYou: "Has not added you yet",
+      nicknameLabel: "Nickname",
+      nicknamePlaceholder: "How you know them",
+      leaveOutLabel: "Leave out of my offers",
+      leaveOutNote:
+        "They stop getting your offers directly and your offers stop going through their number. They can still see an offer through another contact you share or a club you are both in.",
+      hiddenNote:
+        "On an offer from a friend you see \"Your friend\", never which one.",
+      remove: "Remove friend",
+      removeConfirm: {
+        title: "Remove {name}?",
+        body: "Your friend circle rotates and your active offers update so {name} no longer receives them directly. Offers can still pass through any contact you share.",
+        confirm: "Remove",
+      },
+      block: "Block",
+      blockConfirm: {
+        title: "Block {name}?",
+        body: "{name} is removed from your friends and cannot reconnect with this account. A shared contact can still carry offers between you.",
+        confirm: "Block",
+      },
+    },
+    resetCircle: {
+      action: "Reset my circle",
+      description:
+        "Use this if offers from strangers start arriving as friends.",
+      confirm: {
+        title: "Reset your circle?",
+        body: "Vextr will create a fresh circle and send it only to your current friends. Anyone holding an old leaked circle will lose access.",
+        confirm: "Reset circle",
+      },
+      doneToast: "Friend circle reset.",
+    },
+  },
+
+  account: {
+    title: "Account",
+    pick: "Pick a setting to see it here",
+    me: {
+      heading: "Me",
+      helper:
+        "Used only when you choose to reveal it in a chat. Never shown on offers.",
+      nameLabel: "Name",
+      namePlaceholder: "Your name",
+      photoLabel: "Photo",
+      changePhoto: "Change photo",
+      removePhoto: "Remove photo",
+      phonesHeading: "Phone numbers",
+      addPhone: "Add number",
+      mainPhone: "Used when you reveal",
+      makeMain: "Use on reveal",
+      verifyAgain: "Verify again",
+      removePhone: "Remove number",
+      removePhoneTitle: "Remove {number}?",
+      removePhoneBody:
+        "Friends you already have stay. You can verify this number again any time.",
+      verified: "Verified",
+      unverified: "Unverified",
+      nostrHeading: "Nostr identity",
+      connectNostr: "Connect Nostr",
+      disconnectNostr: "Disconnect",
+      signerAway: "Your signer app is not answering. Open it, or connect again.",
+      viaSigner: "Connected with signer app",
+      viaExtension: "Connected with browser extension",
+      viaKey: "Connected with key",
+      disconnectConfirm: {
+        title: "Disconnect Nostr?",
+        body: "Your npub will no longer be available to reveal. Friends you already added stay.",
+        confirm: "Disconnect",
+      },
+    },
+    recovery: {
+      title: "Recovery phrase",
+      backedUp: "Backed up",
+      notBackedUp: "Not backed up",
+      introTitle: "Write down your 12 words",
+      introBody:
+        "These 12 words are the only way back into your account. Nobody can reset them for you. Keep them on paper, offline, and never share them.",
+      showWords: "Show words",
+      listHelper: "Write all 12 words down in exact order.",
+      screenshotNote:
+        "Do not take a screenshot. Photos often sync to other places.",
+      wroteDown: "I wrote them down",
+      confirmTitle: "Confirm three words",
+      confirmBody:
+        "Type these three words from your paper copy to make sure it matches.",
+      wordPrompt: "Word #{number}",
+      confirmButton: "Confirm",
+      mismatchError:
+        "One or more words did not match. Check your paper copy and try again.",
+      successToast: "Recovery phrase backed up.",
+    },
+    notifications: {
+      title: "Notifications",
+      masterToggle: "Allow notifications",
+      deniedBanner: "Notifications are turned off in device settings.",
+      browserBlocked:
+        "This browser blocks notifications from Vextr. Allow them in site settings.",
+      types: {
+        requests: "Requests",
+        requestsHelper: "When someone answers your offer",
+        messages: "Messages",
+        messagesHelper: "New chat messages and trade proposals",
+        offers: "New offers",
+        offersHelper: "When matching offers arrive in your circle",
+        friends: "Friends",
+        friendsHelper: "New friends and phone change checks",
+      },
+      iosNote:
+        "On iOS, background checks run when the system allows them. Notifications can arrive hours late while the app is closed.",
+      browserNote: "Notifications arrive only while Vextr is open in a tab.",
+      push: {
+        newRequestTitle: "New request",
+        newRequestBody: "Someone answered your offer.",
+        newMessageTitle: "New message",
+        newMessageBody: "You have a new message on Vextr.",
+        tradeUpdateTitle: "Trade update",
+        tradeUpdateBody: "There is an update in your chat.",
+        revealTitle: "Reveal request",
+        revealBody: "Someone asked to exchange details.",
+        newOffersTitle: "New offers",
+        newOffersBody: {
+          one: "{count} new offer in your circle.",
+          other: "{count} new offers in your circle.",
+        },
+        friendChangeTitle: "Friend check",
+        friendChangeBody: "Check if {name} changed their phone.",
+      },
+    },
+    network: {
+      title: "Network",
+      intro:
+        "Relays can fail one at a time and the app keeps working. Directories cannot: every one of them must answer.",
+      operatorSees: "What the operator could see",
+      change: {
+        stays: "Stays",
+        added: "Added",
+        removed: "Removed",
+      },
+      kinds: {
+        directory: "directory",
+        relay: "Nostr relay",
+        syncRelay: "sync relay",
+        photoServer: "photo server",
+        priceSource: "price source",
+      },
+      nostrRelays: "Nostr relays",
+      nostrRelaysHelper: "Carry encrypted offers and messages.",
+      syncRelays: "Sync relays",
+      syncRelaysHelper: "Keep your encrypted data synced across devices.",
+      directories: "Directories",
+      directoriesHelper: "Verify identifiers and blind-check contacts.",
+      photoServers: "Photo servers",
+      photoServersHelper: "Store encrypted offer and chat photos.",
+      priceSources: "Price sources",
+      priceSourcesHelper: "Provide live bitcoin exchange rates.",
+      status: {
+        connected: "Connected",
+        connecting: "Connecting",
+        offline: "Unreachable",
+        error: "Error",
+      },
+      recommendedTag: "Recommended",
+      add: "Add",
+      remove: "Remove",
+      resetRecommended: "Reset to recommended",
+      addModal: {
+        title: "Add {kind}",
+        addressLabel: "Address",
+        addressPlaceholder: "https:// or wss://",
+        checking: "Checking address...",
+        submit: "Add",
+        invalidUrl: "Enter a valid address starting with https:// or wss://.",
+        alreadyAdded: "This address is already in your list.",
+        unreachable:
+          "Could not reach this address. Check the spelling and try again.",
+        unsupported:
+          "This server did not answer in a format Vextr supports.",
+      },
+      removeConfirm: {
+        title: "Remove {address}?",
+        body: "You can add it again or reset to recommended any time.",
+        confirm: "Remove",
+      },
+      resetConfirm: {
+        title: "Reset to recommended?",
+        body: "Your custom list will be replaced with the recommended defaults.",
+        confirm: "Reset",
+      },
+      directoriesInfo: {
+        matchingNotice:
+          "People only meet if they use the same directories. Changing this list looks up your contacts again.",
+        singleOperatorTruth:
+          "Right now, one operator runs both default directories. They could compute contact circles and read friends-of-friends offers.",
+        singleOperatorAuthor:
+          "Seeing which circles hold one offer can reveal whose address book it came from, which may identify the author. Even with separate operators, the second directory trusts the first directory's verifications, so a dishonest first directory could fake them and work out circles alone. Separate operators help against a curious directory, not one that cheats, unless each directory verifies numbers itself.",
+        changeConfirmTitle: "Change directories?",
+        changeConfirmBody:
+          "Your contacts will be looked up again, and you will only meet people who use the same directories.",
+        newCodeNeeded: "The new directories need another text code from you.",
+        changeConfirmButton: "Apply changes",
+      },
+    },
+    preferences: {
+      appearance: "Appearance",
+      system: "System",
+      light: "Light",
+      dark: "Dark",
+      currency: "Currency",
+      czk: "CZK",
+      eur: "EUR",
+      usd: "USD",
+      language: "Language",
+      en: "English",
+      cs: "Čeština",
+      sk: "Slovenčina",
+    },
+    about: {
+      helpTitle: "Help and how it works",
+      helpItems: {
+        circles: {
+          title: "How circles work",
+          body: "Offers travel through mutual friends, shared phone contacts, or clubs. The connection line shows how an offer reached you, not an endorsement.",
+        },
+        offers: {
+          title: "How offers work",
+          body: "Every offer uses a different hidden avatar, so it looks like a separate person. People who share several contacts with you may still guess it is you. Photos have location data removed and are encrypted before upload.",
+        },
+        reveal: {
+          title: "How reveal works",
+          body: "You stay hidden in chat until both sides agree to exchange chosen fields. Name and photo are always self-chosen.",
+        },
+        recovery: {
+          title: "How recovery works",
+          body: "Your 12 words restore your account and encrypted sync data. Without them, nobody can recover it for you.",
+        },
+      },
+      privacyTitle: "Privacy",
+      privacyIntro: "What each party sees, and what they do not.",
+      privacyParties: {
+        otherUsers: {
+          title: "Other people on Vextr",
+          body: "Others see how an offer reached them, never your name, photo, or number unless you both reveal it. Shared contacts or having fewer than 5 friends may still be enough to guess who posted it.",
+          extra:
+            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with your number and lookup quota can check if you use Vextr or read that number's circle.",
+        },
+        smsProvider: {
+          title: "SMS provider (Prelude)",
+          body: "Prelude sees your phone number when sending the verification code, and does not promise a fixed time for deleting it.",
+        },
+        directories: {
+          title: "Directories",
+          body: "Only the first directory sees your phone number or npub while verifying it and does not store it, keeping only a coded limit counter per number. It can work out which numbers use Vextr. The second directory never gets your number or npub, only a coded confirmation from the first.",
+          extra:
+            "During lookup they see blinded requests and rate-limit counters. If all directories work together, if one operator runs them all, or if a dishonest first directory fakes phone verifications to query the others, they can compute contact circles, read friends-of-friends offers, and may work out who posted them.",
+        },
+        relays: {
+          title: "Relays",
+          body: "Relays carry encrypted offers and messages and cannot read the contents. They see your IP address, which addresses a connection asks for, and which ones it sends to. Asked-for addresses stay the same over time and act like a pseudonymous address book, while sending shows which connection posted an offer and which two chat addresses talk to each other. A VPN or Tor hides only your IP address.",
+        },
+        photoServers: {
+          title: "Photo servers",
+          body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address.",
+        },
+        sync: {
+          title: "Sync relays",
+          body: "Your contacts, chats, offers, and settings are encrypted with your 12 recovery words before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
+        },
+      },
+      licences: "Open source licences",
+      showLicence: "Show licence for {name}",
+      version: "Version {version}",
+      diagnosticsTitle: "Export diagnostics",
+      diagnosticsHelper:
+        "Creates a technical log with no personal data, contacts, or messages.",
+      diagnosticsButton: "Export",
+      diagnosticsSuccess: "Diagnostics ready to share.",
+      diagnosticsError: "Could not export diagnostics. Try again.",
+    },
+    deleteAccount: {
+      action: "Delete account",
+      confirmTitle: "Delete your account?",
+      confirmBody:
+        "This ends your active offers, leaves your clubs, and removes your data from this device. Copies already on relays or other people's devices cannot be guaranteed deleted. Without your 12 words, you cannot get this account back.",
+      confirmInputLabel: "Type {word} to confirm",
+      confirmWord: "DELETE",
+      confirmButton: "Delete account",
+      offersNotEnded:
+        "No relay accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 14 days.",
+      deleteAnyway: "Delete anyway",
+    },
+  },
+
+  everywhere: {
+    appTooOld: {
+      title: "Update Vextr",
+      body: "A newer version saved the data on this device. Update Vextr to open it.",
+    },
+    storageFailed: {
+      title: "Could not open app data",
+      action: "Restart Vextr",
+    },
+    offlineBanner: {
+      title: "You are offline",
+      body: "Changes are queued and will send when you reconnect.",
+    },
+    queuedWrites: {
+      label: "Waiting for connection",
+      count: {
+        one: "{count} change waiting to send",
+        other: "{count} changes waiting to send",
+      },
+    },
+    anotherTab: {
+      title: "Vextr is open in another tab",
+      body: "Use one tab at a time so your data stays in sync.",
+      action: "Use this tab",
+    },
+    temporaryStorage: {
+      title: "Temporary browser storage",
+      body: "This private window may erase your data when it closes. Write down your 12 words or switch to a regular window.",
+      action: "Show words",
+    },
+    shortcuts: {
+      title: "Keyboard shortcuts",
+      singleKey: "Single key shortcuts",
+      newLine: "New line in a message",
+      moveInList: "Move in a list",
+    },
+    errors: {
+      network: "Connection failed. Check your internet and try again.",
+      unexpected:
+        "Something went wrong here. Try again, or restart Vextr if it keeps happening.",
+      rateLimited: "Too many requests right now. Wait a minute and try again.",
+      storageFull: "Your device is low on storage. Free up space and try again.",
+      notPicture: "This file is not a picture.",
+      cameraDenied:
+        "Camera access is off. Allow it in device settings to take photos.",
+      tooLong: "Too long. Use at most 60 characters.",
+    },
+  },
+} as const;
+
+export type Copy = Widen<typeof en>;

@@ -1,0 +1,280 @@
+import { batch, computed, signal } from "@preact/signals-core";
+import {
+  bytesToHex,
+  checkRequest,
+  DAY,
+  HOUR,
+  openWrap,
+  parseBody,
+  parseChatMessage,
+  parseFriendMessage,
+  parsePointer,
+  storeBody,
+  unixNow,
+  type ChatMessage,
+  type ChatPair,
+  type Hex,
+  type KeyPair,
+  type NostrEvent,
+  type OwnKey,
+  type Rumor,
+  type SyncPosition,
+  type WrapHandlers,
+  type WrapSource,
+} from "@vextr/core";
+import { secp } from "@vextr/native-crypto";
+import type { ChatsState } from "./chatsState";
+import { dayOf, MAX_NEW_OFFERS, type OffersState } from "./offersState";
+import type { State } from "./state";
+import { rowId } from "./storage/tables";
+
+/** What a key is read for. */
+type Purpose =
+  | { readonly type: "inbox"; readonly own: OwnKey }
+  | { readonly type: "circle" }
+  | { readonly type: "body"; readonly offers: ReadonlySet<Hex> }
+  | { readonly type: "my offer" }
+  | { readonly type: "my request"; readonly offer: Hex };
+
+type Source = WrapSource & { readonly pair: KeyPair; readonly purpose: Purpose };
+
+const FLUSH_DELAY = 150;
+const MAX_WAITING = 100;
+/** Before a request is accepted. */
+const MAX_MESSAGES = 20;
+/** People who say hello without being known. Kept, because they may be in my contacts later. */
+const MAX_HELLOS = 2000;
+const CHAT_LIFETIME = 100 * DAY;
+/** There is a position for every key on every relay. Two days are read again anyway, so an old one is good enough. */
+const POSITION_STEP = 6 * HOUR;
+
+/** Reads wraps from relays and stores what is in them. */
+export function createIntake(
+  state: State,
+  { mine, mineByPubkey, bodies }: OffersState,
+  { chats, messagesOf }: ChatsState,
+  onMessage: (chatId: string, message: ChatMessage) => void,
+) {
+  const { tables, keys, readers, identities, minute, trusted, network } = state;
+
+  const inboxes = computed((): readonly { readonly own: OwnKey; readonly key: KeyPair }[] =>
+    (["qr", ...identities.value.map(({ identifier }) => identifier)] as const).map((own) => ({ own, key: keys.discovery(own) })),
+  );
+
+  /** The most important first, because a relay may not take all keys. */
+  const sources = computed((): readonly Source[] => {
+    const isRecent = (at: number) => at > minute.value - CHAT_LIFETIME;
+    const started = [...chats.value.values()].filter(({ isAuthor, row, messages }) => !isAuthor && !row.blocked && isRecent(messages.at(-1)?.message.at ?? 0));
+    const claims = new Map<Hex, { readonly offers: Set<Hex>; readonly relays: Set<string>; readonly pair: KeyPair }>();
+    for (const { key, relays, offer } of bodies.value) {
+      const claim = claims.get(key.pk) ?? { offers: new Set(), relays: new Set(), pair: key };
+      claim.offers.add(offer);
+      for (const relay of relays) claim.relays.add(relay);
+      claims.set(key.pk, claim);
+    }
+    return [
+      ...started.map(({ me, pair, messages }) => ({
+        ...sourceOf(me, messages.flatMap(({ message }) => (message.type === "request" ? message.relays : []))),
+        purpose: { type: "my request", offer: pair.offer } as const,
+      })),
+      ...[...mine.value.values()]
+        .filter(({ offer }) => isRecent(offer.expiresAt))
+        .map(({ offer, generations }) => ({
+          ...sourceOf(keys.offer(offer.id), [...offer.relays, ...generations.flatMap(({ relays }) => relays)]),
+          purpose: { type: "my offer" } as const,
+        })),
+      ...[...readers.value.values()].map(({ circle, relays }) => ({ ...sourceOf(circle.key, relays), purpose: { type: "circle" } as const })),
+      ...[...claims.values()].map(({ pair, relays, offers }) => ({ ...sourceOf(pair, relays), purpose: { type: "body", offers } as const })),
+    ];
+  });
+
+  const sourceOf = (pair: KeyPair, relays: Iterable<string>) => ({ pair, key: pair.pk, relays: trusted([...new Set(relays)]) });
+
+  const purposes = computed(
+    () =>
+      new Map<Hex, { readonly key: KeyPair; readonly purpose: Purpose }>([
+        ...inboxes.value.map(({ own, key }) => [key.pk, { key, purpose: { type: "inbox", own } }] as const),
+        ...sources.value.map(({ pair, purpose }) => [pair.pk, { key: pair, purpose }] as const),
+      ]),
+  );
+
+  // What arrived is collected and written together, so that thousands of offers do not draw the screen thousands of times.
+
+  let waiting: (() => void)[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Counted once per flush. */
+  let counts = new Map<string, number>();
+  const positions = new Map<string, SyncPosition>();
+  const newPositions = new Map<string, SyncPosition & { readonly relay: string; readonly key: Hex }>();
+  const opened = new Set<string>();
+  /** Keys that a relay answered for since the last `expect`. */
+  const answered = new Set<Hex>();
+  const isCaughtUp = signal(false);
+
+  function later(apply: () => void) {
+    waiting.push(apply);
+    if (waiting.length >= MAX_WAITING) flush();
+    else flushSoon();
+  }
+
+  function flushSoon() {
+    timer ??= setTimeout(flush, FLUSH_DELAY);
+  }
+
+  function flush() {
+    clearTimeout(timer);
+    timer = undefined;
+    const applying = waiting;
+    waiting = [];
+    counts = countOffers();
+    batch(() => {
+      for (const apply of applying) apply();
+      // Together with the messages, so a position is never on the disk before them.
+      for (const [id, position] of newPositions) tables._cursor.put(id, position);
+      newPositions.clear();
+    });
+    if (!isCaughtUp.peek()) isCaughtUp.value = sources.peek().every((source) => source.relays.length === 0 || answered.has(source.key));
+  }
+
+  function countOffers() {
+    const found = new Map<string, number>();
+    for (const { circle, sentAt } of tables._arrival.rows().values()) {
+      const key = `${circle} ${dayOf(sentAt)}`;
+      found.set(key, (found.get(key) ?? 0) + 1);
+    }
+    return found;
+  }
+
+  /** False when there are too many. */
+  function count(key: string, limit: number, before = 0): boolean {
+    const next = (counts.get(key) ?? before) + 1;
+    if (next <= limit) counts.set(key, next);
+    return next <= limit;
+  }
+
+  function onEvent(wrap: NostrEvent) {
+    const to = wrap.tags.find(([name]) => name === "p")?.[1] ?? "";
+    const known = purposes.value.get(to);
+    if (!known) return;
+    const { rumor } = openWrap(secp, wrap, known.key, unixNow());
+    const id = rowId(wrap.id);
+    opened.add(id);
+    const apply = rumor && prepare(known.key, known.purpose, rumor);
+    later(() => {
+      apply?.();
+      tables._wrap.put(id, { at: unixNow() });
+    });
+  }
+
+  /** The slow part happens now, so a relay cannot send faster than this device reads. */
+  function prepare(key: KeyPair, purpose: Purpose, rumor: Rumor): (() => void) | null {
+    const now = unixNow();
+    switch (purpose.type) {
+      case "inbox": {
+        const message = parseFriendMessage(secp, rumor, key);
+        return message && (() => storeHello(purpose.own, message.type, rumor));
+      }
+      case "circle": {
+        const reader = readers.value.get(key.pk);
+        const arrival = reader && parsePointer(secp, rumor, reader, now);
+        if (!arrival || mineByPubkey.value.has(arrival.offerPubkey)) return null;
+        const { offerPubkey, body, sentAt } = arrival;
+        const stored = { sk: bytesToHex(body.key.sk), pk: body.key.pk, relays: body.relays, expiresAt: body.expiresAt };
+        return () => storeArrival(offerPubkey, key.pk, stored, sentAt);
+      }
+      case "body": {
+        const event = purpose.offers.has(rumor.pubkey) ? parseBody(rumor, rumor.pubkey, key.pk, now) : null;
+        if (!event) return null;
+        return () => {
+          const before = tables._version.get(rowId(rumor.pubkey)) ?? null;
+          tables._version.put(rowId(rumor.pubkey), { ...storeBody(before, event), offer: rumor.pubkey, seenAt: before?.seenAt ?? Date.now() });
+        };
+      }
+      case "my offer":
+        return prepareMessage({ offer: key.pk, request: rumor.pubkey }, rumor);
+      case "my request":
+        return prepareMessage({ offer: purpose.offer, request: key.pk }, rumor);
+    }
+  }
+
+  function storeHello(inbox: OwnKey, type: string, rumor: Rumor) {
+    const id = rowId(inbox, rumor.pubkey, type);
+    const before = tables._hello.get(id);
+    if (before ? before.rumor.created_at < rumor.created_at : tables._hello.rows().size < MAX_HELLOS) tables._hello.put(id, { inbox, rumor });
+  }
+
+  type StoredBody = Parameters<typeof tables._arrival.put>[1]["body"];
+  function storeArrival(offer: Hex, circle: Hex, body: StoredBody, sentAt: number) {
+    const id = rowId(offer, circle, body.pk);
+    const before = tables._arrival.get(id);
+    if (before ? before.sentAt >= sentAt : !count(`${circle} ${dayOf(sentAt)}`, MAX_NEW_OFFERS)) return;
+    tables._arrival.put(id, { offer, circle, body, sentAt });
+  }
+
+  function prepareMessage(pair: ChatPair, rumor: Rumor): (() => void) | null {
+    const message = parseChatMessage(rumor, pair);
+    if (!message) return null;
+    const chatId = rowId(pair.offer, pair.request);
+    const own = mineByPubkey.value.get(pair.offer);
+    const isRequest = own !== undefined && message.type === "request" && message.from === pair.request;
+    const route = isRequest ? checkRequest(secp, state.requiredRoot(), message.proof, pair.request, own, network.value) : null;
+    if (isRequest && !route) return null;
+    return () => {
+      const id = rowId(message.id);
+      const chat = tables.chat.get(chatId);
+      if (tables.message.get(id) || chat?.blocked) return;
+      const known = messagesOf.value.get(chatId) ?? [];
+      const isAccepted = !own || known.some((other) => other.message.type === "accept");
+      if (!isAccepted && !count(chatId, MAX_MESSAGES, known.length)) return;
+      tables.message.put(id, { chat: chatId, message });
+      if (own && route && message.type === "request") {
+        tables.chat.put(chatId, { ...pair, snapshot: own.offer, relays: message.relays, routes: [route] });
+      }
+      onMessage(chatId, message);
+    };
+  }
+
+  const handlers: WrapHandlers = {
+    cursor: {
+      get: (relay, key) => positions.get(rowId(relay, key)) ?? tables._cursor.get(rowId(relay, key)),
+      set(relay, key, position) {
+        const id = rowId(relay, key);
+        positions.set(id, position);
+        answered.add(key);
+        flushSoon();
+        const stored = tables._cursor.get(id);
+        const isNew = !stored || stored.missingBefore !== position.missingBefore || position.at > stored.at + POSITION_STEP;
+        if (!isNew) return;
+        newPositions.set(id, { relay, key, ...position });
+        flushSoon();
+      },
+    },
+    isKnown: (id) => opened.has(rowId(id)) || tables._wrap.get(rowId(id)) !== undefined,
+    onEvent,
+  };
+
+  return {
+    inboxes,
+    sources,
+    handlers,
+    flush,
+    /** Every key was read from at least one relay. */
+    isCaughtUp,
+    /** Everything is asked for again. */
+    expect() {
+      answered.clear();
+      isCaughtUp.value = false;
+    },
+    forget() {
+      clearTimeout(timer);
+      timer = undefined;
+      waiting = [];
+      positions.clear();
+      newPositions.clear();
+      opened.clear();
+      answered.clear();
+      isCaughtUp.value = false;
+    },
+  };
+}
+export type Intake = ReturnType<typeof createIntake>;

@@ -1,5 +1,139 @@
-import { Stack } from "expo-router";
+import { useFonts } from "expo-font";
+import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider as NavigationTheme } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { StyleSheet, useColorScheme } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { I18nProvider, useI18n } from "@/i18n";
+import { usePreferences, useSession, useStatus } from "@/model";
+import { BlockedScreen } from "@/shell/BlockedScreen";
+import { useNotices } from "@/shell/notices";
+import { Shell } from "@/shell/Shell";
+import { usePageStyle } from "@/shell/usePageStyle";
+import { fontFiles } from "@/ui/theme/fontFiles";
+import { PortalHost } from "@/ui/sheet";
+import { sheetRoute } from "@/ui/sheet/route";
+import { ThemeProvider, useColours, useMode, useRoom } from "@/ui/theme";
+import { Tooltips } from "@/ui/Tooltips";
+
+/** A page that was opened by a link has the market below it. */
+export const unstable_settings = { anchor: "(tabs)" };
+
+void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  return <Stack />;
+  const { appearance, language } = usePreferences();
+  const system = useColorScheme();
+  const [hasFonts, fontError] = useFonts(fontFiles);
+  const { blocked } = useStatus();
+  const isOpening = useSession().state === "opening";
+  const isReady = (hasFonts || fontError !== null) && (!isOpening || blocked !== null);
+
+  useEffect(() => {
+    if (isReady) void SplashScreen.hideAsync();
+  }, [isReady]);
+
+  if (!isReady) return null;
+  const mode = appearance === "system" ? (system === "dark" ? "dark" : "light") : appearance;
+  return (
+    <GestureHandlerRootView style={styles.app}>
+      <I18nProvider language={language}>
+        <ThemeProvider mode={mode}>
+          {blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}
+          <PortalHost />
+          <Tooltips />
+        </ThemeProvider>
+      </I18nProvider>
+    </GestureHandlerRootView>
+  );
 }
+
+/** The route the app opens with, and where it goes when a page is not for this moment. */
+const starts = { opening: "welcome", none: "welcome", restoring: "restore/progress", ready: "(tabs)" } as const;
+
+/** Pages that need an account. */
+const pages = [
+  "account/delete",
+  "account/help",
+  "account/index",
+  "account/licences",
+  "account/me",
+  "account/network/index",
+  "account/network/operator",
+  "account/network/server",
+  "account/notifications",
+  "account/phrase/confirm",
+  "account/phrase/index",
+  "account/privacy",
+  "bring/code",
+  "bring/contacts",
+  "bring/follows",
+  "bring/index",
+  "bring/lookup",
+  "bring/nostr",
+  "bring/phone",
+  "bring/qr",
+  "bring/result",
+  "chat/[id]",
+  "club/[id]",
+  "club/new",
+  "connecting",
+  "crowd/[id]",
+  "friend/[id]",
+  "friends",
+  "hidden-circles",
+  "my-offer/[id]/edit",
+  "my-offer/[id]/index",
+  "offer/[id]",
+  "reset-circle",
+];
+
+const fromBelow = { animation: "slide_from_bottom" } as const;
+
+function Navigator() {
+  const { language } = useI18n();
+  const mode = useMode();
+  const colours = useColours();
+  const { state } = useSession();
+  const { isWide } = useRoom();
+  const start = starts[state];
+  /** A sheet that takes the place of the detail next to a list. */
+  const paneRoute = isWide ? {} : sheetRoute;
+  usePageStyle(language);
+  useNotices();
+  const base = mode === "dark" ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: { ...base.colors, background: colours.page, card: colours.page, text: colours.ink, primary: colours.ink },
+  };
+  return (
+    <NavigationTheme value={theme}>
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
+      <Shell>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colours.page } }}>
+          <Stack.Protected guard={state === "ready"} redirectTo={start}>
+            <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+            {pages.map((name) => (
+              <Stack.Screen key={name} name={name} />
+            ))}
+            <Stack.Screen name="new-offer" options={fromBelow} />
+            <Stack.Screen name="filters" options={paneRoute} />
+            <Stack.Screen name="account/preference/[name]" options={paneRoute} />
+            <Stack.Screen name="account/network/add" options={sheetRoute} />
+            <Stack.Screen name="account/network/directories" options={sheetRoute} />
+          </Stack.Protected>
+          <Stack.Protected guard={state === "none"} redirectTo={start}>
+            <Stack.Screen name="welcome" options={{ animation: "fade" }} />
+            <Stack.Screen name="restore/index" />
+          </Stack.Protected>
+          <Stack.Protected guard={state === "restoring"} redirectTo={start}>
+            <Stack.Screen name="restore/progress" />
+          </Stack.Protected>
+          <Stack.Screen name="invite" options={isWide ? sheetRoute : fromBelow} />
+        </Stack>
+      </Shell>
+    </NavigationTheme>
+  );
+}
+
+const styles = StyleSheet.create({ app: { flex: 1 } });

@@ -1,0 +1,112 @@
+import type { Outcome, Reason } from "./outcome";
+import type { Id, NamedPerson, Seconds } from "./shared";
+
+export type Country = "CZ" | "SK";
+export const COUNTRIES: readonly { readonly id: Country; readonly callingCode: string }[] = [
+  { id: "CZ", callingCode: "+420" },
+  { id: "SK", callingCode: "+421" },
+];
+
+export type SendProblem =
+  | "country not supported"
+  | "sms unavailable"
+  /** The directory sent all its messages for today. */
+  | "daily limit"
+  /** This number or this connection asked too often. See `sendAgainAt`. */
+  | "too many requests"
+  | "offline"
+  /** The directory gave an answer that cannot be right. */
+  | "failed";
+
+/** After `too many tries` and `expired` only a new code helps. */
+export type CodeProblem = SendProblem | "wrong code" | "too many tries" | "expired";
+
+export type Verification =
+  | {
+      readonly step: "number";
+      readonly sending: boolean;
+      readonly problem: SendProblem | null;
+      readonly sendAgainAt: Seconds | null;
+    }
+  | {
+      readonly step: "code";
+      /** As people write it. */
+      readonly number: string;
+      readonly checking: boolean;
+      readonly sending: boolean;
+      readonly problem: CodeProblem | null;
+      readonly sendAgainAt: Seconds;
+    }
+  | { readonly step: "verified"; readonly number: string };
+
+export type ContactRow = NamedPerson & { readonly number: string; readonly leftOut: boolean };
+
+export type Contacts =
+  /** Explain first, then `readContacts` shows the question of the system. */
+  | { readonly state: "not asked" }
+  | { readonly state: "loading" }
+  | { readonly state: "denied" }
+  /** Web: `importContacts` or `typeContacts`. */
+  | { readonly state: "no address book" }
+  /** Nobody has a number that can be used. Short codes and toll-free numbers do not count. */
+  | { readonly state: "none found" }
+  | {
+      readonly state: "ready";
+      /** The system shows only some contacts to the app. `chooseContacts` changes that. */
+      readonly limited: boolean;
+      /** Left out people first, then by name. Only those that match the search. */
+      readonly rows: readonly ContactRow[];
+      /** These two count everyone. */
+      readonly selected: number;
+      readonly total: number;
+    };
+
+export type Directory = { readonly name: string; readonly answers: boolean };
+
+/** Goes on in the background, whatever screen is open. */
+export type Lookup =
+  | { readonly state: "none" }
+  | {
+      /** `waiting`: a directory does not answer. All of them have to, so there is no half result. */
+      readonly state: "running" | "waiting";
+      readonly done: number;
+      readonly total: number;
+      readonly directories: readonly Directory[];
+    }
+  /** What was checked stays. The rest goes on by itself. */
+  | { readonly state: "limit reached"; readonly done: number; readonly total: number; readonly moreAt: Seconds | null }
+  /** The directories no longer accept the verification of my number. */
+  | { readonly state: "verify again" }
+  | {
+      readonly state: "finished";
+      /** They become friends once they have my number, too. */
+      readonly onVextr: readonly NamedPerson[];
+      /** Saved numbers that now connect me to others. */
+      readonly connecting: number;
+    };
+
+export type PhoneModel = {
+  useVerification(): Verification;
+  /** The value is the number to confirm and to pass to `sendCode`. */
+  checkNumber(country: Country, typed: string): Outcome<Reason<"invalid number" | "country not supported">, string>;
+  sendCode(number: string): void;
+  sendCodeAgain(): void;
+  confirmCode(code: string): void;
+  /** Back to the first step, also to add another number. */
+  changeNumber(): void;
+
+  useContacts(search: string): Contacts;
+  readContacts(): void;
+  /** iPhone: the system list for limited access. */
+  chooseContacts(): void;
+  /** The text of a .vcf file. */
+  importContacts(vcf: string): Outcome<Reason<"unreadable file" | "no numbers">>;
+  /** One number per line, with an optional name after a comma. */
+  typeContacts(lines: string): Outcome<{ readonly reason: "invalid numbers"; readonly numbers: readonly string[] }>;
+  /** Remembered. Before the lookup it also keeps the number from being looked up. */
+  leaveOut(contacts: readonly Id[] | "everyone", leftOut: boolean): void;
+
+  useLookup(): Lookup;
+  startLookup(): void;
+  retryLookup(): void;
+};

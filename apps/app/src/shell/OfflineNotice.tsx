@@ -1,0 +1,30 @@
+import { useRouter } from "expo-router";
+import { useI18n } from "@/i18n";
+import { model, useStatus } from "@/model";
+import { OfflineBanner } from "@/ui/Messages";
+
+/** Under the header of a list: no connection, no room, or a private window. One at a time, the most urgent first. */
+export function OfflineNotice() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { offline, queued, storage } = useStatus();
+  if (offline)
+    return (
+      <OfflineBanner
+        title={t("everywhere.offlineBanner.title")}
+        note={queued > 0 ? t("everywhere.queuedWrites.count", { count: queued }) : t("everywhere.offlineBanner.body")}
+        action={{ label: t("common.actions.retry"), onPress: model.app.retryConnection }}
+      />
+    );
+  if (storage === "full") return <OfflineBanner icon="alert" title={t("everywhere.errors.storageFull")} />;
+  if (storage === "temporary")
+    return (
+      <OfflineBanner
+        icon="alert"
+        title={t("everywhere.temporaryStorage.title")}
+        note={t("everywhere.temporaryStorage.body")}
+        action={{ label: t("everywhere.temporaryStorage.action"), onPress: () => router.push("/account/phrase") }}
+      />
+    );
+  return null;
+}

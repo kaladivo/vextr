@@ -1,0 +1,176 @@
+import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { keepTogether, useI18n } from "@/i18n";
+import type { Delivery } from "@/model/chats";
+import { Icon } from "../Icon";
+import { Photo, type PhotoSource } from "../Photo";
+import { Text } from "../Text";
+import { useColours } from "../theme";
+import { usesMouse } from "../usesMouse";
+import { Touch, type TouchProps } from "../Touch";
+
+export type BubbleProps = {
+  readonly mine: boolean;
+  /** The message. A photo can come with or without it. */
+  readonly text?: string;
+  /** Small, below the text. */
+  readonly note?: string;
+  /** For something that is not the message itself, such as "Message deleted". */
+  readonly quiet?: boolean;
+  readonly photo?: { readonly source: PhotoSource; readonly aspect: number; readonly label: string };
+  /** The message this one answers, in one line. */
+  readonly quote?: { readonly sender: string; readonly text: string };
+  readonly reactions?: readonly string[];
+  /** Under the last message of a group. */
+  readonly time?: string;
+  /** Only for my messages. */
+  readonly delivery?: Delivery | null;
+  /** Tries again when it failed. */
+  readonly onPress?: (() => void) | undefined;
+  readonly onLongPress?: (() => void) | undefined;
+  /** Wider next to a list than on a phone. */
+  readonly maxWidth?: number;
+} & Pick<TouchProps, "accessibilityActions" | "onAccessibilityAction">;
+
+function Status({ delivery, time }: { readonly delivery: Delivery | null; readonly time?: string | undefined }) {
+  const { t } = useI18n();
+  if (delivery === "failed")
+    return (
+      <View style={styles.status}>
+        <Icon name="alert" size={16} colour="bad" />
+        <Text variant="meta" strong colour="bad">
+          {t(usesMouse ? "chats.chat.status.failedMouse" : "chats.chat.status.failed")}
+        </Text>
+      </View>
+    );
+  if (delivery === "waiting")
+    return (
+      <View style={styles.status}>
+        <Icon name="time" size={14} colour="ink2" />
+        <Text variant="time" colour="ink2">
+          {t("everywhere.queuedWrites.label")}
+        </Text>
+      </View>
+    );
+  const text = delivery === "sending" ? t("chats.chat.status.sending") : time;
+  return text === undefined ? null : (
+    <View style={styles.status}>
+      <Text variant="time" colour="ink2">
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/** Mine is soft and right, theirs is a tile and left. The bubble and the line below it are one target. */
+export function Bubble({
+  mine,
+  text,
+  note,
+  quiet = false,
+  photo,
+  quote,
+  reactions = [],
+  time,
+  delivery = null,
+  onPress,
+  onLongPress,
+  maxWidth = 290,
+  accessibilityActions,
+  onAccessibilityAction,
+}: BubbleProps) {
+  const colours = useColours();
+  const ink = mine ? "onsoft" : "ink";
+  const ink2 = mine ? "onsoft2" : "ink2";
+  const content = (
+    <>
+      <View style={[styles.bubble, photo && styles.photoBubble, { backgroundColor: colours[mine ? "soft" : "tile"] }]}>
+        {quote && (
+          <View style={[styles.quote, photo && styles.padded, { borderColor: colours[ink2] }]}>
+            <Text variant="meta" strong colour={ink2} numberOfLines={1}>
+              {quote.sender}
+            </Text>
+            <Text variant="meta" colour={ink2} numberOfLines={1}>
+              {quote.text}
+            </Text>
+          </View>
+        )}
+        {photo && (
+          <Photo source={photo.source} label={photo.label} style={[styles.photo, { aspectRatio: photo.aspect }]} />
+        )}
+        {text !== undefined && (
+          <View style={photo && styles.padded}>
+            <Text selectable={usesMouse} variant="large" colour={quiet ? ink2 : ink}>
+              {keepTogether(text)}
+            </Text>
+            {note !== undefined && (
+              <Text variant="meta" colour={ink2}>
+                {note}
+              </Text>
+            )}
+          </View>
+        )}
+      </View>
+      {reactions.length > 0 && (
+        <View style={[styles.reactions, { backgroundColor: colours.raised, borderColor: colours.page }]}>
+          <Text variant="meta">{reactions.join(" ")}</Text>
+        </View>
+      )}
+      <Status delivery={delivery} time={time} />
+    </>
+  );
+  const style = [styles.message, { maxWidth }, mine ? styles.mine : styles.theirs];
+  if (!onPress && !onLongPress) return <View style={style}>{content}</View>;
+  return (
+    <Touch
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityActions={accessibilityActions}
+      onAccessibilityAction={onAccessibilityAction}
+      aria-label={[quote?.sender, text, photo?.label, time].filter(Boolean).join(", ")}
+      style={style}
+    >
+      {content}
+    </Touch>
+  );
+}
+
+/** A line from the app itself, in the middle: "Request accepted". */
+export function SystemLine({ children, done = false }: { readonly children: ReactNode; readonly done?: boolean }) {
+  return (
+    <View style={styles.system}>
+      {done && <Icon name="check" size={16} colour="ok" />}
+      <Text variant="meta" colour="ink2" centred>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  message: { minHeight: 44, justifyContent: "center" },
+  mine: { alignSelf: "flex-end", alignItems: "flex-end" },
+  theirs: { alignSelf: "flex-start", alignItems: "flex-start" },
+  bubble: { borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, maxWidth: "100%" },
+  photoBubble: { paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden" },
+  padded: { marginHorizontal: 14, marginVertical: 10 },
+  photo: { width: 260 },
+  quote: { borderLeftWidth: 2, paddingLeft: 8, marginBottom: 6 },
+  reactions: {
+    marginTop: -8,
+    marginHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+  },
+  status: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 4, paddingHorizontal: 4, paddingLeft: 14 },
+  system: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginVertical: 6,
+    paddingHorizontal: 16,
+  },
+});

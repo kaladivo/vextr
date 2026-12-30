@@ -1,0 +1,143 @@
+import { computed, effect } from "@preact/signals-core";
+import {
+  checkReveal,
+  createLocalSigner,
+  SignerError,
+  toNpub,
+  unixNow,
+  type Identifier,
+  type NostrIdentifier,
+  type RevealValues,
+  type TelIdentifier,
+} from "@vextr/core";
+import { secp } from "@vextr/native-crypto";
+import type { MyDetails, Reveal, RevealedPerson, RevealField } from "@/model/reveal";
+import type { RevealSource } from "./chats";
+import type { ChatsState, OpenChat } from "./chatsState";
+import type { Directories } from "./directories";
+import type { Nostr } from "./nostr";
+import { formatNumber } from "./phoneNumbers";
+import { fromDataUri, type Photos } from "./photos";
+import { createLoop, remember } from "./reactive";
+import type { State } from "./state";
+import type { StoredPicture } from "./storage/tables";
+
+/** A field that was asked for and is empty in my account. */
+export class NotSet extends Error {}
+
+/** What I can show about myself, and what others showed me. */
+export function createReveal(state: State, { chats }: ChatsState, directories: Directories, nostr: Nostr, photos: Photos) {
+  const { settings, attestations, attesters, keys } = state;
+
+  const myPhone = computed(() => {
+    const phones = attestations.value.filter(({ identifier }) => identifier.startsWith("tel:"));
+    return phones.find(({ identifier }) => identifier === mainPhone.value) ?? phones[0] ?? null;
+  });
+  const mainPhone = computed(() => state.identities.value.find(({ id }) => id === settings.shared.get("mainPhone"))?.identifier);
+
+  const details = computed((): MyDetails => {
+    const picture = settings.shared.get("photo");
+    const mine = nostr.identity.value;
+    return {
+      name: settings.shared.get("name"),
+      photo: picture && photos.photoFrom("me", picture),
+      phone: myPhone.value && formatNumber(numberIn(myPhone.value.identifier)),
+      npub: mine && toNpub(mine.identifier.slice("nostr:".length)),
+    };
+  });
+
+  const source: RevealSource = {
+    async values(fields) {
+      if (isMissing(fields)) throw new NotSet();
+      const picture = fields.includes("photo") ? settings.shared.get("photo") : null;
+      return {
+        name: fields.includes("name") ? settings.shared.get("name") : null,
+        photo: picture && (await sendPicture(picture)),
+        phone: fields.includes("phone") ? ((myPhone.value?.identifier as TelIdentifier | undefined) ?? null) : null,
+        npub: fields.includes("npub") ? ((nostr.identity.value?.identifier as NostrIdentifier | undefined) ?? null) : null,
+      };
+    },
+    async signers({ phone, npub }) {
+      if (npub && !nostr.signer.value) throw new SignerError("unreachable", "No signer on this device");
+      return [
+        ...(phone ? [createLocalSigner(secp, keys.discovery(phone).sk)] : []),
+        ...(npub && nostr.signer.value ? [nostr.signer.value] : []),
+      ];
+    },
+    attestation: ({ phone }: RevealValues) => attestations.value.find(({ identifier }) => identifier === phone)?.attestation.event ?? null,
+  };
+
+  /** Encrypted again for every person, so that a server cannot tell that two of them got the same picture. */
+  const sendPicture = ({ uri, ...about }: StoredPicture) => photos.send(fromDataUri(uri), { ...about, mimeType: mimeTypeOf(uri) });
+
+  const isMissing = (fields: readonly RevealField[]) => fields.some((field) => details.value[field] === null);
+
+  // Theirs
+
+  /** Checked once for each state of a chat. */
+  const checked = computed(() => {
+    const trusted = attesters.value;
+    return remember(({ me, pair, isAuthor, state: { reveal } }: OpenChat) =>
+      reveal.received.map((answer) => ({
+        values: answer.reveal.values,
+        check: checkReveal(secp, me, isAuthor ? pair.request : pair.offer, answer, trusted, unixNow()),
+      })),
+    );
+  });
+
+  /** What was shown last wins. */
+  function theirsOf(chat: OpenChat): (RevealedPerson & { readonly identifiers: readonly Identifier[] }) | null {
+    const answers = checked.value(chat);
+    if (answers.length === 0) return null;
+    const revealed = settings.local.get("revealed") ?? {};
+    const last = <Field extends RevealField>(field: Field) => answers.findLast(({ values }) => values[field] !== null);
+    const [phone, npub] = [last("phone"), last("npub")];
+    const photo = last("photo")?.values.photo;
+    const [number, profile] = [phone?.values.phone, npub?.values.npub];
+    return {
+      name: last("name")?.values.name ?? null,
+      photo: photo ? photos.photoOf(photo) : null,
+      phone: number ? { number: formatNumber(numberIn(number)), verified: revealed[number] !== undefined && revealed[number] === phone?.check.phone?.hash } : null,
+      npub: profile ? { npub: toNpub(profile.slice("nostr:".length)), verified: npub?.check.npub ?? false } : null,
+      identifiers: [number, profile].flatMap((identifier) => identifier ?? []),
+    };
+  }
+
+  /** A proof is complete only when a directory gives the same hash for the number. */
+  const verifying = createLoop(async () => {
+    const revealed = settings.local.get("revealed") ?? {};
+    for (const chat of chats.value.values()) {
+      if (chat.state.reveal.received.length === 0) continue;
+      for (const { values, check } of checked.value(chat)) {
+        if (!values.phone || !check.phone || revealed[values.phone]) continue;
+        const hash = await directories.hashOf(values.phone);
+        if (hash) settings.local.set("revealed", { ...settings.local.get("revealed"), [values.phone]: hash });
+      }
+    }
+    return true;
+  }, { retry: 30_000 });
+
+  function friendshipOf(theirs: { readonly identifiers: readonly Identifier[] } | null): Reveal["friendship"] {
+    if (!theirs) return "not yet";
+    if (theirs.identifiers.length === 0) return "needs phone or npub";
+    return theirs.identifiers.some((identifier) => state.peopleByIdentifier.value.has(identifier)) ? "friends" : "possible";
+  }
+
+  return {
+    source,
+    details,
+    isMissing,
+    theirsOf,
+    friendshipOf,
+    start: () =>
+      effect(() => {
+        void [chats.value, attestations.value];
+        verifying.wake();
+      }),
+    stop: () => verifying.stop(),
+  };
+}
+export type Reveals = ReturnType<typeof createReveal>;
+
+const numberIn = (identifier: string) => identifier.slice("tel:".length);
+const mimeTypeOf = (uri: string) => uri.slice("data:".length, uri.indexOf(";"));

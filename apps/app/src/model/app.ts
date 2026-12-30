@@ -1,0 +1,52 @@
+import type { Id } from "./shared";
+
+export type AppStatus = {
+  /** True after five seconds without a connection. */
+  readonly offline: boolean;
+  /** Changes of mine that wait for a connection. */
+  readonly queued: number;
+  /** `temporary`: a private window that may lose everything. `full`: nothing new can be saved. */
+  readonly storage: "fine" | "temporary" | "full";
+  /** Set when no screen can work. Show it instead of all of them. */
+  readonly blocked: Blocked | null;
+};
+
+export type Blocked =
+  /** Web: Vextr is open in another tab. Solved by `takeOver`. */
+  | "other tab"
+  /** The data was written by a newer version of the app. */
+  | "app too old"
+  /** Solved by `restart`, if at all. */
+  | "storage failed";
+
+export type Badges = { readonly chats: number; readonly people: number };
+
+export type Access = "not asked" | "allowed" | "denied";
+
+/** What a system notification is about. It never names anyone but a friend. */
+export type Notice =
+  | { readonly type: "request" | "message" | "trade" | "reveal"; readonly chatId: Id }
+  | { readonly type: "offers"; readonly count: number }
+  | { readonly type: "friend check"; readonly name: string };
+
+export type NoticeText = { readonly title: string; readonly body: string };
+
+export type AppModel = {
+  useStatus(): AppStatus;
+  /** Numbers on the tabs. */
+  useBadges(): Badges;
+  retryConnection(): void;
+  takeOver(): void;
+  restart(): void;
+
+  /** For scanning QR codes. */
+  useCamera(): Access;
+  askForCamera(): Promise<void>;
+  openSystemSettings(): void;
+
+  /** Call it once while the app loads, outside of components, because notifications are also written in the background. */
+  setNoticeText(describe: (notice: Notice) => NoticeText): void;
+  /** The notification that opened the app. Navigate, then call `forgetOpenedNotice`. */
+  useOpenedNotice(): Notice | null;
+  forgetOpenedNotice(): void;
+};

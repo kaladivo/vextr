@@ -1,0 +1,199 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { bech32 } from "@scure/base";
+import { createLocalSigner, nobleSecp, toNpub } from "@vextr/core";
+import { readInvite } from "./support/invites";
+import { bringPhone, createPerson, eventually, lookAround, type Person } from "./support/person";
+import { startServers, type Servers } from "./support/servers";
+
+let servers: Servers;
+beforeAll(async () => {
+  servers = await startServers();
+});
+afterAll(() => servers.stop());
+
+const newPerson = async (options: Parameters<typeof createPerson>[1] = {}) => {
+  const person = createPerson(servers.config, options);
+  await lookAround(person);
+  return person;
+};
+
+/** Both hold the phone of the other. */
+async function meet(host: Person, guest: Person) {
+  host.invites.setMyName("Host");
+  const link = readInvite(host);
+  expect(guest.invites.read(link)).toMatchObject({ type: "friend", name: "Host", problem: null });
+  expect((await guest.invites.addFriend(link, { nickname: "Host", myName: "Guest" })).ok).toBe(true);
+  await eventually(() => host.people.usePeople().friends > 0 && guest.people.usePeople().friends > 0, "a friendship by QR code");
+}
+
+function publish(person: Person, title: string, audience: { to: "friends" | "friends of friends" | null; clubs?: readonly string[] }): string {
+  person.drafts.change("new", {
+    type: "service",
+    side: "sell",
+    title,
+    price: { mode: "free", amount: "", min: "", max: "", currency: "CZK", per: null, premium: 0 },
+    remote: true,
+    audience: { clubs: [], ...audience },
+  });
+  const published = person.drafts.publish("new");
+  if (!published.ok) throw new Error(JSON.stringify(published.problems));
+  return published.value;
+}
+
+const titles = (person: Person) => {
+  person.market.showNew();
+  return person.market.useMarket().rows.flatMap((row) => (row.type === "offer" && !row.offer.mine ? [row.offer.title] : []));
+};
+
+test("friends by QR code see offers, pauses, edits and ends", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  await meet(host, guest);
+  expect(guest.invites.read(readInvite(host, true))).toMatchObject({ problem: "already friends" });
+
+  const id = publish(host, "Doučování", { to: "friends" });
+  await eventually(() => titles(guest).includes("Doučování"), "the offer");
+  host.offers.pause(id);
+  await eventually(() => titles(guest).length === 0, "the pause");
+  host.offers.resume(id);
+  await eventually(() => titles(guest).length === 1, "the return");
+  host.drafts.change(id, { title: "Doučování matematiky" });
+  expect(host.drafts.publish(id).ok).toBe(true);
+  await eventually(() => titles(guest).includes("Doučování matematiky"), "the edit");
+
+  // A removed friend keeps what is there, but gets nothing new.
+  const [friend] = host.people.useFriends("");
+  host.people.remove(friend?.id ?? "");
+  expect(host.people.usePeople().friends).toBe(0);
+  await eventually(() => titles(guest).length === 0, "the offer moves away from a removed friend");
+  publish(host, "Jen pro ostatní", { to: "friends" });
+  await Bun.sleep(1500);
+  expect(titles(guest)).toEqual([]);
+});
+
+test("a declined request can be sent again later", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  await meet(host, guest);
+  publish(host, "Pračka", { to: "friends" });
+  await eventually(() => titles(guest).includes("Pračka"), "the offer");
+  const [row] = guest.market.useMarket().rows;
+  const id = row?.id ?? "";
+  expect(guest.market.request(id, "  ")).toEqual({ ok: false, reason: "empty" });
+  const asked = guest.market.request(id, "Beru");
+  if (!asked.ok) throw new Error(asked.reason);
+  expect(guest.market.request(id, "Beru")).toEqual({ ok: false, reason: "already talking" });
+  const request = await eventually(() => host.chats.useChats("").requests[0], "the request");
+  expect(request.connections).toMatchObject([{ via: "friend" }]);
+  host.chats.decline(request.id, "Už je pryč");
+  const chat = await eventually(() => {
+    const page = guest.chats.useChat(asked.value);
+    return page.state === "ready" && page.chat.phase.type === "declined" && page.chat;
+  }, "the answer");
+  expect(chat.phase).toMatchObject({ by: "them", reason: "Už je pryč" });
+  const page = guest.market.useOffer(id);
+  expect(page.state === "ready" && page.offer.footer.state).toBe("cooling down");
+  expect(guest.market.request(id, "Prosím")).toEqual({ ok: false, reason: "cooling down" });
+});
+
+test("members of a club see its offers until they leave", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  const created = await host.clubs.create({ name: "Cyklisti", picture: null });
+  if (!created.ok) throw new Error(created.reason);
+  const club = host.clubs.useClub(created.value);
+  const link = club.state === "ready" ? club.club.link : "";
+  expect(guest.invites.read(link)).toMatchObject({ type: "club", name: "Cyklisti", problem: null });
+  expect(guest.clubs.join(link)).toEqual({ ok: true, value: created.value });
+  expect(guest.clubs.join(link)).toEqual({ ok: false, reason: "already in" });
+  publish(host, "Přilba", { to: null, clubs: [created.value] });
+  await eventually(() => titles(guest).includes("Přilba"), "the club offer");
+  expect(guest.market.useMarket().rows).toMatchObject([{ offer: { connections: [{ via: "club", name: "Cyklisti" }] } }]);
+  host.clubs.leave(created.value);
+  await eventually(() => host.offers.useMyOffers().paused.length === 1, "an offer for nobody is paused");
+  guest.clubs.leave(created.value);
+  expect(titles(guest)).toEqual([]);
+});
+
+test("nothing is lost while there is no connection", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  await meet(host, guest);
+  await Promise.all(servers.relays.map((relay) => relay.stop()));
+  await eventually(() => host.app.useStatus().offline, "offline", 9000);
+  publish(host, "Offline nabídka", { to: "friends" });
+  await eventually(() => host.offers.useMyOffers().active[0]?.publishing.state === "waiting for connection", "a waiting offer");
+  expect(host.app.useStatus()).toMatchObject({ offline: true, queued: 1 });
+  for (const relay of servers.relays) relay.restart();
+  host.app.retryConnection();
+  guest.app.retryConnection();
+  await eventually(() => titles(guest).includes("Offline nabídka"), "the offer after the connection is back", 25_000);
+  expect(host.app.useStatus().queued).toBe(0);
+}, 45_000);
+
+test("follows on nostr become friends when both follow each other", async () => {
+  const keys = [1, 2].map(() => crypto.getRandomValues(new Uint8Array(32)));
+  const [myKey, theirKey] = keys as [Uint8Array, Uint8Array];
+  const [mine, theirs] = [createLocalSigner(nobleSecp, myKey), createLocalSigner(nobleSecp, theirKey)];
+  for (const [author, follows, name] of [[mine, theirs, "Já"], [theirs, mine, "Ona"]] as const) {
+    const common = { created_at: 1_700_000_000 };
+    servers.relays[0]?.store(await author.signEvent({ ...common, kind: 3, tags: [["p", follows.publicKey]], content: "" }));
+    servers.relays[0]?.store(await author.signEvent({ ...common, kind: 0, tags: [], content: JSON.stringify({ name }) }));
+  }
+
+  const [me, her] = [await newPerson(), await newPerson()];
+  me.nostr.signInWithKey("nsec1wrong");
+  expect(me.nostr.useLogin()).toMatchObject({ state: "signed out", problem: "invalid key" });
+  me.nostr.signInWithKey(bech32.encodeFromBytes("nsec", myKey));
+  her.nostr.signInWithKey(bech32.encodeFromBytes("nsec", theirKey));
+  for (const person of [her, me]) {
+    await eventually(() => person.nostr.useLogin().state === "signed in", "a login");
+    const [follow] = await eventually(() => {
+      const follows = person.nostr.useFollows("");
+      return follows.state === "ready" && follows.rows;
+    }, "the follows");
+    person.nostr.choose([follow?.id ?? ""], true);
+    expect((await person.nostr.addChosen()).ok).toBe(true);
+  }
+  await eventually(() => me.people.usePeople().friends === 1 && her.people.usePeople().friends === 1, "a friendship by npub");
+  expect(me.people.useFriends("")).toMatchObject([{ name: "Ona", sources: ["nostr"] }]);
+  expect(me.account.useMe().nostr).toEqual({ npub: toNpub(mine.publicKey), via: "key", isReachable: true });
+
+  me.nostr.signOut();
+  await eventually(() => me.nostr.useLogin().state === "signed out", "a logout");
+  expect(me.account.useMe().nostr).toBeNull();
+});
+
+test("deleting the account ends its offers", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  await meet(host, guest);
+  publish(host, "Křeslo", { to: "friends" });
+  await eventually(() => titles(guest).includes("Křeslo"), "the offer");
+  expect((await host.account.deleteAccount()).ok).toBe(true);
+  expect(host.session.useSession().state).toBe("none");
+  expect(host.secrets.size).toBe(0);
+  await eventually(() => titles(guest).length === 0, "the end");
+});
+
+test("a new set of directories replaces the old one after everyone was looked up", async () => {
+  const person = await newPerson();
+  await bringPhone(person, "601000021", "601000022, Dana\n601000023, Emil");
+  const relay = servers.relays[0]?.url.replace("ws", "http") ?? "";
+  expect(await person.network.planDirectories({ add: relay })).toEqual({ ok: false, reason: "unsupported" });
+  expect(await person.network.planDirectories({ add: "http://localhost:1" })).toEqual({ ok: false, reason: "unreachable" });
+  expect(await person.network.planDirectories({ add: "http://example.com" })).toEqual({ ok: false, reason: "invalid address" });
+  const removal = await person.network.planDirectories({ remove: servers.config.directories[1]?.baseUrl ?? "" });
+  if (!removal.ok) throw new Error(removal.reason);
+  expect(removal.value.needsNewCode).toBe(false);
+  person.network.changeDirectories(removal.value);
+  await eventually(() => person.network.useNetwork().servers.directories.length === 1, "the new set");
+  expect(person.network.useNetwork().hasOneOperator).toBe(true);
+  await eventually(() => person.phone.useLookup().state === "finished", "the lookup");
+  expect(person.people.usePeople().connecting).toBe(2);
+});
+
+test("an app that has nothing to do writes nothing", async () => {
+  const idle = createPerson(servers.config);
+  await lookAround(idle);
+  await bringPhone(idle, "601000090", "601000091, Taxi");
+  await Bun.sleep(3000);
+  const before = idle.cloud.writes();
+  await Bun.sleep(3000);
+  expect(idle.cloud.writes()).toBe(before);
+});

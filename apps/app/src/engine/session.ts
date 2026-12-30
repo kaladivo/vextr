@@ -1,0 +1,269 @@
+import { batch, computed, effect, signal } from "@preact/signals-core";
+import { wordlist } from "@scure/bip39/wordlists/english.js";
+import { bytesToHex, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, phraseToRoot, unixNow } from "@vextr/core";
+import { secp } from "@vextr/native-crypto";
+import type { Blocked } from "@/model/app";
+import { done, fail, type Outcome } from "@/model/outcome";
+import type { PhraseFailure, RestoreStep, Session as Stage } from "@/model/session";
+import { clean } from "./cleaning";
+import { forgetSigner } from "./nostr";
+import type { Parts } from "./parts";
+import { until } from "./reactive";
+import { clearTables, loadTables } from "./storage/tables";
+
+const ROOT = "vextr.root";
+const SYNC_TIMEOUT = 20_000;
+const BACKGROUND_TIME = 25_000;
+const END_TIMEOUT = 10_000;
+
+/** Opens an account, and starts sending only when this device knows enough about it. */
+export function createSession(parts: Parts, startViews: () => () => void) {
+  const { device, state, intake, relays, friends, discovery, directories, posting, photos, nostr, reveal, chats, prices } = parts;
+  const { config, tables, settings, database, minute } = state;
+  const stage = signal<Stage>({ state: "opening" });
+  const blocked = signal<Blocked | null>(null);
+  let stops: (() => void)[] = [];
+  /** Ends a search that is still waiting when the user goes back. */
+  let searches = 0;
+
+  const setStep = (step: RestoreStep) => {
+    stage.value = { state: "restoring", step };
+  };
+  const syncRelays = computed(() => settings.shared.get("syncRelays") ?? config.syncRelays);
+
+  // Opening
+
+  async function begin(takeOver: boolean) {
+    const isFree = await device.claim({ takeOver, onLost: () => void lose() });
+    if (!isFree) return block("other tab");
+    batch(() => {
+      blocked.value = null;
+      stage.value = { state: "opening" };
+    });
+    try {
+      const root = await device.secrets.read(ROOT);
+      if (!root) return void (stage.value = { state: "none" });
+      await open(hexToBytes(root));
+      if (settings.local.get("mayBeSent")) run();
+      else await search();
+    } catch (error) {
+      block(isTooOld(error) ? "app too old" : "storage failed");
+    }
+  }
+
+  const block = (reason: Blocked) => {
+    blocked.value = reason;
+  };
+
+  async function lose() {
+    block("other tab");
+    halt();
+    await database.peek()?.close();
+    forget();
+  }
+
+  async function open(root: Uint8Array) {
+    const opened = await device.openDatabase(evoluOwnerBytes(root));
+    state.root.value = root;
+    database.value = opened;
+    await loadTables(tables, opened);
+  }
+
+  /** From here on messages go out. */
+  function run() {
+    minute.value = unixNow();
+    clean(state);
+    relays.open();
+    const timer = setInterval(() => {
+      minute.value = unixNow();
+    }, 60_000);
+    const renewal = setInterval(() => posting.renew(), HOUR * 1000);
+    stops = [
+      effect(() => database.value?.useSyncRelays(syncRelays.value)),
+      friends.start(),
+      discovery.start(),
+      directories.start(),
+      posting.start(),
+      photos.start(),
+      reveal.start(),
+      chats.start(),
+      prices.start(),
+      startViews(),
+      () => clearInterval(timer),
+      () => clearInterval(renewal),
+    ];
+    directories.refresh();
+    posting.renew();
+    void nostr.start();
+    void parts.notices.readAccess();
+    stage.value = { state: "ready" };
+  }
+
+  function halt() {
+    searches++;
+    for (const stop of stops) stop();
+    stops = [];
+    for (const part of [posting, chats, reveal, nostr, friends, discovery, directories, photos, prices]) part.stop();
+    intake.flush();
+    relays.close();
+    intake.forget();
+  }
+
+  function forget() {
+    batch(() => {
+      database.value = null;
+      clearTables(tables);
+      state.keys.forget();
+      state.root.value = null;
+    });
+    forgetKeys(secp);
+  }
+
+  // Restoring
+
+  /** Asks all sync servers for the account. One of them may have older data than another. */
+  async function search() {
+    const current = ++searches;
+    setStep({ type: "searching" });
+    const addresses = syncRelays.value;
+    const opened = state.requiredDatabase();
+    opened.useSyncRelays(addresses);
+    const isDone = () => opened.syncRelays.value.length > 0 && opened.syncRelays.value.every(({ state: relay }) => relay === "synced");
+    const hasAll = await until(isDone, SYNC_TIMEOUT);
+    await opened.catchUp();
+    if (current !== searches || stage.peek().state !== "restoring") return;
+    // The account may name other servers than this device started with.
+    if (syncRelays.value.join() !== addresses.join()) return search();
+    const hasData = tables.epoch.rows().size > 0;
+    if (hasAll && hasData) return setStep({ type: "found", ...counts() });
+    const hasAnswer = opened.syncRelays.peek().some(({ state: relay }) => relay === "synced");
+    if (!hasAnswer) return setStep({ type: "unreachable" });
+    setStep({ type: hasData ? "review contacts" : "nothing yet" });
+  }
+
+  const counts = () => ({
+    friends: state.friends.peek().filter((friend) => !friend.removed && isMutual(friend)).length,
+    offers: [...parts.offers.mine.peek().values()].filter(({ offer }) => offer.status !== "ended" && offer.expiresAt > unixNow()).length,
+    chats: tables.chat.rows().size,
+  });
+
+  function readPhrase(phrase: string): Uint8Array | PhraseFailure {
+    const words = phrase.trim().toLowerCase().split(/[^\p{Letter}]+/u).filter(Boolean);
+    if (words.length !== 12) return { reason: "wrong count", count: words.length };
+    const unknown = words.find((word) => !wordlist.includes(word));
+    if (unknown) return { reason: "unknown word", word: unknown };
+    return phraseToRoot(words.join(" ")) ?? { reason: "wrong words" };
+  }
+
+  // Leaving
+
+  /** Readers stop seeing my offers once a relay has the end of each. */
+  async function endOffers(): Promise<boolean> {
+    const active = [...parts.offers.mine.peek().values()].filter(({ offer }) => offer.status !== "ended" && offer.expiresAt > unixNow());
+    for (const { offer } of active) posting.revise(offer.id, { status: "ended" });
+    const isEnded = () => active.every(({ offer }) => {
+      const own = parts.offers.mine.value.get(offer.id);
+      return !own || posting.progressOf(own).sent > 0;
+    });
+    return until(isEnded, END_TIMEOUT);
+  }
+
+  async function removeAccount() {
+    const withdrawals = state.attestations.peek().map(({ identifier, attestation }) => discovery.withdraw(identifier, attestation.hash));
+    await Promise.race([Promise.all(withdrawals), new Promise((resolve) => setTimeout(resolve, END_TIMEOUT))]);
+    await leave();
+  }
+
+  async function leave() {
+    stage.value = { state: "none" };
+    halt();
+    await database.peek()?.destroy();
+    forget();
+    await Promise.all([device.secrets.remove(ROOT), forgetSigner(device)]);
+  }
+
+  // The app comes and goes
+
+  device.onActive((isActive) => {
+    if (stage.peek().state !== "ready") return;
+    if (isActive) {
+      minute.value = unixNow();
+      relays.resume();
+      if (relays.isOffline.peek()) relays.reconnect();
+      void parts.notices.readAccess();
+    } else if (device.sleepsInBackground) {
+      posting.save();
+      relays.pause();
+    }
+  });
+  device.runInBackground(async () => {
+    if (stage.peek().state !== "ready" || device.isActive()) return;
+    minute.value = unixNow();
+    intake.expect();
+    relays.resume();
+    await until(() => intake.isCaughtUp.value, BACKGROUND_TIME);
+    posting.save();
+    if (!device.isActive()) relays.pause();
+    await database.peek()?.saved();
+  });
+
+  return {
+    stage,
+    blocked,
+    start: () => begin(false),
+    takeOver: () => begin(true),
+    async lookAround() {
+      if (stage.peek().state !== "none") return;
+      const root = newRoot();
+      try {
+        await open(root);
+        friends.newCircle();
+        settings.local.set("mayBeSent", true);
+        await state.requiredDatabase().saved();
+        // Last, so a crash in between leaves no account instead of one that waits for a restore.
+        await device.secrets.write(ROOT, bytesToHex(root));
+        run();
+      } catch {
+        block("storage failed");
+      }
+    },
+    async restore(phrase: string): Promise<Outcome<PhraseFailure>> {
+      const root = readPhrase(phrase);
+      if (!(root instanceof Uint8Array)) return { ok: false, ...root };
+      if (stage.peek().state !== "none") return done;
+      setStep({ type: "searching" });
+      try {
+        await open(root);
+        await device.secrets.write(ROOT, bytesToHex(root));
+        void search();
+      } catch (error) {
+        block(isTooOld(error) ? "app too old" : "storage failed");
+      }
+      return done;
+    },
+    keepWaiting: () => void search(),
+    startFresh() {
+      searches++;
+      setStep({ type: "review contacts" });
+    },
+    async finishRestore() {
+      if (stage.peek().state !== "restoring") return;
+      if (tables.epoch.rows().size === 0) friends.newCircle();
+      settings.shared.set("isBackedUp", true);
+      settings.local.set("mayBeSent", true);
+      run();
+      if (tables.contact.rows().size > 0) directories.resumeLookup();
+    },
+    cancelRestore: leave,
+    async deleteAccount(anyway: boolean) {
+      const isEnded = await endOffers();
+      if (!isEnded && !anyway) return fail("offers not ended");
+      await removeAccount();
+      return done;
+    },
+  };
+}
+
+export type Session = ReturnType<typeof createSession>;
+
+const isTooOld = (error: unknown) => error instanceof Error && error.message === ("app too old" satisfies Blocked);

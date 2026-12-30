@@ -1,0 +1,34 @@
+import { batch } from "@preact/signals-core";
+import { DAY, unixNow } from "@vextr/core";
+import type { State } from "./state";
+
+/** Chats and requests about an offer go on after it ended. */
+const KEEP_AFTER_END = 100 * DAY;
+/** Relays keep wraps this long, and a new device or relay may send all of them. */
+const WRAP_LIFETIME = 40 * DAY;
+
+/** Removes what nothing will read again. */
+export function clean({ tables, settings }: State) {
+  const now = unixNow();
+  if ((settings.local.get("cleanedAt") ?? 0) > now - DAY) return;
+  const removeOld = <Row extends { readonly id: string }>(
+    table: { rows(): ReadonlyMap<string, Row>; remove(id: string): void },
+    isOld: (row: Row) => boolean,
+  ) => {
+    for (const row of table.rows().values()) if (isOld(row)) table.remove(row.id);
+  };
+  const drafts = [...tables._draft.rows().values()].flatMap(({ draft }) => draft.photos.map(({ id }) => id));
+  const endedOffers = new Set([...tables.offer.rows().values()].flatMap(({ offerId, offer }) => (offer.expiresAt < now - KEEP_AFTER_END ? [offerId] : [])));
+  const oldBatches = new Set([...tables.batch.rows().values()].flatMap(({ id, offerId }) => (endedOffers.has(offerId) ? [id] : [])));
+  batch(() => {
+    removeOld(tables._arrival, ({ body }) => body.expiresAt < now);
+    removeOld(tables._version, ({ forgetAt }) => forgetAt < now);
+    removeOld(tables._wrap, ({ at }) => at < now - WRAP_LIFETIME);
+    removeOld(tables._picture, ({ file, uploads }) => uploads.length >= file.urls.length && !drafts.includes(file.encryptedHash));
+    removeOld(tables.receipt, ({ batch: id }) => oldBatches.has(id));
+    removeOld(tables.batch, ({ id }) => oldBatches.has(id));
+    removeOld(tables.posted, ({ offerId }) => endedOffers.has(offerId));
+    removeOld(tables.token, ({ expiresAt }) => expiresAt < now - WRAP_LIFETIME);
+    settings.local.set("cleanedAt", now);
+  });
+}

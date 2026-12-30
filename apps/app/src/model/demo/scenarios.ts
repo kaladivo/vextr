@@ -1,0 +1,272 @@
+import { noFilters } from "../filters";
+import type { Id, Photo } from "../shared";
+import { chats, longConversation } from "./data/chats";
+import { FOLLOWS } from "./data/follows";
+import { avatar, HOUR, MINUTE, now, photo } from "./data/make";
+import { brokenNetwork, network, offlineNetwork } from "./data/network";
+import { manyOffers, myOffers, newOffers, offers, taxiOffers } from "./data/offers";
+import { ADDRESS_BOOK, FEW_PEOPLE, MANY_PEOPLE, PEOPLE, through } from "./data/people";
+import type { DemoState, StoredChat, StoredOffer } from "./state";
+
+export const MY_NPUB = `npub1demotereza${"0".repeat(44)}4xw2`;
+
+const picture = (id: Id): Photo => ({ id, width: 640, height: 480, blurhash: photo("boots").blurhash });
+
+/** Somebody who has just opened the app for the first time. */
+const newcomer = (): DemoState => ({
+  status: { offline: false, queued: 0, storage: "fine", blocked: null },
+  session: { state: "ready" },
+  camera: "not asked",
+  openedNotice: null,
+  verification: { step: "number", sending: false, problem: null, sendAgainAt: null },
+  contacts: "not asked",
+  people: [],
+  addressBook: ADDRESS_BOOK,
+  questions: [],
+  lookup: { state: "none" },
+  nostr: { state: "signed out", extension: "not here", problem: null },
+  follows: { state: "loading" },
+  myCode: { state: "needs name" },
+  filters: noFilters("CZK"),
+  offers: [],
+  arriving: [],
+  hiddenCircles: [],
+  crowded: new Set(),
+  capped: new Set(),
+  isLoading: false,
+  refreshing: false,
+  setup: ["bring people", "recovery phrase", "notifications", "first offer"].map((type) => ({ type })) as DemoState["setup"],
+  myOffers: [],
+  drafts: {},
+  chats: [],
+  clubs: [],
+  me: { name: null, photo: null, phones: [], nostr: null },
+  isBackedUp: false,
+  notifications: {
+    access: "not asked",
+    isOn: false,
+    types: { requests: true, messages: true, offers: false, friends: true },
+    canBeLate: true,
+  },
+  preferences: { appearance: "system", currency: "CZK", language: "system" },
+  about: {
+    version: "0.1.0 (demo)",
+    licences: [
+      { name: "Evolu", licence: "MIT", text: "Copyright (c) Evolu contributors" },
+      { name: "React Native", licence: "MIT", text: "Copyright (c) Meta Platforms, Inc. and affiliates." },
+    ],
+  },
+  network: network(),
+  rate: "known",
+  photos: {
+    "asks-first": { photo: picture("asks-first"), loaded: { state: "asks first", server: "photos.at-home.example" } },
+    gone: { photo: picture("gone"), loaded: { state: "failed", reason: "gone" } },
+    loading: { photo: picture("loading"), loaded: { state: "loading" } },
+  },
+});
+
+function withChats(others: readonly StoredOffer[], talks: readonly StoredChat[]): readonly StoredOffer[] {
+  const chatOf = new Map(talks.map(({ id, offer }) => [offer.id, id]));
+  return others.map((offer) => ({ ...offer, chatId: chatOf.get(offer.id) ?? null }));
+}
+
+/** An account that is in use. */
+function full(): DemoState {
+  const mine = myOffers();
+  const talks = chats(offers(), mine);
+
+  return {
+    ...newcomer(),
+    camera: "allowed",
+    verification: { step: "verified", number: "+420 777 000 200" },
+    contacts: "ready",
+    people: PEOPLE,
+    questions: [
+      { type: "new key", id: "question-eva", friend: { id: "marek", name: "Marek Šimek" }, source: "phone" },
+      { type: "late code", id: "question-late", name: "Terka z práce" },
+    ],
+    lookup: { state: "finished", onVextr: PEOPLE.filter(({ friend }) => friend?.sources.includes("phone")), connecting: 212 },
+    nostr: { state: "signed in", via: "signer", npub: MY_NPUB },
+    follows: { state: "ready", all: FOLLOWS },
+    myCode: {
+      state: "ready",
+      name: "Terka",
+      qr: "vextr:friend/own-1",
+      link: "https://vextr.example/friend#own-1",
+      expiresAt: now() + 15 * MINUTE,
+    },
+    offers: [...withChats(offers(), talks), ...taxiOffers()],
+    arriving: newOffers(),
+    crowded: new Set(["contact-taxi"]),
+    setup: [{ type: "recovery phrase" }],
+    myOffers: mine,
+    chats: talks,
+    clubs: [
+      { id: "club-bitcoiners", name: "Brno Bitcoin klub", picture: photo("bitcoiners"), qr: "vextr:club/bitcoiners", link: "https://vextr.example/club#bitcoiners" },
+      { id: "club-cyclists", name: "Cyklo Vysočina", picture: photo("cyclists"), qr: "vextr:club/cyclists", link: "https://vextr.example/club#cyclists" },
+    ],
+    me: {
+      name: "Tereza Malá",
+      photo: photo("tereza"),
+      phones: [
+        { id: "phone-1", number: "+420 777 000 200", verified: true, isMain: true },
+        { id: "phone-2", number: "+421 900 000 200", verified: false, isMain: false },
+      ],
+      nostr: { npub: MY_NPUB, via: "signer", isReachable: true },
+    },
+    isBackedUp: true,
+    notifications: {
+      access: "allowed",
+      isOn: true,
+      types: { requests: true, messages: true, offers: false, friends: true },
+      canBeLate: true,
+    },
+  };
+}
+
+function many(): DemoState {
+  const state = full();
+  const [longest, ...others] = state.chats.filter(({ phase }) => phase.type === "open") as [StoredChat, ...StoredChat[]];
+  const copies = Array.from({ length: 200 }, (_, i): StoredChat => {
+    const chat = others[i % others.length] as StoredChat;
+    const id = `${chat.id}-${i}`;
+    return { ...chat, id, person: { ...chat.person, avatar: avatar(id) } };
+  });
+  return {
+    ...state,
+    people: MANY_PEOPLE,
+    offers: [...manyOffers(1500), ...taxiOffers()],
+    capped: new Set(["contact-taxi"]),
+    chats: [{ ...longest, messages: longConversation(2000) }, ...copies],
+  };
+}
+
+function trouble(): DemoState {
+  const state = full();
+  const failed = (id: "bike" | "lamp", reason: "offline" | "damaged") => ({ photo: photo(id), loaded: { state: "failed", reason } }) as const;
+  return {
+    ...state,
+    status: { ...state.status, storage: "full" },
+    network: brokenNetwork(),
+    rate: "unknown",
+    lookup: { state: "verify again" },
+    follows: { state: "failed", reason: "no answer" },
+    myCode: { state: "expired", name: "Terka", qr: "vextr:friend/own-1", link: "https://vextr.example/friend#own-1", expiresAt: now() - MINUTE },
+    me: { ...state.me, nostr: { npub: MY_NPUB, via: "signer", isReachable: false } },
+    photos: { ...state.photos, bike: failed("bike", "offline"), lamp: failed("lamp", "damaged") },
+    hiddenCircles: [through.contact("taxi")],
+  };
+}
+
+const directories = (secondAnswers: boolean) => [
+  { name: "one.directory.example", answers: true },
+  { name: "two.directory.example", answers: secondAnswers },
+];
+
+const lookingUp = (): DemoState => ({
+  ...newcomer(),
+  camera: "allowed",
+  verification: { step: "verified", number: "+420 777 000 200" },
+  contacts: "limited",
+  people: ADDRESS_BOOK.map((person) => ({ ...person, leftOut: ["taxi", "boss", "person-43"].includes(person.id) })),
+  lookup: { state: "running", done: 184, total: 248, directories: directories(true) },
+  setup: [{ type: "notifications" }, { type: "recovery phrase" }],
+  me: { name: null, photo: null, phones: [{ id: "phone-1", number: "+420 777 000 200", verified: true, isMain: true }], nostr: null },
+});
+
+const restoring = (step: Extract<DemoState["session"], { state: "restoring" }>["step"]): DemoState => ({
+  ...full(),
+  session: { state: "restoring", step },
+});
+
+/** Each stays as it is until the user does something. */
+export const SCENARIOS = {
+  market: full,
+  welcome: () => ({ ...newcomer(), session: { state: "none" } }),
+  opening: () => ({ ...newcomer(), session: { state: "opening" } }),
+  restore: () => restoring({ type: "searching" }),
+  "restore-found": () => restoring({ type: "found", friends: 38, offers: 5, chats: 22 }),
+  "restore-nothing": () => restoring({ type: "nothing yet" }),
+  "restore-unreachable": () => restoring({ type: "unreachable" }),
+  "restore-contacts": () => ({ ...restoring({ type: "review contacts" }), people: ADDRESS_BOOK }),
+  new: newcomer,
+  web: () => ({
+    ...newcomer(),
+    contacts: "no address book",
+    nostr: { state: "signed out", extension: "ready", problem: null },
+    notifications: { ...newcomer().notifications, canBeLate: false },
+  }),
+  denied: () => ({
+    ...newcomer(),
+    camera: "denied",
+    contacts: "denied",
+    notifications: { ...newcomer().notifications, access: "denied" },
+  }),
+  lookup: lookingUp,
+  "lookup-waiting": () => ({
+    ...lookingUp(),
+    lookup: { state: "waiting", done: 184, total: 248, directories: directories(false) },
+  }),
+  "lookup-limit": () => ({
+    ...lookingUp(),
+    lookup: { state: "limit reached", done: 184, total: 248, moreAt: now() + 9 * HOUR },
+  }),
+  quiet: () => ({
+    ...full(),
+    people: FEW_PEOPLE,
+    questions: [],
+    lookup: { state: "finished", onVextr: FEW_PEOPLE.filter(({ friend }) => friend?.sources.includes("phone")), connecting: 2 },
+    follows: { state: "none" },
+    myCode: { state: "used", name: "Terka", friend: { id: "kuba", name: "Kuba z lezení" } },
+    offers: [],
+    arriving: [],
+    crowded: new Set(),
+    setup: [{ type: "first offer" }],
+    myOffers: [],
+    chats: [],
+    clubs: [],
+    isBackedUp: false,
+  }),
+  loading: () => ({
+    ...full(),
+    isLoading: true,
+    offers: [],
+    arriving: [],
+    myOffers: [],
+    chats: [],
+    setup: [],
+    follows: { state: "loading" },
+    rate: "loading",
+  }),
+  many,
+  offline: () => ({
+    ...full(),
+    status: { offline: true, queued: 2, storage: "fine", blocked: null },
+    network: offlineNetwork(),
+    arriving: [],
+    follows: { state: "failed", reason: "offline" },
+  }),
+  "offline-empty": () => ({
+    ...newcomer(),
+    status: { offline: true, queued: 0, storage: "fine", blocked: null },
+    contacts: "none found",
+    network: offlineNetwork(),
+    rate: "unknown",
+    people: FEW_PEOPLE,
+  }),
+  trouble,
+  notice: () => ({ ...full(), openedNotice: { type: "message", chatId: "open" } }),
+  "other-tab": () => ({ ...full(), status: { offline: false, queued: 0, storage: "fine", blocked: "other tab" } }),
+  "app-too-old": () => ({ ...full(), status: { offline: false, queued: 0, storage: "fine", blocked: "app too old" } }),
+  "storage-failed": () => ({ ...newcomer(), status: { offline: false, queued: 0, storage: "fine", blocked: "storage failed" } }),
+  "private-window": () => ({
+    ...newcomer(),
+    status: { offline: false, queued: 0, storage: "temporary", blocked: null },
+    contacts: "no address book",
+    nostr: { state: "signed out", extension: "missing", problem: null },
+  }),
+} as const satisfies Record<string, () => DemoState>;
+
+export type Scenario = keyof typeof SCENARIOS;
+
+export const isScenario = (name: string): name is Scenario => name in SCENARIOS;

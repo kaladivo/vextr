@@ -1,0 +1,232 @@
+import { batch, computed, effect } from "@preact/signals-core";
+import {
+  bytesToHex,
+  circleGrant,
+  friendMessagesDue,
+  friendWrap,
+  inboxRelaysFor,
+  judgeHello,
+  markSent,
+  needsNewEpoch,
+  newFriend,
+  parseAttestation,
+  parseFriendMessage,
+  receiveGrant,
+  receiveHello,
+  startEpoch,
+  unixNow,
+  type Friend,
+  type FriendContext,
+  type FriendMessage,
+  type Hex,
+  type Identifier,
+  type Rumor,
+  type Verdict,
+} from "@vextr/core";
+import { secp } from "@vextr/native-crypto";
+import { sorted } from "@/model/list";
+import type { FriendQuestion } from "@/model/people";
+import { createLoop, remember } from "./reactive";
+import { wasTaken, type Relays } from "./relays";
+import type { Person, State } from "./state";
+import { rowId, type RowOf } from "./storage/tables";
+
+const RETRY = 30_000;
+
+type HelloRow = RowOf<"_hello">;
+
+/** Decides who becomes a friend, and keeps everyone in the possession of my current circle. */
+export function createFriends(state: State, relays: Relays) {
+  const { tables, keys, friends, attesters, tokens, epoch, sentTo, myRelays, inboxRelays, attestations, peopleByPeer } = state;
+
+  const messageOf = remember(({ inbox, rumor }: HelloRow) => ({ message: parseFriendMessage(secp, rumor, keys.discovery(inbox)) }));
+  /** People say hello in any order, but the first one to use a token gets it. */
+  const hellos = computed(() =>
+    sorted([...tables._hello.rows().values()].flatMap((row) => {
+      const { message } = messageOf(row);
+      return message ? [{ id: row.id, own: row.inbox, rumor: row.rumor, message }] : [];
+    }), (a, b) => a.rumor.created_at - b.rumor.created_at),
+  );
+  const attestationsIn = computed(() => {
+    const trusted = attesters.value;
+    return remember((rumor: Rumor) =>
+      rumor.tags.flatMap(([name, value]) => (name === "attestation" ? (parseAttestation(secp, readJson(value), trusted, unixNow()) ?? []) : [])),
+    );
+  });
+
+  const context = computed((): FriendContext => ({
+    friends: friends.value,
+    contacts: new Map(
+      [...tables.contact.rows().values()].flatMap(({ identifier, hashes }) => Object.values(hashes ?? {}).map((hash) => [hash, identifier] as const)),
+    ),
+    blockedHashes: new Set([...tables.block.rows().values()].map(({ hash }) => hash)),
+    tokens: tokens.value,
+  }));
+
+  type HelloItem = (typeof hellos.value)[number];
+  function judge({ own, rumor, message }: HelloItem): Verdict | null {
+    if (message.type !== "hello") return null;
+    return judgeHello(rumor.pubkey, own, message, attestationsIn.value(rumor), context.value, unixNow());
+  }
+
+  /** What only the user can decide. */
+  const pending = computed(() =>
+    hellos.value.flatMap((hello) => {
+      const verdict = tables.refusal.get(rowId(hello.rumor.pubkey)) ? null : judge(hello);
+      const question = verdict && questionOf(hello.id, verdict);
+      return question ? [{ hello, verdict, question }] : [];
+    }),
+  );
+  const questions = computed(() => pending.value.map(({ question }) => question));
+
+  function questionOf(id: string, verdict: Verdict): FriendQuestion | null {
+    if (verdict.type === "invited" && verdict.isLate) return { type: "late code", id, name: verdict.name ?? "" };
+    if (verdict.type !== "new key") return null;
+    const { peer, identifier } = verdict.friend;
+    const { id: friendId = peer, name = "" } = peopleByPeer.value.get(peer) ?? {};
+    return { type: "new key", id, friend: { id: friendId, name }, source: identifier?.startsWith("nostr:") ? "nostr" : "phone" };
+  }
+
+  // Storing
+
+  /** Writes only what is different, so that it does not undo what another device changed. */
+  function save(friend: Friend, name?: string) {
+    const id = rowId(friend.peer);
+    const stored = { ...friend, grant: friend.grant && { ...friend.grant, seed: bytesToHex(friend.grant.seed) } };
+    const before = tables.friend.get(id);
+    if (!before) return tables.friend.put(id, { ...stored, name });
+    const changes = Object.entries({ ...stored, ...(name !== undefined && { name }) }).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof typeof before] ?? (typeof value === "boolean" ? false : null)),
+    );
+    if (changes.length > 0) tables.friend.change(id, Object.fromEntries(changes));
+  }
+
+  function accept({ own, rumor, message }: HelloItem, verdict: Verdict) {
+    if (message.type !== "hello") return;
+    const known = { peer: rumor.pubkey, own, relays: message.relays };
+    if (verdict.type === "contact") save(newFriend({ ...known, identifier: verdict.identifier, verifiedAt: verdict.verifiedAt }));
+    if (verdict.type === "new key") {
+      const { peer, identifier } = verdict.friend;
+      const name = tables.friend.get(rowId(peer))?.name ?? "";
+      tables.friend.change(rowId(peer), { removed: true });
+      save(newFriend({ ...known, identifier, verifiedAt: verdict.verifiedAt }), name);
+    }
+    if (verdict.type === "invited") {
+      save(newFriend({ ...known, identifier: null, verifiedAt: null }), verdict.name ?? "");
+      if (message.token) tables.tokenUse.put(rowId(message.token, rumor.pubkey), { token: message.token, peer: rumor.pubkey, sentAt: rumor.created_at });
+    }
+  }
+
+  function readHellos() {
+    for (const hello of hellos.value) {
+      const verdict = judge(hello);
+      if (verdict?.type === "contact" || (verdict?.type === "invited" && !verdict.isLate)) accept(hello, verdict);
+      const friend = friends.value.find(({ peer }) => peer === hello.rumor.pubkey);
+      if (!friend) continue;
+      const { own, message, rumor } = hello;
+      const next = message.type === "hello" ? receiveHello(friend, own, message, rumor.created_at) : receiveGrant(friend, own, message, rumor.created_at);
+      if (next !== friend) save(next);
+    }
+  }
+
+  // Sending
+
+  const sending = new Set<string>();
+
+  function messageFor(friend: Friend, type: "hello" | "circle"): FriendMessage | null {
+    const current = epoch.value;
+    if (type === "circle") {
+      return current && circleGrant(secp, current, keys.epoch(current.id), { from: keys.discovery(friend.own).pk, to: friend.peer });
+    }
+    const own = attestations.value.filter(({ identifier }) => identifier === friend.own).map(({ attestation }) => attestation.event);
+    // Without a valid confirmation the friend could not know who it is.
+    if (friend.own !== "qr" && own.length === 0) return null;
+    const { token = null, name = null } = friend.invite ?? {};
+    return { type, relays: inboxRelays.value, attestations: own, token, name, holds: friend.grant?.epoch.id ?? null };
+  }
+
+  async function send(friend: Friend, type: "hello" | "circle") {
+    const current = epoch.value;
+    const message = messageFor(friend, type);
+    const id = `${friend.peer} ${type} ${current?.id}`;
+    if (!current || !message || sending.has(id)) return;
+    sending.add(id);
+    if (type === "circle") {
+      tables.grantee.put(rowId(current.id, friend.peer), { epochId: current.id, peer: friend.peer });
+      await state.requiredDatabase().saved();
+    }
+    const author = keys.discovery(friend.own);
+    const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: unixNow() });
+    const to = inboxRelaysFor(state.trusted(friend.relays), state.roles.value.inbox);
+    const isSent = wasTaken(await Promise.all(relays.publish(to, wrap, { lane: "discovery" })));
+    sending.delete(id);
+    const now = tables.friend.get(rowId(friend.peer)) && friends.value.find(({ peer }) => peer === friend.peer);
+    if (isSent && now && !now.removed) save(markSent(now, type, current));
+    if (!isSent && relays.pool()) setTimeout(loop.wake, RETRY);
+  }
+
+  const loop = createLoop(async () => {
+    if (!relays.pool()) return true;
+    batch(readHellos);
+    const current = epoch.value;
+    if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();
+    for (const friend of friends.value) {
+      const latest = epoch.value;
+      if (latest) for (const type of friendMessagesDue(friend, latest)) void send(friend, type);
+    }
+    return true;
+  });
+
+  function newCircle() {
+    const { id, time, relays: named } = startEpoch(state.epochs.value, myRelays.value, unixNow());
+    tables.epoch.put(rowId(id), { epochId: id, time, relays: named });
+  }
+
+  return {
+    questions,
+    newCircle,
+    /** Watches everything a decision depends on. */
+    start: () =>
+      effect(() => {
+        void [hellos.value, context.value, epoch.value, myRelays.value, attestations.value, tables.grantee.rows()];
+        loop.wake();
+      }),
+    answer(questionId: string, yes: boolean) {
+      const found = pending.value.find(({ hello: { id } }) => id === questionId);
+      if (!found) return;
+      const { hello, verdict } = found;
+      batch(() => {
+        if (yes) accept(hello, verdict);
+        else tables.refusal.put(rowId(hello.rumor.pubkey), { peer: hello.rumor.pubkey });
+      });
+    },
+    /** From a QR code. */
+    add(invite: { readonly peer: Hex; readonly relays: readonly string[]; readonly token: Hex }, names: { readonly nickname: string; readonly myName: string }) {
+      const { peer, token } = invite;
+      save(newFriend({ peer, own: "qr", relays: invite.relays, identifier: null, verifiedAt: null, invite: { token, name: names.myName } }), names.nickname);
+    },
+    /** From a discovery event. `own` is my key that this person can recognise. */
+    addFound(found: { readonly peer: Hex; readonly relays: readonly string[]; readonly identifier: Identifier; readonly verifiedAt: number }, own: Identifier) {
+      save(newFriend({ ...found, own }));
+    },
+    /** The new circle that follows goes to everyone else. */
+    remove({ friend, identifier }: Person) {
+      batch(() => {
+        if (friend) tables.friend.change(rowId(friend.peer), { removed: true });
+        const contact = identifier && tables.contact.get(rowId(identifier));
+        for (const hash of Object.values((contact && contact.hashes) ?? {})) tables.block.put(rowId(hash), { hash });
+      });
+    },
+    context,
+    stop: () => loop.stop(),
+  };
+}
+export type Friends = ReturnType<typeof createFriends>;
+
+function readJson(text: string | undefined): unknown {
+  try {
+    return JSON.parse(text ?? "");
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,179 @@
+import { useRouter } from "expo-router";
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type I18n, useI18n } from "@/i18n";
+import {
+  type ActiveFilter,
+  type MarketEmpty as Reason,
+  model,
+  noFilters,
+  useClubs,
+  useFilters,
+  useHiddenCircles,
+  useSetup,
+} from "@/model";
+import { Crowd } from "@/ui/art/Crowd";
+import { Stall } from "@/ui/art/Scene";
+import { Button } from "@/ui/Button";
+import { ChipWrap, RemovableChip } from "@/ui/Chip";
+import { SectionHeading } from "@/ui/Notes";
+import { OfferCardPlaceholder } from "@/ui/OfferCard";
+import { Text } from "@/ui/Text";
+import { radius, space, usePane, useRoom } from "@/ui/theme";
+import { activeFilterWords } from "./filterWords";
+import { repeatsEmpty, SetupCard } from "./SetupCard";
+
+const copies = {
+  "no people": "noPeople",
+  "no offers": "noOffers",
+  "all filtered": "allFiltered",
+  offline: "offline",
+  loading: "loadingFirst",
+} as const satisfies Record<Reason, string>;
+
+/** Without people there is no list to stand next to, so a wide window is one page. */
+export const useHasOwnPage = (reason: Reason | null) => {
+  const { isWide, hidesArt } = useRoom();
+  return reason === "no people" && isWide && !hidesArt;
+};
+
+/** Instead of the list: why it is empty and the one thing to do about it. */
+export function MarketEmpty({
+  reason,
+  active,
+  refreshing,
+}: {
+  readonly reason: Reason;
+  readonly active: readonly ActiveFilter[];
+  readonly refreshing: boolean;
+}) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const filters = useFilters();
+  const setup = useSetup();
+  const copy = copies[reason];
+  const act = {
+    "no people": () => router.push("/bring"),
+    "no offers": () => router.push("/new-offer"),
+    "all filtered": () => model.market.setFilters(noFilters(filters.price.currency)),
+    offline: model.app.retryConnection,
+    loading: () => void model.market.refresh(),
+  }[reason];
+  const isLoading = reason === "loading";
+  const { hasRail, isWide } = useRoom();
+  const isPageOfItsOwn = useHasOwnPage(reason);
+  if (isPageOfItsOwn)
+    return (
+      <View style={styles.page}>
+        <View style={styles.pageWords}>
+          <Text variant="display">{t(`market.empty.${copy}.title`)}</Text>
+          <Text variant="large" colour="ink2">
+            {t(`market.empty.${copy}.body`)}
+          </Text>
+          <Button label={t(`market.empty.${copy}.action`)} onPress={act} style={styles.pageButton} />
+        </View>
+        <LargeStall />
+      </View>
+    );
+  return (
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {reason === "no people" && <Stall scene="empty" />}
+      {!hasRail && (reason === "no offers" || reason === "all filtered") && <Crowd picture="two" height={190} />}
+      {!hasRail && reason === "offline" && <Crowd picture="alone" height={190} />}
+      <View style={styles.words}>
+        <Text variant={isLoading ? "heading" : "empty"}>{t(`market.empty.${copy}.title`)}</Text>
+        <Text variant="large" colour="ink2">
+          {t(`market.empty.${copy}.body`)}
+        </Text>
+      </View>
+      {reason === "all filtered" && <FiltersOn active={active} />}
+      {isLoading ? (
+        <>
+          <OfferCardPlaceholder />
+          <OfferCardPlaceholder />
+          <OfferCardPlaceholder />
+          <Button kind="quiet" small busy={refreshing} label={t(`market.empty.${copy}.action`)} onPress={act} />
+        </>
+      ) : (
+        <Button label={t(`market.empty.${copy}.action`)} onPress={act} />
+      )}
+      {reason === "no offers" && <HiddenCirclesLink />}
+      {setup && !isWide && !repeatsEmpty(setup, reason) && reason !== "all filtered" && !isLoading && (
+        <View style={styles.setup}>
+          <SetupCard setup={setup} />
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+/** Only whole numbers keep the squares of the lamplight sharp. */
+const twice = Platform.select({ web: { zoom: 2 } as object });
+
+function LargeStall() {
+  const { width } = usePane();
+  const { height } = useWindowDimensions();
+  const isTwice = width >= 900 && height >= 720;
+  return (
+    <View style={styles.art}>
+      <View style={[styles.stall, isTwice && twice]}>
+        <Stall scene="empty" />
+      </View>
+    </View>
+  );
+}
+
+function FiltersOn({ active }: { readonly active: readonly ActiveFilter[] }) {
+  const i18n: I18n = useI18n();
+  const { t } = useI18n();
+  const clubs = useClubs();
+  const clubName = (id: string) => clubs.find((club) => club.id === id)?.name ?? "";
+  return (
+    <View style={styles.filters}>
+      <SectionHeading>{i18n.t("market.empty.allFiltered.activeHeading")}</SectionHeading>
+      <ChipWrap label={i18n.t("market.empty.allFiltered.activeHeading")}>
+        {active.map((filter) => {
+          const label = activeFilterWords(i18n, filter, clubName);
+          return (
+            <RemovableChip
+              key={`${filter.type} ${label}`}
+              label={label}
+              spokenLabel={t("market.empty.allFiltered.removeA11y", { filter: label })}
+              onRemove={() => model.market.setFilters(filter.without)}
+            />
+          );
+        })}
+      </ChipWrap>
+    </View>
+  );
+}
+
+/** Hidden circles can be the reason why there is nothing here. */
+function HiddenCirclesLink() {
+  const router = useRouter();
+  const { t } = useI18n();
+  const circles = useHiddenCircles();
+  if (circles.length === 0) return null;
+  return <Button kind="text" label={t("market.hiddenCircles.title")} onPress={() => router.push("/hidden-circles")} />;
+}
+
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 1072,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 40,
+    padding: 24,
+  },
+  pageWords: { flex: 1, maxWidth: 340, gap: 12, marginLeft: 16 },
+  pageButton: { alignSelf: "flex-start", marginTop: 16 },
+  art: { flex: 2, minWidth: 0, maxWidth: 616 },
+  stall: { width: "100%", overflow: "hidden", borderRadius: radius.art },
+  content: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
+  words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
+  filters: { marginTop: -14, marginBottom: 8 },
+  setup: { marginTop: 14 },
+});

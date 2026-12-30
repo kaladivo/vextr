@@ -1,0 +1,225 @@
+import { MAX_TEXT, OFFER_LIMITS } from "@vextr/core";
+import { chatNote, nextStep, type Chat, type ChatList, type ChatRow, type ChatsModel, type Delivery, type MessageRow } from "../chats";
+import { readAmount } from "../drafts";
+import { reversed, sorted } from "../list";
+import type { Page } from "../market";
+import { done, fail } from "../outcome";
+import { matches } from "../search";
+import type { Id } from "../shared";
+import { changedTerms, NO_TERMS, safetyTips, type Trade, type TradeTerms } from "../trade";
+import { newMessage, previewOf } from "./data/chats";
+import { newId } from "./data/make";
+import { continuePublishing } from "./offers";
+import { keepPhoto } from "./photos";
+import type { DemoState, StoredChat } from "./state";
+import { getState, later, update, useDemo } from "./store";
+
+const NOTHING: readonly MessageRow[] = [];
+
+const rows = new WeakMap<StoredChat, ChatRow>();
+
+/** The same chat gives the same row. */
+export function rowOf(chat: StoredChat): ChatRow {
+  const known = rows.get(chat);
+  if (known) return known;
+  const { id, person, connections, offer, messages, unread } = chat;
+  const last = reversed(messages).find(({ content }) => content.type !== "event");
+  const row: ChatRow = {
+    id,
+    person,
+    connections,
+    offer,
+    preview: last ? previewOf(last) : { type: "text", text: "", mine: true },
+    at: messages.at(-1)?.at ?? 0,
+    unread,
+    note: chatNote(chat),
+  };
+  rows.set(chat, row);
+  return row;
+}
+
+function chatList({ chats: all, isLoading }: DemoState, search: string): ChatList {
+  const found = sorted(
+    all.map(rowOf).filter(({ offer, person, preview }) =>
+      matches(search, [offer.title, offer.text, person.known?.name ?? "", preview.type === "text" ? preview.text : ""]),
+    ),
+    (a, b) => b.at - a.at,
+  );
+  const empty = isLoading || found.length > 0 ? null : all.length === 0 ? "no chats" : "nothing found";
+  return {
+    isLoading,
+    requests: found.filter(({ note }) => note === "new request"),
+    chats: found.filter(({ note }) => note !== "new request"),
+    empty,
+  };
+}
+
+function chatPage({ chats: all, isLoading }: DemoState, id: Id): Page<"chat", Chat> {
+  const chat = all.find((item) => item.id === id);
+  if (!chat) return { state: isLoading ? "loading" : "gone" };
+  const { messages: _, unread: __, ...rest } = chat;
+  const { trade, offer, phase, reveal } = chat;
+  const terms = trade.state === "none" ? NO_TERMS : trade.terms;
+  return {
+    state: "ready",
+    chat: {
+      ...rest,
+      next: phase.type === "open" ? nextStep(trade, reveal) : null,
+      safety: safetyTips(offer, offer.mine, terms),
+    },
+  };
+}
+
+export function changeChat(id: Id, change: (chat: StoredChat) => Partial<StoredChat>) {
+  update(({ chats: all }) => ({ chats: all.map((chat) => (chat.id === id ? { ...chat, ...change(chat) } : chat)) }));
+}
+
+const changeMessage = (chatId: Id, messageId: Id, change: Partial<MessageRow>) =>
+  changeChat(chatId, ({ messages }) => ({
+    messages: messages.map((message) => (message.id === messageId ? { ...message, ...change } : message)),
+  }));
+
+const findChat = (id: Id) => getState().chats.find((chat) => chat.id === id);
+
+export const withEvent = (messages: readonly MessageRow[], event: "accepted" | "agreed" | "revealed") => [
+  ...messages,
+  newMessage(messages, { mine: true, content: { type: "event", event } }),
+];
+
+function send(chatId: Id, content: MessageRow["content"], replyTo: MessageRow["replyTo"], willFail = false) {
+  const id = newId("message");
+  const delivery = getState().status.offline ? "waiting" : "sending";
+  changeChat(chatId, ({ messages }) => ({
+    messages: [...messages, newMessage(messages, { id, mine: true, content, replyTo, delivery })],
+  }));
+  if (delivery === "waiting") return update(({ status }) => ({ status: { ...status, queued: status.queued + 1 } }));
+  later(600, () => changeMessage(chatId, id, { delivery: willFail ? "failed" : "sent" }));
+}
+
+/** The author of the offer says yes. */
+export function answerRequest(id: Id) {
+  changeChat(id, ({ phase, messages }) => ({
+    messages: messages.map(sentNow),
+    phase: phase.type === "asked them" ? { type: "asked them", delivery: "sent" } : phase,
+  }));
+  later(6000, () => {
+    if (findChat(id)?.phase.type !== "asked them") return;
+    changeChat(id, ({ messages, unread }) => ({ phase: { type: "open" }, messages: withEvent(messages, "accepted"), unread: unread + 1 }));
+  });
+}
+
+const isWaiting = (delivery: Delivery | null) => delivery === "waiting" || delivery === "sending";
+const sentNow = (message: MessageRow): MessageRow => (isWaiting(message.delivery) ? { ...message, delivery: "sent" } : message);
+
+/** Everything that waited for a connection goes out. */
+export function reachServers() {
+  update(({ chats: all }) => ({
+    chats: all.map((chat) =>
+      chat.messages.some(({ delivery }) => isWaiting(delivery)) ? { ...chat, messages: chat.messages.map(sentNow) } : chat,
+    ),
+  }));
+  for (const { id, phase } of getState().chats) {
+    if (phase.type === "asked them" && isWaiting(phase.delivery)) answerRequest(id);
+  }
+  for (const { id, publishing } of getState().myOffers) {
+    if (publishing.state === "waiting for connection") continuePublishing(id);
+  }
+}
+
+function termsProblem({ price, sats, rate, place, time, payments }: TradeTerms) {
+  const isEmpty = price === null && sats === null && !place && time === null && payments.length === 0;
+  if (isEmpty) return "empty";
+  if (place && place.length > OFFER_LIMITS.place) return "place too long";
+  const areAmountsRight = [price, rate].every((money) => money === null || readAmount(money.amount) !== null);
+  return areAmountsRight && (sats === null || (Number.isSafeInteger(sats) && sats > 0)) ? null : "invalid amount";
+}
+
+function agreeTo({ trade, messages }: StoredChat): Partial<StoredChat> {
+  if (trade.state !== "proposed" && trade.state !== "changed") return {};
+  return { trade: { ...trade, state: "agreed" }, messages: withEvent(messages, "agreed") };
+}
+
+export const chats: ChatsModel = {
+  useChats: (search) => useDemo(chatList, search),
+  useChat: (id) => useDemo(chatPage, id),
+  useMessages: (chatId) =>
+    useDemo(({ chats: all }: DemoState, id: Id) => all.find((chat) => chat.id === id)?.messages ?? NOTHING, chatId),
+  markRead(chatId) {
+    if (findChat(chatId)?.unread) changeChat(chatId, () => ({ unread: 0 }));
+  },
+
+  accept: (chatId) =>
+    changeChat(chatId, ({ messages }) => ({ phase: { type: "open" }, messages: withEvent(messages, "accepted"), unread: 0 })),
+  decline: (chatId, reason) =>
+    changeChat(chatId, () => ({ phase: { type: "declined", by: "me", reason: reason?.trim() || null, askAgainAt: null }, unread: 0 })),
+  cancelRequest: (chatId) => changeChat(chatId, () => ({ phase: { type: "cancelled", by: "me" } })),
+  leave: (chatId) => changeChat(chatId, () => ({ phase: { type: "left", by: "me" }, unread: 0 })),
+  block: (chatId) => changeChat(chatId, () => ({ phase: { type: "blocked" }, unread: 0 })),
+
+  sendText(chatId, text, replyTo) {
+    const trimmed = text.trim();
+    if (!trimmed) return fail("empty");
+    if (trimmed.length > MAX_TEXT) return fail("too long");
+    const original = findChat(chatId)?.messages.find(({ id }) => id === replyTo);
+    send(chatId, { type: "text", text: trimmed }, original ? { id: original.id, preview: previewOf(original) } : null, trimmed === "fail");
+    return done;
+  },
+  async sendPhoto(chatId, picked) {
+    const kept = keepPhoto(picked);
+    if (!kept.ok) return kept;
+    send(chatId, { type: "photo", photo: kept.value }, null);
+    return done;
+  },
+  retry(chatId, messageId) {
+    if (getState().status.offline) return changeMessage(chatId, messageId, { delivery: "waiting" });
+    changeMessage(chatId, messageId, { delivery: "sending" });
+    later(600, () => changeMessage(chatId, messageId, { delivery: "sent" }));
+  },
+  react(chatId, messageId, emoji) {
+    const message = findChat(chatId)?.messages.find(({ id }) => id === messageId);
+    if (!message) return;
+    const theirs = message.reactions.filter(({ mine }) => !mine);
+    changeMessage(chatId, messageId, { reactions: emoji ? [...theirs, { emoji, mine: true }] : theirs });
+  },
+  deleteMessage(chatId, messageId) {
+    const message = findChat(chatId)?.messages.find(({ id }) => id === messageId);
+    if (message?.delivery === "sent") {
+      changeMessage(chatId, messageId, { content: { type: "deleted" }, replyTo: null, reactions: [] });
+    } else {
+      changeChat(chatId, ({ messages }) => ({ messages: messages.filter(({ id }) => id !== messageId) }));
+    }
+  },
+
+  propose(chatId, terms) {
+    const problem = termsProblem(terms);
+    if (problem) return fail(problem);
+    const before = findChat(chatId)?.trade ?? { state: "none" };
+    const wasAgreed = before.state === "agreed" || before.state === "changed";
+    const previous = before.state === "none" ? null : before.terms;
+    const id = newId("trade");
+    const trade: Trade = {
+      state: wasAgreed ? "changed" : "proposed",
+      by: "me",
+      id,
+      terms,
+      previous,
+      changed: changedTerms(previous, terms),
+    };
+    changeChat(chatId, () => ({ trade }));
+    later(4000, () => changeChat(chatId, (chat) => (chat.trade === trade ? agreeTo(chat) : {})));
+    return done;
+  },
+  agree(chatId, tradeId) {
+    const trade = findChat(chatId)?.trade;
+    const isOnScreen = trade?.state !== "none" && trade?.id === tradeId;
+    if (!isOnScreen || trade?.by === "me") return fail("terms changed");
+    changeChat(chatId, agreeTo);
+    return done;
+  },
+  markDone: (chatId) =>
+    changeChat(chatId, ({ trade }) => (trade.state === "agreed" ? { trade: { ...trade, state: "done" } } : {})),
+  async addToCalendar(chatId) {
+    const trade = findChat(chatId)?.trade;
+    return trade && trade.state !== "none" && trade.terms.time !== null ? done : fail("no time");
+  },
+};
