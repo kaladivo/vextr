@@ -326,7 +326,7 @@ test("posting resumes where it stopped", () => {
 
   const later = NOW + 30 * DAY;
   const renewed = { ...edited, offer: { ...edited.offer, expiresAt: later + DAY } };
-  expect(summary(renewed, network, later)).toEqual(pointers(3));
+  expect(summary(renewed, network, later)).toEqual([["body", 2], ...pointers(3)]);
   const ended = { ...edited, offer: reviseOffer(edited.offer, { status: "ended" }, NOW) };
   expect(summary(ended, larger)).toEqual([["body", 2]]);
   expect(summary(own, network, bike.expiresAt)).toEqual([]);
@@ -336,15 +336,26 @@ test("posting resumes where it stopped", () => {
   const moved = { ...edited, generations: [generation, next] };
   const smaller = { ...network, contacts: [] };
   expect(summary(moved, smaller)).toEqual([["body", 2], ...pointers(2)]);
-  const [, unlucky, ...others] = planPosting([moved], smaller, done, NOW);
+  const [movedBody, unlucky, ...others] = planPosting([moved], smaller, done, NOW);
   for (const job of others) for (const relay of job.relays) done.set(doneKey(job, relay), NOW);
   // The relays of one friend are down. The old key stays alive for that friend, but not for ever.
   expect(summary(moved, smaller)).toEqual([["body", 2], ...pointers(1)]);
+  // While no relay has the new body, the old one is all that readers have.
+  expect(summary(moved, smaller, next.time + DAY)).not.toContainEqual(["replaced", 2]);
+  done.set(doneKey(required(movedBody), required(RELAYS[0])), NOW);
   expect(summary(moved, smaller, next.time + DAY)).toContainEqual(["replaced", 2]);
   done.set(doneKey(required(unlucky), required(RELAYS[0])), NOW);
   expect(summary(moved, smaller)).toContainEqual(["replaced", 2]);
   finish(moved, smaller);
   expect(summary(moved, smaller)).toEqual([]);
+});
+
+test("the edit of another device in the same second is posted too", () => {
+  const edit = (title: string) => ({ ...own, offer: reviseOffer(bike, { title }, NOW) });
+  const [posted] = planPosting([edit("Kolo")], network, new Map(), NOW);
+  const done = new Map(RELAYS.map((relay) => [doneKey(required(posted), relay), NOW]));
+  const isDue = (offer: OwnOffer) => planPosting([offer], network, done, NOW).some(({ type }) => type === "body");
+  expect([isDue(edit("Kolo")), isDue(edit("Bicykl"))]).toEqual([false, true]);
 });
 
 test("a new body key is needed when somebody who has the current one must go", () => {
@@ -409,7 +420,9 @@ test("jobs become wraps that their readers can open", () => {
   const next = startEpoch([generation], RELAYS, NOW);
   // A day later, when the end of the old key no longer waits for the pointers.
   const moved = { ...own, generations: [{ ...generation, time: NOW - 2 * DAY }, { ...next, time: NOW - DAY }] };
-  const jobs = planPosting([moved], network, new Map(), NOW);
+  const first = planPosting([moved], network, new Map(), NOW);
+  const hasBody = new Map([[doneKey(required(first[0]), required(RELAYS[0])), NOW]]);
+  const jobs = [...first, ...planPosting([moved], network, hasBody, NOW).filter(({ type }) => type === "replaced")];
   const open = (type: string, by: typeof body) => {
     const job = required(jobs.find((item) => item.type === type && (item.type !== "pointer" || item.target.pubkey === by.pk)));
     return required(openWrap(nobleSecp, jobWrap(nobleSecp, root, job, NOW), by, NOW).rumor);

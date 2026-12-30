@@ -1,6 +1,6 @@
 import { replacedTemplate } from "./body";
 import { currentEpoch, isReachable, type OwnEpoch } from "./epoch";
-import type { EventTemplate, NostrEvent } from "./event";
+import { eventId, type EventTemplate, type NostrEvent } from "./event";
 import { bodyKey, offerKey } from "./keys";
 import type { RelayUrl } from "./net/url";
 import { isValidOffer, offerTemplate, type Offer } from "./offer";
@@ -68,9 +68,9 @@ export function doneKey(job: Job, relay: RelayUrl): string {
   return `${job.generation.id}/${job.type === "pointer" ? job.target.pubkey : "replaced"}/${relay}`;
 }
 
-/** Two devices can make the same revision, and the one that readers prefer must be posted. */
-function bodyDoneKey({ revision, editedAt }: Offer, { id }: Generation, relay: RelayUrl): string {
-  return `${id}/body/${revision}/${editedAt}/${relay}`;
+/** Names the content, because two devices can make the same revision in the same second. */
+function bodyDoneKey(offer: Offer, { id }: Generation, relay: RelayUrl): string {
+  return `${id}/body/${eventId({ ...offerTemplate(offer), pubkey: offer.id })}/${relay}`;
 }
 
 /**
@@ -95,8 +95,9 @@ export function planPosting(
     const targets = offer.status === "active" ? targetsFor(audience, network) : [];
     const own = targets.map((target): Job => ({ type: "pointer", offer, generation, target, relays: target.relays }));
     pointers.push(...own);
-    // Until a friend has the new pointer, the end of the old body would hide the offer. One dead relay cannot delay it
-    // for more than a day.
+    // The end of the old body hides the offer from everyone who cannot read the new one yet. A dead relay of one friend
+    // cannot delay it for more than a day.
+    if (!generation.relays.some((relay) => done.has(bodyDoneKey(offer, generation, relay)))) continue;
     const hasMoved = own.every((job) => job.relays.some((relay) => done.has(doneKey(job, relay))));
     if (!hasMoved && generation.time + DAY > now) continue;
     for (const other of generations) {

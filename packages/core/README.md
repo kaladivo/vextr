@@ -345,7 +345,7 @@ function whose curve work bypasses `Secp`. Android signer apps (NIP-55) are not 
 | Date of wraps and seals | Up to 1 day back. Readers go back 2 days and 1 hour before the last contact |
 | `created_at` of a body | Time of the edit. It decides between equal revisions |
 | Trade numbers | Count per request, and only up to 100 above the number of proposals |
-| Bodies per offer | A reader follows the 3 newest |
+| Bodies per offer | A reader follows the 3 newest by pointer time |
 | Server addresses from others | Only `wss://` and `https://`. `allowLocalServers()` is for tests |
 
 `test/vectors/keys.json` has test vectors for keys and MACs, made by the separate implementation in `keys.py`.
