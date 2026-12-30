@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Vextr",
+    "slug": "vextr",
+    "version": "0.0.0",
+    "scheme": "vextr",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "codes.roguedave.vextr",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "codes.roguedave.vextr",
+      "blockedPermissions": [
+        "android.permission.WRITE_CONTACTS",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-splash-screen",
+      "expo-image",
+      "expo-font",
+      "expo-localization",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Vextr compares your contacts with other people's in a private way to find offers from friends and their friends."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Vextr uses the camera to scan QR codes and take photos of what you sell.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Vextr attaches the photos you pick to your offers and messages.",
+          "cameraPermission": "Vextr uses the camera to scan QR codes and take photos of what you sell.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
