@@ -103,7 +103,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
 
   // Ana posts to friends of friends. Ben and Ana saved the number of Eva, who does not use Vextr.
   const deal = draft(sats);
-  await ana.saveOffer(deal, { to: "friends of friends" });
+  await ana.saveOffer(deal, { to: "friends of friends", clubs: [] });
   await until(() => sees(ben, deal));
   const seen = required(find(ben, deal.id));
   expect(seen.version.offer).toEqual(deal);
@@ -127,7 +127,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
     rate: null,
     place: "Náměstí Svobody",
     time: unixNow() + DAY,
-    network: "lightning",
+    payments: ["lightning"],
   } as const;
   const proposal = await ben
     .chat(pair)
@@ -136,7 +136,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
   await ana.chat(pair).say({ type: "trade-ok", re: proposal });
   await until(() => ben.chat(pair).trade?.agreed === true);
   const cheaper = reviseOffer(deal, { title: "Koupím bitcoin, spěchá" }, unixNow());
-  void ana.saveOffer(cheaper, { to: "friends of friends" });
+  void ana.saveOffer(cheaper, { to: "friends of friends", clubs: [] });
   await until(() => sees(ben, cheaper));
   expect(ana.pending()).toBeGreaterThan(0);
 
@@ -172,7 +172,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
     const result = checkReveal(nobleSecp, own, other.chat(pair).me.pk, answer, [required(first).attester], unixNow());
     expect(result.npub).toBe(true);
     expect(result.phone?.hash).toBe(required(first).hashOf(other.store.number));
-    expect(state).toMatchObject({ due: null, sent: true });
+    expect(state).toMatchObject({ due: null, waiting: null, sent: ["name", "phone", "npub"] });
   }
 
   // Dana scans Ana's QR code. Ben and Ana save each other's number and find each other through the directory.
@@ -192,7 +192,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
 
   // An offer for friends only.
   const old = draft(bike);
-  await ana.saveOffer(old, { to: "friends" });
+  await ana.saveOffer(old, { to: "friends", clubs: [] });
   for (const friend of [dana, ben]) {
     await until(() => sees(friend, old));
     expect(routes(required(find(friend, old.id)))).toEqual(["Your friend"]);
@@ -208,10 +208,10 @@ test("Ana, Ben, Cyril and Dana", async () => {
   const edited = reviseOffer(old, { title: "Kolo se slevou" }, unixNow());
   const dealer = reviseOffer(cheaper, { title: "Koupím bitcoin levně" }, unixNow());
   await ana.removeFriend(required(danaKey));
-  await ana.saveOffer(edited, { to: "friends" });
-  await ana.saveOffer(dealer, { to: "friends of friends" });
+  await ana.saveOffer(edited, { to: "friends", clubs: [] });
+  await ana.saveOffer(dealer, { to: "friends of friends", clubs: [] });
   const later = draft(bike, { title: "Brusle" });
-  await ana.saveOffer(later, { to: "friends" });
+  await ana.saveOffer(later, { to: "friends", clubs: [] });
   await until(() => ana.pending() === 0);
 
   // Dana loses the offer and never sees the new title, although she still has the old keys.
@@ -233,12 +233,12 @@ test("Ana, Ben, Cyril and Dana", async () => {
 
   // He reaches Ana in her new mailbox.
   const skis = draft(bike, { title: "Lyže" });
-  await ben.saveOffer(skis, { to: "friends" });
+  await ben.saveOffer(skis, { to: "friends", clubs: [] });
   await until(() => sees(ana, skis));
   expect(find(dana, skis.id)).toBeUndefined();
 
   // Ana ends an offer.
-  await ana.saveOffer(reviseOffer(later, { status: "ended" }, unixNow()), { to: "friends" });
+  await ana.saveOffer(reviseOffer(later, { status: "ended" }, unixNow()), { to: "friends", clubs: [] });
   await until(() => find(ben, later.id) === undefined);
 
   // Cyril has no path to anyone. Even with every relay in hand, none of his keys opens anything.

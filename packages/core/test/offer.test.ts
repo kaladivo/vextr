@@ -71,10 +71,12 @@ test("bodies round trip", () => {
     ...bike,
     type: "service",
     side: "sell",
-    price: { amount: "300.50", currency: "EUR", per: "hour" },
+    price: { type: "amount", amount: "300.50", currency: "EUR", per: "hour" },
   };
-  const wanted: Offer = { ...bike, side: "buy", price: null, status: "ended" };
-  for (const offer of [bike, sats, haircut, wanted]) expect(version(offer).offer).toEqual(offer);
+  const wanted: Offer = { ...bike, side: "buy", price: { type: "ask" }, status: "ended" };
+  const range: Offer = { ...bike, price: { type: "range", min: "0", max: "500", currency: "CZK", per: null } };
+  const gift: Offer = { ...bike, price: { type: "free" }, payments: [], remote: true, status: "paused" };
+  for (const offer of [bike, sats, haircut, wanted, range, gift]) expect(version(offer).offer).toEqual(offer);
   expect(offerTemplate(bike).tags).toContainEqual(["price", "4500", "CZK"]);
 });
 
@@ -94,8 +96,16 @@ test("bad bodies are rejected", () => {
   expect(parse("revision", "0")).toBeNull();
   expect(parse("relay", "http://evil.example")).toBeNull();
   expect(parse("fa", "2000")?.offer).toMatchObject({ terms: { min: "2000", max: "2000" } });
-  const exact = { ...bike, place: { name: "Doma", cell: "u2ed4xyz" } };
-  expect(parseOffer(toRumor(offerTemplate(exact), author.pk))).toBeNull();
+  expect(parse("pm", "revolut")?.offer.payments).toEqual(["other"]);
+  const [area] = bike.areas.map(required);
+  const isRead = (change: Partial<Offer>) =>
+    parseOffer(toRumor(offerTemplate({ ...bike, ...change } as Offer), author.pk)) !== null;
+  expect(isRead({ areas: [{ ...required(area), cell: "u2ed4xyz" }] })).toBe(false);
+  expect(isRead({ areas: [{ ...required(area), distance: 0 }] })).toBe(false);
+  expect(isRead({ price: { type: "range", min: "500", max: "300", currency: "CZK", per: null } })).toBe(false);
+  const { tags: bikeTags } = offerTemplate(bike);
+  const lostCell = { ...offerTemplate(bike), tags: bikeTags.filter(([name]) => name !== "g") };
+  expect(parseOffer(toRumor(lostCell, author.pk))).toBeNull();
 });
 
 test("a new offer is valid, and the app learns before sending when it is not", () => {
@@ -105,10 +115,13 @@ test("a new offer is valid, and the app learns before sending when it is not", (
   expect(isValidOffer(offer)).toBe(true);
   expect(isValidOffer({ ...offer, title: "x".repeat(101) })).toBe(false);
   // Every part is within its limit, the whole is too large.
-  const photos = Array.from({ length: 6 }, () => photo);
+  const photos = Array.from({ length: 5 }, () => photo);
   expect(isValidOffer({ ...offer, images: photos })).toBe(true);
   expect(isValidOffer({ ...offer, images: photos, text: "€".repeat(5000) })).toBe(false);
-  expect(isValidOffer({ ...offer, place: { name: "Brno", cell: geohashCell(49.19, 16.6) } })).toBe(true);
+  expect(isValidOffer({ ...offer, images: [...photos, photo] })).toBe(false);
+  const area = { name: "Brno", cell: geohashCell(49.19, 16.6), distance: 10 };
+  expect(isValidOffer({ ...offer, areas: [area, area, area] })).toBe(true);
+  expect(isValidOffer({ ...offer, areas: [area, area, area, area] })).toBe(false);
 });
 
 test("the highest revision wins, then time, then id, in any order", () => {
@@ -140,6 +153,30 @@ test("an ended offer stays ended when an old version comes back", () => {
     false,
     true,
     false,
+  ]);
+});
+
+test("a paused offer hides until it is active again", () => {
+  const paused = reviseOffer(bike, { status: "paused" }, NOW + DAY);
+  expect(paused.expiresAt).toBe(bike.expiresAt);
+  expect(visibleOffer(store([paused, bike]), received, NOW + DAY)).toBeNull();
+  expect(isRenewalDue(paused, NOW + 13 * DAY)).toBe(false);
+  // An edit does not wake it up, and it can rest for longer than readers keep it.
+  const edited = reviseOffer(paused, { title: "Kolo" }, NOW + 40 * DAY);
+  expect(edited).toMatchObject({ status: "paused", expiresAt: bike.expiresAt });
+  const resumed = reviseOffer(edited, { status: "active" }, NOW + 41 * DAY);
+  const later = { ...received, bodies: [{ ...inBody, expiresAt: NOW + 70 * DAY }] };
+  const versions = [paused, resumed, bike].map((offer) => version(offer, offer.editedAt));
+  expect(visibleOffer(store(versions), later, NOW + 41 * DAY)?.offer).toEqual(resumed);
+
+  // Readers who have it learn about the pause. Nobody new gets it.
+  const done = new Map<string, number>();
+  expect(planPosting([{ ...own, offer: paused }], network, done, NOW + DAY).map(({ type }) => type)).toEqual(["body"]);
+  expect(planPosting([{ ...own, offer: resumed }], network, done, NOW + 41 * DAY).map(({ type }) => type)).toEqual([
+    "body",
+    "pointer",
+    "pointer",
+    "pointer",
   ]);
 });
 
@@ -203,24 +240,25 @@ const network: Network = {
 test("each audience reaches the right keys", () => {
   const reach = (audience: Parameters<typeof targetsFor>[0]) =>
     targetsFor(audience, network).map(({ type, pubkey }) => [type, pubkey]);
-  expect(reach({ to: "friends" })).toEqual([
+  expect(reach({ to: "friends", clubs: [] })).toEqual([
     ["mailbox", key(46).pk],
     ["mailbox", key(48).pk],
   ]);
-  expect(reach({ to: "friends of friends" })).toEqual([
+  expect(reach({ to: "friends of friends", clubs: [] })).toEqual([
     ["contact", contact.key.pk],
     ["friend", friendCircle.key.pk],
     ["friend", evaCircle.key.pk],
   ]);
-  expect(reach({ to: "club", club: club.key.pk })).toEqual([["club", club.key.pk]]);
-  expect(reach({ to: "club", club: key(9).pk })).toEqual([]);
+  expect(reach({ to: null, clubs: [club.key.pk] })).toEqual([["club", club.key.pk]]);
+  expect(reach({ to: null, clubs: [key(9).pk] })).toEqual([]);
+  expect(reach({ to: "friends", clubs: [club.key.pk] }).map(([type]) => type)).toEqual(["mailbox", "mailbox", "club"]);
   const excludesEva = { ...network, contacts: network.contacts.map((entry) => ({ ...entry, excluded: true })) };
-  expect(targetsFor({ to: "friends" }, excludesEva).map(({ pubkey }) => pubkey)).toEqual([key(46).pk]);
-  expect(targetsFor({ to: "friends of friends" }, excludesEva).map(({ type }) => type)).toEqual(["friend"]);
+  expect(targetsFor({ to: "friends", clubs: [] }, excludesEva).map(({ pubkey }) => pubkey)).toEqual([key(46).pk]);
+  expect(targetsFor({ to: "friends of friends", clubs: [] }, excludesEva).map(({ type }) => type)).toEqual(["friend"]);
 });
 
 test("posts go to two recommended relays and are read from all of them", () => {
-  expect(targetsFor({ to: "friends of friends" }, network)[0]?.relays).toEqual(RELAYS);
+  expect(targetsFor({ to: "friends of friends", clubs: [] }, network)[0]?.relays).toEqual(RELAYS);
   const readers = readersFor(network);
   expect(readers.length).toBe(8);
   expect(readers.filter(({ type }) => type === "contact").map(({ relays }) => relays.length)).toEqual([3, 3, 3]);
@@ -252,7 +290,7 @@ test("a request proves one circle and prefers one that does not name me", () => 
   const [ownCircle, ownMailbox, ownNumber] = readersFor(network).map(required);
   const prove = (...readers: (Reader | undefined)[]) =>
     required(proveRequest({ ...received, readers: readers.map(required) }, me.pk));
-  const own: OwnOffer = { offer: bike, audience: { to: "friends of friends" }, generations: [generation] };
+  const own: OwnOffer = { offer: bike, audience: { to: "friends of friends", clubs: [] }, generations: [generation] };
   const check = (proof: RequestProof, from = me.pk, about = own) =>
     checkRequest(nobleSecp, root, proof, from, about, network);
 
@@ -273,9 +311,12 @@ test("a request proves one circle and prefers one that does not name me", () => 
   // A mailbox would name me, so it is never shown. Only a friends-only offer makes the reader a friend.
   const silent = prove(ownMailbox);
   expect(silent.circle).toBeNull();
-  const friendsOnly: OwnOffer = { ...own, audience: { to: "friends" } };
+  const friendsOnly: OwnOffer = { ...own, audience: { to: "friends", clubs: [] } };
   expect(check(silent, me.pk, friendsOnly)).toEqual({ via: "own" });
   expect(check(silent)).toEqual({ via: "unproven" });
+  // With a club in the audience, a silent request could come from a member who hides the club.
+  const alsoInClub: OwnOffer = { ...friendsOnly, audience: { to: "friends", clubs: [club.key.pk] } };
+  expect(check(silent, me.pk, alsoInClub)).toEqual({ via: "unproven" });
   // Somebody I removed still has the old body key.
   const narrowed = { ...friendsOnly, generations: [generation, startEpoch([generation], RELAYS, NOW)] };
   expect(check(silent, me.pk, narrowed)).toEqual({ via: "unproven" });
@@ -296,7 +337,7 @@ test("a number saved by too many people is one row, but never my own number", ()
   expect(crowdedCircles(offersIn(31, { ...reader, route: { via: "own number" } }), NOW).size).toBe(0);
 });
 
-const own: OwnOffer = { offer: bike, audience: { to: "friends of friends" }, generations: [generation] };
+const own: OwnOffer = { offer: bike, audience: { to: "friends of friends", clubs: [] }, generations: [generation] };
 
 const pointers = (count: number): (Job["type"] | number)[][] => Array.from({ length: count }, () => ["pointer", 2]);
 
@@ -369,7 +410,7 @@ test("a new body key is needed when somebody who has the current one must go", (
   expect(needs(own, { ...network, friends: network.friends.slice(1) })).toBe(true);
   expect(needs(own, network, ["wss://new.example"])).toBe(true);
   expect(needs(own, network, [...RELAYS.toReversed(), "wss://new.example"])).toBe(false);
-  expect(needs({ ...own, audience: { to: "friends" } })).toBe(true);
+  expect(needs({ ...own, audience: { to: "friends", clubs: [] } })).toBe(true);
   const ended = reviseOffer(bike, { status: "ended" }, NOW);
   expect(needs({ ...own, offer: ended }, { ...network, friends: [] })).toBe(false);
   // Another phone removed somebody at the same time and its clock is behind. Both agree on the newest.
@@ -383,8 +424,8 @@ test("a new body key is needed when somebody who has the current one must go", (
   expect(needs(own, changed)).toBe(false);
   expect(needs({ ...own, offer: reviseOffer(bike, { title: "Kolo" }, NOW) }, changed)).toBe(true);
   // Only the friend had the old mailbox.
-  const friendsOnly: OwnOffer = { ...own, audience: { to: "friends" }, offer: reviseOffer(bike, { title: "Kolo" }, NOW) };
-  expect(needsNewGeneration(friendsOnly, changed, RELAYS, targetsFor({ to: "friends" }, network), done)).toBe(false);
+  const friendsOnly: OwnOffer = { ...own, audience: { to: "friends", clubs: [] }, offer: reviseOffer(bike, { title: "Kolo" }, NOW) };
+  expect(needsNewGeneration(friendsOnly, changed, RELAYS, targetsFor({ to: "friends", clubs: [] }, network), done)).toBe(false);
 });
 
 test("two devices that made the same revision end up with one version everywhere", () => {

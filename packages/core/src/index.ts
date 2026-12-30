@@ -102,7 +102,9 @@ export {
   isValidOffer,
   newOffer,
   OFFER_LIMITS,
+  PAYMENTS,
   reviseOffer,
+  type Area,
   type BitcoinNetwork,
   type BitcoinOffer,
   type BitcoinTerms,
@@ -110,7 +112,7 @@ export {
   type Offer,
   type OfferDraft,
   type OfferVersion,
-  type Place,
+  type Payment,
   type Price,
 } from "./offer";
 export type { Decimal, Money } from "./money";
@@ -140,10 +142,12 @@ export { decryptFile, encryptFile, MAX_FILE_BYTES, type FileKey, type MediaFile 
 export { checkRequest, proveRequest, requestText, type RequestProof, type RequestRoute } from "./request";
 export { MAX_TEXT, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
 export {
+  answerWithOtherFields,
   chatState,
   chatWrap,
   newChatMessage,
   type ChatState,
+  type Decision,
   type Phase,
   type RevealState,
   type TimelineItem,

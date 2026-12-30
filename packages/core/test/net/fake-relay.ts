@@ -5,6 +5,8 @@ import { tagValue, verifyEvent } from "../../src/event";
 allowLocalServers();
 
 export type FakeRelayOptions = {
+  /** Default: any free one. */
+  port?: number;
   /** Like strfry with NIP-59 rules: one login per connection, wraps only for their recipient. */
   gated?: boolean;
   maxLimit?: number;
@@ -16,6 +18,9 @@ export type FakeRelayOptions = {
   onAuth?: (socket: Socket) => boolean;
   onOpen?: (socket: Socket) => void;
 };
+
+/** Pages of any site may read it, like on real relays. */
+const headers = { "access-control-allow-origin": "*" };
 
 type Session = { id: number; authed?: string; challenge: string; subs: Map<string, Filter> };
 export type Socket = ServerWebSocket<Session>;
@@ -36,7 +41,7 @@ function matches(filter: Filter, event: NostrEvent): boolean {
 
 /** A small relay in this process. `log` holds every message with the number of the connection it came through. */
 export function startFakeRelay(options: FakeRelayOptions = {}) {
-  let port = 0;
+  let port = options.port ?? 0;
   let sessions = 0;
   const sockets = new Set<Socket>();
   const log: { socket: number; message: unknown[] }[] = [];
@@ -94,8 +99,8 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
           sessions += 1;
           return undefined;
         }
-        if (options.info === undefined) return new Response("no info", { status: 404 });
-        return new Response(typeof options.info === "string" ? options.info : JSON.stringify(options.info));
+        if (options.info === undefined) return new Response("no info", { status: 404, headers });
+        return new Response(typeof options.info === "string" ? options.info : JSON.stringify(options.info), { headers });
       },
       websocket: {
         open(socket) {

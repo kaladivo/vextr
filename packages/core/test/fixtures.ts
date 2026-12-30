@@ -29,8 +29,12 @@ const base = {
   id: "ffeeddccbbaa99887766554433221100",
   title: "Kolo Author",
   text: "Najeto 500 km.\nCena k jednání 🚲",
-  place: { name: "Brno-střed", cell: "u2ed4" },
+  areas: [
+    { name: "Brno-střed", cell: "u2ed4", distance: 5 },
+    { name: "Olomouc", cell: "u2ey8", distance: 25 },
+  ],
   remote: false,
+  payments: ["cash", "lightning"],
   images: [photo],
   languages: ["cs", "en"],
   status: "active",
@@ -45,7 +49,7 @@ export const bike: ListingOffer = {
   ...base,
   type: "item",
   side: "sell",
-  price: { amount: "4500", currency: "CZK", per: null },
+  price: { type: "amount", amount: "4500", currency: "CZK", per: null },
 };
 
 export const sats: BitcoinOffer = {
@@ -54,12 +58,12 @@ export const sats: BitcoinOffer = {
   side: "buy",
   images: [],
   remote: true,
-  place: null,
+  areas: [],
+  payments: ["cash", "bank"],
   terms: {
     currency: "CZK",
     min: "1000",
     max: "5000",
-    payments: ["cash", "bank"],
     premium: -1.5,
     networks: ["lightning"],
   },

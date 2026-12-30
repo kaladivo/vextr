@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  answerWithOtherFields,
   chatState,
   chatWrap,
   DAY,
@@ -28,7 +29,7 @@ const trade: Trade = {
   rate: { amount: "2500000", currency: "CZK" },
   place: "Kavárna",
   time: NOW + DAY,
-  network: "lightning",
+  payments: ["lightning"],
 };
 
 function say(from: typeof owner, at: number, content: ChatContent): ChatMessage {
@@ -61,11 +62,11 @@ test("every message type round trips", () => {
     { type: "delete", ids: [id] },
     { type: "request", text: "", relays: RELAYS, proof: bare },
     { type: "accept", re: id },
-    { type: "decline", re: id },
+    { type: "decline", re: id, reason: "Už je pryč" },
     { type: "cancel", re: id },
     { type: "leave", re: id },
     { type: "trade", re: id, n: 1, trade },
-    { type: "trade", re: id, n: 2, trade: { sats: null, price: null, rate: null, place: null, time: null, network: null } },
+    { type: "trade", re: id, n: 2, trade: { sats: null, price: null, rate: null, place: null, time: null, payments: [] } },
     { type: "trade-ok", re: id },
     { type: "reveal-ask", re: id, fields: ["name", "phone"] },
     {
@@ -112,7 +113,7 @@ test("the full story reads the same in all 5040 orders", () => {
   expect(expected).toMatchObject({
     phase: "accepted",
     trade: { id: proposal.id, by: "me", agreed: true, trade },
-    reveal: { open: null, refused: false, due: null, sent: true, received: [{ ask: ask.id, reveal: reveal("Ben") }] },
+    reveal: { open: null, refused: false, due: null, waiting: null, sent: ["name"], received: [{ ask: ask.id, reveal: reveal("Ben") }] },
   });
   expect(permutations(messages).every((order) => Bun.deepEquals(state(order), expected))).toBe(true);
   expect(state([...messages, ...messages])).toEqual(expected);
@@ -122,7 +123,7 @@ test("the full story reads the same in all 5040 orders", () => {
 test("request phases", () => {
   const re = request.id;
   const cancel = say(guest, 1, { type: "cancel", re });
-  const decline = say(owner, 2, { type: "decline", re });
+  const decline = say(owner, 2, { type: "decline", re, reason: "" });
   const leave = say(owner, 3, { type: "leave", re });
   const again = say(guest, 9, { type: "request", text: "A teď?", relays: RELAYS, proof: bare });
   const cases: [ChatMessage[], string][] = [
@@ -143,6 +144,9 @@ test("request phases", () => {
   for (const [messages, phase] of cases) {
     for (const order of permutations(messages)) expect(state(order).phase).toBe(phase as never);
   }
+  expect(state([request, accept, decline]).decided).toEqual(decline as never);
+  expect(state([request, accept, leave]).decided).toEqual(leave as never);
+  expect(state([request]).decided).toBeNull();
 });
 
 test("an approval belongs to one proposal", () => {
@@ -157,6 +161,7 @@ test("an approval belongs to one proposal", () => {
   expect(state([...base, first, second, okFirst]).trade).toMatchObject({ id: second.id, agreed: false });
   expect(state([...base, first, second, okFirst, selfApproval]).trade?.agreed).toBe(false);
   expect(state([...base, first, second, okFirst, okSecond]).trade?.agreed).toBe(true);
+  expect(state([...base, first, second, okFirst]).earlierTrades).toMatchObject([{ id: first.id, agreed: true }]);
   expect(state([...base, okSecond]).trade).toBeNull();
   expect(state([request, first, okFirst]).trade).toBeNull();
   expect(state([...base, first], guest).trade?.by).toBe("them");
@@ -180,18 +185,25 @@ test("values are due only after a yes to my own question", () => {
   const ok = say(guest, 3, { type: "reveal-ok", re: ask.id, reveal: reveal("Ben") });
   const mine = say(owner, 4, { type: "reveal-ok", re: ask.id, reveal: reveal("Ana") });
 
-  expect(state([...base, ask]).reveal).toMatchObject({ open: { id: ask.id, by: "me" }, due: null, sent: false });
+  expect(state([...base, ask]).reveal).toMatchObject({ open: { id: ask.id, by: "me" }, due: null, sent: [] });
   expect(state([...base, ask], guest).reveal).toMatchObject({
     open: { by: "them", fields: ["name", "photo"] },
     due: null,
   });
   expect(state([...base, ask, ok]).reveal).toMatchObject({
     open: null,
-    due: { id: ask.id, fields: ["name", "photo"] },
+    // Ben gave no photo, so he gets none.
+    due: { id: ask.id, fields: ["name"] },
     received: [{ ask: ask.id, reveal: reveal("Ben") }],
   });
-  expect(state([...base, ask, ok], guest).reveal).toMatchObject({ due: null, sent: true, received: [] });
-  expect(state([...base, ask, ok, mine]).reveal).toMatchObject({ due: null, sent: true });
+  expect(state([...base, ask, ok], guest).reveal).toMatchObject({
+    due: null,
+    waiting: { id: ask.id, fields: ["name", "photo"] },
+    sent: ["name"],
+    received: [],
+  });
+  expect(state([...base, ask, ok, mine]).reveal).toMatchObject({ due: null, sent: ["name"] });
+  expect(state([...base, ask, ok, mine], guest).reveal).toMatchObject({ waiting: null });
 
   // A question is used once, so a second answer changes nothing.
   const twice = say(guest, 5, { type: "reveal-ok", re: ask.id, reveal: reveal("Someone else") });
@@ -205,7 +217,7 @@ test("values are due only after a yes to my own question", () => {
     received: [{ ask: ask.id, reveal: reveal("Ben") }],
   });
   // The one who asked cannot answer for the other side.
-  expect(state([...base, ask, mine], guest).reveal).toMatchObject({ received: [], sent: false });
+  expect(state([...base, ask, mine], guest).reveal).toMatchObject({ received: [], sent: [] });
 });
 
 test("refusing, asking again, and asking at the same time", () => {
@@ -223,6 +235,28 @@ test("refusing, asking again, and asking at the same time", () => {
   const views = [owner, guest].map((me) => state([...base, ask, crossing], me).reveal.open);
   expect(views[0]?.id).toBe(required(views[1]).id);
   expect(new Set(views.map((open) => open?.by))).toEqual(new Set(["me", "them"]));
+});
+
+test("answering with fewer fields refuses the question and asks another one", () => {
+  const base = [request, accept];
+  const ask = say(owner, 2, { type: "reveal-ask", re: request.id, fields: ["name", "photo", "phone"] });
+  const [no, less] = answerWithOtherFields(ask, request.id, ["name"]).map((content, i) => say(guest, 3 + i, content));
+  const chat = [...base, ask, required(no), required(less)];
+  for (const order of permutations(chat)) {
+    const { open, due, sent } = state(order).reveal;
+    expect({ open, due, sent }).toEqual({ open: { id: required(less).id, by: "them", fields: ["name"] }, due: null, sent: [] });
+  }
+  // Nothing goes out before the owner agrees to the shorter list, and then only that.
+  expect(state(chat, guest).reveal).toMatchObject({ open: { by: "me" }, due: null });
+  const yes = say(owner, 5, { type: "reveal-ok", re: required(less).id, reveal: reveal("Ana") });
+  expect(state([...chat, yes], guest).reveal).toMatchObject({ open: null, due: { id: required(less).id, fields: ["name"] } });
+  expect(state([...chat, yes]).reveal).toMatchObject({ waiting: { fields: ["name"] }, sent: ["name"] });
+});
+
+test("an answer with nothing I asked for gets nothing", () => {
+  const ask = say(owner, 2, { type: "reveal-ask", re: request.id, fields: ["phone"] });
+  const ok = say(guest, 3, { type: "reveal-ok", re: ask.id, reveal: reveal("Ben") });
+  expect(state([request, accept, ask, ok]).reveal).toMatchObject({ open: null, due: null, received: [{ ask: ask.id }] });
 });
 
 test("timeline with reactions and deletions", () => {

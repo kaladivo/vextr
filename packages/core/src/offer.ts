@@ -3,7 +3,7 @@ import { isGeohashCell } from "./geohash";
 import { KIND } from "./kinds";
 import { newId } from "./keys";
 import { fileToImeta, readImeta, type MediaFile } from "./media";
-import { readCurrency, readDecimal, type Decimal, type Money } from "./money";
+import { readCurrency, readDecimal, type Decimal } from "./money";
 import type { RelayUrl } from "./net/url";
 import { check, parsed, readHex, readIntText, readOneOf, readText } from "./parse";
 import type { Hex } from "./secp";
@@ -14,9 +14,14 @@ import { fitsWrap } from "./wrap";
 export const OFFER_LIFETIME = 14 * DAY;
 const RENEW_BEFORE = 7 * DAY;
 
-export const OFFER_LIMITS = { title: 100, text: 5000, images: 6, payments: 10, payment: 40, place: 100, languages: 10 };
+export const OFFER_LIMITS = { title: 100, text: 5000, images: 5, areas: 3, distance: 500, place: 100, languages: 10 };
 
-export type Place = { readonly name: string; readonly cell: string };
+/** Where the author can meet: up to `distance` km around a cell of about 5 km. */
+export type Area = { readonly name: string; readonly cell: string; readonly distance: number };
+
+/** `other` also stands for whatever another client wrote and this one does not know. */
+export const PAYMENTS = ["cash", "bank", "lightning", "onchain", "other"] as const;
+export type Payment = (typeof PAYMENTS)[number];
 
 export type BitcoinNetwork = "onchain" | "lightning";
 export const BITCOIN_NETWORKS: readonly BitcoinNetwork[] = ["onchain", "lightning"];
@@ -26,14 +31,19 @@ export type BitcoinTerms = {
   readonly currency: string;
   readonly min: Decimal;
   readonly max: Decimal;
-  readonly payments: readonly string[];
   /** Percent above or below the market price. */
   readonly premium: number;
   readonly networks: readonly BitcoinNetwork[];
 };
 
-/** Null means "ask me". `per` is for services. */
-export type Price = Money & { readonly per: "hour" | "day" | "month" | null };
+/** `per` is for services. */
+type PriceUnit = { readonly currency: string; readonly per: "hour" | "day" | "month" | null };
+export type Price =
+  | ({ readonly type: "amount"; readonly amount: Decimal } & PriceUnit)
+  | ({ readonly type: "range"; readonly min: Decimal; readonly max: Decimal } & PriceUnit)
+  | { readonly type: "free" }
+  /** "Make me an offer". */
+  | { readonly type: "ask" };
 
 type OfferBase = {
   readonly id: Hex;
@@ -41,13 +51,16 @@ type OfferBase = {
   readonly side: "sell" | "buy";
   readonly title: string;
   readonly text: string;
-  /** Null when the offer has no meeting place. */
-  readonly place: Place | null;
-  /** Can be done without meeting. It may have a place at the same time. */
+  /** Empty when the author does not meet in person. */
+  readonly areas: readonly Area[];
+  /** Can be done without meeting. It may have areas at the same time. */
   readonly remote: boolean;
+  /** How money is paid. For bitcoin offers `terms.networks` says how the bitcoin is sent. */
+  readonly payments: readonly Payment[];
   readonly images: readonly MediaFile[];
   readonly languages: readonly string[];
-  readonly status: "active" | "ended";
+  /** Readers hide a paused offer until a later revision is active again. */
+  readonly status: "active" | "paused" | "ended";
   readonly publishedAt: number;
   readonly expiresAt: number;
   readonly revision: number;
@@ -58,7 +71,7 @@ type OfferBase = {
 };
 
 export type BitcoinOffer = OfferBase & { readonly type: "bitcoin"; readonly terms: BitcoinTerms };
-export type ListingOffer = OfferBase & { readonly type: "item" | "service"; readonly price: Price | null };
+export type ListingOffer = OfferBase & { readonly type: "item" | "service"; readonly price: Price };
 export type Offer = BitcoinOffer | ListingOffer;
 
 /** One received version of an offer. */
@@ -78,16 +91,19 @@ export function newOffer(draft: OfferDraft, now: number): Offer {
   return { ...draft, ...times, id: newId(), status: "active", revision: 1 };
 }
 
-/** The next version after an edit, a renewal, a pause or an end. The expiry never moves back, so no old version outlives it. */
+/**
+ * The next version after an edit, a renewal, a pause or an end. The expiry never moves back, so no old version outlives
+ * it. Only an active offer is prolonged.
+ */
 export function reviseOffer<T extends Offer>(offer: T, changes: Partial<T>, now: number): T {
-  const ends = changes.status === "ended";
+  const isActive = (changes.status ?? offer.status) === "active";
   return {
     ...offer,
     ...changes,
     id: offer.id,
     revision: offer.revision + 1,
     editedAt: Math.max(now, offer.editedAt + 1),
-    expiresAt: ends ? offer.expiresAt : Math.max(offer.expiresAt, now + OFFER_LIFETIME),
+    expiresAt: isActive ? Math.max(offer.expiresAt, now + OFFER_LIFETIME) : offer.expiresAt,
   };
 }
 
@@ -109,15 +125,14 @@ export function offerTemplate(offer: Offer): EventTemplate {
     ["k", offer.side],
     ["title", offer.title],
     ["published_at", String(offer.publishedAt)],
-    ["status", offer.status === "active" ? "active" : "sold"],
+    ["status", offer.status === "ended" ? "sold" : offer.status],
     ["revision", String(offer.revision)],
     expirationTag(offer.expiresAt),
-    ...(offer.place
-      ? [
-          ["location", offer.place.name],
-          ["g", offer.place.cell],
-        ]
-      : []),
+    ...offer.areas.flatMap(({ name, cell, distance }) => [
+      ["location", name, String(distance)],
+      ["g", cell],
+    ]),
+    ...offer.payments.map((payment) => ["pm", payment]),
     ...(offer.remote ? [["remote", "true"]] : []),
     ...offer.languages.map((language) => ["language", language]),
     ...(offer.type === "bitcoin" ? termsTags(offer.terms) : priceTags(offer.price)),
@@ -132,14 +147,20 @@ function termsTags(terms: BitcoinTerms): Tag[] {
     ["f", terms.currency],
     ["fa", terms.min, terms.max],
     ["premium", String(terms.premium)],
-    ...terms.payments.map((payment) => ["pm", payment]),
     ...terms.networks.map((network) => ["layer", network]),
   ];
 }
 
-function priceTags(price: Price | null): Tag[] {
-  if (!price) return [];
-  return [["price", price.amount, price.currency, ...(price.per ? [price.per] : [])]];
+/** Other NIP-99 clients show a range as its lower end and "ask" as no price. */
+function priceTags(price: Price): Tag[] {
+  if (price.type === "ask") return [];
+  if (price.type === "free") return [["price", "0"]];
+  const unit = [price.currency, ...(price.per ? [price.per] : [])];
+  if (price.type === "amount") return [["price", price.amount, ...unit]];
+  return [
+    ["price", price.min, ...unit],
+    ["price_max", price.max],
+  ];
 }
 
 export function parseOffer(rumor: Rumor): OfferVersion | null {
@@ -161,11 +182,12 @@ function readOffer(rumor: Rumor): Offer {
     side: readOneOf(tag("k"), "side", ["sell", "buy"]),
     title: readText(tag("title"), "title", OFFER_LIMITS.title),
     text: readText(rumor.content, "text", OFFER_LIMITS.text),
-    place: readPlace(rumor),
+    areas: readAreas(rumor),
     remote: tag("remote") === "true",
+    payments: readPayments(rumor),
     images: images.map(readImeta),
     languages: languages.map((language) => readText(language, "language", 10)),
-    status: readOneOf(tag("status"), "status", ["active", "sold"]) === "active" ? "active" : "ended",
+    status: readStatus(tag("status")),
     publishedAt: readIntText(tag("published_at"), "published_at"),
     expiresAt: readExpiration(rumor) ?? 0,
     revision: readIntText(tag("revision"), "revision", 1),
@@ -177,38 +199,58 @@ function readOffer(rumor: Rumor): Offer {
   return type === "bitcoin" ? { ...base, type, terms: readTerms(rumor) } : { ...base, type, price: readPrice(rumor) };
 }
 
-function readPlace(rumor: Rumor): Place | null {
-  const name = tagValue(rumor, "location");
-  if (name === undefined) return null;
-  const cell = tagValue(rumor, "g") ?? "";
-  check(isGeohashCell(cell), "place");
-  return { name: readText(name, "place", OFFER_LIMITS.place), cell };
+function readStatus(value: string | undefined): Offer["status"] {
+  const status = readOneOf(value, "status", ["active", "paused", "sold"]);
+  return status === "sold" ? "ended" : status;
+}
+
+/** The first `location` belongs to the first `g`, and so on. */
+function readAreas(rumor: Rumor): Area[] {
+  const locations = rumor.tags.filter(([name]) => name === "location");
+  const cells = tagValues(rumor, "g");
+  check(locations.length <= OFFER_LIMITS.areas && cells.length === locations.length, "areas");
+  return locations.map(([, name, distance], i) => {
+    const cell = cells[i] ?? "";
+    check(isGeohashCell(cell), "area");
+    return {
+      name: readText(name, "area", OFFER_LIMITS.place),
+      cell,
+      distance: readIntText(distance, "distance", 1, OFFER_LIMITS.distance),
+    };
+  });
+}
+
+export function readPayments(rumor: Rumor): Payment[] {
+  return [...new Set(tagValues(rumor, "pm").map((value) => PAYMENTS.find((payment) => payment === value) ?? "other"))];
 }
 
 function readTerms(rumor: Rumor): BitcoinTerms {
   const [, min, max = min] = findTag(rumor, "fa") ?? [];
-  const payments = tagValues(rumor, "pm");
-  check(payments.length <= OFFER_LIMITS.payments, "payments");
   const premium = tagValue(rumor, "premium") ?? "0";
   check(/^-?\d{1,3}(\.\d{1,2})?$/.test(premium), "premium");
-  const terms = {
+  return {
     currency: readCurrency(tagValue(rumor, "f")),
-    min: readDecimal(min, "amount"),
-    max: readDecimal(max, "amount"),
-    payments: payments.map((payment) => readText(payment, "payment", OFFER_LIMITS.payment)),
+    ...readRange(min, max),
     premium: Number(premium),
     networks: tagValues(rumor, "layer").map((network) => readOneOf(network, "network", BITCOIN_NETWORKS)),
   };
-  check(Number(terms.min) <= Number(terms.max), "amount");
-  return terms;
 }
 
-function readPrice(rumor: Rumor): Price | null {
+function readRange(min: string | undefined, max: string | undefined): { min: Decimal; max: Decimal } {
+  const range = { min: readDecimal(min, "amount"), max: readDecimal(max, "amount") };
+  check(Number(range.min) <= Number(range.max), "amount");
+  return range;
+}
+
+function readPrice(rumor: Rumor): Price {
   const [name, amount, currency, per] = findTag(rumor, "price") ?? [];
-  if (name === undefined) return null;
-  return {
-    amount: readDecimal(amount, "price"),
+  const max = findTag(rumor, "price_max");
+  if (name === undefined) return { type: "ask" };
+  if (!max && Number(readDecimal(amount, "price")) === 0) return { type: "free" };
+  const unit: PriceUnit = {
     currency: readCurrency(currency),
     per: per === undefined ? null : readOneOf(per, "per", ["hour", "day", "month"]),
   };
+  if (max) return { type: "range", ...readRange(amount, max[1]), ...unit };
+  return { type: "amount", amount: readDecimal(amount, "price"), ...unit };
 }

@@ -57,8 +57,9 @@ export function checkRequest(
     return sameMac(proof.mac, macOf(macKey, [requestPubkey, offerPubkey]));
   });
   if (!read) return null;
-  // Everyone who has the current body key of a friends-only offer is a friend. An older key may belong to a removed one.
-  const isFriend = audience.to === "friends" && read === currentEpoch(generations);
+  // Everyone who has the current body key of a friends-only offer is a friend. An older key may belong to a removed one,
+  // and a club member could leave the club out.
+  const isFriend = audience.to === "friends" && audience.clubs.length === 0 && read === currentEpoch(generations);
   if (!proof.circle) return { via: isFriend ? "own" : "unproven" };
 
   const { pubkey, mac } = proof.circle;

@@ -59,7 +59,8 @@ export type Network = {
   readonly marketRelays: readonly RelayUrl[];
 };
 
-export type Audience = { readonly to: "friends" | "friends of friends" } | { readonly to: "club"; readonly club: Hex };
+/** Who should see an offer. Clubs, named by their circle key, come on top of the people, or stand alone. */
+export type Audience = { readonly to: "friends" | "friends of friends" | null; readonly clubs: readonly Hex[] };
 
 /** Readers ask all recommended relays, so any two of them are enough. */
 const RELAYS_PER_CONTACT = 2;
@@ -78,10 +79,19 @@ function toTarget(type: TargetType, circle: Circle, relays: readonly RelayUrl[],
   return { type, pubkey: circle.key.pk, owner, macKey: circle.macKey, relays };
 }
 
-export function targetsFor(audience: Audience, network: Network): Target[] {
+export function targetsFor({ to, clubs }: Audience, network: Network): Target[] {
+  return [
+    ...peopleTargets(to, network),
+    ...network.clubs
+      .filter(({ circle }) => clubs.includes(circle.key.pk))
+      .map(({ circle, relays }) => toTarget("club", circle, relays)),
+  ];
+}
+
+function peopleTargets(to: Audience["to"], network: Network): Target[] {
   const excluded = new Set(network.contacts.flatMap((contact) => (contact.excluded ? [contact.identifier] : [])));
   const friends = network.friends.filter(({ identifier }) => !identifier || !excluded.has(identifier));
-  switch (audience.to) {
+  switch (to) {
     case "friends":
       return friends.map(({ peer, circle, mailbox, relays }) => ({
         ...toTarget("mailbox", circle, relays, peer),
@@ -94,10 +104,8 @@ export function targetsFor(audience: Audience, network: Network): Target[] {
           .map(({ circle }) => toTarget("contact", circle, network.marketRelays.slice(0, RELAYS_PER_CONTACT))),
         ...friends.map(({ peer, circle, relays }) => toTarget("friend", circle, relays, peer)),
       ];
-    case "club":
-      return network.clubs
-        .filter(({ circle }) => circle.key.pk === audience.club)
-        .map(({ circle, relays }) => toTarget("club", circle, relays));
+    case null:
+      return [];
   }
 }
 

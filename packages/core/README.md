@@ -37,7 +37,7 @@ carries the key of the body. An edit replaces the body only.
 | `Friend` | One friendship, from the first hello to the removal |
 | `OwnEpoch` | One generation of my friend circle and mailbox, with its relays. A new one starts when a friend is removed or all my relays changed |
 | `Network` | Everyone I can reach. Built from storage, the input of the next three |
-| `Audience` → `Target` | Who should see an offer → the keys its pointers go to. A stored `Recipient` is the part to remember |
+| `Audience` → `Target` | Who should see an offer (friends, friends of friends or neither, plus clubs) → the keys its pointers go to. A stored `Recipient` is the part to remember |
 | `Reader`, `Route` | A key I read offers with → what to say about how an offer reached me |
 | `Offer` | What the user wrote. `newOffer` creates it, `reviseOffer` makes the next version |
 | `OwnOffer` | My offer with its audience and all its body keys (`Generation`, each with its relays) |
@@ -211,11 +211,16 @@ friend may hold the current circle. Then post again: offers that reached this fr
 ## Offers
 
 ```ts
-const offer = newOffer(draft, now); // reviseOffer(offer, { title }, now), or { status: "ended" }
+const offer = newOffer(draft, now); // reviseOffer(offer, { title }, now), or { status: "paused" }, or { status: "ended" }
 if (!isValidOffer(offer)) return;
 ```
 
-Posting is the same call for a new offer, an edit, a renewal, an end, a new friend and a removed one:
+- The price of an item or service is `amount`, `range`, `free` or `ask` ("make me an offer"). Bitcoin offers have `terms`.
+- Up to 3 areas, each with a distance in kilometres, up to 5 photos, and `payments` from `PAYMENTS`.
+- A **paused** offer disappears for its readers and comes back with `reviseOffer(offer, { status: "active" }, now)`, also
+  after months. It is not renewed, and nobody new gets it meanwhile.
+
+Posting is the same call for a new offer, an edit, a renewal, a pause, an end, a new friend and a removed one:
 
 ```ts
 for (const own of ownOffers) {
@@ -251,7 +256,7 @@ for (const received of offers.values()) {
   const stored = received.bodies
     .flatMap(({ key }) => rumorsTo(key.pk).flatMap((rumor) => parseBody(rumor, received.offerPubkey, key.pk, now) ?? []))
     .reduce<StoredOffer | null>(storeBody, null);
-  const version = stored && visibleOffer(stored, received, now); // null: ended, expired, or no longer for me
+  const version = stored && visibleOffer(stored, received, now); // null: paused, ended, expired, or no longer for me
   const connection = closestFirst(received.readers.map(({ route }) => route)).map((route) => routeText(route, nameOf));
 }
 const oneRowEach = crowdedCircles(arrivals, now);
@@ -285,9 +290,14 @@ const state = chatState(messages, pair, me.pk);
 - **Later messages** are made the same way, with all known messages in `known`. They go to the relays that the other
   side named: `offer.relays`, or `state.request.relays`.
 - **Trade**: send `{ type: "trade", re: state.request.id, n: state.nextTrade, trade }`. `state.trade.agreed` is true
-  only for an approval of exactly these terms.
+  only for an approval of exactly these terms. `state.earlierTrades` are the proposals before it.
+- **Who ended it, and why**: `state.decided` is the message that made the phase.
 - **Reveal**: answer `state.reveal.open` with `reveal-ok` or `reveal-no`. When `state.reveal.due` is set, the other side
-  has answered, so send my values with `re: due.id`.
+  has answered, so send my values for `due.fields` with `re: due.id`. When `state.reveal.waiting` is set, I answered and
+  theirs have not arrived.
+- **Fewer fields**: a question is answered with all its fields or not at all. To show less, or other fields, send the
+  two messages of `answerWithOtherFields(state.reveal.open, state.request.id, ["name"])`: a no and a question of my own.
+  They have to agree again.
 
 ```ts
 // `signer` is the nostr identity, or createLocalSigner over the discovery key of the phone number.
@@ -339,6 +349,12 @@ function whose curve work bypasses `Secp`. Android signer apps (NIP-55) are not 
 | Proof in a `circle` message | Tag `proof`: HMAC-SHA256 with the NIP-44 conversation key of `M` and the receiver's `D`, over sender `D`, receiver `D` and `"grant"`. It shows that the sender owns `M` |
 | MAC key of a circle | `bytes("mac")` with the circle's secret as input |
 | Key of the request MAC | `bytes("request")` with the body secret as input |
+| Price | `["price", amount, currency, per?]`. A range adds `["price_max", amount]`, free is `["price", "0"]`, "make me an offer" has no price tag |
+| Areas | Pairs of `["location", name, kilometres]` and `["g", cell]`, matched by their order |
+| Payments | `pm` with `cash`, `bank`, `lightning`, `onchain` or `other`. Unknown ones are read as `other` |
+| Status | `active`, `paused`, or `sold` for an ended offer |
+| Payment of a trade | `pm` as in offers. It takes the place of the network, because cash and a bank transfer are agreed on, too |
+| Reason of a decline | The content of the `decline` message, up to 5,000 characters. May be empty |
 | Id of a trade | The id of the message that proposes it |
 | `replaced` | Kind 30402 with the single tag `["status", "replaced"]` |
 | Relays of a body and of an epoch | Fixed. A new one starts when none of its relays is mine any more |

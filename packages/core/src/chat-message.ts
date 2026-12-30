@@ -3,7 +3,7 @@ import { KIND } from "./kinds";
 import { fileTags, readFile, type MediaFile } from "./media";
 import { readCurrency, readDecimal, type Money } from "./money";
 import type { RelayUrl } from "./net/url";
-import { BITCOIN_NETWORKS, OFFER_LIMITS, type BitcoinNetwork } from "./offer";
+import { OFFER_LIMITS, readPayments, type Payment } from "./offer";
 import { check, parsed, readHex, readIntText, readOneOf, readText } from "./parse";
 import type { RequestProof } from "./request";
 import { REVEAL_FIELDS, readReveal, revealTags, type Reveal, type RevealField } from "./reveal";
@@ -21,7 +21,8 @@ export type Trade = {
   readonly rate: Money | null;
   readonly place: string | null;
   readonly time: number | null;
-  readonly network: BitcoinNetwork | null;
+  /** How it is paid. For bitcoin also how the bitcoin is sent. */
+  readonly payments: readonly Payment[];
 };
 
 /** `re` is the id of the message this one answers. */
@@ -36,7 +37,9 @@ export type ChatContent =
       readonly relays: readonly RelayUrl[];
       readonly proof: RequestProof;
     }
-  | { readonly type: "accept" | "decline" | "cancel" | "leave"; readonly re: Hex }
+  | { readonly type: "accept" | "cancel" | "leave"; readonly re: Hex }
+  /** `reason` may be empty. */
+  | { readonly type: "decline"; readonly re: Hex; readonly reason: string }
   /** `n` comes from `ChatState.nextTrade`, `re` names the request. */
   | { readonly type: "trade"; readonly re: Hex; readonly n: number; readonly trade: Trade }
   | { readonly type: "trade-ok"; readonly re: Hex }
@@ -88,6 +91,8 @@ function encode(content: ChatContent): { kind: number; tags: Tag[]; text: string
       const proof = [["proof", mac], ...(circle ? [["circle", circle.pubkey, circle.mac]] : [])];
       return control([...relayTags(content.relays), ...proof], content.text);
     }
+    case "decline":
+      return control([["e", content.re]], content.reason);
     case "trade":
       return control([["e", content.re], ["n", String(content.n)], ...tradeTags(content.trade)]);
     case "reveal-ask":
@@ -132,6 +137,8 @@ function decodeControl(rumor: Rumor): ChatContent {
   }
   const re = readHex(tagValue(rumor, "e"), "e");
   switch (type) {
+    case "decline":
+      return { type, re, reason: readBody(rumor) };
     case "trade":
       return { type, re, n: readIntText(tagValue(rumor, "n"), "n", 1), trade: readTrade(rumor) };
     case "reveal-ask": {
@@ -158,14 +165,14 @@ function readProof(rumor: Rumor): RequestProof {
   };
 }
 
-function tradeTags({ sats, price, rate, place, time, network }: Trade): Tag[] {
+function tradeTags({ sats, price, rate, place, time, payments }: Trade): Tag[] {
   return [
     ...(sats === null ? [] : [["sats", String(sats)]]),
     ...(price ? [["price", price.amount, price.currency]] : []),
     ...(rate ? [["rate", rate.amount, rate.currency]] : []),
     ...(place === null ? [] : [["location", place]]),
     ...(time === null ? [] : [["time", String(time)]]),
-    ...(network ? [["layer", network]] : []),
+    ...payments.map((payment) => ["pm", payment]),
   ];
 }
 
@@ -180,6 +187,6 @@ function readTrade(rumor: Rumor): Trade {
     rate: money("rate"),
     place: optionalTag(rumor, "location", (value) => readText(value, "place", OFFER_LIMITS.place)),
     time: optionalTag(rumor, "time", (value) => readIntText(value, "time")),
-    network: optionalTag(rumor, "layer", (value) => readOneOf(value, "network", BITCOIN_NETWORKS)),
+    payments: readPayments(rumor),
   };
 }

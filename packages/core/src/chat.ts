@@ -1,7 +1,7 @@
 import { chatTemplate, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
 import { toRumor, type NostrEvent, type Rumor } from "./event";
 import { check } from "./parse";
-import type { Reveal, RevealField } from "./reveal";
+import { REVEAL_FIELDS, type Reveal, type RevealField } from "./reveal";
 import type { Hex, KeyPair, Secp } from "./secp";
 import { byText, sorted } from "./sorted";
 import { DAY } from "./time";
@@ -24,9 +24,12 @@ export type RevealState = {
   /** An open question. `by: "me"` waits for them, `by: "them"` waits for my answer. */
   readonly open: { readonly id: Hex; readonly by: "me" | "them"; readonly fields: readonly RevealField[] } | null;
   readonly refused: boolean;
-  /** They said yes to my question. Send my values for these fields now, naming this id. */
+  /** They said yes to my question. Send my values for these fields now, naming this id. Never more than they gave. */
   readonly due: { readonly id: Hex; readonly fields: readonly RevealField[] } | null;
-  readonly sent: boolean;
+  /** I said yes to their question and their values have not arrived. They may never come. */
+  readonly waiting: { readonly id: Hex; readonly fields: readonly RevealField[] } | null;
+  /** What they have from me. */
+  readonly sent: readonly RevealField[];
   /** What they revealed, newest last. Check each one with `checkReveal`. */
   readonly received: readonly { readonly ask: Hex; readonly reveal: Reveal }[];
 };
@@ -36,10 +39,16 @@ export type TimelineItem = {
   readonly reactions: readonly { readonly from: Hex; readonly emoji: string }[];
 };
 
+export type Decision = ChatMessage<Extract<ChatContent, { type: "accept" | "decline" | "cancel" | "leave" }>>;
+
 export type ChatState = {
   readonly phase: Phase;
   readonly request: ChatMessage<Extract<ChatContent, { type: "request" }>> | null;
+  /** The message that made the phase: who answered, cancelled or left, and why. Null while the request waits. */
+  readonly decided: Decision | null;
   readonly trade: TradeState | null;
+  /** The proposals before `trade`, newest first. */
+  readonly earlierTrades: readonly TradeState[];
   /** The number for my next proposal. */
   readonly nextTrade: number;
   readonly reveal: RevealState;
@@ -56,12 +65,17 @@ export function chatState(messages: readonly ChatMessage[], pair: ChatPair, me: 
   const unique = new Map(messages.map((message) => [message.id, message])).values();
   const all = sorted(unique, (a, b) => a.at - b.at || byText(a.id, b.id));
   const request = ofType(all, "request").findLast(({ from }) => from === pair.request) ?? null;
-  const phase = request ? phaseOf(all, request.id, pair) : "none";
+  const decided = request ? decisionOf(all, request.id, pair) : null;
+  const phase = !request ? "none" : decided ? PHASES[decided.type] : "requested";
   const proposals = request ? proposalsOf(all, request.id) : [];
+  const [trade = null, ...earlierTrades] =
+    request && wasAccepted(all, request.id, pair) ? tradesOf(all, proposals, me) : [];
   return {
     phase,
     request,
-    trade: request && wasAccepted(all, request.id, pair) ? tradeOf(all, proposals, me) : null,
+    decided,
+    trade,
+    earlierTrades,
     nextTrade: proposals.reduce((highest, { n }) => Math.max(highest, n), 0) + 1,
     reveal: revealOf(all, phase === "accepted" ? (request?.id ?? null) : null, me),
     timeline: timelineOf(all),
@@ -108,14 +122,19 @@ function ofType<T extends ChatContent["type"]>(messages: readonly ChatMessage[],
   return messages.filter((message): message is OfType<T> => message.type === type);
 }
 
+const PHASES = { accept: "accepted", decline: "declined", cancel: "cancelled", leave: "left" } as const;
+
 /** Leaving and cancelling win over an answer that crossed them on the way. */
-function phaseOf(messages: readonly ChatMessage[], requestId: Hex, pair: ChatPair): Phase {
-  const about = messages.filter((message) => "re" in message && message.re === requestId);
-  if (about.some(({ type }) => type === "leave")) return "left";
-  if (about.some(({ type, from }) => type === "cancel" && from === pair.request)) return "cancelled";
-  const answer = about.findLast(({ type, from }) => from === pair.offer && (type === "accept" || type === "decline"));
-  if (!answer) return "requested";
-  return answer.type === "accept" ? "accepted" : "declined";
+function decisionOf(messages: readonly ChatMessage[], requestId: Hex, pair: ChatPair): Decision | null {
+  const about = messages.filter(
+    (message): message is Decision => message.type in PHASES && "re" in message && message.re === requestId,
+  );
+  return (
+    about.find(({ type }) => type === "leave") ??
+    about.find(({ type, from }) => type === "cancel" && from === pair.request) ??
+    about.findLast(({ type, from }) => from === pair.offer && (type === "accept" || type === "decline")) ??
+    null
+  );
 }
 
 function wasAccepted(messages: readonly ChatMessage[], requestId: Hex, pair: ChatPair): boolean {
@@ -131,13 +150,14 @@ function proposalsOf(messages: readonly ChatMessage[], requestId: Hex): OfType<"
   return proposals.filter(({ n }) => n <= proposals.length + NUMBER_GAP);
 }
 
-/** Only the proposal with the highest number counts. It needs its own approval, so it cancels what was agreed before. */
-function tradeOf(messages: readonly ChatMessage[], proposals: readonly OfType<"trade">[], me: Hex): TradeState | null {
-  const [proposal] = sorted(proposals, (a, b) => b.n - a.n || byText(a.id, b.id));
-  if (!proposal) return null;
-  const { id, from, trade } = proposal;
-  const agreed = ofType(messages, "trade-ok").some((ok) => ok.re === id && ok.from !== from);
-  return { id, trade, by: from === me ? "me" : "them", agreed };
+/** Only the first one counts. It needs its own approval, so it cancels what was agreed before. */
+function tradesOf(messages: readonly ChatMessage[], proposals: readonly OfType<"trade">[], me: Hex): TradeState[] {
+  return sorted(proposals, (a, b) => b.n - a.n || byText(a.id, b.id)).map(({ id, from, trade }) => ({
+    id,
+    trade,
+    by: from === me ? "me" : "them",
+    agreed: ofType(messages, "trade-ok").some((ok) => ok.re === id && ok.from !== from),
+  }));
 }
 
 /** Questions and duties exist only in the accepted request. What was already revealed stays known. */
@@ -152,21 +172,45 @@ function revealOf(messages: readonly ChatMessage[], acceptedId: Hex | null, me: 
   const said = (ask: OfType<"reveal-ask">, mine: boolean) => answers.get(`${ask.id} ${mine}`);
   const answered = (ask: OfType<"reveal-ask">) => said(ask, ask.from !== me) !== undefined;
 
+  const mine = asks.flatMap((ask) => said(ask, true) ?? []);
+
   const current = asks.filter(({ re }) => re === acceptedId);
   const latest = current.at(-1);
   const refused = ofType(messages, "reveal-no").some(({ re, from }) => re === latest?.id && from !== latest.from);
   const isOpen = latest !== undefined && !refused && !answered(latest);
   const due = current.findLast((ask) => ask.from === me && answered(ask) && !said(ask, true));
+  const dueFields = due?.fields.filter((field) => given(said(due, false)).includes(field)) ?? [];
+  const waiting = current.findLast((ask) => ask.from !== me && answered(ask) && !said(ask, false));
   return {
     open: isOpen ? { id: latest.id, by: latest.from === me ? "me" : "them", fields: latest.fields } : null,
     refused: refused && latest !== undefined && !answered(latest),
-    due: due ? { id: due.id, fields: due.fields } : null,
-    sent: asks.some((ask) => said(ask, true) !== undefined),
+    due: due && dueFields.length > 0 ? { id: due.id, fields: dueFields } : null,
+    waiting: waiting ? { id: waiting.id, fields: waiting.fields } : null,
+    sent: REVEAL_FIELDS.filter((field) => mine.some((ok) => given(ok).includes(field))),
     received: asks.filter(answered).flatMap((ask) => {
       const theirs = said(ask, false);
       return theirs ? [{ ask: ask.id, reveal: theirs.reveal }] : [];
     }),
   };
+}
+
+function given(answer: OfType<"reveal-ok"> | undefined): RevealField[] {
+  return REVEAL_FIELDS.filter((field) => answer && answer.reveal.values[field] !== null);
+}
+
+/**
+ * The answer to a question with other fields than they asked for: no to this question, and a question of my own. They
+ * have to agree again. Send both in this order.
+ */
+export function answerWithOtherFields(
+  open: { readonly id: Hex },
+  requestId: Hex,
+  fields: readonly RevealField[],
+): readonly ChatContent[] {
+  return [
+    { type: "reveal-no", re: open.id },
+    { type: "reveal-ask", re: requestId, fields },
+  ];
 }
 
 /** People can delete only what they wrote, and each has one reaction per message. */
