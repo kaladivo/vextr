@@ -29,16 +29,17 @@ Epoch, offer and generation ids are 16 random bytes.
 
 **Our own clocks**: devices can disagree about the time, so a new epoch or body generation is stamped `max(now, stamp of the one it replaces + 1)`. The highest stamp wins, then the lowest id.
 
-**Nostr identity `N`**: derived from the phrase by NIP-06, an imported nsec, or held by a signer (NIP-46 everywhere, NIP-07 in browsers, NIP-55 on Android). Used only to prove an npub to a directory and to reveal it to one person. No app key derives from it. Recovery is the 12 words only.
+**Nostr identity `N`**: derived from the phrase by NIP-06, an imported nsec, or held by a signer (NIP-46 everywhere, NIP-07 in browsers, NIP-55 on Android). Used only to prove an npub to a verifier and to reveal it to one person. No app key derives from it. Recovery is the 12 words only.
 
-## 2. Directories
+## 2. Verifier and directories
 
-See DIRECTORY.md. A directory verifies identifiers, signs attestations for `D_i`, and evaluates blinded identifiers (RFC 9497 VOPRF, ristretto255-SHA512). Clients pin its keys and check every proof.
+See SERVICES.md. A **verifier** checks an identifier once, a phone number with one SMS code, and signs an attestation for `D_i`. **Directories** hold the keys of contact circles. They never see an identifier and trust the attestations of the verifiers they accept, so one code is enough for all of them. Both evaluate blinded identifiers (RFC 9497 VOPRF, ristretto255-SHA512) for attested keys. Clients pin the keys of each and check every proof.
 
-- **Discovery hash** comes from the attesting directory. `D_i` publishes its attestation as an addressable event with `d = hash`. While there are fewer than about 20,000 discovery events, clients download all of them and match locally, so no relay learns whose hashes they look for. Past that they query by hash, on a connection that never carries their own events. Validation and conflict rules follow Feather Book: newest `verified_at` wins.
+- **Discovery hash** comes from the verifier. It has no contact circle key. `D_i` publishes its attestation as an addressable event with `d = hash`. While there are fewer than about 20,000 discovery events, clients download all of them and match locally, so no relay learns whose hashes they look for. Past that they query by hash, on a connection that never carries their own events. Validation and conflict rules follow Feather Book: newest `verified_at` wins.
 - **Contact circle** of phone number X:
   `K_X = HKDF-SHA256(ikm = out_1 || out_2, salt = "vextr/v1", info = "contact-circle", 32)`, where `out_j` is directory j's output for X, with directories sorted by domain name. **Every circle** (contact circle, `C`, club) has one 32-byte secret, here `K_X`. Its nostr key is `sk("key")` and its MAC key `bytes("mac")`, both with that secret as input.
-  Every configured directory must answer. No fallback to fewer. People meet only if they use the same directory set.
+  Every configured directory must answer. No fallback to fewer. People meet only if they use the same directory set. The verifier is not part of it.
+- **New numbers**: a directory lets each verifier vouch for a limited number of phone numbers per day that it has not seen before, and answers `verifier_daily_limit` past that. The client tries again after `Retry-After`. It never asks for another code because of it.
 - Outputs are cached in Evolu. Only new contacts cost quota.
 
 ## 3. Who can be reached
@@ -135,9 +136,10 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 
 ## 8. What this does not hide
 
-- **Directories working together** can compute every contact circle. They could read friends-of-friends offers and rebuild an author's address book from the circles holding one offer. While one operator runs both, that operator can do it alone, and the app says so.
-- Directory 1 alone can list the numbers of users and could attest a false key.
-- **A dishonest directory 1 does not need the others' cooperation.** They trust its attestations, so it could attest numbers it made up, spend their lookups at the other directories, and compute contact circles by itself. Quotas only slow this down. Hosting directory 2 elsewhere protects against a directory that is curious or later broken into for its stored data, not against one that signs false attestations. Closing it needs each directory to verify numbers itself, which costs the user one more SMS.
+- **All directories together** can compute every contact circle without anyone noticing. They could read friends-of-friends offers and rebuild an author's address book from the circles holding one offer. While one operator runs all of them, that operator can do it alone, and the app says so. One directory alone can compute only its own part. It sees when somebody looks up contacts, how many, and from which IP address, and it can recognize a person whose number it knows.
+- **The verifier** sees the numbers and npubs it verifies and could attest a false key. It can list the phone numbers of all users and which app key belongs to each, by trying every number. So can anyone who steals its seed.
+- **A dishonest or hacked verifier** could sign numbers it made up and spend their lookups at the directories, which gives it contact circles without being a directory. It can only do so by asking every directory. Each directory limits how many new numbers one verifier may bring per day, logs how many there were, and alerts its operator when the limit is reached. That stops it from looking up everybody at once. It does not stop it from looking up the address book of one chosen person. Collecting slowly, it could cover a country the size of Czechia in about half a year without an alert, if no operator looks at the totals. It could also use the lookups of real people it verified. The directories see how much is asked, not about whom.
+- **Whoever sends the only SMS must be trusted not to invent numbers.** This includes the SMS provider, which decides whether a code was right. Closing this needs a second party that checks numbers, and so a second code. We chose one code.
 - Anyone who has a number and lookup quota can read and post in that number's circle, permanently, including archived posts. They can compare circles to learn which of the numbers they looked up an author has saved.
 - Anyone with your number and quota can find out that you use Vextr.
 - Contacts in common may be enough to guess an author.

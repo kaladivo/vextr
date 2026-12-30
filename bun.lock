@@ -108,13 +108,69 @@
         "expo": "*",
       },
     },
-    "services/node": {
-      "name": "@vextr/node",
-      "version": "0.1.0",
+    "packages/server-kit": {
+      "name": "@vextr/server-kit",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/curves": "2.5.2",
+        "@noble/hashes": "2.5.1",
+        "@vextr/service-client": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.5.0",
+        "typescript": "~6.0.3",
+      },
+    },
+    "packages/service-client": {
+      "name": "@vextr/service-client",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/curves": "2.5.2",
+        "@noble/hashes": "2.5.1",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.5.0",
+        "@vextr/directory": "workspace:*",
+        "@vextr/server-kit": "workspace:*",
+        "@vextr/verifier": "workspace:*",
+        "typescript": "~6.0.3",
+      },
+    },
+    "services/directory": {
+      "name": "@vextr/directory",
+      "version": "0.0.0",
+      "dependencies": {
+        "@vextr/server-kit": "workspace:*",
+        "@vextr/service-client": "workspace:*",
+      },
+      "devDependencies": {
+        "@noble/hashes": "2.5.1",
+        "@types/bun": "^1.5.0",
+        "typescript": "~6.0.3",
+      },
+    },
+    "services/media": {
+      "name": "@vextr/media",
+      "version": "0.0.0",
+      "dependencies": {
+        "@vextr/server-kit": "workspace:*",
+        "@vextr/service-client": "workspace:*",
+      },
+      "devDependencies": {
+        "@noble/hashes": "2.5.1",
+        "@types/bun": "^1.5.0",
+        "typescript": "~6.0.3",
+      },
+    },
+    "services/verifier": {
+      "name": "@vextr/verifier",
+      "version": "0.0.0",
       "dependencies": {
         "@noble/ciphers": "2.5.0",
         "@noble/curves": "2.5.2",
         "@noble/hashes": "2.5.1",
+        "@vextr/server-kit": "workspace:*",
+        "@vextr/service-client": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "^1.5.0",
@@ -550,9 +606,17 @@
 
     "@vextr/core": ["@vextr/core@workspace:packages/core"],
 
+    "@vextr/directory": ["@vextr/directory@workspace:services/directory"],
+
+    "@vextr/media": ["@vextr/media@workspace:services/media"],
+
     "@vextr/native-crypto": ["@vextr/native-crypto@workspace:packages/native-crypto"],
 
-    "@vextr/node": ["@vextr/node@workspace:services/node"],
+    "@vextr/server-kit": ["@vextr/server-kit@workspace:packages/server-kit"],
+
+    "@vextr/service-client": ["@vextr/service-client@workspace:packages/service-client"],
+
+    "@vextr/verifier": ["@vextr/verifier@workspace:services/verifier"],
 
     "@xmldom/xmldom": ["@xmldom/xmldom@0.8.15", "", {}, "sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA=="],
 
