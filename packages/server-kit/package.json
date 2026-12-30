@@ -1,0 +1,24 @@
+{
+  "name": "@vextr/server-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts",
+    "./testing/cleanUp": "./src/testing/cleanUp.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
+    "@vextr/service-client": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "typescript": "~6.0.3"
+  }
+}

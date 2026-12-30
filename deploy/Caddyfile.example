@@ -1,0 +1,33 @@
+# Keep only the services you run, and the first block. After a change, restart Caddy: without the admin
+# API it cannot reload.
+{
+	# It has no password. A hacked service on this machine could use it to read phone numbers and codes.
+	admin off
+	# These lines would hold IP addresses. For the same reason there are no access logs.
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+(small) {
+	request_body {
+		max_size 1MB
+	}
+}
+
+verify.example.org {
+	import small
+	reverse_proxy 127.0.0.1:3000
+}
+
+directory.example.org {
+	import small
+	reverse_proxy 127.0.0.1:3001
+}
+
+media.example.org {
+	request_body {
+		max_size 6MB
+	}
+	reverse_proxy 127.0.0.1:3002
+}
