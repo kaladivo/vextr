@@ -1,0 +1,35 @@
+[Unit]
+Description=Vextr contact directory, second operator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/bun /opt/vextr-node2/server.js
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3001 SEED_FILE=%d/seed
+EnvironmentFile=/etc/vextr/node2.env
+LoadCredential=seed:/etc/vextr/node2.seed
+DynamicUser=yes
+StateDirectory=vextr-node2
+StateDirectoryMode=0700
+UMask=0077
+Restart=always
+RestartSec=2
+TimeoutStopSec=15
+MemoryHigh=100M
+MemoryMax=140M
+OOMScoreAdjust=-200
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# No MemoryDenyWriteExecute: Bun's JIT needs writable executable memory.
+
+[Install]
+WantedBy=multi-user.target

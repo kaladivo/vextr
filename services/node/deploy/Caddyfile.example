@@ -1,0 +1,16 @@
+# No access logs: they would hold IP addresses.
+(node) {
+	request_body {
+		max_size 6MB
+	}
+}
+
+verify.example.org, media.example.org {
+	import node
+	reverse_proxy 127.0.0.1:3000
+}
+
+verify2.example.org {
+	import node
+	reverse_proxy 127.0.0.1:3001
+}
