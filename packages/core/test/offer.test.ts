@@ -1,0 +1,423 @@
+import { expect, test } from "bun:test";
+import { replacedTemplate } from "../src/body";
+import { macOf } from "../src/circle";
+import {
+  bodyKey,
+  checkRequest,
+  circleFromSecret,
+  closestFirst,
+  crowdedCircles,
+  DAY,
+  doneKey,
+  epochKeys,
+  geohashCell,
+  isRenewalDue,
+  isValidOffer,
+  jobWrap,
+  mergeArrivals,
+  needsNewGeneration,
+  newOffer,
+  nobleSecp,
+  offerKey,
+  openWrap,
+  parseBody,
+  parsePointer,
+  planPosting,
+  proveRequest,
+  readersFor,
+  requestText,
+  reviseOffer,
+  startEpoch,
+  storeBody,
+  targetsFor,
+  visibleOffer,
+  type Arrival,
+  type Job,
+  type Network,
+  type Offer,
+  type OwnOffer,
+  type Reader,
+  type RequestProof,
+  type Rumor,
+  type StoredOffer,
+  type Target,
+} from "../src/index";
+import { toRumor } from "../src/event";
+import { offerTemplate, parseOffer } from "../src/offer";
+import { pointerTemplate } from "../src/pointer";
+import { bike, key, NOW, photo, RELAYS, required, sats } from "./fixtures";
+
+const root = new Uint8Array(16).fill(5);
+const author = offerKey(nobleSecp, root, bike.id);
+const generation = startEpoch([], RELAYS, NOW);
+const body = bodyKey(nobleSecp, root, bike.id, generation.id);
+const contact = circleFromSecret(nobleSecp, key(30).sk);
+const eva = "tel:+420777123456" as const;
+const reader: Reader = { type: "contact", circle: contact, relays: RELAYS, route: { via: "contact", identifier: eva } };
+const target: Target = { type: "contact", pubkey: contact.key.pk, owner: contact.key.pk, macKey: contact.macKey, relays: RELAYS };
+const version = (offer: Offer, at = NOW, by = author) => required(parseOffer(toRumor(offerTemplate({ ...offer, editedAt: at }), by.pk)));
+const inBody = { key: body, relays: RELAYS, expiresAt: NOW + 35 * DAY };
+const received = { offerPubkey: author.pk, bodies: [inBody], readers: [reader] };
+const store = (events: readonly (Offer | ReturnType<typeof version> | "replaced")[], from = body.pk) =>
+  required(
+    events.reduce<StoredOffer | null>((stored, event) => {
+      if (event === "replaced") return storeBody(stored, { body: from, version: null });
+      return storeBody(stored, { body: from, version: "offer" in event ? event : version(event) });
+    }, null),
+  );
+
+test("bodies round trip", () => {
+  const haircut: Offer = {
+    ...bike,
+    type: "service",
+    side: "sell",
+    price: { amount: "300.50", currency: "EUR", per: "hour" },
+  };
+  const wanted: Offer = { ...bike, side: "buy", price: null, status: "ended" };
+  for (const offer of [bike, sats, haircut, wanted]) expect(version(offer).offer).toEqual(offer);
+  expect(offerTemplate(bike).tags).toContainEqual(["price", "4500", "CZK"]);
+});
+
+test("bad bodies are rejected", () => {
+  const { tags, content, kind } = offerTemplate(sats);
+  const parse = (name: string, ...values: string[]) => {
+    const changed = [...tags.filter(([other]) => other !== name), ...(values.length > 0 ? [[name, ...values]] : [])];
+    return parseOffer(toRumor({ kind, content, tags: changed, created_at: NOW }, author.pk));
+  };
+  expect(parse("nothing")).not.toBeNull();
+  for (const name of ["d", "t", "k", "title", "status", "revision", "expiration", "relay", "f", "fa"])
+    expect(parse(name)).toBeNull();
+  expect(parse("fa", "5000", "1000")).toBeNull();
+  expect(parse("fa", "1e9")).toBeNull();
+  expect(parse("premium", "lots")).toBeNull();
+  expect(parse("title", "x".repeat(101))).toBeNull();
+  expect(parse("revision", "0")).toBeNull();
+  expect(parse("relay", "http://evil.example")).toBeNull();
+  expect(parse("fa", "2000")?.offer).toMatchObject({ terms: { min: "2000", max: "2000" } });
+  const exact = { ...bike, place: { name: "Doma", cell: "u2ed4xyz" } };
+  expect(parseOffer(toRumor(offerTemplate(exact), author.pk))).toBeNull();
+});
+
+test("a new offer is valid, and the app learns before sending when it is not", () => {
+  const { id: _, status: __, publishedAt: ___, expiresAt: ____, revision: _____, editedAt: ______, ...draft } = bike;
+  const offer = newOffer(draft, NOW);
+  expect(version(offer).offer).toEqual(offer);
+  expect(isValidOffer(offer)).toBe(true);
+  expect(isValidOffer({ ...offer, title: "x".repeat(101) })).toBe(false);
+  // Every part is within its limit, the whole is too large.
+  const photos = Array.from({ length: 6 }, () => photo);
+  expect(isValidOffer({ ...offer, images: photos })).toBe(true);
+  expect(isValidOffer({ ...offer, images: photos, text: "€".repeat(5000) })).toBe(false);
+  expect(isValidOffer({ ...offer, place: { name: "Brno", cell: geohashCell(49.19, 16.6) } })).toBe(true);
+});
+
+test("the highest revision wins, then time, then id, in any order", () => {
+  const second = reviseOffer(bike, { title: "Kolo, sleva" }, NOW + 5);
+  const versions = [
+    version(bike, NOW + 99),
+    version(second, NOW + 5),
+    version({ ...second, title: "Z druhého telefonu" }, NOW + 6),
+  ];
+  for (const list of [versions, versions.toReversed(), [...versions, ...versions]]) {
+    expect(store(list).version).toEqual(required(versions[2]));
+  }
+  const twins = [version({ ...second, title: "A" }), version({ ...second, title: "B" })];
+  expect(store(twins)).toEqual(store(twins.toReversed()));
+});
+
+test("an ended offer stays ended when an old version comes back", () => {
+  const renewed = reviseOffer(bike, {}, NOW + 10 * DAY);
+  const ended = reviseOffer(renewed, { status: "ended" }, NOW + 11 * DAY);
+  expect(ended.expiresAt).toBe(renewed.expiresAt);
+  const stored = store([ended, renewed, bike]);
+  expect(visibleOffer(stored, received, NOW)).toBeNull();
+  expect(stored.forgetAt).toBe(NOW + 24 * DAY);
+  const resumed = reviseOffer(ended, { status: "active" }, NOW + 12 * DAY);
+  const again = storeBody(stored, { body: body.pk, version: version(resumed, resumed.editedAt) });
+  expect(visibleOffer(again, received, NOW + 12 * DAY)?.offer).toEqual(resumed);
+  expect(visibleOffer(again, received, resumed.expiresAt)).toBeNull();
+  expect([isRenewalDue(bike, NOW), isRenewalDue(bike, NOW + 8 * DAY), isRenewalDue(ended, NOW + 23 * DAY)]).toEqual([
+    false,
+    true,
+    false,
+  ]);
+});
+
+test("a replaced body ends the offer for those who have no newer one", () => {
+  const stored = store([bike, "replaced", reviseOffer(bike, {}, NOW)]);
+  expect(stored).toEqual(store(["replaced", reviseOffer(bike, {}, NOW), bike]));
+  expect(visibleOffer(stored, received, NOW)).toBeNull();
+  const moved = { ...received, bodies: [{ ...inBody, key: key(70) }, inBody] };
+  expect(visibleOffer(stored, moved, NOW)?.offer.revision).toBe(2);
+});
+
+const point = (to = target, by = author, at = NOW) =>
+  toRumor(pointerTemplate(by.pk, body, RELAYS, to, at), by.pk);
+const arrive = (rumor: Rumor, now = NOW) => parsePointer(nobleSecp, rumor, reader, now);
+
+test("a pointer leads to the body", () => {
+  const arrival = required(arrive(point()));
+  expect(arrival).toMatchObject({ offerPubkey: author.pk, body: inBody, sentAt: NOW });
+  const write = (offer: Offer, by = author) => toRumor(offerTemplate(offer), by.pk);
+  const read = (rumor: Rumor) => parseBody(rumor, arrival.offerPubkey, body.pk, NOW);
+  expect(read(write(bike))?.version?.offer).toEqual(bike);
+  expect(read(toRumor(replacedTemplate(NOW), author.pk))).toEqual({ body: body.pk, version: null });
+  expect(replacedTemplate(NOW)).toMatchObject({ tags: [["status", "replaced"]], content: "" });
+  // Another reader also holds the body key.
+  expect(read(write(bike, key(9)))).toBeNull();
+  expect(read(toRumor(replacedTemplate(NOW), key(9).pk))).toBeNull();
+  expect(read(write({ ...bike, expiresAt: NOW + 900 * DAY }))).toBeNull();
+});
+
+test("a pointer without the right MAC or time is dropped", () => {
+  const outsider = { ...target, macKey: new Uint8Array(32) };
+  expect(arrive(point(outsider))).toBeNull();
+  expect(arrive(point({ ...target, type: "club" }))).toBeNull();
+  expect(arrive(point({ ...target, pubkey: key(31).pk }))).toBeNull();
+  // Somebody copies the tags of a real pointer under another offer key.
+  expect(arrive(toRumor(point(), key(9).pk))).toBeNull();
+  expect(arrive(toRumor({ ...point(), tags: [] }, author.pk))).toBeNull();
+  expect(arrive(point(), NOW + 35 * DAY)).toBeNull();
+  // A date in the future would keep a circle crowded for as long as its author likes.
+  expect(arrive(point(target, author, NOW + DAY))).toBeNull();
+});
+
+const friendCircle = circleFromSecret(nobleSecp, key(42).sk);
+const evaCircle = circleFromSecret(nobleSecp, key(47).sk);
+const club = circleFromSecret(nobleSecp, key(43).sk);
+const network: Network = {
+  own: [{ ...epochKeys(nobleSecp, root, "ab".repeat(16)), relays: ["wss://mine.example"] }],
+  ownNumbers: [circleFromSecret(nobleSecp, key(44).sk)],
+  contacts: [
+    { identifier: eva, circle: contact, excluded: false },
+    { identifier: "tel:+420777999999", circle: circleFromSecret(nobleSecp, key(45).sk), excluded: true },
+  ],
+  friends: [
+    { peer: key(50).pk, identifier: null, circle: friendCircle, mailbox: key(46).pk, relays: RELAYS },
+    { peer: key(51).pk, identifier: eva, circle: evaCircle, mailbox: key(48).pk, relays: RELAYS },
+  ],
+  clubs: [{ circle: club, relays: RELAYS }],
+  marketRelays: [...RELAYS, "wss://three.example"],
+};
+
+test("each audience reaches the right keys", () => {
+  const reach = (audience: Parameters<typeof targetsFor>[0]) =>
+    targetsFor(audience, network).map(({ type, pubkey }) => [type, pubkey]);
+  expect(reach({ to: "friends" })).toEqual([
+    ["mailbox", key(46).pk],
+    ["mailbox", key(48).pk],
+  ]);
+  expect(reach({ to: "friends of friends" })).toEqual([
+    ["contact", contact.key.pk],
+    ["friend", friendCircle.key.pk],
+    ["friend", evaCircle.key.pk],
+  ]);
+  expect(reach({ to: "club", club: club.key.pk })).toEqual([["club", club.key.pk]]);
+  expect(reach({ to: "club", club: key(9).pk })).toEqual([]);
+  const excludesEva = { ...network, contacts: network.contacts.map((entry) => ({ ...entry, excluded: true })) };
+  expect(targetsFor({ to: "friends" }, excludesEva).map(({ pubkey }) => pubkey)).toEqual([key(46).pk]);
+  expect(targetsFor({ to: "friends of friends" }, excludesEva).map(({ type }) => type)).toEqual(["friend"]);
+});
+
+test("posts go to two recommended relays and are read from all of them", () => {
+  expect(targetsFor({ to: "friends of friends" }, network)[0]?.relays).toEqual(RELAYS);
+  const readers = readersFor(network);
+  expect(readers.length).toBe(8);
+  expect(readers.filter(({ type }) => type === "contact").map(({ relays }) => relays.length)).toEqual([3, 3, 3]);
+  expect(readers[0]?.relays).toEqual(["wss://mine.example"]);
+});
+
+test("routes merge, closest first, and never tell circle from mailbox", () => {
+  const readers = readersFor(network);
+  const arrivals = readers.map((item): Arrival => ({
+    offerPubkey: author.pk,
+    body: inBody,
+    sentAt: NOW,
+    reader: item,
+  }));
+  const merged = mergeArrivals([...arrivals, ...arrivals]);
+  expect(merged.get(author.pk)?.readers.length).toBe(8);
+  expect(merged.get(author.pk)?.bodies).toEqual([inBody]);
+  const routes = closestFirst(readers.toReversed().map(({ route }) => route));
+  expect(routes.slice(0, 3)).toEqual([{ via: "own" }, { via: "own" }, { via: "own number" }]);
+  const moved = { ...required(arrivals[0]), body: { ...inBody, key: key(70) }, sentAt: NOW + 1 };
+  expect(mergeArrivals([...arrivals, moved]).get(author.pk)?.bodies.map(({ key: { pk } }) => pk)).toEqual([
+    key(70).pk,
+    body.pk,
+  ]);
+});
+
+test("a request proves one circle and prefers one that does not name me", () => {
+  const me = key(60);
+  const [ownCircle, ownMailbox, ownNumber] = readersFor(network).map(required);
+  const prove = (...readers: (Reader | undefined)[]) =>
+    required(proveRequest({ ...received, readers: readers.map(required) }, me.pk));
+  const own: OwnOffer = { offer: bike, audience: { to: "friends of friends" }, generations: [generation] };
+  const check = (proof: RequestProof, from = me.pk, about = own) =>
+    checkRequest(nobleSecp, root, proof, from, about, network);
+
+  const proof = prove(ownNumber, reader, ownCircle);
+  const route = required(check(proof));
+  expect(route).toEqual({ via: "contact", identifier: eva });
+  expect(requestText(route, () => "Eva")).toBe("Is Eva, or has Eva's number");
+  // Not a reader of this offer.
+  expect(check(proof, key(61).pk)).toBeNull();
+  expect(check({ ...proof, mac: "0".repeat(64) })).toBeNull();
+  // A reader, but the circle does not hold.
+  const circle = required(proof.circle);
+  expect(check({ ...proof, circle: { ...circle, mac: "0".repeat(64) } })).toEqual({ via: "unproven" });
+  expect(check({ ...proof, circle: { ...circle, pubkey: key(9).pk } })).toEqual({ via: "unproven" });
+  const pointerMac = macOf(contact.macKey, [author.pk, me.pk, contact.key.pk], "contact");
+  expect(check({ ...proof, circle: { ...circle, mac: pointerMac } })).toEqual({ via: "unproven" });
+
+  // A mailbox would name me, so it is never shown. Only a friends-only offer makes the reader a friend.
+  const silent = prove(ownMailbox);
+  expect(silent.circle).toBeNull();
+  const friendsOnly: OwnOffer = { ...own, audience: { to: "friends" } };
+  expect(check(silent, me.pk, friendsOnly)).toEqual({ via: "own" });
+  expect(check(silent)).toEqual({ via: "unproven" });
+  // Somebody I removed still has the old body key.
+  const narrowed = { ...friendsOnly, generations: [generation, startEpoch([generation], RELAYS, NOW)] };
+  expect(check(silent, me.pk, narrowed)).toEqual({ via: "unproven" });
+});
+
+const offersIn = (count: number, by = reader) =>
+  Array.from({ length: count }, (_, i): Arrival => ({
+    offerPubkey: key(i + 1).pk,
+    body: inBody,
+    sentAt: NOW,
+    reader: by,
+  }));
+
+test("a number saved by too many people is one row, but never my own number", () => {
+  expect(crowdedCircles([...offersIn(30), ...offersIn(30)], NOW).size).toBe(0);
+  expect(crowdedCircles(offersIn(31), NOW)).toEqual(new Set([contact.key.pk]));
+  expect(crowdedCircles(offersIn(31), NOW + 15 * DAY).size).toBe(0);
+  expect(crowdedCircles(offersIn(31, { ...reader, route: { via: "own number" } }), NOW).size).toBe(0);
+});
+
+const own: OwnOffer = { offer: bike, audience: { to: "friends of friends" }, generations: [generation] };
+
+const pointers = (count: number): (Job["type"] | number)[][] => Array.from({ length: count }, () => ["pointer", 2]);
+
+test("posting resumes where it stopped", () => {
+  const done = new Map<string, number>();
+  const summary = (offer: OwnOffer, reach = network, now = NOW) =>
+    planPosting([offer], reach, done, now).map(({ type, relays }) => [type, relays.length]);
+  const finish = (offer: OwnOffer, reach = network, now = NOW) => {
+    for (const job of planPosting([offer], reach, done, now))
+      for (const relay of job.relays) done.set(doneKey(job, relay), now);
+  };
+  expect(summary(own)).toEqual([["body", 2], ...pointers(3)]);
+
+  // The app dies after the body reached one relay.
+  const [first] = planPosting([own], network, done, NOW);
+  done.set(doneKey(required(first), required(RELAYS[0])), NOW);
+  expect(planPosting([own], network, done, NOW)[0]?.relays).toEqual([required(RELAYS[1])]);
+  finish(own);
+  expect(summary(own)).toEqual([]);
+
+  const edited = { ...own, offer: reviseOffer(bike, { title: "Kolo" }, NOW) };
+  expect(summary(edited)).toEqual([["body", 2]]);
+  finish(edited);
+  const friend = { ...required(network.friends[0]), circle: circleFromSecret(nobleSecp, key(80).sk) };
+  const larger = { ...network, friends: [...network.friends, friend] };
+  expect(summary(edited, larger)).toEqual(pointers(1));
+
+  const later = NOW + 30 * DAY;
+  const renewed = { ...edited, offer: { ...edited.offer, expiresAt: later + DAY } };
+  expect(summary(renewed, network, later)).toEqual(pointers(3));
+  const ended = { ...edited, offer: reviseOffer(edited.offer, { status: "ended" }, NOW) };
+  expect(summary(ended, larger)).toEqual([["body", 2]]);
+  expect(summary(own, network, bike.expiresAt)).toEqual([]);
+
+  // A new body key sends everything again to those who may still read, and ends the old one.
+  const next = startEpoch([generation], RELAYS, NOW);
+  const moved = { ...edited, generations: [generation, next] };
+  const smaller = { ...network, contacts: [] };
+  expect(summary(moved, smaller)).toEqual([["body", 2], ...pointers(2)]);
+  const [, unlucky, ...others] = planPosting([moved], smaller, done, NOW);
+  for (const job of others) for (const relay of job.relays) done.set(doneKey(job, relay), NOW);
+  // The relays of one friend are down. The old key stays alive for that friend, but not for ever.
+  expect(summary(moved, smaller)).toEqual([["body", 2], ...pointers(1)]);
+  expect(summary(moved, smaller, next.time + DAY)).toContainEqual(["replaced", 2]);
+  done.set(doneKey(required(unlucky), required(RELAYS[0])), NOW);
+  expect(summary(moved, smaller)).toContainEqual(["replaced", 2]);
+  finish(moved, smaller);
+  expect(summary(moved, smaller)).toEqual([]);
+});
+
+test("a new body key is needed when somebody who has the current one must go", () => {
+  const sentTo = targetsFor(own.audience, network);
+  const [bodyJob] = planPosting([own], network, new Map(), NOW);
+  const done = new Map(RELAYS.map((relay) => [doneKey(required(bodyJob), relay), NOW]));
+  const needs = (offer = own, reach = network, relays = RELAYS) =>
+    needsNewGeneration(offer, reach, relays, sentTo, done);
+  expect(needs()).toBe(false);
+  expect(needs({ ...own, generations: [] })).toBe(true);
+  expect(needs(own, { ...network, friends: network.friends.slice(1) })).toBe(true);
+  expect(needs(own, network, ["wss://new.example"])).toBe(true);
+  expect(needs(own, network, [...RELAYS.toReversed(), "wss://new.example"])).toBe(false);
+  expect(needs({ ...own, audience: { to: "friends" } })).toBe(true);
+  const ended = reviseOffer(bike, { status: "ended" }, NOW);
+  expect(needs({ ...own, offer: ended }, { ...network, friends: [] })).toBe(false);
+  // Another phone removed somebody at the same time and its clock is behind. Both agree on the newest.
+  const next = startEpoch([generation], RELAYS, NOW - DAY);
+  expect(next.time).toBe(NOW + 1);
+
+  // A friend changed the circle, because somebody left it. Nothing new goes to those people, so an edit is soon enough.
+  const [first, ...rest] = network.friends;
+  const circle = circleFromSecret(nobleSecp, key(91).sk);
+  const changed = { ...network, friends: [{ ...required(first), circle, mailbox: key(90).pk }, ...rest] };
+  expect(needs(own, changed)).toBe(false);
+  expect(needs({ ...own, offer: reviseOffer(bike, { title: "Kolo" }, NOW) }, changed)).toBe(true);
+  // Only the friend had the old mailbox.
+  const friendsOnly: OwnOffer = { ...own, audience: { to: "friends" }, offer: reviseOffer(bike, { title: "Kolo" }, NOW) };
+  expect(needsNewGeneration(friendsOnly, changed, RELAYS, targetsFor({ to: "friends" }, network), done)).toBe(false);
+});
+
+test("two devices that made the same revision end up with one version everywhere", () => {
+  const [phone, laptop] = [
+    reviseOffer(bike, { title: "4000" }, NOW + 3600),
+    reviseOffer(bike, { title: "9000" }, NOW + 7200),
+  ];
+  // The phone posts later, because it was offline. The last edit still wins for readers, as in the synced storage.
+  const wraps = [laptop, phone].map((offer, i) => {
+    const job = required(planPosting([{ ...own, offer }], network, new Map(), NOW)[0]);
+    return required(openWrap(nobleSecp, jobWrap(nobleSecp, root, job, NOW + 8000 + i), body, NOW + 9000).rumor);
+  });
+  const events = wraps.map((rumor) => required(parseBody(rumor, author.pk, body.pk, NOW + 9000)));
+  expect(events.reduce<StoredOffer | null>(storeBody, null)?.version?.offer.title).toBe("9000");
+  // Posting one of them does not count for the other.
+  const jobs = planPosting([{ ...own, offer: phone }], network, new Map(), NOW);
+  const done = new Map(jobs.flatMap((job) => job.relays.map((relay) => [doneKey(job, relay), NOW])));
+  expect(planPosting([{ ...own, offer: phone }], network, done, NOW)).toEqual([]);
+  expect(planPosting([{ ...own, offer: laptop }], network, done, NOW).map(({ type }) => type)).toEqual(["body"]);
+});
+
+test("one offer cannot make its readers follow many keys", () => {
+  const many = Array.from({ length: 200 }, (_, i): Arrival => ({
+    offerPubkey: author.pk,
+    body: { ...inBody, key: { sk: body.sk, pk: String(i) } },
+    sentAt: NOW + i,
+    reader,
+  }));
+  expect(mergeArrivals(many).get(author.pk)?.bodies.map(({ key: { pk } }) => pk)).toEqual(["199", "198", "197"]);
+});
+
+test("jobs become wraps that their readers can open", () => {
+  const next = startEpoch([generation], RELAYS, NOW);
+  // A day later, when the end of the old key no longer waits for the pointers.
+  const moved = { ...own, generations: [{ ...generation, time: NOW - 2 * DAY }, { ...next, time: NOW - DAY }] };
+  const jobs = planPosting([moved], network, new Map(), NOW);
+  const open = (type: string, by: typeof body) => {
+    const job = required(jobs.find((item) => item.type === type && (item.type !== "pointer" || item.target.pubkey === by.pk)));
+    return required(openWrap(nobleSecp, jobWrap(nobleSecp, root, job, NOW), by, NOW).rumor);
+  };
+  const newBody = bodyKey(nobleSecp, root, bike.id, next.id);
+  expect(arrive(open("pointer", contact.key))?.body.key).toEqual(newBody);
+  expect(parseBody(open("body", newBody), author.pk, newBody.pk, NOW)?.version?.offer).toEqual(bike);
+  expect(parseBody(open("replaced", body), author.pk, body.pk, NOW)?.version).toBeNull();
+  const invalid = { ...required(jobs[0]), offer: { ...bike, title: "x".repeat(101) } };
+  expect(() => jobWrap(nobleSecp, root, invalid, NOW)).toThrow("offer");
+});

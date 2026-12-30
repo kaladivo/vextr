@@ -1,1 +1,202 @@
-export { runCryptoSelfCheck } from "./cryptoSelfCheck";
+// Account
+export { newRoot, nostrKeyFromRoot, phraseToRoot, rootToPhrase, evoluOwnerBytes, newId } from "./keys";
+export { discoveryKey, offerKey, bodyKey, requestKey } from "./keys";
+export { bytesToHex, hexToBytes, keyPair, nobleSecp, type Hex, type KeyPair, type Secp } from "./secp";
+export { forgetKeys } from "./nip44";
+export { DAY, HOUR, MINUTE, unixNow } from "./time";
+export { Invalid } from "./parse";
+
+// Identifiers and directories
+export {
+  isPersonalNumber,
+  nostrIdentifier,
+  parseIdentifier,
+  pubkeyOf,
+  telIdentifier,
+  toNpub,
+  type Identifier,
+  type NostrIdentifier,
+  type TelIdentifier,
+} from "./identifier";
+export { discoveryHash, parseAttestation, type Attestation, type Attester } from "./attestation";
+export {
+  buildDiscovery,
+  buildDiscoveryRemoval,
+  foreignKeys,
+  parseDiscovery,
+  resolveDiscoveries,
+  type Discovery,
+} from "./discovery";
+
+// Events
+export { KIND } from "./kinds";
+export { parseEvent, parseRumor, type EventTemplate, type NostrEvent, type Rumor, type Tag } from "./event";
+export { openWrap, type Opened, type OpenError } from "./wrap";
+
+// Circles and friends
+export {
+  circleFromSecret,
+  contactSecret,
+  epochKeys,
+  newClubSecret,
+  type Circle,
+  type DirectoryOutput,
+  type EpochKeys,
+  type TargetType,
+} from "./circle";
+export { currentEpoch, startEpoch, type Epoch, type OwnEpoch } from "./epoch";
+export {
+  epochsToRead,
+  friendMessagesDue,
+  isMutual,
+  judgeContact,
+  judgeHello,
+  markSent,
+  needsNewEpoch,
+  newFriend,
+  receiveGrant,
+  receiveHello,
+  type Friend,
+  type FriendContext,
+  type OwnKey,
+  type Verdict,
+} from "./friend";
+export {
+  circleGrant,
+  friendWrap,
+  parseFriendMessage,
+  type CircleGrant,
+  type FriendMessage,
+  type Hello,
+} from "./friend-message";
+export {
+  MAX_NAME,
+  newFriendInvite,
+  parseLink,
+  toAppLink,
+  toWebLink,
+  type ClubInvite,
+  type FriendInvite,
+  type Invite,
+  type Token,
+} from "./link";
+
+// Who sees what
+export {
+  closestFirst,
+  inboxRelaysFor,
+  networkFriends,
+  readersFor,
+  routeText,
+  targetsFor,
+  type Audience,
+  type Network,
+  type Reader,
+  type Route,
+  type Target,
+} from "./reach";
+
+// Offers
+export {
+  isRenewalDue,
+  isValidOffer,
+  newOffer,
+  OFFER_LIMITS,
+  reviseOffer,
+  type BitcoinNetwork,
+  type BitcoinOffer,
+  type BitcoinTerms,
+  type ListingOffer,
+  type Offer,
+  type OfferDraft,
+  type OfferVersion,
+  type Place,
+  type Price,
+} from "./offer";
+export type { Decimal, Money } from "./money";
+export { geohashCell, geohashCenter } from "./geohash";
+export {
+  doneKey,
+  jobWrap,
+  needsNewGeneration,
+  planPosting,
+  type Generation,
+  type Job,
+  type OwnOffer,
+  type Recipient,
+} from "./posting";
+export {
+  crowdedCircles,
+  mergeArrivals,
+  parsePointer,
+  type Arrival,
+  type Body,
+  type ReceivedOffer,
+} from "./pointer";
+export { bodiesToFollow, parseBody, storeBody, visibleOffer, type BodyEvent, type StoredOffer } from "./body";
+export { decryptFile, encryptFile, MAX_FILE_BYTES, type FileKey, type MediaFile } from "./media";
+
+// Chat
+export { checkRequest, proveRequest, requestText, type RequestProof, type RequestRoute } from "./request";
+export { MAX_TEXT, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
+export {
+  chatState,
+  chatWrap,
+  newChatMessage,
+  type ChatState,
+  type Phase,
+  type RevealState,
+  type TimelineItem,
+  type TradeState,
+} from "./chat";
+export {
+  checkReveal,
+  proveReveal,
+  type Reveal,
+  type RevealCheck,
+  type RevealContext,
+  type RevealField,
+  type RevealProof,
+  type RevealValues,
+} from "./reveal";
+
+// Relays
+export {
+  createPool,
+  type EventSource,
+  type InboxLane,
+  type Lane,
+  type Pool,
+  type PoolOptions,
+  type PublishOptions,
+  type RelayRequest,
+  type RelayStatus,
+  type SharedLane,
+  type Subscription,
+} from "./net/pool";
+export type { ConnectionInfo, ConnectionState } from "./net/connection";
+export type { PublishResult } from "./net/publisher";
+export type { Filter } from "./net/filter";
+export type { Timing } from "./net/timing";
+export { subscribeInbox, subscribeWraps, type SyncCursor, type SyncPosition, type WrapHandlers, type WrapSource, type WrapSubscription } from "./net/wraps";
+export { query, type QueryOptions, type QueryResult } from "./net/query";
+export { probeRelay, type RelayProbe, type WrapAccess } from "./net/probe";
+export type { RelayInfo, RelayLimits } from "./net/info";
+export { assignRoles, DEFAULT_ROLES, type RelayRoles } from "./net/roles";
+export { allowLocalServers, parseRelayUrl, type RelayUrl } from "./net/url";
+
+// Nostr identity
+export { checkSigned, SignerError, type Signer, type SignerErrorCode } from "./signer/signer";
+export { createLocalSigner } from "./signer/local";
+export { connectExtension, hasExtension } from "./signer/nip07";
+export {
+  connectBunker,
+  parseNip46Session,
+  resumeNip46,
+  startNostrConnect,
+  type Nip46Options,
+  type Nip46Session,
+  type Nip46Signer,
+  type NostrConnect,
+} from "./signer/nip46";
+export { parseBunkerUri, type BunkerUri } from "./signer/nip46-uri";

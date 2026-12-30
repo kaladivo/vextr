@@ -1,0 +1,191 @@
+import type { Attestation } from "./attestation";
+import { currentEpoch, isReachable, newestFirst, type Epoch, type OwnEpoch } from "./epoch";
+import type { CircleGrant, Hello } from "./friend-message";
+import type { Identifier } from "./identifier";
+import type { Token } from "./link";
+import type { RelayUrl } from "./net/url";
+import type { Hex } from "./secp";
+import { POINTER_LIFETIME } from "./time";
+
+/** Which of my discovery keys. */
+export type OwnKey = Identifier | "qr";
+
+/** Everything this account stores about one friendship. All of it syncs between my devices. */
+export type Friend = {
+  /** The friend's discovery key. */
+  readonly peer: Hex;
+  /**
+   * The discovery key of mine that the friend knows. All messages to the friend are written with it, and only those
+   * sent to it count. Otherwise a friend could try out other keys and learn which ones are mine too.
+   */
+  readonly own: OwnKey;
+  /** Where the friend reads this key's inbox. From the discovery event, the QR code or the newest hello. */
+  readonly relays: readonly RelayUrl[];
+  /** How we found each other. Null means a QR code. */
+  readonly identifier: Identifier | null;
+  /** When the friend last verified the identifier. */
+  readonly verifiedAt: number | null;
+  /** From the QR code I scanned, with the name I chose. Every hello carries it, because the first one may get lost. */
+  readonly invite: { readonly token: Hex; readonly name: string } | null;
+  readonly helloSent: boolean;
+  /** Time of the newest hello from the friend. */
+  readonly heardAt: number | null;
+  /** The epoch of mine that a relay took last. */
+  readonly sentEpochId: Hex | null;
+  /** The friend said hello again without that epoch, for example after losing a phone. */
+  readonly lostCircle: boolean;
+  /** The newest circle the friend gave me. */
+  readonly grant: CircleGrant | null;
+  readonly removed: boolean;
+};
+
+export function newFriend(
+  known: Pick<Friend, "peer" | "own" | "relays" | "identifier" | "verifiedAt"> & Partial<Pick<Friend, "invite">>,
+): Friend {
+  return { invite: null, ...known, helloSent: false, heardAt: null, sentEpochId: null, lostCircle: false, grant: null, removed: false };
+}
+
+/** Both sides said hello and I can post to the friend's mailbox. */
+export function isMutual(friend: Friend): friend is Friend & { readonly grant: CircleGrant } {
+  return friend.helloSent && friend.heardAt !== null && friend.grant !== null && !friend.removed;
+}
+
+/** What to send now. Run it after every change and after every sync. */
+export function friendMessagesDue(friend: Friend, current: Epoch): ("hello" | "circle")[] {
+  if (friend.removed) return [];
+  const hello = friend.helloSent ? [] : (["hello"] as const);
+  const outdated = friend.sentEpochId !== current.id || friend.lostCircle;
+  return [...hello, ...(friend.heardAt !== null && outdated ? (["circle"] as const) : [])];
+}
+
+/** Call it once a relay accepted the message. */
+export function markSent(friend: Friend, message: "hello" | "circle", current: Epoch): Friend {
+  return message === "hello"
+    ? { ...friend, helloSent: true }
+    : { ...friend, sentEpochId: current.id, lostCircle: false };
+}
+
+/**
+ * True after all my relays changed, and when someone I removed may hold the current epoch. That covers a plain
+ * removal, and also a second device that sent an epoch before it learned about the removal. `sentTo` are the peers
+ * recorded for the current epoch before each circle message.
+ */
+export function needsNewEpoch(
+  friends: readonly Friend[],
+  current: OwnEpoch,
+  sentTo: ReadonlySet<Hex>,
+  myRelays: readonly RelayUrl[],
+): boolean {
+  return !isReachable(current, myRelays) || hasLeaked(friends, sentTo);
+}
+
+function hasLeaked(friends: readonly Friend[], sentTo: ReadonlySet<Hex>): boolean {
+  return friends.some(({ removed, peer }) => removed && sentTo.has(peer));
+}
+
+/**
+ * The epochs to read, current one first. Friends post to an older one until they get the new one, and what they posted
+ * there lives on. An epoch that a removed person holds is over at once, because that person could post to it too.
+ */
+export function epochsToRead(
+  epochs: readonly OwnEpoch[],
+  friends: readonly Friend[],
+  sentTo: (epochId: Hex) => ReadonlySet<Hex>,
+  now: number,
+): OwnEpoch[] {
+  const sorted = newestFirst(epochs);
+  return sorted.filter(({ id }, i) => {
+    const next = sorted[i - 1];
+    return !next || (next.time + POINTER_LIFETIME > now && !hasLeaked(friends, sentTo(id)));
+  });
+}
+
+/** `inbox` is my key that received the message, here and in `receiveGrant`. */
+export function receiveHello(friend: Friend, inbox: OwnKey, hello: Hello, sentAt: number): Friend {
+  if (friend.removed || friend.own !== inbox || (friend.heardAt !== null && sentAt <= friend.heardAt)) return friend;
+  return { ...friend, relays: hello.relays, heardAt: sentAt, lostCircle: hello.holds !== friend.sentEpochId };
+}
+
+/** A circle also counts as a hello, because the two can arrive in any order. */
+export function receiveGrant(friend: Friend, inbox: OwnKey, grant: CircleGrant, sentAt: number): Friend {
+  const known = friend.grant?.epoch;
+  if (friend.removed || friend.own !== inbox || (known && currentEpoch([known, grant.epoch]) === known)) return friend;
+  return { ...friend, grant, heardAt: friend.heardAt ?? sentAt };
+}
+
+export type Verdict =
+  /** Already a friend, or someone I said hello to. */
+  | { readonly type: "friend"; readonly friend: Friend }
+  | { readonly type: "contact"; readonly identifier: Identifier; readonly verifiedAt: number }
+  /**
+   * The identifier belongs to a friend who used another key so far. Ask before replacing it, because the SIM may be
+   * stolen. To replace it, mark the old friend as removed and add a new one.
+   */
+  | { readonly type: "new key"; readonly friend: Friend; readonly verifiedAt: number }
+  /** Scanned my QR code, which counts as consent. A late one needs a question, because the code may have been copied. */
+  | { readonly type: "invited"; readonly name: string | null; readonly isLate: boolean }
+  /** Nobody I know. Keep a hello and judge it again when contacts change. */
+  | { readonly type: "stranger" }
+  /** Show nothing and send nothing. */
+  | { readonly type: "ignore" };
+
+export type FriendContext = {
+  readonly friends: readonly Friend[];
+  /** Saved contacts by discovery hash. */
+  readonly contacts: ReadonlyMap<Hex, Identifier>;
+  /** Hashes of the people I removed, so a new key does not bring them back. */
+  readonly blockedHashes: ReadonlySet<Hex>;
+  readonly tokens: readonly Token[];
+};
+
+/** Judges a key that a directory attested, found in a discovery event. */
+export function judgeContact(
+  { pubkey, hash, verifiedAt }: Pick<Attestation, "pubkey" | "hash" | "verifiedAt">,
+  context: FriendContext,
+): Verdict {
+  const known = judgeKey(pubkey, [hash], context);
+  if (known) return known;
+  const identifier = context.contacts.get(hash);
+  if (!identifier) return { type: "stranger" };
+  const previous = context.friends.find((friend) => friend.identifier === identifier && !friend.removed);
+  if (!previous || previous.heardAt === null) return { type: "contact", identifier, verifiedAt };
+  return verifiedAt > (previous.verifiedAt ?? 0)
+    ? { type: "new key", friend: previous, verifiedAt }
+    : { type: "ignore" };
+}
+
+/**
+ * `inbox` is my key that received the hello. `attestations` are the verified ones from the hello. Those for another
+ * key are ignored.
+ */
+export function judgeHello(
+  from: Hex,
+  inbox: OwnKey,
+  hello: Hello,
+  attestations: readonly Attestation[],
+  { friends, ...others }: FriendContext,
+  now: number,
+): Verdict {
+  const elsewhere = friends.find(({ peer, own }) => peer === from && own !== inbox);
+  if (elsewhere && (elsewhere.removed || elsewhere.heardAt !== null)) return { type: "ignore" };
+  // We found each other through different identifiers and I only said hello. The key the friend knows wins.
+  const context = { ...others, friends: friends.filter((friend) => friend !== elsewhere) };
+  const own = attestations.filter(({ pubkey }) => pubkey === from);
+  const hashes = own.map(({ hash }) => hash);
+  const known = judgeKey(from, hashes, context);
+  if (known) return known;
+  // The person who used a token may send the same hello again. Nobody else can.
+  const token = context.tokens.find((issued) => issued.token === hello.token && (issued.usedBy ?? from) === from);
+  if (token && inbox === "qr") {
+    return { type: "invited", name: hello.name, isLate: token.usedBy === null && now >= token.expiresAt };
+  }
+  const verdicts = own.map((attestation) => judgeContact(attestation, context));
+  return verdicts.find(({ type }) => type !== "stranger") ?? { type: "stranger" };
+}
+
+/** Null when neither the key nor its hashes are known. */
+function judgeKey(pubkey: Hex, hashes: readonly Hex[], { friends, blockedHashes }: FriendContext): Verdict | null {
+  const friend = friends.find(({ peer }) => peer === pubkey);
+  if (friend?.removed || hashes.some((hash) => blockedHashes.has(hash))) return { type: "ignore" };
+  return friend ? { type: "friend", friend } : null;
+}

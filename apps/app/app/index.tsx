@@ -4,7 +4,6 @@ import {
   NonEmptyTrimmedString100,
 } from "@evolu/common";
 import { FlashList } from "@shopify/flash-list";
-import { runCryptoSelfCheck } from "@vextr/core";
 import { reloadAppAsync } from "expo";
 import { Suspense, use, useState, useSyncExternalStore } from "react";
 import { Button, StyleSheet, Text, TextInput, View } from "react-native";
@@ -30,20 +29,10 @@ const allNotes = createQuery((db) =>
     .orderBy("createdAt", "desc"),
 );
 
-const selfCheckResult = (() => {
-  try {
-    runCryptoSelfCheck();
-    return "ok";
-  } catch (error) {
-    return String(error);
-  }
-})();
-
 export default function DiagnosticsScreen() {
   const error = useSyncExternalStore(evoluError.subscribe, evoluError.get);
   return (
     <SafeAreaView style={styles.screen} edges={["bottom"]}>
-      <Text testID="crypto">Crypto: {selfCheckResult}</Text>
       {error !== null && <Text testID="error">Evolu: {error.type}</Text>}
       <Suspense fallback={<Text>Opening database</Text>}>
         <Database />

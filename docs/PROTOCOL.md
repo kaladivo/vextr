@@ -1,0 +1,157 @@
+# Vextr protocol, draft 5
+
+A marketplace between friends and friends of friends on ordinary nostr relays. No server stores who knows whom.
+
+Everything private is a NIP-59 gift wrap: rumor, seal (kind 13), wrap (kind 1059), NIP-44 v2. Kinds are provisional.
+
+## 1. Keys
+
+The account root is the 16 bytes of entropy behind a 12-word BIP-39 phrase.
+
+`bytes(label) = HKDF-SHA256(ikm = root, salt = "vextr/v1", info = label, length 32)`
+`sk(label)`: `bytes(label)`; while it is zero or not below n, use `bytes(label + "/" + counter)` from 1.
+
+| Key | Label | Purpose |
+|---|---|---|
+| Discovery `D_i` | `discovery/<identifier>` | One per phone number or npub, so strangers cannot link them |
+| QR discovery `D_qr` | `discovery/qr` | For adding friends by QR. No attestation, unlinked to phone or npub |
+| Circle seed | `circle/<epoch id>` (raw bytes) | Sent to friends. `C` is `sk("circle/" + M pubkey)` with this seed as input |
+| Mailbox `M` | `mailbox/<epoch id>` | Private. Receives friends-only offers |
+| Offer `O` | `offer/<offer id>` | Seals one offer; owner's side of its chats |
+| Body `B` | `body/<offer id>/<generation id>` | Address of the offer body; its secret travels in pointers |
+| Request `R` | `request/<offer pubkey>` | One per offer I answer |
+| Wrap | random | One per wrap. Never kept |
+| Evolu owner | `evolu` (raw bytes) | Storage and sync. Never appears in an event |
+
+Epoch, offer and generation ids are 16 random bytes.
+
+**Encoding**: labels are UTF-8. Hex is lowercase without a prefix. Public keys are 32-byte x-only. Secret key candidates are unsigned big-endian. Counters are decimal without leading zeros. Times are Unix seconds. Directory domains are lowercase ASCII without a trailing dot, sorted by byte order.
+
+**Our own clocks**: devices can disagree about the time, so a new epoch or body generation is stamped `max(now, stamp of the one it replaces + 1)`. The highest stamp wins, then the lowest id.
+
+**Nostr identity `N`**: derived from the phrase by NIP-06, an imported nsec, or held by a signer (NIP-46 everywhere, NIP-07 in browsers, NIP-55 on Android). Used only to prove an npub to a directory and to reveal it to one person. No app key derives from it. Recovery is the 12 words only.
+
+## 2. Directories
+
+See DIRECTORY.md. A directory verifies identifiers, signs attestations for `D_i`, and evaluates blinded identifiers (RFC 9497 VOPRF, ristretto255-SHA512). Clients pin its keys and check every proof.
+
+- **Discovery hash** comes from the attesting directory. `D_i` publishes its attestation as an addressable event with `d = hash`. While there are fewer than about 20,000 discovery events, clients download all of them and match locally, so no relay learns whose hashes they look for. Past that they query by hash, on a connection that never carries their own events. Validation and conflict rules follow Feather Book: newest `verified_at` wins.
+- **Contact circle** of phone number X:
+  `K_X = HKDF-SHA256(ikm = out_1 || out_2, salt = "vextr/v1", info = "contact-circle", 32)`, where `out_j` is directory j's output for X, with directories sorted by domain name. The circle's nostr key is `sk` made from `K_X` with label `key`, its MAC key uses label `mac`.
+  Every configured directory must answer. No fallback to fewer. People meet only if they use the same directory set.
+- Outputs are cached in Evolu. Only new contacts cost quota.
+
+## 3. Who can be reached
+
+| Reach | Posted to |
+|---|---|
+| Friends only | `M` of every mutual friend |
+| Friends of friends | The contact circle of every saved number that is not excluded, plus `C` of every mutual friend |
+| Club | The club's circle key |
+
+I read: my own `M` and `C`, the `C` of my friends, the contact circles of my saved numbers and of my own number, and my clubs.
+
+What the app says when a post arrives through:
+- my own number's circle: "Has your number"
+- Eva's contact circle: "You both have Eva's number"
+- a friend's `C`: "Also a friend of Eva"
+- my own `C` or `M`: "Your friend". Never which one.
+
+The details of every connection say that it shows how the offer reached you and that nobody vouches for the person. This holds for users and non-users alike.
+
+**Popular numbers.** Offers from a contact circle with more than 30 distinct offers in 14 days are collapsed into one row ("41 more through Taxi AAA"), never muted, because offer keys are free and anyone with a number could otherwise silence its circle. My own number's circle is never collapsed. Short codes and toll-free numbers are never looked up. A collapsed circle suggests excluding that contact from my own posts, but never does it by itself. Users can exclude any contact. Excluding someone stops posts through their number, but they can still see an offer through another contact we share. The app says so.
+
+## 4. Mutual friends
+
+Between `D` keys. Needed for friends-only reach and for `C`.
+
+1. `hello`: attestation and inbox relays. No plaintext identifier, and no epoch id, because that would link two identifiers of one person. If the receiver has the sender's number, the hash matches. If not, it is stored silently and re-checked when contacts change.
+2. When both have said hello and neither blocked the other: `circle` with the circle seed, `M` pubkey, epoch id, epoch time, relays, and a proof: HMAC-SHA256 with the NIP-44 conversation key of (`M`, receiver's `D`) over sender `D`, receiver `D`, `"grant"`. Deniable. A wrong proof is dropped.
+
+Deriving `C` from the seed and `M`, and proving `M`, stops a friend from passing off someone else's circle or mailbox as their own. Otherwise strangers would see each other as "Your friend".
+
+**One pair of keys.** A friendship belongs to one of my `D` keys and one of theirs. A known friend who writes to another `D` of mine gets no reaction they could notice. Otherwise a QR friend could test which phone number is mine.
+
+- **QR**: `D_qr`, relays, one-time token, chosen nickname. The `hello` that answers it carries the token and the scanner's own nickname, so neither side gets a nameless friend. A hello with the token counts as consent. Tokens work once, only at `D_qr`, and expire in 15 minutes. Token and nickname stay in every hello until the friendship is mutual. A late hello with a valid unused token asks the user.
+- **npub**: only people the user picks from their follows.
+- **Epochs**: highest stamp wins, then lowest id (section 1). Each device compares the epoch each friend last received with the current one and sends what is missing, so two devices converge.
+- **Two devices removing different people**: merge blocks first. If the winning epoch was ever sent to someone who is now blocked, start another. The app records every recipient of an epoch before sending it. Replacing a friend's key counts as removing the old key.
+- **Removing someone** starts a new epoch and stores a block on their hashes and keys. Every active offer that reached them gets a new body generation with its next revision (section 5). Contact circles cannot rotate, so exclusion there only stops my posts.
+- **New key for a known friend**: ask once before replacing it. A stolen SIM must not silently receive a circle.
+- `hello` and `circle` wraps carry no expiry.
+- **After a restore** nothing is sent until a sync relay has finished a full round (Evolu reports `Synced`), so friends cannot arrive before the blocks and exclusions do. If no relay finishes, or the round brings no data, the user reviews the contact list first. Otherwise an old hello from a blocked person would let them back in.
+- `C` and `M` are shared by all friends, so two friends who know different identifiers of mine can find out they belong to one person. Accepted; stated in section 8.
+- **First contact**: the discovery event lists the inbox relays of `D_i`. Delivery rules are in section 7.
+
+## 5. Offers
+
+**Body**: rumor sealed by `O`, wrapped to `B`. NIP-99 kind 30402 for items and services. Bitcoin offers use the same kind with NIP-69 tag names (`k`, `f`, `fa`, `pm`, `premium`, `layer`) because kind 38383 has no place for text. Contains `d`, title, text, price, place, coarse `g`, images, languages, `status`, `expiration`, `revision`, inbox `relays`.
+
+**Pointer**: rumor sealed by `O`, wrapped to each target key. Contains `B` secret, body relays, expiry, target type, and `mac = HMAC-SHA256(MAC key of the target, O || B || target pubkey || type)`. For `M`, the MAC key derives from the friend's `C` secret. Posts with a bad MAC are dropped before anything is shown.
+
+- The reader checks that the body's seal author is the pointer's seal author and that the body was addressed to the `B` in the pointer.
+- **Narrowing the audience** (someone removed or excluded, reach reduced): nothing goes out at once, because they have already read the current text. The next revision, including a renewal, uses a new generation of `B`, and pointers go only to the remaining targets. Once every new pointer has reached a relay, or after one day, the old body gets a last event that says nothing but `replaced`. That ends the old `B` for good and does not count as a revision of the offer. Without this, a removed friend would keep reading every edit.
+- **Two devices narrowing at once**: the app records every target of a generation before it sends the pointer. After devices merge, the winning generation (section 1) is checked against the merged audience. If it was ever sent to a target that is no longer in it, start another with the next revision. Losing generations get `replaced`. A reader who holds several `B` for one `O` follows all that are not replaced.
+- Edit, renew and end replace the body only: one event per relay. Pointers go out once per target and are renewed monthly.
+- `revision` is an integer that keeps growing across generations. The highest wins, then latest `created_at`, then lowest rumor id. A body's `created_at` is the time of the edit, so the author's devices and all readers pick the same winner. Ended offers are remembered until their last expiry.
+- Edits always go to the relays named in the pointer. Readers ask for `B` until the pointer expires, not only until the last body expires, so someone away for three weeks still finds a renewed offer. When a friend's circle changes, only that friend's new pointer goes out. New generations and epochs also start when none of the relays they name is mine any more. I keep reading every relay I ever named until its last use is over.
+- Body expiry 14 days, pointer expiry 35 days. The expiry inside the seal is what counts; relays are only asked.
+- Nothing promises deletion.
+- Posting is a reconcile step: (active offers x targets) minus (already posted). Targets are shuffled, and `created_at` and the outer expiry are randomised per wrap, so equal times do not group the pointers of one offer. It resumes after a crash, covers new friends, and paces itself under 5 events per second per relay.
+- Images: metadata stripped, resized, AES-256-GCM with a fresh key and nonce per file, uploaded to Blossom with a one-time key. Key, hashes, urls and blurhash go in the body.
+- Place is a name plus a geohash cell of about 5 km, never a position.
+
+## 6. Requests and chat
+
+NIP-17 between `R` and `O`: kind 14 text, 15 file, 7 reaction, 5 delete. Control messages share one kind with a `type` tag: `request`, `accept`, `decline`, `cancel`, `leave`, `trade`, `trade-ok`, `reveal-ask`, `reveal-ok`, `reveal-no`.
+
+- `request` has the text, inbox relays, and a MAC over `(R, O)` with a request key derived from the `B` secret. That proves the sender could read the offer. If the offer came through a contact circle or a friend's `C`, the request also carries one MAC proof for one such circle, over `(O, R, circle pubkey)`. **If it came through `M`, it carries nothing else**, because each `M` belongs to one friend and a proof would name them. The owner then sees "One of your friends". For a contact circle the owner sees "Is Eva, or has Eva's number", because the proof cannot tell the two apart.
+- Relays for `O` and `R` travel inside messages. They are not published as kind 10050, because that would announce every disposable key. This deviates from NIP-17 on purpose.
+- `trade` is a full proposal with an id: amount, rate, place, time, network. The id is the rumor id of the message that proposes it, which covers all its terms. Each proposal carries `n`, one more than the highest `n` its sender has seen in the chat. Proposals whose `n` is more than 100 above the number of proposals known for the request are ignored, so nobody can block the counter. The current proposal has the highest `n`, then the lowest id, whatever order messages arrive in. `trade-ok` names an id and counts only for the current proposal.
+- **Reveal**: `reveal-ask` lists fields only (name, photo, phone, npub). `reveal-ok` names the ask it answers and carries the answering side's values, and the asker's app replies with its own. Nothing is sent before both agreed. Each ask is used once. A modified app could keep its own values back, and the app shows that the other side has not sent theirs.
+- **Proof on reveal**, deniable: the revealing key (`N` or `D_i`) makes `nip44_encrypt(peer chat key, hash(sender chat key, receiver chat key, ask id, canonical values))`. The peer can check it, but could also have made it, so it proves nothing to others. Works with any signer that has NIP-44. A phone number counts as verified only with a current attestation whose hash matches that number and whose key made the proof. Name and photo are always self-chosen, and the app says so. Without a proof, the app shows the value as "not verified".
+
+## 7. Relays
+
+Each relay is probed once. Relays that gate kind 1059 by AUTH serve one key per connection, so they carry the `D` inboxes. Open relays carry pointers, bodies and chats. The discovery event of `D_i` goes out on the inbox connection of `D_i`. The connection that sends friend messages never carries an event signed by a `D` key, or a relay would see who befriends whom. `D` traffic and market traffic use separate connections and, where possible, different relays. Nothing is ever authenticated with `N`.
+
+Clients use the union of their own list and the relays recommended by their directories, so two people with different lists still meet. Default roles: relay.nostr.net and nostr.linky.fit for `D`; nos.lol, nostr.linky.fit, nostr.eu.freedomrelay.dev for the rest. 
+
+Where an event goes:
+
+| Addressed to | Published to | Read from |
+|---|---|---|
+| `D` | One relay from the recipient's discovery event and one discovery relay recommended by the directories | Own list plus all recommended discovery relays |
+| Contact circle | Two offer relays recommended by the directories | All recommended offer relays |
+| `C`, `M`, club | Relays named in the `circle` message or club link | The same |
+| `B` | Relays named in the pointer | The same |
+| `O`, `R` | Relays the recipient named in the offer body or `request` | The same |
+
+A personal relay list adds places to read and publish. It never replaces the recommended ones for contact circles and first contact. Offer bodies and chats must name at least one recommended offer relay.
+
+**Servers chosen by strangers.** A relay or photo server named in someone's offer would learn the IP address of every reader. The app connects by itself only to relays and photo servers that the user or the directories chose. A photo elsewhere loads only after a tap that names the server.
+
+Subscriptions ask for kind 1059 alone, at most 200 keys per filter, and remove duplicates by rumor id. Wraps and seals are built when they are sent and dated up to one day back. The read position is kept per key with an overlap of two days and one hour. A newly added key is read back 37 days, except `D` inboxes, which are read from the beginning because friendships do not expire. Every receiver checks: wrap signature, seal signature, seal author equals rumor author, rumor id, expiry, size limit.
+
+## 8. What this does not hide
+
+- **Directories working together** can compute every contact circle. They could read friends-of-friends offers and rebuild an author's address book from the circles holding one offer. While one operator runs both, that operator can do it alone, and the app says so.
+- Directory 1 alone can list the numbers of users and could attest a false key.
+- **A dishonest directory 1 does not need the others' cooperation.** They trust its attestations, so it could attest numbers it made up, spend their lookups at the other directories, and compute contact circles by itself. Quotas only slow this down. Hosting directory 2 elsewhere protects against a directory that is curious or later broken into for its stored data, not against one that signs false attestations. Closing it needs each directory to verify numbers itself, which costs the user one more SMS.
+- Anyone who has a number and lookup quota can read and post in that number's circle, permanently, including archived posts. They can compare circles to learn which of the numbers they looked up an author has saved.
+- Anyone with your number and quota can find out that you use Vextr.
+- Contacts in common may be enough to guess an author.
+- A relay sees IP addresses, which keys one connection asks for, and which keys it sends to, at the moment it happens. The keys asked for are an address book under fixed pseudonyms, and a relay with quota can resolve any number it looks up. Sending shows which connection posted an offer and to how many circles, and which two chat keys talk to each other. Random timestamps hide this from people who read the relay later, not from the relay. Tor or a VPN hides the IP address only.
+- After a restore with the 12 words and no Evolu data, offers, chats, clubs, blocks and exclusions are gone. Old offers stay visible until they expire, at most 14 days, and nobody answers requests to them.
+- A friend can leak `C`. Resetting the circle ends it.
+- Two of my friends who know different identifiers of mine can link them.
+- With fewer than five friends, "Your friend" is easy to guess. The app says so.
+- The SMS provider sees verified numbers.
+
+## 9. Notifications
+
+Phones check relays in the background when the system allows it. On iOS that can take hours. A swappable push relay is left for later.
+
+## 10. Client limits
+
+Wraps over 65,536 bytes are dropped before decryption and rumors over 16,384 bytes before parsing. At most 200 wraps wait for decryption per relay; past that the client stops reading from that relay until it catches up. At most 50 new offers per circle per day are stored. Past that the collapsed row says that more were not loaded. At most the 3 newest bodies per offer key are followed, and at most 24 relays named by other people at once; own and recommended relays always have room. Addresses from other people must be `wss://` or `https://`. Before a request is accepted only a few messages per sender are stored. Media over 5 MB is not downloaded, and nothing downloads before the offer or chat is on screen.
