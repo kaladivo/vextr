@@ -7,3 +7,7 @@ apps/app/android/
 *.tsbuildinfo
 .env*.local
 .DS_Store
+
+.env
+.env.*
+*.seed

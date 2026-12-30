@@ -1,0 +1,127 @@
+# Vextr
+
+Vextr is an app for trading bitcoin, things and services with your friends and the people they know. It runs on iOS, Android and the web, and sends encrypted offers and chats over ordinary [nostr](https://github.com/nostr-protocol/nostr) relays.
+
+Website: <https://vextr.roguedave.codes>. Web app: <https://app.vextr.roguedave.codes>.
+
+<img src="docs/images/offer.png" width="320" alt="An offer to sell bitcoin. Under the price, the app lists how it reached you: a friend of Marek, a shared contact Eva, and a club.">
+
+The picture shows demo data. Every offer has its own made-up avatar. The app shows how an offer reached you. Names stay hidden until both sides agree to show them, though contacts in common can still give someone away.
+
+## State
+
+This is early software. Nobody has audited the code or the protocol, and both can still change in ways that break older versions. Today one operator runs the verifier and both directories. That operator could work out who has whose number, and read offers meant for friends of friends. The design needs different people to run the directories, and that has not happened yet. Read [what Vextr does not hide](docs/PROTOCOL.md#8-what-this-does-not-hide) before you rely on it.
+
+## Run it
+
+You need [Bun](https://bun.sh) 1.4.5.
+
+```sh
+git clone https://github.com/kaladivo/vextr.git
+cd vextr
+bun install
+```
+
+With demo data, without an account or a server:
+
+```sh
+EXPO_PUBLIC_DEMO=market bun run web
+```
+
+`market` is one of many scenarios. The [model README](apps/app/src/model/README.md#demo) lists the others and what to type to get a certain answer.
+
+The real app:
+
+```sh
+bun run web
+```
+
+It opens on <http://localhost:8081>. It uses the live relays and servers, so what you post there is real. A phone number is optional. You can add friends with a QR code, a link or nostr instead. Text codes work only for Czech and Slovak numbers for now.
+
+On a phone or a simulator you need Xcode or the Android SDK. The first run creates the native project and takes a while.
+
+```sh
+bun run ios
+bun run android
+```
+
+To build the web app and look at the result:
+
+```sh
+bun run build:web     # into apps/app/dist
+bun run preview:web
+```
+
+## What is where
+
+| Folder | What it is |
+|---|---|
+| [`apps/app`](apps/app) | The Expo app. Screens read from [`src/model`](apps/app/src/model/README.md). Behind it is either the demo or the real [`src/engine`](apps/app/src/engine/README.md) |
+| [`packages/core`](packages/core/README.md) | The protocol: keys, friends, offers, chats, relay connections. No UI and no storage |
+| [`packages/native-crypto`](packages/native-crypto/README.md) | secp256k1, AES and SHA-256. Native code on phones, `@noble` on the web |
+| [`packages/service-client`](packages/service-client/README.md) | The client for the verifier and the directories, and their wire format |
+| [`packages/server-kit`](packages/server-kit/README.md) | What the three services share |
+| [`services/verifier`](services/verifier/README.md) | Checks a phone number or an npub once and signs that it did |
+| [`services/directory`](services/directory/README.md) | Holds one part of the secret behind contact circles |
+| [`services/media`](services/media/README.md) | Stores encrypted photos |
+| [`deploy`](deploy/README.md) | Script and guide for hosting the services |
+| [`docs`](docs) | The protocol and the services |
+
+## How it works
+
+- Your account is 12 words. All keys of the app come from them. None comes from your nostr identity, and you only need one if you want to add people you follow.
+- Offers, requests and chats are NIP-59 gift wraps. A relay sees the key a message is for, but the message does not say who wrote it. The relay also sees IP addresses and which keys one connection asks for.
+- Every offer has its own key. So does every request you send.
+- An offer goes to a set of circles, each with its own key. Your friends share one with you. Everyone who confirmed their own number and saved the same contact can find the circle of that contact. A club has one, too, and its link is the invitation.
+- To find the circle of a contact, the app asks two directories. They answer without seeing the number, and only both answers together give the key.
+- Your own devices sync through [Evolu](https://github.com/evoluhq/evolu) relays, end-to-end encrypted.
+
+[docs/PROTOCOL.md](docs/PROTOCOL.md) has the whole protocol. [docs/SERVICES.md](docs/SERVICES.md) explains the three services, their settings and what each operator can see.
+
+## Run your own servers
+
+You can host a verifier, a directory or a media server, each on its own. [deploy/README.md](deploy/README.md) explains it step by step. A server with Bun, Caddy and a DNS name for each service is enough. To verify phone numbers you also need an account at [Prelude](https://prelude.so), which sends the text messages.
+
+To try one on your computer, copy the commands from its README. The verifier has a `fake` provider that sends nothing and accepts the code `000000`.
+
+## Change relays and servers
+
+**In the app**, open Account, then Network. You can add nostr relays to the recommended ones, change the sync relays, photo servers and price sources, and change the directories. There must be at least two directories, and they must accept your verifier. The app cannot change the verifier.
+
+**In your own build**, change the defaults in [`apps/app/src/engine/config.ts`](apps/app/src/engine/config.ts). A verifier or directory needs its domain, its `pubkey` and its `oprfKeys`. The server shows the last two at `https://<domain>/.well-known/featherbook.json`, as `pubkey` and `oprf.keys`. The recommended nostr relays come from the settings of these servers, `DISCOVERY_RELAYS` and `OFFER_RELAYS`. The list in [`packages/core/src/net/roles.ts`](packages/core/src/net/roles.ts) is used until they answer.
+
+For a try without editing files, `EXPO_PUBLIC_VEXTR` replaces whole entries of these defaults:
+
+```sh
+EXPO_PUBLIC_VEXTR='{"photoServers":["https://media.example.org"]}' bun run web
+```
+
+People find each other through phone numbers only if they use the same verifier and the same directories. With your own set you start a separate network of contacts.
+
+## Tests
+
+```sh
+bun run test
+bun run typecheck
+bun run lint
+```
+
+The tests start their own relays and servers on your computer. They need no account and send no text messages.
+
+One more test builds the web app and plays a whole trade between three people in a real browser:
+
+```sh
+cd apps/app
+bunx playwright-core install chromium
+bun test/browser/story.ts
+```
+
+## Licence
+
+Vextr is under the [MIT licence](LICENSE). Some things in this repository come from others and keep their own:
+
+- The fonts Schibsted Grotesk and Unbounded are under the SIL Open Font License 1.1. The texts are next to the fonts, for [Schibsted Grotesk](apps/app/assets/fonts/OFL-SchibstedGrotesk.txt) and [Unbounded](apps/app/assets/fonts/OFL-Unbounded.txt).
+- [libsecp256k1](packages/native-crypto/vendor/secp256k1/COPYING) is under the MIT licence of its own authors.
+- The list of places in Czechia and Slovakia comes from [GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We shortened it.
+
+The app lists the licences of everything it contains under Account.
