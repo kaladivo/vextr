@@ -1,7 +1,7 @@
 import { batch } from "@preact/signals-core";
 import { parseRelayUrl, probeRelay } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
-import { BlossomClient, fetchDirectoryDocument, secretKeySigner, type DirectoryDocument } from "@vextr/node/client";
+import { BlossomClient, fetchDirectoryDocument, secretKeySigner, type DirectoryDocument } from "@vextr/service-client";
 import { done, fail, succeed } from "@/model/outcome";
 import { type AddProblem, type DirectoryChange, type Network, type NetworkModel, type ServerKind, type ServerRow } from "@/model/network";
 import type { DirectoryConfig } from "../config";
@@ -14,9 +14,13 @@ import { hasOneOperator } from "./myOffers";
 type Kind = Exclude<ServerKind, "directories">;
 const SETTING = { relays: "relays", sync: "syncRelays", photos: "photoServers", prices: "priceSources" } as const;
 const CONNECT_TIMEOUT = 8000;
+/** One alone could compute every circle. */
+const MIN_DIRECTORIES = 2;
+const CIRCLE_KEY = "tel/circle/1";
 
 export function createNetwork({ state, relays, directories, photos, prices }: Parts) {
   const { settings, config, database } = state;
+  const { verifier } = config;
   /** Directories that were looked at, with the keys that are used from now on. */
   const seen = new Map<string, DirectoryConfig>(config.directories.map((directory) => [addressOf(directory), directory]));
 
@@ -75,10 +79,11 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
           name: directory.domain,
           status: directories.states.value[directory.domain] ?? "connecting",
           recommended: config.directories.some(({ domain }) => domain === directory.domain),
-          canRemove: all.length > 1,
+          canRemove: all.length > MIN_DIRECTORIES,
         })),
       },
-      hasOneOperator: hasOneOperator(all),
+      verifier: { name: verifier.domain, status: directories.states.value[verifier.domain] ?? "connecting" },
+      hasOneOperator: hasOneOperator([verifier, ...all]),
     };
   });
 
@@ -102,19 +107,15 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
     return { address: addressOf(directory), name: directory.domain, change };
   }
 
-  /** What the user would have to do for these directories. */
   function changeTo(next: readonly DirectoryConfig[]): DirectoryChange {
     const before = state.directories.peek();
     const isIn = (list: readonly DirectoryConfig[], { domain }: DirectoryConfig) => list.some((other) => other.domain === domain);
-    const attested = state.attestations.peek().map(({ attestation }) => attestation.domain);
-    const isAccepted = ({ domain, accepts = [] }: DirectoryConfig) => attested.some((mine) => mine === domain || accepts.includes(mine));
     return {
       rows: [
         ...before.map((directory) => rowOf(directory, isIn(next, directory) ? "stays" : "removed")),
         ...next.filter((directory) => !isIn(before, directory)).map((directory) => rowOf(directory, "added")),
       ],
       contacts: directories.selected.peek().length,
-      needsNewCode: attested.length > 0 && !next.every(isAccepted),
     };
   }
 
@@ -144,7 +145,13 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
       if (!address) return fail("invalid address");
       if (before.some((directory) => addressOf(directory) === address)) return fail("already added");
       try {
-        const directory = seen.get(address) ?? configOf(await fetchDirectoryDocument({ domain: new URL(address).hostname, baseUrl: address }), address);
+        const document = await fetchDirectoryDocument({ domain: new URL(address).hostname, baseUrl: address });
+        const key = document.oprf.keys[CIRCLE_KEY];
+        if (!key) return fail("unsupported");
+        if (!document.accepts.some(({ domain, pubkey }) => domain === verifier.domain && pubkey === verifier.pubkey)) return fail("other verifier");
+        // Two names of one server would only look like two operators.
+        if (before.some(({ domain, oprfKeys }) => domain === document.domain || oprfKeys[CIRCLE_KEY] === key)) return fail("same directory");
+        const directory = seen.get(address) ?? configOf(document, key, address);
         seen.set(address, directory);
         return succeed(changeTo([...before, directory]));
       } catch (error) {
@@ -154,7 +161,7 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
     changeDirectories({ rows }) {
       const known = new Map([...seen, ...state.directories.peek().map((directory) => [addressOf(directory), directory] as const)]);
       const next = rows.flatMap(({ address, change }) => (change === "removed" ? [] : (known.get(address) ?? [])));
-      if (next.length === 0) return;
+      if (next.length < MIN_DIRECTORIES) return;
       // Without a verified number there is nobody to look up, so nothing has to wait.
       const isImmediate = state.attestations.peek().length === 0;
       batch(() => {
@@ -170,12 +177,11 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
 const nameOf = (address: string) => address.replace(/^\w+:\/\//, "").replace(/\/$/, "");
 const problemOf = (error: unknown): AddProblem => (isNetworkProblem(error) ? "unreachable" : "unsupported");
 
-const configOf = ({ domain, pubkey, oprf, accepts }: DirectoryDocument, address: string): DirectoryConfig => ({
+const configOf = ({ domain, pubkey }: DirectoryDocument, circleKey: string, address: string): DirectoryConfig => ({
   domain,
   ...(address !== `https://${domain}` && { baseUrl: address }),
   pubkey,
-  oprfKeys: { ...oprf.keys },
-  accepts: accepts.map((other) => other.domain),
+  oprfKeys: { [CIRCLE_KEY]: circleKey },
 });
 
 /** Adds the scheme when nobody typed one. Null when it cannot be an address. */

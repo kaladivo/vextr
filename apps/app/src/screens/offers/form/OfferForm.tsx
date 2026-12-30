@@ -26,7 +26,7 @@ import { Note } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
-import { useColours, usePane, useRoom } from "@/ui/theme";
+import { PaneContext, useColours, usePane, useRoom } from "@/ui/theme";
 import { audienceWords, summaryWords } from "../words";
 import { AudienceStep } from "./AudienceStep";
 import { KindStep } from "./KindStep";
@@ -53,6 +53,9 @@ const questionKeys = {
 } as const satisfies Record<Step, string>;
 
 const BESIDE_FROM = 690;
+const ROOMY_FROM = 900;
+/** Form, gap and preview. */
+const MAX_BOTH = 1040;
 
 /** Where a draft goes on: at the first question that has no good answer yet. */
 const firstOpen = ({ problems }: DraftPage): Step => {
@@ -82,7 +85,8 @@ export function OfferForm({
   readonly onPublished: (offerId: string) => void;
 }) {
   const { t } = useI18n();
-  const { width } = usePane();
+  const pane = usePane();
+  const { width } = pane;
   const { isLow } = useRoom();
   const colours = useColours();
   const { draft, preview } = page;
@@ -161,12 +165,18 @@ export function OfferForm({
     </Screen>
   );
   if (!isBeside) return form;
+  const isRoomy = width >= ROOMY_FROM;
+  const outside = isRoomy ? 40 : 16;
+  const gap = isRoomy ? 40 : 20;
+  const both = Math.min(width - 2 * outside, MAX_BOTH);
+  const previewWidth = Math.min((both - gap) * 0.45, 440);
+  const formWidth = both - gap - previewWidth + pane.left + pane.right;
   return (
-    <View style={[styles.page, { backgroundColor: colours.page }]}>
-      <View style={styles.columns}>
-        <View style={styles.form}>{form}</View>
-        <PreviewPanel offer={preview} style={{ marginLeft: width < 900 ? 4 : 24 }} />
-      </View>
+    <View style={[styles.columns, { gap: gap - pane.right, backgroundColor: colours.page }]}>
+      <PaneContext value={{ ...pane, width: formWidth }}>
+        <View style={{ width: formWidth, marginLeft: -pane.left }}>{form}</View>
+      </PaneContext>
+      <PreviewPanel offer={preview} style={{ width: previewWidth }} />
     </View>
   );
 }
@@ -282,11 +292,9 @@ function Restored({ onDiscard }: { readonly onDiscard: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, alignItems: "center" },
-  columns: { flex: 1, width: "100%", maxWidth: 1072, flexDirection: "row" },
-  form: { flex: 1, minWidth: 0 },
+  columns: { flex: 1, flexDirection: "row", justifyContent: "center" },
   heading: { paddingTop: 26, paddingBottom: 12, paddingHorizontal: 4, outlineWidth: 0 },
-  firstHeading: { paddingTop: 4 },
+  firstHeading: { paddingTop: 12 },
   after: { paddingTop: 24 },
   restored: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", paddingHorizontal: 4 },
 });

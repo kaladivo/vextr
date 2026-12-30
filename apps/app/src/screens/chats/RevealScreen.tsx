@@ -151,7 +151,7 @@ function SideTurns({ look, theirs, hasWords }: TurnsProps) {
           </Text>
         </View>
       )}
-      <RevealPerson look={look} size={280} theirs={theirs} yours={false} />
+      <RevealPerson look={look} size={380} theirs={theirs} yours={false} />
     </View>
   );
 }
@@ -316,7 +316,7 @@ function Ask({ chatId, chosen }: { readonly chatId: string; readonly chosen: rea
 }
 
 const styles = StyleSheet.create({
-  side: { flex: 1, alignItems: "center", justifyContent: "flex-end" },
+  side: { flex: 1, width: "100%", alignItems: "center", justifyContent: "flex-end", overflow: "hidden" },
   sideWords: {
     position: "absolute",
     top: 24,

@@ -19,6 +19,7 @@ const sections: Readonly<Record<string, Section>> = {
   friends: "people",
   friend: "people",
   connecting: "people",
+  blocked: "people",
   "reset-circle": "people",
   club: "people",
   account: "account",

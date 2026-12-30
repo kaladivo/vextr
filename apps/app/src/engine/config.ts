@@ -1,19 +1,20 @@
 import { allowLocalServers, DEFAULT_ROLES, type Hex, type RelayRoles } from "@vextr/core";
 
-/** A directory with its pinned keys. One without discovery keys cannot confirm phone numbers. */
+/** The verifier or a directory, with its pinned keys. */
 export type DirectoryConfig = {
   readonly domain: string;
   /** Only when it is not `https://` and the domain. */
   readonly baseUrl?: string;
   readonly pubkey: Hex;
   readonly oprfKeys: Readonly<Record<string, string>>;
-  /** Attesters whose confirmation counts here. Its own always does. */
-  readonly accepts?: readonly string[];
 };
 
 export type Config = {
+  /** Confirms numbers and npubs and says who uses Vextr. */
+  readonly verifier: DirectoryConfig;
+  /** Each holds a part of the secret of every contact circle. */
   readonly directories: readonly DirectoryConfig[];
-  /** Until the directories recommend others. */
+  /** Until the servers above recommend others. */
   readonly roles: RelayRoles;
   readonly syncRelays: readonly string[];
   readonly photoServers: readonly string[];
@@ -28,21 +29,24 @@ export type Config = {
 };
 
 const DEFAULTS: Config = {
+  verifier: {
+    domain: "verify.vextr.roguedave.codes",
+    pubkey: "22565c7033b16b914a09bb8880de2c4ab00da242acd9eb2eef91b5d49864f771",
+    oprfKeys: {
+      "tel/discovery/1": "fkmQcPTbS2bgszl2wI7FrWFncFqKHu8V30L6ddA0fj8=",
+      "nostr/discovery/1": "SCEmu6/bnEJmkpBN1QPWoDwCysT1yj5SjXsg6pm57SM=",
+    },
+  },
   directories: [
     {
-      domain: "verify.vextr.roguedave.codes",
-      pubkey: "0b7147c91b06a93051538e59cd64557f79716c26244418033fbb8d0e16d25141",
-      oprfKeys: {
-        "tel/circle/1": "jJfvrP5Re/deWatsD2WvgAwQuyFNuSfOy5GUMNzr7wQ=",
-        "tel/discovery/1": "zohhgeAwd7jVaiwTC1htaZeOo8YYGq5GJ/qa3NJb0EM=",
-        "nostr/discovery/1": "wijcAs24kuMwIu+PhJh3UfCGVRrowPsfZMaO9XGkvQM=",
-      },
+      domain: "directory1.vextr.roguedave.codes",
+      pubkey: "99e733e0a39c556a97aa38c07f75dcb11a275755a7273d31328253c468ba9bab",
+      oprfKeys: { "tel/circle/1": "Fje17Omtv282gdboUae66gcAL7hqU+0uZ8oF91t44ns=" },
     },
     {
-      domain: "verify2.vextr.roguedave.codes",
-      pubkey: "86085f2233f2e7bff78664ee2b0c5b5e34d5010baac1c84ac1b787cd887b2ac7",
-      oprfKeys: { "tel/circle/1": "djotcjoDktlBlVkOSQLSa+49bXLTrxyBkIuOazVLOjc=" },
-      accepts: ["verify.vextr.roguedave.codes"],
+      domain: "directory2.vextr.roguedave.codes",
+      pubkey: "d8488fae1a402a2f97f69177cea30ffe37af48a466c20e0c16b3a752d1efdc47",
+      oprfKeys: { "tel/circle/1": "Fh/dUUKE7Q5SKcSlEKmn4UXikCC7VNu1saftF/XwdhA=" },
     },
   ],
   roles: DEFAULT_ROLES,
@@ -50,7 +54,7 @@ const DEFAULTS: Config = {
   photoServers: ["https://media.vextr.roguedave.codes", "https://nostr.download"],
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
   nostrRelays: DEFAULT_ROLES.market,
-  webApp: "https://vextr.roguedave.codes",
+  webApp: "https://app.vextr.roguedave.codes",
 };
 
 /** `EXPO_PUBLIC_VEXTR` replaces parts of the defaults for development, as JSON. Expo puts it into the bundle. */
@@ -60,5 +64,3 @@ export function readConfig(json = process.env.EXPO_PUBLIC_VEXTR): Config {
   if (changes.isTest) allowLocalServers();
   return { ...DEFAULTS, ...changes };
 }
-
-export const attests = ({ oprfKeys }: DirectoryConfig) => "tel/discovery/1" in oprfKeys || "nostr/discovery/1" in oprfKeys;

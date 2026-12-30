@@ -47,8 +47,8 @@ export type Connection =
   | { readonly via: "my number"; readonly circle: Id }
   | { readonly via: "contact"; readonly circle: Id; readonly person: PersonToAsk }
   | { readonly via: "friend of"; readonly circle: Id; readonly person: PersonToAsk }
-  /** `picture` comes from the club link, so anyone could have written it. */
-  | { readonly via: "club"; readonly circle: Id; readonly name: string; readonly picture: Photo | null }
+  /** `name` comes from the club link, so anyone could have written it. */
+  | { readonly via: "club"; readonly circle: Id; readonly name: string }
   /** Only on requests: the person could read the offer, and nothing more is certain. */
   | { readonly via: "unproven" };
 

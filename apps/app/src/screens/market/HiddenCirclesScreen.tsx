@@ -1,14 +1,13 @@
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type HiddenCircle, model, useHiddenCircles } from "@/model";
-import { ModelClubPicture } from "@/screens/shared/ModelClubPicture";
 import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { Icon } from "@/ui/Icon";
 import { Joined } from "@/ui/Joined";
 import { Intro } from "@/ui/Notes";
-import { Initials } from "@/ui/Photo";
+import { ClubPicture, Initials } from "@/ui/Photo";
 import { Row, RowText } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -42,7 +41,7 @@ function Circle({ hidden: { connection, offers } }: { readonly hidden: HiddenCir
     <Row
       leading={
         connection.via === "club" ? (
-          <ModelClubPicture name={connection.name} picture={connection.picture} />
+          <ClubPicture name={connection.name} seed={connection.circle} />
         ) : hasName ? (
           <Initials name={circle.name} size={40} />
         ) : (

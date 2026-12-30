@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, firefox, webkit, type BrowserContext, type Page } from "playwright-core";
+import { chromium, firefox, webkit, type Page } from "playwright-core";
 import type { Config } from "@/engine/config";
 import type { Model } from "@/model/model";
 import { startSyncRelay } from "../support/evolu";
@@ -12,7 +12,7 @@ const APP = join(import.meta.dir, "../..");
 const FIRST_PORT = 47100;
 const WEB_PORT = FIRST_PORT + 9;
 /** `BROWSER=webkit` or `BROWSER=firefox` uses another one. */
-const browser = [webkit, firefox].find((type) => type.name() === process.env.BROWSER) ?? chromium;
+const browserType = [webkit, firefox].find((type) => type.name() === process.env.BROWSER) ?? chromium;
 
 /** Servers on fixed ports, and the app built for them. The build stays in `site` for the next run. */
 export async function startWeb({ site, ...options }: { readonly site?: string | undefined; readonly eventInterval?: number } = {}) {
@@ -22,29 +22,28 @@ export async function startWeb({ site, ...options }: { readonly site?: string | 
   const servers = await startServers({ port: FIRST_PORT, syncRelays: syncRelays.map(({ url }) => url), ...options });
   const pages = site ?? join(folder, "site");
   if (!existsSync(pages)) await build(servers.config, pages);
-  const web = Bun.serve({
-    port: WEB_PORT,
-    fetch({ url }) {
-      const file = join(pages, decodeURIComponent(new URL(url).pathname));
-      return new Response(Bun.file(existsSync(file) && !file.endsWith("/") ? file : join(pages, "index.html")));
-    },
-  });
-  const contexts = new Set<BrowserContext>();
+  const context = await browserType.launchPersistentContext(join(folder, "profile"), { locale: "cs-CZ" });
+  const origins: Bun.Server<undefined>[] = [];
 
-  /** A browser of its own with an empty profile. */
+  /** An origin of their own in the one browser. WebKit in Playwright shares OPFS between profiles, and other contexts have none. */
   async function open(name: string) {
-    const context = await browser.launchPersistentContext(join(folder, name), { locale: "cs-CZ" });
-    contexts.add(context);
-    const page = context.pages()[0] ?? (await context.newPage());
-    return browserPerson(name, page);
+    const origin = Bun.serve({
+      port: WEB_PORT + origins.length,
+      fetch({ url }) {
+        const file = join(pages, decodeURIComponent(new URL(url).pathname));
+        return new Response(Bun.file(existsSync(file) && !file.endsWith("/") ? file : join(pages, "index.html")));
+      },
+    });
+    origins.push(origin);
+    return browserPerson(name, await context.newPage(), origin.url.origin);
   }
 
   return {
     ...servers,
     open,
     async stop() {
-      await Promise.all([...contexts].map((context) => context.close()));
-      await web.stop(true);
+      await context.close();
+      await Promise.all(origins.map((origin) => origin.stop(true)));
       await servers.stop();
       process.chdir(APP);
       await rm(folder, { recursive: true, force: true });
@@ -64,7 +63,7 @@ async function build(config: Config, output: string): Promise<void> {
 
 export type BrowserPerson = Awaited<ReturnType<typeof browserPerson>>;
 
-async function browserPerson(name: string, page: Page) {
+async function browserPerson(name: string, page: Page, origin: string) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -85,7 +84,7 @@ async function browserPerson(name: string, page: Page) {
   /** Like a new visit, also when the page is open. */
   async function load() {
     await page.goto("about:blank");
-    await page.goto(`http://localhost:${WEB_PORT}/dev-engine`);
+    await page.goto(`${origin}/dev-engine`);
     await page.waitForFunction("globalThis.vextr");
   }
   await load();

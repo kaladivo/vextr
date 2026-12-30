@@ -36,13 +36,26 @@ export type Friend = {
   readonly lostCircle: boolean;
   /** The newest circle the friend gave me. */
   readonly grant: CircleGrant | null;
+  /** Holds none of my new keys. Comes back only when I accept a new code or add the person again. */
   readonly removed: boolean;
+  /** Set together with `removed`. Not even a new code brings the person back. */
+  readonly blocked: boolean;
 };
 
 export function newFriend(
   known: Pick<Friend, "peer" | "own" | "relays" | "identifier" | "verifiedAt"> & Partial<Pick<Friend, "invite">>,
 ): Friend {
-  return { invite: null, ...known, helloSent: false, heardAt: null, sentEpochId: null, lostCircle: false, grant: null, removed: false };
+  return {
+    invite: null,
+    ...known,
+    helloSent: false,
+    heardAt: null,
+    sentEpochId: null,
+    lostCircle: false,
+    grant: null,
+    removed: false,
+    blocked: false,
+  };
 }
 
 /** Both sides said hello and I can post to the friend's mailbox. */
@@ -130,15 +143,14 @@ export type Verdict =
   | { readonly type: "ignore" };
 
 export type FriendContext = {
+  /** Also the removed and the blocked ones. */
   readonly friends: readonly Friend[];
   /** Saved contacts by discovery hash. */
   readonly contacts: ReadonlyMap<Hex, Identifier>;
-  /** Hashes of the people I removed, so a new key does not bring them back. */
-  readonly blockedHashes: ReadonlySet<Hex>;
   readonly tokens: readonly Token[];
 };
 
-/** Judges a key that a directory attested, found in a discovery event. */
+/** Judges a key that the verifier attested, found in a discovery event. */
 export function judgeContact(
   { pubkey, hash, verifiedAt }: Pick<Attestation, "pubkey" | "hash" | "verifiedAt">,
   context: FriendContext,
@@ -147,7 +159,10 @@ export function judgeContact(
   if (known) return known;
   const identifier = context.contacts.get(hash);
   if (!identifier) return { type: "stranger" };
-  const previous = context.friends.find((friend) => friend.identifier === identifier && !friend.removed);
+  const same = context.friends.filter((friend) => friend.identifier === identifier);
+  const previous = same.find(({ removed }) => !removed);
+  const isRemoved = context.friends.some(({ peer, removed }) => peer === pubkey && removed) || (!previous && same.length > 0);
+  if (isRemoved) return { type: "ignore" };
   if (!previous || previous.heardAt === null) return { type: "contact", identifier, verifiedAt };
   return verifiedAt > (previous.verifiedAt ?? 0)
     ? { type: "new key", friend: previous, verifiedAt }
@@ -174,8 +189,9 @@ export function judgeHello(
   const hashes = own.map(({ hash }) => hash);
   const known = judgeKey(from, hashes, context);
   if (known) return known;
-  // The person who used a token may send the same hello again. Nobody else can.
-  const token = context.tokens.find((issued) => issued.token === hello.token && (issued.usedBy ?? from) === from);
+  // The person who used a token may send the same hello again. Nobody else can, and nobody comes back with it after a removal.
+  const isRemoved = context.friends.some(({ peer }) => peer === from);
+  const token = context.tokens.find((mine) => mine.token === hello.token && (mine.usedBy === null || (mine.usedBy === from && !isRemoved)));
   if (token && inbox === "qr") {
     return { type: "invited", name: hello.name, isLate: token.usedBy === null && now >= token.expiresAt };
   }
@@ -183,9 +199,11 @@ export function judgeHello(
   return verdicts.find(({ type }) => type !== "stranger") ?? { type: "stranger" };
 }
 
-/** Null when neither the key nor its hashes are known. */
-function judgeKey(pubkey: Hex, hashes: readonly Hex[], { friends, blockedHashes }: FriendContext): Verdict | null {
-  const friend = friends.find(({ peer }) => peer === pubkey);
-  if (friend?.removed || hashes.some((hash) => blockedHashes.has(hash))) return { type: "ignore" };
+/** Null for somebody new and for somebody I removed. */
+function judgeKey(pubkey: Hex, hashes: readonly Hex[], { friends, contacts }: FriendContext): Verdict | null {
+  const identifiers = hashes.map((hash) => contacts.get(hash));
+  const isSame = ({ peer, identifier }: Friend) => peer === pubkey || (identifier !== null && identifiers.includes(identifier));
+  if (friends.some((friend) => friend.blocked && isSame(friend))) return { type: "ignore" };
+  const friend = friends.find(({ peer, removed }) => peer === pubkey && !removed);
   return friend ? { type: "friend", friend } : null;
 }

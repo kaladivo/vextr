@@ -65,6 +65,7 @@ const pages = [
   "account/phrase/confirm",
   "account/phrase/index",
   "account/privacy",
+  "blocked",
   "bring/code",
   "bring/contacts",
   "bring/follows",

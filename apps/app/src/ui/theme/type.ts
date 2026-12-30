@@ -22,6 +22,8 @@ const TEXT_CAP = 2;
 const FIXED_CAP = 1.3;
 
 export const type = {
+  /** Only the first page on a large screen. */
+  poster: { font: "title", size: 36, line: 44, tracking: -0.03, cap: TITLE_CAP },
   display: {
     font: "title",
     size: 28,

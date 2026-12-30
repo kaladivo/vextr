@@ -1,6 +1,7 @@
 import { batch, signal } from "@preact/signals-core";
 import { useLayoutEffect } from "react";
-import { MAX_NAME, newFriendInvite, parseLink, toAppLink, toWebLink, unixNow, type FriendInvite } from "@vextr/core";
+import { circleFromSecret, MAX_NAME, newFriendInvite, parseLink, toAppLink, toWebLink, unixNow, type FriendInvite } from "@vextr/core";
+import { secp } from "@vextr/native-crypto";
 import type { Invite, InvitesModel, MyCode } from "@/model/invites";
 import { fail, succeed } from "@/model/outcome";
 import type { Parts } from "../parts";
@@ -22,25 +23,24 @@ export function createInvites({ state, friends }: Parts) {
     });
   }
 
-  const usedBy = ({ token }: FriendInvite) => {
-    const peer = tokens.value.find((known) => known.token === token)?.usedBy;
-    return peer ? (peopleByPeer.value.get(peer) ?? null) : null;
-  };
+  const usedBy = ({ token }: FriendInvite) => tokens.value.find((known) => known.token === token)?.usedBy ?? null;
 
   const myCode = view((): MyCode => {
     const name = settings.shared.get("name");
     const invite = code.value;
     if (!name || !invite) return { state: "needs name" };
-    const friend = usedBy(invite);
+    const peer = usedBy(invite);
+    const friend = peer && peopleByPeer.value.get(peer);
     if (friend) return { state: "used", name, friend: { id: friend.id, name: friend.name } };
     // The minute can lag behind, and it must not call an old code good.
-    const isOver = invite.expiresAt <= Math.max(minute.value, unixNow());
+    const isOver = peer !== null || invite.expiresAt <= Math.max(minute.value, unixNow());
     return { state: isOver ? "expired" : "ready", name, qr: toAppLink(invite), link: toWebLink(invite, config.webApp), expiresAt: invite.expiresAt };
   });
 
   function problemOf({ pubkey, expiresAt }: FriendInvite) {
     if (pubkey === state.keys.discovery("qr").pk) return "own code";
     if (peopleByPeer.value.has(pubkey)) return "already friends";
+    if (tables.friend.get(rowId(pubkey))?.blocked) return "blocked";
     return expiresAt <= unixNow() ? "expired" : null;
   }
 
@@ -48,9 +48,14 @@ export function createInvites({ state, friends }: Parts) {
     const link = text.trim();
     const invite = parseLink(link);
     if (!invite) return { type: "unknown" };
-    if (invite.type === "friend") return { type: "friend", link, name: invite.name, problem: problemOf(invite) };
+    if (invite.type === "friend") {
+      const problem = problemOf(invite);
+      // Later, because a screen may read a link while it is drawn.
+      if (problem === "already friends") queueMicrotask(() => friends.greetAgain(invite.pubkey, invite.token));
+      return { type: "friend", link, name: invite.name, problem };
+    }
     const club = state.clubs.value.find((known) => known.id === clubRowId(invite.secret));
-    return { type: "club", link, name: invite.name, picture: null, problem: club ? "already in" : null };
+    return { type: "club", link, name: invite.name, circle: circleFromSecret(secp, invite.secret).key.pk, problem: club ? "already in" : null };
   }
 
   const model: InvitesModel = {

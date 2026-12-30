@@ -94,9 +94,11 @@ export function MyCodePanel({ code }: { readonly code: Exclude<MyCode, { state: 
             {t("bringPeople.qr.friendScans")}
           </Text>
         )}
-        <Text variant="meta" colour="ink2" centred>
-          {t("bringPeople.qr.expiryNote")}
-        </Text>
+        {!isExpired && (
+          <Text variant="meta" colour="ink2" centred>
+            {t("bringPeople.qr.expiryNote")}
+          </Text>
+        )}
       </View>
       <Button
         small={!isExpired}

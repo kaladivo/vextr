@@ -3,14 +3,18 @@ import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
-import { type Colour, useColours } from "./theme";
+import { type Colour, useColours, usePane } from "./theme";
 import { TARGET, Touch } from "./Touch";
+
+/** From here a page alone in the window has a larger heading. */
+const LARGE_FROM = 700;
 
 /** The heading in the page and one paragraph below it. */
 export function Intro({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
+  const { isAlone, width } = usePane();
   return (
     <View style={styles.intro}>
-      <Text variant="heading">{title}</Text>
+      <Text variant={isAlone && width >= LARGE_FROM ? "display" : "heading"}>{title}</Text>
       {children !== undefined && (
         <Text variant="large" colour="ink2">
           {children}

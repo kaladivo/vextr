@@ -1,6 +1,6 @@
 # Engine
 
-The real implementation of `Model` from `src/model`. The protocol is in `@vextr/core`, the directory and photo clients in `@vextr/node/client`. This folder stores, decides when to do what, and shows it to the screens.
+The real implementation of `Model` from `src/model`. The protocol is in `@vextr/core`, the clients of the verifier, the directories and the photo server in `@vextr/service-client`. This folder stores, decides when to do what, and shows it to the screens.
 
 ## How it fits together
 
@@ -17,11 +17,9 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 
 ## Tests
 
-- `bun run test` runs whole people against local relays, directories and photo servers in one process, and two devices against a local Evolu relay.
-- `bun test/browser/story.ts [folder]` builds the app and plays the story in separate browsers. The build stays in `folder` for the next run and must be deleted after a change.
+- `bun run test` runs whole people against local relays, a verifier, directories and photo servers in one process, and two devices against a local Evolu relay.
+- `bun test/browser/story.ts [folder]` builds the app and plays the story in one browser, with a separate storage for each person. The build stays in `folder` for the next run and must be deleted after a change.
 - `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.
-
-`BROWSER=webkit` fails at the last step of the story: after a reload, SQLite of `@evolu/web` 3.9.1 loses the first change that arrives from another device.
 
 ## Data files
 

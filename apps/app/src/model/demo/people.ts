@@ -44,6 +44,8 @@ function friendPage({ people: all, questions, isLoading }: DemoState, id: Id): P
   };
 }
 
+const blockedByName = ({ blocked }: DemoState) => sorted(blocked, byName);
+
 const changePerson = (id: Id, change: Partial<StoredPerson>) =>
   update(({ people: all }) => ({ people: all.map((person) => (person.id === id ? { ...person, ...change } : person)) }));
 
@@ -72,6 +74,12 @@ export const people: PeopleModel = {
   rename: (id, name) => changePerson(id, { name: name.trim() }),
   leaveOut: (id, leftOut) => changePerson(id, { leftOut }),
   remove,
-  block: remove,
+  block(id) {
+    const person = getState().people.find((item) => item.id === id);
+    if (!person) return;
+    update(({ people: all, blocked }) => ({ people: all.filter((other) => other !== person), blocked: [...blocked, { id, name: person.name }] }));
+  },
+  useBlocked: () => useDemo(blockedByName),
+  unblock: (id) => update(({ blocked }) => ({ blocked: blocked.filter((person) => person.id !== id) })),
   resetCircle() {},
 };

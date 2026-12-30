@@ -25,7 +25,7 @@ import {
 } from "@vextr/core";
 import { bech32 } from "@scure/base";
 import { secp } from "@vextr/native-crypto";
-import { ServerError, type Signer as DirectorySigner } from "@vextr/node/client";
+import { ServerError, type Signer as DirectorySigner } from "@vextr/service-client";
 import type { NostrProblem, NostrVia } from "@/model/nostr";
 import { fail, succeed } from "@/model/outcome";
 import type { Device } from "./device/device";
@@ -52,6 +52,7 @@ type FollowList = { readonly state: "loading" | "none" } | { readonly state: "fa
 /** My nostr identity, which stays in its signer, and the people it follows. */
 export function createNostr(state: State, relays: Relays, directories: Directories, discovery: DiscoveryLoop, device: Device) {
   const { tables, settings, identities } = state;
+  const { verifier } = state.config;
   const waiting = signal<{ readonly via: NostrVia; readonly link: string | null } | null>(null);
   const problem = signal<NostrProblem | null>(null);
   const signer = signal<Signer | null>(null);
@@ -87,11 +88,10 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     }
   }
 
-  /** The directory ties the npub to a key of mine, so friends can find me by it. */
+  /** The verifier ties the npub to a key of mine, so friends can find me by it. */
   async function confirm(connected: Signer) {
-    const directory = directories.attesterFor("nostr");
     const identifier = nostrIdentifier(connected.publicKey);
-    if (!directory || !identifier) throw new NotVerified();
+    if (!identifier) throw new NotVerified();
     const owner: DirectorySigner = {
       pubkey: connected.publicKey,
       signEvent: async (template) => {
@@ -99,7 +99,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
         return { ...event, tags: event.tags.map((tag) => [...tag]) };
       },
     };
-    const [attestation] = await directories.clientOf(directory).verifyNostr(owner, [directories.keyFor(identifier)]);
+    const [attestation] = await directories.clientOf(verifier).verifyNostr(owner, [directories.keyFor(identifier)]);
     if (!attestation) throw new NotVerified();
     const before = identity.peek();
     batch(() => {
@@ -198,9 +198,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   }
 
   function lookUp(identifiers: readonly Identifier[]) {
-    const directory = directories.attesterFor("nostr");
-    const unknown = identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[directory?.domain ?? ""]);
-    return directory && unknown.length > 0 ? directories.lookUp(unknown, "nostr", [directory]) : Promise.resolve();
+    return directories.lookUpNostr(identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[verifier.domain]));
   }
 
   return {

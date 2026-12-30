@@ -30,7 +30,9 @@ export const device: Device = {
           // Held until the tab closes.
           return lock ? new Promise(() => {}) : undefined;
         })
-        .catch(onLost);
+        .catch(() => {
+          if (!isLeaving) onLost();
+        });
     }),
   restart: () => location.reload(),
   openSettings() {},
@@ -109,6 +111,12 @@ export const device: Device = {
   /** A hidden tab keeps its connections. */
   runInBackground() {},
 };
+
+/** WebKit takes the lock from a page that is going away, which looks like another tab that takes over. */
+let isLeaving = false;
+addEventListener("pagehide", () => {
+  isLeaving = true;
+});
 
 const pictures = new Map<string, string>();
 const openedListeners = new Set<Parameters<Device["notifications"]["onOpened"]>[0]>();

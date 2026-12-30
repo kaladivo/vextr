@@ -69,10 +69,15 @@ export function goOnLooking() {
   });
 }
 
+const lookupServers = () => {
+  const { servers, verifier } = getState().network;
+  return [...servers.directories, verifier].map(({ name }) => ({ name, answers: true }));
+};
+
 export function startLooking() {
   const total = getState().people.filter(({ number, leftOut }) => number !== null && !leftOut).length;
-  const directories = getState().network.servers.directories.map(({ name }) => ({ name, answers: true }));
-  update({ lookup: { state: "running", done: 0, total, directories } });
+  const servers = lookupServers();
+  update({ lookup: { state: "running", done: 0, total, servers } });
   later(400, goOnLooking);
 }
 
@@ -176,8 +181,8 @@ export const phone: PhoneModel = {
   retryLookup() {
     const { lookup } = getState();
     if (lookup.state !== "waiting" && lookup.state !== "limit reached") return startLooking();
-    const directories = getState().network.servers.directories.map(({ name }) => ({ name, answers: true }));
-    update({ lookup: { state: "running", done: lookup.done, total: lookup.total, directories } });
+    const servers = lookupServers();
+    update({ lookup: { state: "running", done: lookup.done, total: lookup.total, servers } });
     later(400, goOnLooking);
   },
 };

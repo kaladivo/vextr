@@ -10,13 +10,15 @@ export type ServerRow = {
   readonly name: string;
   readonly status: "connected" | "connecting" | "unreachable" | "error";
   readonly recommended: boolean;
-  /** The last directory has to stay. */
+  /** Two directories have to stay. */
   readonly canRemove: boolean;
 };
 
 export type Network = {
   readonly servers: Record<ServerKind, readonly ServerRow[]>;
-  /** One operator runs all my directories and could compute the circles and read what goes through them. */
+  /** There is one, and it stays. */
+  readonly verifier: Pick<ServerRow, "name" | "status">;
+  /** One operator runs the verifier and all my directories and could compute the circles and read what goes through them. */
   readonly hasOneOperator: boolean;
 };
 
@@ -25,7 +27,11 @@ export type AddProblem =
   | "already added"
   | "unreachable"
   /** It answers, but not as a server of this kind. */
-  | "unsupported";
+  | "unsupported"
+  /** A directory that does not accept my verifier. */
+  | "other verifier"
+  /** A directory that is in the list under another name. */
+  | "same directory";
 
 /** The new list of directories. Nothing happens before `changeDirectories`. */
 export type DirectoryChange = {
@@ -36,8 +42,6 @@ export type DirectoryChange = {
   }[];
   /** People to look up again. */
   readonly contacts: number;
-  /** The new directories do not accept the verification I have, so another code by SMS is needed. */
-  readonly needsNewCode: boolean;
 };
 
 export type NetworkModel = {

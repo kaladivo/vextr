@@ -15,7 +15,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
    - Bad: `Submit Your Offer Request Today`
 
 3. **Plain words for privacy.** State what others see and what they do not. Calm, never scary.
-   - Good: `Prelude sends the text message, so Prelude sees your number. The directory does not store it.`
+   - Good: `Prelude sends the text message, so Prelude sees your number. The verifier does not store it.`
    - Bad: `Warning! Third-party telecom providers could expose your private metadata.`
 
 4. **Errors say what happened and what to do next.** Never leave a dead end.
@@ -26,7 +26,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
    - Good: `Meet in a busy public place during daylight.`
    - Bad: `Don't get rugged at the coffee shop.`
 
-6. **No jargon on main screens.** Use "relay", "directory", "key", and "Nostr" only where the user chose them (Nostr setup, Network settings, privacy details).
+6. **No jargon on main screens.** Use "relay", "verifier", "directory", "key", and "Nostr" only where the user chose them (Nostr setup, Network settings, privacy details).
    - Good: `Some servers did not answer. Retrying.`
    - Bad: `Gift-wrap publish failed on 2 relays.`
 
@@ -43,7 +43,8 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
 - **Friend**: someone connected mutually (both have each other's number, or added by Nostr or QR). In Czech and Slovak, use "kamarád" and "kamarát" (warm, informal, avoids "boyfriend" ambiguity).
 - **Contact**: a phone number from your address book, on Vextr or not.
 - **Circle**: the group of people connected through a shared contact, friend, or club.
-- **Directory**: a server that verifies phone numbers or Nostr accounts and blind-checks contacts. Use in Network settings and privacy details.
+- **Verifier**: the server that confirms phone numbers and Nostr accounts. Use where a person confirms a number, in Network settings and privacy details.
+- **Directory**: a server that holds one part of the secret of contact circles and blind-checks contacts. It never gets a number. Use in Network settings and privacy details.
 - **Relay**: a server that carries encrypted offers, messages, or sync data. Use in Network settings and privacy details.
 - **Recovery phrase**: the 12 words that restore an account. "12 words" works in short prompts.
 - **Reveal**: the mutual exchange of chosen identity fields inside a chat.

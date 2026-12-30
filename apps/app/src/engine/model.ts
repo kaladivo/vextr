@@ -107,7 +107,7 @@ export function createModel(config: Config, device: Device): Model {
     chats: chats.model,
     reveal: createRevealView(parts).model,
     people: createPeople(parts).model,
-    clubs: createClubs(parts, cards, myOffers).model,
+    clubs: createClubs(parts, myOffers).model,
     account: createAccount(parts, session).model,
     network: createNetwork(parts).model,
     prices: { useRate: (currency) => useValue(rateOf(currency)) },

@@ -8,6 +8,12 @@ import { Sheet, useCloseSheet } from "@/ui/sheet";
 import { celebrate } from "./useTrade";
 import { firstName } from "@/i18n/words";
 
+const problems = {
+  "already friends": "chats.reveal.alreadyFriends",
+  blocked: "bringPeople.qr.errors.blocked",
+  "needs phone or npub": "chats.reveal.needsMore",
+} as const;
+
 /** The name is only for me, so it can be changed. */
 export function AddFriendSheet({
   chatId,
@@ -26,7 +32,7 @@ export function AddFriendSheet({
   const add = () => {
     const added = model.reveal.addAsFriend(chatId, typed);
     if (added.ok) return true;
-    setProblem(added.reason === "already friends" ? t("chats.reveal.alreadyFriends") : t("chats.reveal.needsMore"));
+    setProblem(t(problems[added.reason]));
     return false;
   };
   return (

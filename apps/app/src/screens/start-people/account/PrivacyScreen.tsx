@@ -20,6 +20,7 @@ export function PrivacyScreen() {
         paragraphs={[t(`${words}.otherUsers.body`), t(`${words}.otherUsers.extra`)]}
       />
       <Article title={t(`${words}.smsProvider.title`)} paragraphs={[t(`${words}.smsProvider.body`)]} />
+      <Article title={t(`${words}.verifier.title`)} paragraphs={[t(`${words}.verifier.body`)]} />
       <Article
         title={t(`${words}.directories.title`)}
         paragraphs={[t(`${words}.directories.body`), t(`${words}.directories.extra`)]}

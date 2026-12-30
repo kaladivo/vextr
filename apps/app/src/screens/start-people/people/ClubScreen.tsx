@@ -3,13 +3,12 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Club, model, useClub } from "@/model";
-import { ModelClubPicture } from "@/screens/shared/ModelClubPicture";
-import { usePhotoSource } from "@/screens/shared/usePhotoSource";
 import { useDetailBack } from "@/shell/navigation";
 import { ClubArt } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { InfoRow } from "@/ui/Notes";
+import { ClubPicture } from "@/ui/Photo";
 import { QrCode } from "@/ui/QrCode";
 import { Screen } from "@/ui/Screen";
 import { Sheet } from "@/ui/sheet";
@@ -21,13 +20,12 @@ import { DetailHead } from "../parts/DetailHead";
 import { NotReady } from "../parts/NotReady";
 import { useShare } from "../parts/share";
 
-function Head({ club: { name, picture } }: { readonly club: Club }) {
+function Head({ club: { id, name } }: { readonly club: Club }) {
   const { isWide } = useRoom();
-  const source = usePhotoSource(picture);
-  if (isWide) return <DetailHead picture={<ModelClubPicture name={name} picture={picture} size={94} />} name={name} />;
+  if (isWide) return <DetailHead picture={<ClubPicture name={name} seed={id} size={94} />} name={name} />;
   return (
     <View style={styles.head}>
-      <ClubArt name={name} source={source} />
+      <ClubArt name={name} seed={id} />
       <Text variant="heading" centred>
         {name}
       </Text>

@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import { Joined } from "./Joined";
-import { ClubPicture, Initials, type PhotoSource } from "./Photo";
+import { ClubPicture, Initials } from "./Photo";
 import { Row } from "./Row";
 import { Text } from "./Text";
 import { useColours, useTextScale } from "./theme";
@@ -70,9 +69,8 @@ export type ConnectionLine = {
   readonly text: string;
   /** Whose name or club it is. Without one, a plain icon stands there. */
   readonly name?: string;
-  readonly club?: PhotoSource | null;
-  /** Instead of all of these, when the picture loads itself. */
-  readonly picture?: ReactNode;
+  /** The key of the club. */
+  readonly club?: string;
   /** "Ask Eva about them", or the warning about a club. */
   readonly note?: string;
   /** Opens the sheet to call or write to them. */
@@ -80,27 +78,34 @@ export type ConnectionLine = {
 };
 
 /** One row for each connection. Always followed by the line that nobody vouches for the person. */
-export function ConnectionRows({ connections }: { readonly connections: readonly ConnectionLine[] }) {
+export function ConnectionRows({
+  connections,
+  hasPictures = true,
+}: {
+  readonly connections: readonly ConnectionLine[];
+  /** A narrow column has room only for the words. */
+  readonly hasPictures?: boolean;
+}) {
   const colours = useColours();
   return (
     <Joined>
-      {connections.map(({ key, text, name, club, picture, note, onAsk }) => (
+      {connections.map(({ key, text, name, club, note, onAsk }) => (
         <Row
           key={key}
           onPress={onAsk}
           aria-label={[text, note].filter(Boolean).join(", ")}
-          leading={
-            picture ??
-            (name === undefined ? (
-              <View style={[styles.plain, { backgroundColor: colours.raised }]}>
-                <Icon name="people" size={20} colour="ink2" />
-              </View>
-            ) : club === undefined ? (
-              <Initials name={name} size={40} />
-            ) : (
-              <ClubPicture name={name} source={club} size={40} />
-            ))
-          }
+          {...(hasPictures && {
+            leading:
+              name === undefined ? (
+                <View style={[styles.plain, { backgroundColor: colours.raised }]}>
+                  <Icon name="people" size={20} colour="ink2" />
+                </View>
+              ) : club === undefined ? (
+                <Initials name={name} size={40} />
+              ) : (
+                <ClubPicture name={name} seed={club} />
+              ),
+          })}
           {...(onAsk && { trailing: <Icon name="message" size={20} colour="ink2" /> })}
         >
           <Text strong>{text}</Text>

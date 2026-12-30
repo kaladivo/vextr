@@ -47,9 +47,13 @@ export type PeopleModel = {
   rename(id: Id, name: string): void;
   /** My offers no longer go through this friend or contact. Theirs still reach me. */
   leaveOut(id: Id, leftOut: boolean): void;
-  /** Starts a new circle. The new one goes to everyone else. */
+  /** Starts a new circle for everyone else. The person comes back with a new code, or when I add them again. */
   remove(id: Id): void;
-  /** Like `remove`, and the person can never come back to this account. */
+  /** Like `remove`, and nothing brings the person back before `unblock`. */
   block(id: Id): void;
+  /** By name. */
+  useBlocked(): readonly NamedPerson[];
+  /** Makes them somebody I removed. */
+  unblock(id: Id): void;
   resetCircle(): void;
 };

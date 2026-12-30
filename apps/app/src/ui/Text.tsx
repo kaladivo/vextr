@@ -13,7 +13,7 @@ import { fonts, type TypeRole, type } from "./theme/type";
 /** In the title font the caron of a ď covers the space after it. */
 const clearCarons = (text: string) => text.replaceAll("ď ", "ď\u00a0 ");
 
-const titleRoles: ReadonlySet<TypeRole> = new Set(["display", "empty", "heading", "page"]);
+const titleRoles: ReadonlySet<TypeRole> = new Set(["poster", "display", "empty", "heading", "page"]);
 
 /** The size of a type role at the current text scale. On native it is unscaled, because the view scales it. */
 export const useTypeStyle = (variant: TypeRole, strong = false, cap: number = type[variant].cap): TextStyle => {

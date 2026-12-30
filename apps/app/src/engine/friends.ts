@@ -28,7 +28,7 @@ import { sorted } from "@/model/list";
 import type { FriendQuestion } from "@/model/people";
 import { createLoop, remember } from "./reactive";
 import { wasTaken, type Relays } from "./relays";
-import type { Person, State } from "./state";
+import type { State } from "./state";
 import { rowId, type RowOf } from "./storage/tables";
 
 const RETRY = 30_000;
@@ -47,26 +47,22 @@ export function createFriends(state: State, relays: Relays) {
       return message ? [{ id: row.id, own: row.inbox, rumor: row.rumor, message }] : [];
     }), (a, b) => a.rumor.created_at - b.rumor.created_at),
   );
-  const attestationsIn = computed(() => {
-    const trusted = attesters.value;
-    return remember((rumor: Rumor) =>
-      rumor.tags.flatMap(([name, value]) => (name === "attestation" ? (parseAttestation(secp, readJson(value), trusted, unixNow()) ?? []) : [])),
-    );
-  });
+  const attestationsIn = remember((rumor: Rumor) =>
+    rumor.tags.flatMap(([name, value]) => (name === "attestation" ? (parseAttestation(secp, readJson(value), attesters, unixNow()) ?? []) : [])),
+  );
 
   const context = computed((): FriendContext => ({
     friends: friends.value,
     contacts: new Map(
       [...tables.contact.rows().values()].flatMap(({ identifier, hashes }) => Object.values(hashes ?? {}).map((hash) => [hash, identifier] as const)),
     ),
-    blockedHashes: new Set([...tables.block.rows().values()].map(({ hash }) => hash)),
     tokens: tokens.value,
   }));
 
   type HelloItem = (typeof hellos.value)[number];
   function judge({ own, rumor, message }: HelloItem): Verdict | null {
     if (message.type !== "hello") return null;
-    return judgeHello(rumor.pubkey, own, message, attestationsIn.value(rumor), context.value, unixNow());
+    return judgeHello(rumor.pubkey, own, message, attestationsIn(rumor), context.value, unixNow());
   }
 
   /** What only the user can decide. */
@@ -101,7 +97,8 @@ export function createFriends(state: State, relays: Relays) {
     if (changes.length > 0) tables.friend.change(id, Object.fromEntries(changes));
   }
 
-  function accept({ own, rumor, message }: HelloItem, verdict: Verdict) {
+  function accept(hello: HelloItem, verdict: Verdict) {
+    const { own, rumor, message } = hello;
     if (message.type !== "hello") return;
     const known = { peer: rumor.pubkey, own, relays: message.relays };
     if (verdict.type === "contact") save(newFriend({ ...known, identifier: verdict.identifier, verifiedAt: verdict.verifiedAt }));
@@ -112,15 +109,24 @@ export function createFriends(state: State, relays: Relays) {
       save(newFriend({ ...known, identifier, verifiedAt: verdict.verifiedAt }), name);
     }
     if (verdict.type === "invited") {
-      save(newFriend({ ...known, identifier: null, verifiedAt: null }), verdict.name ?? "");
-      if (message.token) tables.tokenUse.put(rowId(message.token, rumor.pubkey), { token: message.token, peer: rumor.pubkey, sentAt: rumor.created_at });
+      // Somebody who comes back keeps the name I chose.
+      save(newFriend({ ...known, identifier: null, verifiedAt: null }), tables.friend.get(rowId(rumor.pubkey))?.name ?? verdict.name ?? "");
+      spendToken(hello);
     }
+  }
+
+  function spendToken({ rumor, message }: HelloItem) {
+    if (message.type !== "hello" || !message.token || !tables.token.get(rowId(message.token))) return;
+    const id = rowId(message.token, rumor.pubkey);
+    if (!tables.tokenUse.get(id)) tables.tokenUse.put(id, { token: message.token, peer: rumor.pubkey, sentAt: rumor.created_at });
   }
 
   function readHellos() {
     for (const hello of hellos.value) {
       const verdict = judge(hello);
       if (verdict?.type === "contact" || (verdict?.type === "invited" && !verdict.isLate)) accept(hello, verdict);
+      // Or the code would let the friend back in after a removal.
+      if (verdict?.type === "friend") spendToken(hello);
       const friend = friends.value.find(({ peer }) => peer === hello.rumor.pubkey);
       if (!friend) continue;
       const { own, message, rumor } = hello;
@@ -210,12 +216,28 @@ export function createFriends(state: State, relays: Relays) {
       save(newFriend({ ...found, own }));
     },
     /** The new circle that follows goes to everyone else. */
-    remove({ friend, identifier }: Person) {
+    remove({ peer }: Friend) {
+      tables.friend.change(rowId(peer), { removed: true });
+    },
+    /** With all keys this person ever had. */
+    setBlocked({ peer, identifier }: Pick<Friend, "peer" | "identifier">, blocked: boolean) {
       batch(() => {
-        if (friend) tables.friend.change(rowId(friend.peer), { removed: true });
-        const contact = identifier && tables.contact.get(rowId(identifier));
-        for (const hash of Object.values((contact && contact.hashes) ?? {})) tables.block.put(rowId(hash), { hash });
+        for (const friend of friends.value) {
+          const isSame = friend.peer === peer || (identifier !== null && friend.identifier === identifier);
+          if (isSame) tables.friend.change(rowId(friend.peer), { blocked, removed: true });
+        }
       });
+    },
+    /** The user added this identifier again. */
+    welcomeBack(identifier: Identifier) {
+      const [last] = sorted(friends.value.filter((friend) => friend.identifier === identifier), (a, b) => (b.verifiedAt ?? 0) - (a.verifiedAt ?? 0));
+      if (last?.removed && !last.blocked) save(newFriend(last));
+    },
+    /** This friend may have removed me and shows me a new code. A hello with it is all they need to have me back. */
+    greetAgain(peer: Hex, token: Hex) {
+      const row = tables.friend.get(rowId(peer));
+      if (!row || row.invite?.token === token) return;
+      tables.friend.change(rowId(peer), { invite: { token, name: row.invite?.name ?? state.settings.shared.get("name") ?? "" }, helloSent: false });
     },
     context,
     stop: () => loop.stop(),

@@ -11,10 +11,12 @@ import { useFocusBack } from "./useFocusBack";
 import { usesMouse } from "./usesMouse";
 
 export type MenuItem = {
-  readonly icon: IconName;
+  readonly icon?: IconName;
   readonly label: string;
   readonly onPress: () => void;
   readonly danger?: boolean;
+  /** One of several answers, with a tick at the one that counts now. */
+  readonly chosen?: boolean;
 };
 
 /** Where the button is that opened the menu. */
@@ -71,7 +73,7 @@ function SheetItems({ items }: { readonly items: readonly MenuItem[] }) {
         <Row
           key={label}
           compact
-          leading={<Icon name={icon} size={20} colour={danger ? "bad" : "ink2"} />}
+          leading={icon && <Icon name={icon} size={20} colour={danger ? "bad" : "ink2"} />}
           aria-label={label}
           onPress={() => close(onPress)}
         >
@@ -84,14 +86,18 @@ function SheetItems({ items }: { readonly items: readonly MenuItem[] }) {
   );
 }
 
-/** Up and Down move between the items. Tab and Escape are handled by the Modal. */
+const itemsOf = (box: unknown) =>
+  box instanceof HTMLElement ? [...box.querySelectorAll<HTMLElement>("[role=menuitem], [role=radio]")] : [];
+
+/** Starts at the answer that counts now. Up and Down move between the items. Tab and Escape are handled by the Modal. */
 const useArrowKeys = (list: RefObject<ViewInstance | null>) =>
   useEffect(() => {
+    const items = itemsOf(list.current);
+    (items.find((item) => item.ariaChecked === "true") ?? items[0])?.focus();
     const move = (event: KeyboardEvent) => {
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-      const box: unknown = list.current;
-      if (step === undefined || !(box instanceof HTMLElement)) return;
-      const buttons = [...box.querySelectorAll<HTMLElement>("[role=menuitem]")];
+      if (step === undefined) return;
+      const buttons = itemsOf(list.current);
       const now = buttons.findIndex((button) => button === document.activeElement);
       buttons[(now + step + buttons.length) % buttons.length]?.focus();
       event.preventDefault();
@@ -100,7 +106,7 @@ const useArrowKeys = (list: RefObject<ViewInstance | null>) =>
     return () => document.removeEventListener("keydown", move);
   }, [list]);
 
-function Popover({
+export function Popover({
   title,
   items,
   anchor,
@@ -119,6 +125,7 @@ function Popover({
   const list = useRef<ViewInstance>(null);
   useArrowKeys(list);
   useFocusBack();
+  const isChoice = items.some(({ chosen }) => chosen !== undefined);
   const below = anchor.y + anchor.height + 4;
   const top = below + height + EDGE > window.height ? Math.max(EDGE, anchor.y - height - 4) : below;
   const left = Math.min(Math.max(EDGE, anchor.x + anchor.width - WIDTH), window.width - WIDTH - EDGE);
@@ -127,7 +134,7 @@ function Popover({
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} aria-hidden tabIndex={-1} />
       <View
         ref={list}
-        role="menu"
+        role={isChoice ? "radiogroup" : "menu"}
         aria-label={title}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         style={[styles.menu, { top, left, backgroundColor: colours.raised, opacity: height === 0 ? 0 : 1 }]}
@@ -141,10 +148,11 @@ function Popover({
   );
 }
 
-function PopoverItem({ icon, label, danger, onPress, onClose }: MenuItem & { readonly onClose: () => void }) {
+function PopoverItem({ icon, label, danger, chosen, onPress, onClose }: MenuItem & { readonly onClose: () => void }) {
   return (
     <Touch
-      role="menuitem"
+      role={chosen === undefined ? "menuitem" : "radio"}
+      aria-checked={chosen}
       aria-label={label}
       onPress={() => {
         onClose();
@@ -154,10 +162,11 @@ function PopoverItem({ icon, label, danger, onPress, onClose }: MenuItem & { rea
       background="none"
       style={styles.item}
     >
-      <Icon name={icon} size={20} colour={danger ? "bad" : "ink2"} />
+      {icon && <Icon name={icon} size={20} colour={danger ? "bad" : "ink2"} />}
       <Text strong colour={danger ? "bad" : "ink"} style={styles.label}>
         {label}
       </Text>
+      {chosen && <Icon name="check" size={18} />}
     </Touch>
   );
 }
@@ -173,5 +182,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
-  label: { flexShrink: 1 },
+  label: { flexGrow: 1, flexShrink: 1 },
 });

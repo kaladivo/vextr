@@ -139,7 +139,7 @@ export const en = {
       headline: "Someone you know knows someone",
       promise:
         "Trade bitcoin, things, and services with friends and people they know.",
-      note: "No sign-up form, no phone number needed to browse. Your device starts fresh on its own.",
+      note: "No sign-up form, no phone number needed. Your device starts fresh on its own.",
       lookAround: "Look around",
       haveAccount: "I have an account",
     },
@@ -204,11 +204,12 @@ export const en = {
   bringPeople: {
     choose: {
       title: "Bring people",
-      subtitle: "Pick how to find people you know. You can add more ways later.",
+      subtitle:
+        "Pick any way to connect. A phone number is optional and only needed for saved phone contacts.",
       skip: "Not now",
       phone: {
         title: "Phone number",
-        needs: "Needs your number and a text code",
+        needs: "Optional. Uses your number and one text code.",
         gives:
           "Finds people you know on Vextr and connects you through saved contacts",
       },
@@ -224,12 +225,12 @@ export const en = {
       },
     },
     phone: {
-      title: "Verify your number",
+      title: "Confirm a phone number",
       whoSees: "Who sees your number",
       privacyNotice:
-        "Prelude sends the text message to verify your number with the directory, so Prelude sees your phone number and gives no fixed time for deleting it.",
+        "Prelude sends your one text code for the verifier, so Prelude sees your phone number and gives no fixed time for deleting it.",
       directoryNotice:
-        "Only the first directory sees your number while verifying it and does not store it, keeping only a coded limit counter. It can work out which numbers use Vextr. The second directory only gets a coded confirmation, and both see only blinded requests during lookup.",
+        "The verifier sees your number while checking it and does not store it, keeping only a coded limit counter. It can work out which numbers use Vextr, and answers which of your contacts use Vextr without seeing who you ask about. The two directories never get your number.",
       countryLabel: "Country",
       countryHelper: "Available for Czechia and Slovakia for now.",
       countries: {
@@ -348,18 +349,20 @@ export const en = {
         "This runs in the background. You can browse while it finishes.",
       backgroundButton: "Run in background",
       directoryWaiting: {
-        title: "Waiting for a directory",
-        body: "All configured directories must answer before lookup can finish, so results stay complete.",
+        title: "Waiting for servers",
+        body: "The verifier and both directories must all answer before lookup can finish, so results stay complete.",
         retry: "Try again",
       },
       quotaReached: {
         title: "Lookup limit reached",
         body: "You have used your contact lookup allowance for now. More unlocks every week, and contacts already checked stay saved.",
+        tooManyNew:
+          "Too many new numbers joined today. The lookup goes on by itself, and contacts already checked stay saved.",
         moreAt: "More from {when}",
         continue: "Continue",
       },
       newCodeNeeded:
-        "Directories need a fresh text code before they answer. Contacts already checked stay saved.",
+        "The verifier needs a fresh text code before lookup can run. Contacts already checked stay saved.",
     },
     result: {
       title: "Contacts ready",
@@ -382,7 +385,7 @@ export const en = {
       title: "Connect Nostr",
       body: "Your npub is not shown on offers or in chats unless you reveal it.",
       privacyNote:
-        "The directory sees your npub while verifying it, and anyone who already has your npub can check that it uses Vextr.",
+        "The verifier sees your npub while checking it, and anyone who already has your npub can check that it uses Vextr. The two directories never get your npub.",
       skip: "Skip",
       signer: {
         title: "Signer app",
@@ -431,7 +434,7 @@ export const en = {
         addSelected: "Add selected",
       },
       directorySilent:
-        "A directory did not answer, so nothing changed. Try again.",
+        "The verifier did not answer, so nothing changed. Try again.",
       error: "Could not connect to Nostr. Check your signer and try again.",
     },
     qr: {
@@ -478,6 +481,7 @@ export const en = {
         expiredCode:
           "This code expired after 15 minutes. Ask your friend to make a new one.",
         ownCode: "That is your own code. Scan a friend's code instead.",
+        blocked: "You blocked this person. Unblock them in People first.",
       },
     },
     clubConfirm: {
@@ -641,7 +645,7 @@ export const en = {
     empty: {
       noPeople: {
         title: "Bring people to see offers",
-        body: "Offers come from friends and people they know. Add your phone contacts, scan a friend's QR code, or connect another way.",
+        body: "Offers come from friends, clubs, and people they know. Add a friend by QR code or link, join a club, or connect contacts.",
         action: "Bring people",
       },
       noOffers: {
@@ -675,7 +679,7 @@ export const en = {
     setupCard: {
       bringPeople: {
         title: "Bring more people",
-        body: "Connect contacts, scan a friend's QR code, or add people another way to grow your market.",
+        body: "Add friends by QR code or link, join a club, or connect phone contacts to grow your market.",
         action: "Bring people",
       },
       recoveryPhrase: {
@@ -951,7 +955,7 @@ export const en = {
         "Posts will not go through these contacts, though they can still see the offer through another contact you share.",
       editExcluded: "Edit",
       directoryLine:
-        "The contact directory operator could read friends-of-friends offers and may work out who posted them.",
+        "Right now one operator runs the verifier and both directories, so they could read friends-of-friends offers and may work out who posted them.",
       directoryDetailsLink: "Privacy details",
       selectAudienceError: "Choose who should see this offer before publishing.",
     },
@@ -1360,8 +1364,6 @@ export const en = {
         title: "Create a club",
         nameLabel: "Club name",
         namePlaceholder: "Prague cyclists",
-        pictureLabel: "Club picture",
-        choosePicture: "Choose picture",
         linkNote:
           "Anyone with the club link can join, and links cannot be taken back yet. Share only with people you want in the club.",
         submit: "Create club",
@@ -1386,7 +1388,7 @@ export const en = {
       },
       leaveConfirm: {
         title: "Leave {club}?",
-        body: "You will stop seeing offers from this club and your offers there will end.",
+        body: "You will stop seeing offers from this club and your offers there will end. The others are not told that you left.",
         confirm: "Leave club",
       },
     },
@@ -1403,15 +1405,21 @@ export const en = {
       remove: "Remove friend",
       removeConfirm: {
         title: "Remove {name}?",
-        body: "Your friend circle rotates and your active offers update so {name} no longer receives them directly. Offers can still pass through any contact you share.",
+        body: "Your friend circle rotates and your active offers update so {name} no longer receives them directly. Offers can still pass through any contact you share. You can be friends again through a new QR code or link.",
         confirm: "Remove",
       },
       block: "Block",
       blockConfirm: {
         title: "Block {name}?",
-        body: "{name} is removed from your friends and cannot reconnect with this account. A shared contact can still carry offers between you.",
+        body: "{name} is removed from your friends and cannot come back until you unblock them in People. A shared contact can still carry offers between you.",
         confirm: "Block",
       },
+    },
+    blocked: {
+      heading: "Blocked people",
+      note: "They get nothing from you directly, and nothing brings them back while they are blocked. After you unblock someone, you can be friends again through a new QR code or link.",
+      empty: "Nobody is blocked.",
+      unblock: "Unblock",
     },
     resetCircle: {
       action: "Reset my circle",
@@ -1523,7 +1531,10 @@ export const en = {
     network: {
       title: "Network",
       intro:
-        "Relays can fail one at a time and the app keeps working. Directories cannot: every one of them must answer.",
+        "Relays can fail one at a time and the app keeps working. The verifier and both directories cannot: every one of them must answer.",
+      verifier: "Verifier",
+      verifierHelper:
+        "Checks your number or npub once and blindly checks which contacts use Vextr.",
       operatorSees: "What the operator could see",
       change: {
         stays: "Stays",
@@ -1542,7 +1553,8 @@ export const en = {
       syncRelays: "Sync relays",
       syncRelaysHelper: "Keep your encrypted data synced across devices.",
       directories: "Directories",
-      directoriesHelper: "Verify identifiers and blind-check contacts.",
+      directoriesHelper:
+        "Each holds half of the secret behind friends-of-friends circles. Neither gets your number.",
       photoServers: "Photo servers",
       photoServersHelper: "Store encrypted offer and chat photos.",
       priceSources: "Price sources",
@@ -1569,6 +1581,9 @@ export const en = {
           "Could not reach this address. Check the spelling and try again.",
         unsupported:
           "This server did not answer in a format Vextr supports.",
+        otherVerifier:
+          "This directory does not accept your verifier, so it would not answer you.",
+        sameDirectory: "You already have this directory under another address.",
       },
       removeConfirm: {
         title: "Remove {address}?",
@@ -1582,15 +1597,14 @@ export const en = {
       },
       directoriesInfo: {
         matchingNotice:
-          "People only meet if they use the same directories. Changing this list looks up your contacts again.",
+          "People only meet if they use the same verifier and directories. Changing them looks up your contacts again.",
         singleOperatorTruth:
-          "Right now, one operator runs both default directories. They could compute contact circles and read friends-of-friends offers.",
+          "Right now, one operator runs the verifier and both default directories. They could compute contact circles and read friends-of-friends offers.",
         singleOperatorAuthor:
-          "Seeing which circles hold one offer can reveal whose address book it came from, which may identify the author. Even with separate operators, the second directory trusts the first directory's verifications, so a dishonest first directory could fake them and work out circles alone. Separate operators help against a curious directory, not one that cheats, unless each directory verifies numbers itself.",
+          "Seeing which circles hold one offer can reveal whose address book it came from, which may identify the author. Neither directory gets your number and one directory alone can compute nothing. Both directories together, or a dishonest verifier that invents numbers and queries both, could still compute circles and read friends-of-friends offers.",
         changeConfirmTitle: "Change directories?",
         changeConfirmBody:
-          "Your contacts will be looked up again, and you will only meet people who use the same directories.",
-        newCodeNeeded: "The new directories need another text code from you.",
+          "Your contacts will be looked up again, and you will only meet people who use the same directories. You do not need a new text code.",
         changeConfirmButton: "Apply changes",
       },
     },
@@ -1641,11 +1655,15 @@ export const en = {
           title: "SMS provider (Prelude)",
           body: "Prelude sees your phone number when sending the verification code, and does not promise a fixed time for deleting it.",
         },
+        verifier: {
+          title: "Verifier",
+          body: "The verifier checks your phone number with one text code through Prelude, or checks your npub. It sees the number or npub while checking and does not store it, keeping only a coded limit counter. It can work out which numbers use Vextr, and answers which of your contacts use Vextr without seeing which contacts you ask about.",
+        },
         directories: {
           title: "Directories",
-          body: "Only the first directory sees your phone number or npub while verifying it and does not store it, keeping only a coded limit counter per number. It can work out which numbers use Vextr. The second directory never gets your number or npub, only a coded confirmation from the first.",
+          body: "The two directories never get your phone number or npub. Each holds half of the secret behind friends-of-friends circles and sees only blinded requests and coded confirmations. One directory alone can compute nothing.",
           extra:
-            "During lookup they see blinded requests and rate-limit counters. If all directories work together, if one operator runs them all, or if a dishonest first directory fakes phone verifications to query the others, they can compute contact circles, read friends-of-friends offers, and may work out who posted them.",
+            "Both directories working together, or a dishonest verifier that invents numbers and queries both, could compute contact circles, read friends-of-friends offers, and may work out who posted them. Right now one operator runs all three.",
         },
         relays: {
           title: "Relays",

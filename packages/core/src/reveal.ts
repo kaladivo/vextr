@@ -54,7 +54,7 @@ export async function proveReveal(signer: Signer, context: RevealContext): Promi
 export type RevealCheck = {
   readonly npub: boolean;
   /**
-   * A directory attested the sender's key for `hash`. The phone is verified when a lookup of the revealed number
+   * A verifier attested the sender's key for `hash`. The phone is verified when a lookup of the revealed number
    * gives the same hash. Null when there is no valid proof.
    */
   readonly phone: { readonly hash: Hex; readonly attestation: Attestation } | null;

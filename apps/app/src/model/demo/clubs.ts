@@ -3,15 +3,14 @@ import type { Club, ClubRow, ClubsModel } from "../clubs";
 import { byName, sorted } from "../list";
 import type { Page } from "../market";
 import { fail, succeed } from "../outcome";
-import type { Id, Photo } from "../shared";
+import type { Id } from "../shared";
 import { newId } from "./data/make";
 import { readInvite } from "./invites";
-import { keepPhoto } from "./photos";
 import type { DemoState } from "./state";
-import { getState, update, useDemo } from "./store";
+import { update, useDemo } from "./store";
 
 const rows = ({ clubs: all }: DemoState): readonly ClubRow[] =>
-  sorted(all.map(({ id, name, picture }) => ({ id, name, picture })), byName);
+  sorted(all.map(({ id, name }) => ({ id, name })), byName);
 
 function clubPage({ clubs: all, myOffers, isLoading }: DemoState, id: Id): Page<"club", Club> {
   const club = all.find((item) => item.id === id);
@@ -20,10 +19,9 @@ function clubPage({ clubs: all, myOffers, isLoading }: DemoState, id: Id): Page<
   return { state: "ready", club: { ...club, myOffers: sharedHere.length } };
 }
 
-function add(name: string, picture: Photo | null, qr?: string): Id {
-  const id = newId("club");
+function add(name: string, id = newId("club"), qr = `vextr:club/${id}`): Id {
   update(({ clubs: all }) => ({
-    clubs: [...all, { id, name, picture, qr: qr ?? `vextr:club/${id}`, link: `https://vextr.example/club#${id}` }],
+    clubs: [...all, { id, name, qr, link: `https://vextr.example/club#${id}` }],
   }));
   return id;
 }
@@ -31,19 +29,16 @@ function add(name: string, picture: Photo | null, qr?: string): Id {
 export const clubs: ClubsModel = {
   useClubs: () => useDemo(rows),
   useClub: (id) => useDemo(clubPage, id),
-  async create({ name, picture }) {
+  create(name) {
     if (!name.trim()) return fail("no name");
     if (name.trim().length > MAX_NAME) return fail("name too long");
-    if (!picture) return succeed(add(name.trim(), null));
-    if (getState().status.offline) return fail("offline");
-    const kept = keepPhoto(picture);
-    return kept.ok ? succeed(add(name.trim(), kept.value)) : kept;
+    return succeed(add(name.trim()));
   },
   join(link) {
     const invite = readInvite(link);
     if (invite.type !== "club") return fail("unknown");
     if (invite.problem) return fail(invite.problem);
-    return succeed(add(invite.name, invite.picture, invite.link));
+    return succeed(add(invite.name, invite.circle, invite.link));
   },
   leave(id) {
     update(({ clubs: all, myOffers, offers }) => ({

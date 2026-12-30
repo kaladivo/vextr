@@ -5,7 +5,6 @@ import { type AddProblem, type DirectoryChange, model } from "@/model";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Joined } from "@/ui/Joined";
-import { InfoRow } from "@/ui/Notes";
 import { Row } from "@/ui/Row";
 import { useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
@@ -18,7 +17,7 @@ const looks = {
 } as const;
 
 /** The new list before it is used. */
-export function DirectoryChangeRows({ change: { rows, needsNewCode } }: { readonly change: DirectoryChange }) {
+export function DirectoryChangeRows({ change: { rows } }: { readonly change: DirectoryChange }) {
   const { t } = useI18n();
   return (
     <View style={styles.rows}>
@@ -42,7 +41,6 @@ export function DirectoryChangeRows({ change: { rows, needsNewCode } }: { readon
           );
         })}
       </Joined>
-      {needsNewCode && <InfoRow icon="message">{t("account.network.directoriesInfo.newCodeNeeded")}</InfoRow>}
     </View>
   );
 }
@@ -54,7 +52,7 @@ export function DirectoryChangeButtons({ change }: { readonly change: DirectoryC
   const apply = () =>
     close(() => {
       model.network.changeDirectories(change);
-      router.push(change.needsNewCode ? "/bring/phone" : "/bring/lookup");
+      router.push("/bring/lookup");
     });
   return (
     <>
@@ -76,6 +74,10 @@ export const useAddProblemWords = () => {
         return t("account.network.addModal.unreachable");
       case "unsupported":
         return t("account.network.addModal.unsupported");
+      case "other verifier":
+        return t("account.network.addModal.otherVerifier");
+      case "same directory":
+        return t("account.network.addModal.sameDirectory");
     }
   };
 };

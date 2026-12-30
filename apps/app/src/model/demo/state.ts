@@ -57,6 +57,7 @@ export type DemoState = {
   /** What the system gives once it is asked for the contacts. */
   readonly addressBook: readonly StoredPerson[];
   readonly questions: readonly FriendQuestion[];
+  readonly blocked: readonly NamedPerson[];
   readonly lookup: Lookup;
   readonly nostr: NostrLogin;
   readonly follows: Exclude<Follows, { state: "ready" }> | { readonly state: "ready"; readonly all: readonly Follow[] };

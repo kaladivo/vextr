@@ -70,6 +70,52 @@ test("friends by QR code see offers, pauses, edits and ends", async () => {
   expect(titles(guest)).toEqual([]);
 });
 
+const friendsOf = (person: Person) => person.people.usePeople().friends;
+
+test("a removed friend comes back with a new code from either side, a blocked one only after unblocking", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  await meet(host, guest);
+  const guestId = () => host.people.useFriends("")[0]?.id ?? "";
+  const isBack = () => titles(guest).includes(publishedLast);
+  let publishedLast = "";
+  const publishNext = (title: string) => {
+    publishedLast = title;
+    publish(host, title, { to: "friends" });
+  };
+
+  // Of two hellos in one second only the first one counts.
+  const nextSecond = () => Bun.sleep(1100);
+  await nextSecond();
+  // The guest does not know about the removal, and the app says that they are friends. The code works anyway.
+  host.people.remove(guestId());
+  expect(guest.invites.read(readInvite(host, true))).toMatchObject({ problem: "already friends" });
+  await eventually(() => friendsOf(host) === 1, "a return with my code");
+  expect(host.people.useFriends("")).toMatchObject([{ name: "Guest", isWaiting: false }]);
+  publishNext("Po návratu");
+  await eventually(isBack, "an offer after the return");
+
+  await nextSecond();
+  host.people.remove(guestId());
+  const link = readInvite(guest);
+  expect((await host.invites.addFriend(link, { nickname: "Guest", myName: "Host" })).ok).toBe(true);
+  await eventually(() => friendsOf(host) === 1, "a return with their code");
+
+  host.people.block(guestId());
+  expect(friendsOf(host)).toBe(0);
+  expect(host.people.useBlocked()).toMatchObject([{ name: "Guest" }]);
+  expect(host.invites.read(readInvite(guest))).toMatchObject({ problem: "blocked" });
+  host.invites.newCode();
+  guest.invites.read(readInvite(host, true));
+  await Bun.sleep(1500);
+  expect(friendsOf(host)).toBe(0);
+
+  host.people.unblock(host.people.useBlocked()[0]?.id ?? "");
+  expect(host.people.useBlocked()).toEqual([]);
+  await nextSecond();
+  guest.invites.read(readInvite(host, true));
+  await eventually(() => friendsOf(host) === 1, "a return after unblocking");
+});
+
 test("a declined request can be sent again later", async () => {
   const [host, guest] = [await newPerson(), await newPerson()];
   await meet(host, guest);
@@ -96,7 +142,7 @@ test("a declined request can be sent again later", async () => {
 
 test("members of a club see its offers until they leave", async () => {
   const [host, guest] = [await newPerson(), await newPerson()];
-  const created = await host.clubs.create({ name: "Cyklisti", picture: null });
+  const created = host.clubs.create("Cyklisti");
   if (!created.ok) throw new Error(created.reason);
   const club = host.clubs.useClub(created.value);
   const link = club.state === "ready" ? club.club.link : "";
@@ -169,23 +215,6 @@ test("deleting the account ends its offers", async () => {
   expect(host.session.useSession().state).toBe("none");
   expect(host.secrets.size).toBe(0);
   await eventually(() => titles(guest).length === 0, "the end");
-});
-
-test("a new set of directories replaces the old one after everyone was looked up", async () => {
-  const person = await newPerson();
-  await bringPhone(person, "601000021", "601000022, Dana\n601000023, Emil");
-  const relay = servers.relays[0]?.url.replace("ws", "http") ?? "";
-  expect(await person.network.planDirectories({ add: relay })).toEqual({ ok: false, reason: "unsupported" });
-  expect(await person.network.planDirectories({ add: "http://localhost:1" })).toEqual({ ok: false, reason: "unreachable" });
-  expect(await person.network.planDirectories({ add: "http://example.com" })).toEqual({ ok: false, reason: "invalid address" });
-  const removal = await person.network.planDirectories({ remove: servers.config.directories[1]?.baseUrl ?? "" });
-  if (!removal.ok) throw new Error(removal.reason);
-  expect(removal.value.needsNewCode).toBe(false);
-  person.network.changeDirectories(removal.value);
-  await eventually(() => person.network.useNetwork().servers.directories.length === 1, "the new set");
-  expect(person.network.useNetwork().hasOneOperator).toBe(true);
-  await eventually(() => person.phone.useLookup().state === "finished", "the lookup");
-  expect(person.people.usePeople().connecting).toBe(2);
 });
 
 test("an app that has nothing to do writes nothing", async () => {

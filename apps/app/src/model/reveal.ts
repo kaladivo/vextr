@@ -61,5 +61,5 @@ export type RevealModel = {
     fields: readonly RevealField[],
   ): Outcome<Reason<"nothing chosen" | "not set" | "question changed">>;
   decline(chatId: Id, questionId: Id): void;
-  addAsFriend(chatId: Id, name: string): Outcome<Reason<"needs phone or npub" | "already friends">, Id>;
+  addAsFriend(chatId: Id, name: string): Outcome<Reason<"needs phone or npub" | "already friends" | "blocked">, Id>;
 };

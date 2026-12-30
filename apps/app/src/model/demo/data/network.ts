@@ -21,9 +21,14 @@ export function server(address: string, change: Partial<ServerRow> = {}): Server
 
 export const recommended = (kind: ServerKind): readonly ServerRow[] => RECOMMENDED[kind].map((address) => server(address));
 
+/** Two have to stay. */
+const directories = recommended("directories").map((row) => ({ ...row, canRemove: false }));
+const verifier = { name: "verifier.example", status: "connected" } as const;
+
 export const network = (): Network => ({
+  verifier,
   servers: {
-    directories: recommended("directories"),
+    directories,
     relays: recommended("relays"),
     sync: recommended("sync"),
     photos: recommended("photos"),
@@ -33,8 +38,9 @@ export const network = (): Network => ({
 });
 
 export const brokenNetwork = (): Network => ({
+  verifier,
   servers: {
-    directories: [server("https://one.directory.example"), server("https://two.directory.example", { status: "unreachable" })],
+    directories: directories.map((row, i) => (i === 1 ? { ...row, status: "unreachable" } : row)),
     relays: [
       server("wss://nos.lol"),
       server("wss://relay.damus.io", { status: "connecting" }),
@@ -52,6 +58,7 @@ export const offlineNetwork = (): Network => {
   const { servers } = network();
   const silent = (kind: ServerKind) => servers[kind].map((row) => ({ ...row, status: "unreachable" as const }));
   return {
+    verifier: { ...verifier, status: "unreachable" },
     servers: {
       directories: silent("directories"),
       relays: silent("relays"),

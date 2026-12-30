@@ -68,10 +68,6 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
   // Connections
 
   const clubsByCircle = computed(() => new Map(clubs.value.map((club) => [clubCircle(club).key.pk, club])));
-  const clubPicture = (circle: Hex): Photo | null => {
-    const picture = clubsByCircle.value.get(circle)?.picture;
-    return picture ? photos.photoFrom(circle, picture) : null;
-  };
 
   /** Somebody may have been removed since, and then only the number or an old name is left. */
   function personWith(identifier: Identifier) {
@@ -97,7 +93,7 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
       case "friend":
         return { via: "friend of", circle: route.peer, person: friendWith(route.peer) };
       case "club":
-        return { via: "club", circle: route.club, name: clubsByCircle.value.get(route.club)?.name ?? "", picture: clubPicture(route.club) };
+        return { via: "club", circle: route.club, name: clubsByCircle.value.get(route.club)?.name ?? "" };
       case "unproven":
         return { via: "unproven" };
     }
@@ -200,7 +196,7 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
     return sorted(all, (a, b) => b.publishedAt - a.publishedAt || (a.card.id < b.card.id ? -1 : 1));
   });
 
-  return { theirs, mine, visible, hiddenCircles, hiddenIds, isHidden, connectionOf, connectionsOf, clubPicture, talkAbout };
+  return { theirs, mine, visible, hiddenCircles, hiddenIds, isHidden, connectionOf, connectionsOf, talkAbout };
 }
 export type OfferCards = ReturnType<typeof createOfferCards>;
 

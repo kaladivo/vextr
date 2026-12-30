@@ -205,7 +205,6 @@ test("a new epoch is newer even when the clock is behind", () => {
 const context: FriendContext = {
   friends: [],
   contacts: new Map([[directory.hashOf(benNumber), benNumber]]),
-  blockedHashes: new Set(),
   tokens: [],
 };
 const judge = (change: Partial<FriendContext>, message = hello, from = ben, proofs = [attested], inbox: OwnKey = "qr") =>
@@ -220,7 +219,6 @@ test("who says hello", () => {
   expect(judge({ tokens: [token] }, scanned, ben, [])).toBe("invited");
   expect(judge({ tokens: [{ ...token, usedBy: thief.pk }] }, scanned, ben, [])).toBe("stranger");
   expect(judge({ friends: [{ ...friend, removed: true }] })).toBe("ignore");
-  expect(judge({ blockedHashes: new Set([directory.hashOf(benNumber)]) })).toBe("ignore");
   // Somebody forwards an attestation that belongs to Ben.
   expect(judge({}, hello, thief)).toBe("stranger");
 });
@@ -260,10 +258,31 @@ test("a new key for a friend's number needs a question", () => {
   expect(judgeKey(stale, { friends: [known] }).type).toBe("ignore");
   expect(judgeKey(attack, { friends: [friend] }).type).toBe("contact");
   expect(judgeKey(attack, { contacts: new Map() }).type).toBe("stranger");
-  // I replaced Ben's old key, or I removed Ben for good.
-  const removed = [{ ...known, removed: true }];
-  expect(judgeKey(attack, { friends: removed }).type).toBe("contact");
-  expect(judgeKey(attack, { friends: removed, blockedHashes: new Set([attack.hash]) }).type).toBe("ignore");
+  // After a yes the old key stays removed, and the new one is the friend.
+  const replaced = [{ ...known, removed: true }, { ...known, peer: thief.pk, verifiedAt: attack.verifiedAt }];
+  expect(judgeKey(attack, { friends: replaced }).type).toBe("friend");
+  expect(judgeKey(attested, { friends: replaced }).type).toBe("ignore");
+});
+
+test("a removed friend comes back with a new code, a blocked one does not", () => {
+  const { token } = newFriendInvite(me.pk, "Ana", RELAYS, NOW);
+  const scanned = { ...hello, token: token.token, name: "Ben" };
+  const removed: Friend = { ...friend, heardAt: NOW, removed: true };
+  const blocked: Friend = { ...removed, blocked: true };
+  const newKey = directory.attest(thief.pk, benNumber, NOW + 50);
+
+  // Neither the old key nor a new one for the same number is enough.
+  for (const gone of [removed, blocked]) {
+    expect(judge({ friends: [gone] })).toBe("ignore");
+    expect(judgeContact(attested, { ...context, friends: [gone] }).type).toBe("ignore");
+    expect(judgeContact(newKey, { ...context, friends: [gone] }).type).toBe("ignore");
+    expect(judge({ friends: [gone], tokens: [{ ...token, usedBy: ben.pk }] }, scanned)).toBe("ignore");
+  }
+  expect(judge({ friends: [removed], tokens: [token] }, scanned)).toBe("invited");
+  expect(judge({ friends: [blocked], tokens: [token] }, scanned)).toBe("ignore");
+  // A blocked number stays blocked with another key.
+  expect(judge({ friends: [blocked], tokens: [token] }, scanned, thief, [newKey])).toBe("ignore");
+  expect(judge({ friends: [{ ...blocked, blocked: false }], tokens: [token] }, scanned)).toBe("invited");
 });
 
 test("messages go where the friend reads now", () => {

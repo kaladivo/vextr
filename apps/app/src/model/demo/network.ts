@@ -9,7 +9,7 @@ const sameOperator = (rows: readonly ServerRow[]) => rows.every(({ recommended: 
 function setServers(kind: ServerKind, rows: readonly ServerRow[]) {
   update(({ network: current }) => {
     const servers: Network["servers"] = { ...current.servers, [kind]: rows };
-    return { network: { servers, hasOneOperator: sameOperator(servers.directories) } };
+    return { network: { ...current, servers, hasOneOperator: sameOperator(servers.directories) } };
   });
 }
 
@@ -30,7 +30,7 @@ async function check(kind: ServerKind, address: string): Promise<AddProblem | nu
   return address.includes("unsupported") ? "unsupported" : null;
 }
 
-const withLastFixed = (rows: readonly ServerRow[]) => rows.map((row) => ({ ...row, canRemove: rows.length > 1 }));
+const withTwoFixed = (rows: readonly ServerRow[]) => rows.map((row) => ({ ...row, canRemove: rows.length > 2 }));
 
 export const network: NetworkModel = {
   useNetwork: () => useDemo(({ network: current }) => current),
@@ -53,21 +53,21 @@ export const network: NetworkModel = {
       const isIn = (rows: readonly ServerRow[], { address }: ServerRow) => rows.some((other) => other.address === address);
       const kept = before.map((item) => row(item, isIn(after, item) ? "stays" : "removed"));
       const added = after.filter((item) => !isIn(before, item)).map((item) => row(item, "added"));
-      return succeed({ rows: [...kept, ...added], contacts, needsNewCode: false });
+      return succeed({ rows: [...kept, ...added], contacts });
     }
     if ("remove" in plan) {
       const rows = before.map((item) => row(item, item.address === plan.remove ? "removed" : "stays"));
-      return succeed({ rows, contacts, needsNewCode: false });
+      return succeed({ rows, contacts });
     }
     const address = fullAddress("directories", plan.add);
     const problem = await check("directories", address);
     if (problem) return fail(problem);
-    return succeed({ rows: [...before.map((item) => row(item, "stays")), row(server(address), "added")], contacts, needsNewCode: true });
+    return succeed({ rows: [...before.map((item) => row(item, "stays")), row(server(address), "added")], contacts });
   },
   changeDirectories({ rows }) {
     const ours = new Set(recommended("directories").map(({ address }) => address));
     const stay = rows.filter(({ change }) => change !== "removed").map(({ address }) => server(address, { recommended: ours.has(address) }));
-    setServers("directories", withLastFixed(stay));
+    setServers("directories", withTwoFixed(stay));
     startLooking();
   },
 };

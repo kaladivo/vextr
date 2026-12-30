@@ -81,8 +81,8 @@ export function MarketScreen() {
           {!isPageOfItsOwn && (
             <MarketHeader list="market" search={search} onSearch={setSearch} tool={hasPeople && <FiltersButton />} />
           )}
+          {empty !== "offline" && <OfflineNotice />}
           {hasPeople && !isFresh && <Kinds />}
-          <OfflineNotice />
         </>
       }
     >

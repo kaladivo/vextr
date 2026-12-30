@@ -1,5 +1,5 @@
 import { batch } from "@preact/signals-core";
-import { answerWithOtherFields, MAX_NAME, SignerError, type Identifier, type RevealField } from "@vextr/core";
+import { answerWithOtherFields, MAX_NAME, SignerError, type RevealField } from "@vextr/core";
 import { done, fail, succeed } from "@/model/outcome";
 import type { RevealModel } from "@/model/reveal";
 import type { Parts } from "../parts";
@@ -7,8 +7,8 @@ import { useValue, view } from "../reactive";
 import { NotSet } from "../reveal";
 import { rowId } from "../storage/tables";
 
-export function createRevealView({ state, chatsState, chats, reveal, directories, discovery, nostr }: Parts) {
-  const { tables, settings } = state;
+export function createRevealView({ state, friends, chatsState, chats, reveal, directories, discovery, nostr }: Parts) {
+  const { tables } = state;
   const details = view(() => reveal.details.value);
   const find = (chatId: string) => chatsState.chats.peek().get(chatId);
 
@@ -60,9 +60,13 @@ export function createRevealView({ state, chatsState, chats, reveal, directories
       const [identifier] = theirs?.identifiers ?? [];
       if (!theirs || !identifier) return fail("needs phone or npub");
       if (reveal.friendshipOf(theirs) === "friends") return fail("already friends");
+      if (state.friends.peek().some((friend) => friend.blocked && friend.identifier && theirs.identifiers.includes(friend.identifier))) return fail("blocked");
       const name = typed.trim().slice(0, MAX_NAME) || theirs.name || theirs.phone?.number || "";
       batch(() => {
-        for (const known of theirs.identifiers) add(known, name);
+        for (const known of theirs.identifiers) {
+          tables.contact.put(rowId(known), { identifier: known, name, leftOut: false });
+          friends.welcomeBack(known);
+        }
       });
       if (theirs.identifiers.some((known) => known.startsWith("tel:"))) directories.startLookup();
       const follows = theirs.identifiers.filter((known) => known.startsWith("nostr:"));
@@ -71,11 +75,5 @@ export function createRevealView({ state, chatsState, chats, reveal, directories
     },
   };
 
-  function add(identifier: Identifier, name: string) {
-    tables.contact.put(rowId(identifier), { identifier, name, leftOut: false });
-    // Somebody I removed once is welcome again.
-    const hash = settings.local.get("revealed")?.[identifier];
-    if (hash) tables.block.remove(rowId(hash));
-  }
   return { model };
 }

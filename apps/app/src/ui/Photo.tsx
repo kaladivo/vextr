@@ -56,9 +56,9 @@ export function RoundPhoto({
 
 const discs = ["#C9D8EA", "#EFCFC2", "#D5DDC4", "#DDD0E4", "#C2DDDA"];
 
-const discOf = (name: string) => {
+const discOf = (seed: string) => {
   let sum = 0;
-  for (const letter of name) sum = (sum * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
+  for (const letter of seed) sum = (sum * 31 + (letter.codePointAt(0) ?? 0)) % 9973;
   return discs[sum % discs.length];
 };
 
@@ -84,21 +84,20 @@ export function Initials({ name, size = 44 }: { readonly name: string; readonly 
   );
 }
 
-/** A club without a picture: its first letter on a paper colour. */
+/** The first letter of a club on a paper colour. `seed` is its key, so everybody sees the same one, whatever they call it. */
 export function ClubPicture({
   name,
-  source,
-  size = 44,
+  seed,
+  size = 40,
 }: {
   readonly name: string;
-  readonly source: PhotoSource | null;
+  readonly seed: string;
   readonly size?: number;
 }) {
   const shape = { width: size, height: size, borderRadius: size * 0.3 };
-  if (source) return <Photo source={source} style={shape} />;
   const font = size * 0.42;
   return (
-    <View aria-hidden style={[styles.initials, shape, { backgroundColor: discOf(name) }]}>
+    <View aria-hidden style={[styles.initials, shape, { backgroundColor: discOf(seed) }]}>
       <Text variant="price" colour="ontag" cap={1} style={{ fontSize: font, lineHeight: font * 1.3 }}>
         {[...name.trim()][0]?.toUpperCase() ?? ""}
       </Text>

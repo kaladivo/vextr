@@ -74,6 +74,30 @@ function Servers({ kind, servers }: { readonly kind: ServerKind; readonly server
   );
 }
 
+/** There is one, and it cannot be changed. */
+function Verifier() {
+  const { t } = useI18n();
+  const { verifier } = useNetwork();
+  return (
+    <View>
+      <View style={styles.heading}>
+        <Text variant="large" strong role="heading" style={styles.grow}>
+          {t("account.network.verifier")}
+        </Text>
+      </View>
+      <Text variant="meta" colour="ink2" style={styles.note}>
+        {t("account.network.verifierHelper")}
+      </Text>
+      <Joined>
+        <Row>
+          <Text strong>{verifier.name}</Text>
+          <ServerStatus {...verifier} />
+        </Row>
+      </Joined>
+    </View>
+  );
+}
+
 function Directories() {
   const { t } = useI18n();
   const router = useRouter();
@@ -136,6 +160,7 @@ export function NetworkScreen() {
         <Text colour="ink2" style={styles.intro}>
           {t("account.network.intro")}
         </Text>
+        <Verifier />
         <Directories />
         {isWide ? (
           <Columns>
@@ -173,7 +198,7 @@ const styles = StyleSheet.create({
   inHeader: { marginRight: 8 },
   grow: { flex: 1, minWidth: 0 },
   intro: { paddingHorizontal: 4 },
-  heading: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingTop: 12 },
+  heading: { minHeight: TARGET + 12, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 4, paddingTop: 12 },
   add: { minHeight: TARGET, flexDirection: "row", alignItems: "center", gap: 4 },
   note: { paddingHorizontal: 4, paddingBottom: 8, marginTop: -6 },
   reset: { paddingTop: 16 },

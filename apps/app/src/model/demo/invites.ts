@@ -1,6 +1,6 @@
 import type { Invite, InvitesModel, MyCode } from "../invites";
 import { fail, succeed } from "../outcome";
-import { photo, MINUTE, newId, now } from "./data/make";
+import { MINUTE, newId, now } from "./data/make";
 import { getState, later, update, useDemo } from "./store";
 
 const FRIEND = /^vextr:friend\/([\w-]+)$/;
@@ -19,8 +19,8 @@ export function readInvite(text: string): Invite {
   if (!club) return { type: "unknown" };
   const mine = getState().clubs.find(({ qr }) => qr === link);
   return mine
-    ? { type: "club", link, name: mine.name, picture: mine.picture, problem: "already in" }
-    : { type: "club", link, name: "Dílna Vršovice", picture: photo("barber"), problem: null };
+    ? { type: "club", link, name: mine.name, circle: mine.id, problem: "already in" }
+    : { type: "club", link, name: "Dílna Vršovice", circle: `club-${club}`, problem: null };
 }
 
 function makeCode(name: string) {

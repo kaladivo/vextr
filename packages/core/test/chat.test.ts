@@ -272,9 +272,30 @@ test("timeline with reactions and deletions", () => {
   ];
   const { timeline } = state(messages);
   expect(timeline.map(({ message }) => message.id)).toEqual([request.id, text.id, file.id]);
-  expect(timeline[1]?.reactions).toEqual([{ from: owner.pk, emoji: "😂" }]);
+  expect(timeline[1]).toMatchObject({ type: "message", reactions: [{ from: owner.pk, emoji: "😂" }] });
   const deleted = state([...messages, say(guest, 7, { type: "delete", ids: [text.id] })]);
-  expect(deleted.timeline.map(({ message }) => message.id)).toEqual([request.id, file.id]);
+  expect(deleted.timeline.map(({ type }) => type)).toEqual(["message", "deleted", "message"]);
+});
+
+test("the timeline has one line for each thing that was decided", () => {
+  const ask = say(owner, 5, { type: "reveal-ask", re: request.id, fields: ["name"] });
+  const proposal = say(guest, 3, { type: "trade", re: request.id, n: 1, trade });
+  const messages = [
+    request,
+    // Only the author accepts, and only the other side approves.
+    say(guest, 1, { type: "accept", re: request.id }),
+    accept,
+    proposal,
+    say(guest, 4, { type: "trade-ok", re: proposal.id }),
+    say(owner, 4, { type: "trade-ok", re: proposal.id }),
+    say(owner, 6, { type: "trade-ok", re: proposal.id }),
+    ask,
+    say(guest, 7, { type: "reveal-ok", re: ask.id, reveal: reveal("Ben") }),
+    say(owner, 8, { type: "reveal-ok", re: ask.id, reveal: reveal("Ana") }),
+  ];
+  const linesFor = (me: string) => chatState(messages, pair, me).timeline.map(({ type, message }) => `${type} ${message.at - NOW}`);
+  expect(linesFor(owner.pk)).toEqual(["message 0", "accepted 1", "agreed 4", "revealed 7"]);
+  expect(linesFor(guest.pk)).toEqual(["message 0", "accepted 1", "agreed 4", "revealed 8"]);
 });
 
 test("message times follow what was seen, not a slow or a hostile clock", () => {
@@ -313,6 +334,6 @@ test("thousands of deletions and reactions do not freeze the phone", () => {
   const deletes = texts.map(({ id }, i) => say(guest, i, { type: "delete", ids: [id] }));
   const reactions = texts.map(({ id }, i) => say(owner, i, { type: "reaction", re: id, emoji: "x" }));
   const started = performance.now();
-  expect(state([request, ...texts, ...deletes, ...reactions]).timeline.length).toBe(1);
+  expect(state([request, ...texts, ...deletes, ...reactions]).timeline.filter(({ type }) => type === "message").length).toBe(1);
   expect(performance.now() - started).toBeLessThan(500);
 });

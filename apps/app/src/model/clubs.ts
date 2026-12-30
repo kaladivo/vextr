@@ -1,12 +1,11 @@
 import type { Page } from "./market";
 import type { Outcome, Reason } from "./outcome";
-import type { Id, Photo, PhotoProblem, PickedPhoto } from "./shared";
+import type { Id } from "./shared";
 
 export type ClubRow = {
-  /** The same as `circle` of a connection and in filters and audiences. */
+  /** The same as `circle` of a connection and in filters and audiences. The picture is drawn from it. */
   readonly id: Id;
   readonly name: string;
-  readonly picture: Photo | null;
 };
 
 /** Nobody knows the members, so there is no number of them. */
@@ -22,10 +21,7 @@ export type ClubsModel = {
   /** By name. */
   useClubs(): readonly ClubRow[];
   useClub(id: Id): Page<"club", Club>;
-  create(club: {
-    readonly name: string;
-    readonly picture: PickedPhoto | null;
-  }): Promise<Outcome<Reason<"no name" | "name too long" | "offline" | PhotoProblem>, Id>>;
+  create(name: string): Outcome<Reason<"no name" | "name too long">, Id>;
   /** Read the link with `invites.read` first. */
   join(link: string): Outcome<Reason<"unknown" | "already in">, Id>;
   leave(id: Id): void;

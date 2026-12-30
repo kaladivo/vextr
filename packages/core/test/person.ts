@@ -99,7 +99,6 @@ export function createStorage(seed: number, number: TelIdentifier, contacts: Tel
     /** Friends by epoch, written before the circle is sent. */
     circleSentTo: new Map<Hex, Set<Hex>>(),
     friends: new Map<Hex, Friend>(),
-    blockedHashes: new Set<Hex>(),
     tokens: [] as Token[],
     /** Rumors by the key they came to. The state of offers and chats is computed from them. */
     rumors: new Map<Hex, Map<Hex, Rumor>>(),
@@ -257,7 +256,6 @@ export function goOnline(store: Storage, { directories, roles }: World) {
   const context = (): FriendContext => ({
     friends: friends(),
     contacts: new Map(store.contacts.map((contact) => [required(directories[0]).hashOf(contact), contact])),
-    blockedHashes: store.blockedHashes,
     tokens: store.tokens,
   });
 
@@ -479,7 +477,6 @@ export function goOnline(store: Storage, { directories, roles }: World) {
     removeFriend(peer: Hex) {
       const friend = required(store.friends.get(peer));
       setFriend({ ...friend, removed: true });
-      if (friend.identifier) store.blockedHashes.add(required(directories[0]).hashOf(friend.identifier));
       return sync();
     },
 

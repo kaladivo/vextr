@@ -21,9 +21,9 @@ import {
   type LookupSource,
   type Purpose,
   type Signer,
-} from "@vextr/node/client";
+} from "@vextr/service-client";
 import type { CodeProblem, Lookup, SendProblem, Verification } from "@/model/phone";
-import { attests, type DirectoryConfig } from "./config";
+import type { DirectoryConfig } from "./config";
 import type { DiscoveryLoop } from "./discovery";
 import { formatNumber } from "./phoneNumbers";
 import { createLoop, remember } from "./reactive";
@@ -32,15 +32,20 @@ import { rowId, type RowOf } from "./storage/tables";
 
 const SEND_AGAIN = 60;
 const RENEW_BEFORE = 60 * DAY;
-/** Counts as a new problem when it repeats. */
-type LookupProblem = { readonly type: "no answer" } | { readonly type: "limit"; readonly moreAt: number | null } | { readonly type: "verify again" };
+/** What a directory answers at most at once. */
+const BATCH = 100;
+type LookupProblem = { readonly type: "no answer" } | { readonly type: "limit"; readonly isMine: boolean; readonly moreAt: number | null } | { readonly type: "verify again" };
 export type ServerState = "connected" | "connecting" | "unreachable" | "error";
 
 export const addressOf = ({ domain, baseUrl }: Pick<DirectoryConfig, "domain" | "baseUrl">) => baseUrl ?? `https://${domain}`;
 
-/** Everything that directories do: confirm my numbers and look up the numbers of others. */
+/** What one server is asked about somebody. */
+type Question = { readonly config: DirectoryConfig; readonly purpose: Purpose };
+
+/** My number at the verifier, and the numbers of others at the verifier and the directories. */
 export function createDirectories(state: State, discovery: DiscoveryLoop) {
   const { tables, settings, keys, attestations, identities, wantedDirectories } = state;
+  const { verifier } = state.config;
   const clientOf = remember((config: DirectoryConfig) => new DirectoryClient({ ...config, oprfKeys: { ...config.oprfKeys } }));
   const states = signal<Readonly<Record<string, ServerState>>>({});
 
@@ -49,10 +54,10 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   };
   const keyFor = (identifier: Identifier): Signer => secretKeySigner(keys.discovery(identifier).sk);
 
-  /** Asks what each directory recommends today. */
+  /** Asks what each server recommends today. */
   async function refresh(): Promise<boolean> {
     const answers = await Promise.all(
-      wantedDirectories.peek().map(async (config) => {
+      [verifier, ...wantedDirectories.peek()].map(async (config) => {
         try {
           const document = await clientOf(config).info();
           setState(config.domain, "connected");
@@ -90,16 +95,13 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return { step: "code", number: formatNumber(verifying.number), checking, sending, problem, sendAgainAt: verifying.sendAgainAt };
   });
 
-  const attesterFor = (scheme: "tel" | "nostr") => wantedDirectories.value.find(({ oprfKeys }) => `${scheme}/discovery/1` in oprfKeys);
-
   async function sendCode(typed: string) {
     const identifier = telIdentifier(typed);
-    const directory = attesterFor("tel");
-    if (!identifier || !directory || step.peek().sending) return;
+    if (!identifier || step.peek().sending) return;
     settings.local.set("verified", null);
     setStep({ sending: true, problem: null });
     try {
-      const { session, expires_at: expiresAt } = await clientOf(directory).verifyPhone(identifier, [keyFor(identifier)]);
+      const { session, expires_at: expiresAt } = await clientOf(verifier).verifyPhone(identifier, [keyFor(identifier)]);
       settings.local.set("verifying", { number: numberOf(identifier), session, expiresAt, sendAgainAt: unixNow() + SEND_AGAIN });
       setStep({ sending: false, sendAgainAt: null });
     } catch (error) {
@@ -113,12 +115,11 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   async function confirmCode(code: string) {
     const verifying = settings.local.get("verifying");
     const identifier = verifying && telIdentifier(verifying.number);
-    const directory = attesterFor("tel");
-    if (!verifying || !identifier || !directory || step.peek().checking) return;
+    if (!verifying || !identifier || step.peek().checking) return;
     if (!verifying.session || verifying.expiresAt <= unixNow()) return setStep({ problem: "expired" });
     setStep({ checking: true, problem: null });
     try {
-      const [attestation] = await clientOf(directory).confirm(verifying.session, code, [keyFor(identifier).pubkey]);
+      const [attestation] = await clientOf(verifier).confirm(verifying.session, code, [keyFor(identifier).pubkey]);
       if (!attestation) throw new Error("No attestation");
       batch(() => {
         const id = rowId(identifier);
@@ -138,10 +139,9 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   /** A confirmation lasts a year, so it is renewed long before anyone loses me. */
   async function renew(): Promise<boolean> {
     const results = await Promise.all(
-      attestations.value.map(async ({ identifier, attestation: { domain, expiresAt, event } }) => {
-        const directory = state.directories.value.find((config) => config.domain === domain);
-        if (!directory || expiresAt > unixNow() + RENEW_BEFORE) return true;
-        const renewed = await clientOf(directory).renew(identifier, copyOf(event), keyFor(identifier)).catch(() => null);
+      attestations.value.map(async ({ identifier, attestation: { expiresAt, event } }) => {
+        if (expiresAt > unixNow() + RENEW_BEFORE) return true;
+        const renewed = await clientOf(verifier).renew(identifier, copyOf(event), keyFor(identifier)).catch(() => null);
         if (renewed) tables.identity.change(rowId(identifier), { attestation: renewed });
         return renewed !== null;
       }),
@@ -152,23 +152,33 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   // Numbers of others
 
   const problem = signal<LookupProblem | null>(null);
-  const isAnswered = ({ outputs, hashes }: Pick<RowOf<"contact">, "outputs" | "hashes">, configs: readonly DirectoryConfig[]) =>
-    configs.every((config) => outputs?.[config.domain] !== undefined && (!attests(config) || hashes?.[config.domain] !== undefined));
+  type Answers = Pick<RowOf<"contact">, "outputs" | "hashes">;
+  /** What is still unknown about at least one of them. */
+  const circleQuestions = (rows: readonly Pick<Answers, "outputs">[]): readonly Question[] =>
+    wantedDirectories.value
+      .filter(({ domain }) => rows.some(({ outputs }) => outputs?.[domain] === undefined))
+      .map((config) => ({ config, purpose: "circle" }));
+  const questionsAbout = (rows: readonly Answers[]): readonly Question[] => [
+    ...circleQuestions(rows),
+    // Last, because a directory can refuse a new number, and then nobody has charged for it yet.
+    ...(rows.some(({ hashes }) => hashes?.[verifier.domain] === undefined) ? [{ config: verifier, purpose: "discovery" } as const] : []),
+  ];
 
   const selected = computed(() => {
     const mine = new Set(identities.value.map(({ identifier }) => identifier));
     return [...tables.contact.rows().values()].filter(({ identifier, leftOut }) => identifier.startsWith("tel:") && !leftOut && !mine.has(identifier));
   });
-  const unanswered = computed(() => selected.value.filter((contact) => !isAnswered(contact, wantedDirectories.value)));
+  const unanswered = computed(() => selected.value.filter((contact) => questionsAbout([contact]).length > 0));
 
-  function sourcesFor(scheme: "tel" | "nostr", configs: readonly DirectoryConfig[], purposes: readonly Purpose[]): LookupSource[] | null {
+  function sourcesFor(scheme: "tel" | "nostr", questions: readonly Question[]): LookupSource[] | null {
     const mine = attestations.value.find(({ attestation }) => attestation.scheme === scheme) ?? (scheme === "nostr" ? attestations.value[0] : undefined);
     if (!mine) return null;
-    return configs.flatMap((config) => {
-      const possible = purposes.filter((purpose) => `${scheme}/${purpose}/1` in config.oprfKeys);
-      const source = { directory: clientOf(config), purposes: possible, attestation: copyOf(mine.attestation.event), key: keyFor(mine.identifier) };
-      return possible.length > 0 ? [source] : [];
-    });
+    return questions.map(({ config, purpose }) => ({
+      directory: clientOf(config),
+      purposes: [purpose],
+      attestation: copyOf(mine.attestation.event),
+      key: keyFor(mine.identifier),
+    }));
   }
 
   function storeAnswers(answers: readonly ContactLookup[]) {
@@ -186,38 +196,49 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     });
   }
 
-  /** What was answered stays, so after an error the rest goes on from there. */
-  async function lookUp(identifiers: readonly Identifier[], scheme: "tel" | "nostr", configs: readonly DirectoryConfig[]) {
-    const sources = sourcesFor(scheme, configs, ["circle", "discovery"]);
+  /** By what was asked. Looping over the same lookup again pays nothing twice. */
+  const unfinished = new Map<string, AsyncIterable<ContactLookup[]>>();
+
+  async function lookUpBatch(identifiers: readonly Identifier[], scheme: "tel" | "nostr", questions: readonly Question[]) {
+    const sources = sourcesFor(scheme, questions);
     if (!sources) throw new NotVerified();
-    if (sources.length === 0) return;
-    try {
-      for await (const answers of lookUpContacts(sources, [...identifiers])) storeAnswers(answers);
-    } catch (error) {
-      const left = error instanceof ServerError && error.code === "quota_exceeded" ? (error.remaining ?? 0) : 0;
-      // Only a whole batch was too much.
-      if (left === 0 || left >= identifiers.length) throw error;
-      for await (const answers of lookUpContacts(sources, identifiers.slice(0, left))) storeAnswers(answers);
-      throw error;
+    const key = JSON.stringify([identifiers, sources.map(({ directory, attestation }) => [directory.domain, attestation.id])]);
+    const lookup = unfinished.get(key) ?? lookUpContacts(sources, [...identifiers]);
+    unfinished.set(key, lookup);
+    for await (const answers of lookup) storeAnswers(answers);
+    unfinished.delete(key);
+  }
+
+  /** What was answered stays, so after an error the rest goes on from there. */
+  async function lookUp(identifiers: readonly Identifier[], scheme: "tel" | "nostr", questions: readonly Question[]) {
+    if (questions.length === 0) return;
+    for (let start = 0; start < identifiers.length; start += BATCH) {
+      const some = identifiers.slice(start, start + BATCH);
+      try {
+        await lookUpBatch(some, scheme, questions);
+      } catch (error) {
+        const left = error instanceof ServerError && error.code === "quota_exceeded" ? (error.remaining ?? 0) : 0;
+        // Only a whole batch was too much.
+        if (left > 0 && left < some.length) await lookUpBatch(some.slice(0, left), scheme, questions);
+        throw error;
+      }
     }
   }
 
+  const isLimited = () => problem.value?.type === "limit" && problem.value.moreAt !== null && problem.value.moreAt > unixNow();
+
   const lookingUp = createLoop(async () => {
-    const configs = wantedDirectories.value;
+    if (isLimited()) return false;
     const isWanted = settings.local.get("isLookingUp") ?? false;
-    const mine = identities.value.filter((row) => row.identifier.startsWith("tel:") && !configs.every(({ domain }) => row.outputs?.[domain]));
+    const mine = identities.value.filter(({ identifier }) => identifier.startsWith("tel:"));
     const contacts = isWanted ? unanswered.value : [];
     if (attestations.value.length === 0) {
       if (isWanted) problem.value = { type: "verify again" };
       return true;
     }
     try {
-      if (mine.length > 0) await lookUp(mine.map(({ identifier }) => identifier), "tel", configs);
-      if (contacts.length > 0) {
-        // Directories that already know all of them are not asked again.
-        const missing = configs.filter((config) => contacts.some((contact) => !isAnswered(contact, [config])));
-        await lookUp(contacts.map(({ identifier }) => identifier), "tel", missing);
-      }
+      await lookUp(mine.map(({ identifier }) => identifier), "tel", circleQuestions(mine));
+      await lookUp(contacts.map(({ identifier }) => identifier), "tel", questionsAbout(contacts));
       problem.value = null;
       if (!isWanted) return true;
       if ((await discovery.look()) === null) return false;
@@ -243,12 +264,12 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     const now = problem.value;
     if (settings.local.get("isLookingUp")) {
       if (now?.type === "verify again") return { state: "verify again" };
-      if (now?.type === "limit") return { state: "limit reached", done, total, moreAt: now.moreAt };
-      const directories = wantedDirectories.value.map(({ domain }) => ({
+      if (now?.type === "limit") return { state: "limit reached", done, total, isMine: now.isMine, moreAt: now.moreAt };
+      const servers = [...wantedDirectories.value, verifier].map(({ domain }) => ({
         name: domain,
         answers: states.value[domain] === undefined || states.value[domain] === "connected",
       }));
-      return { state: now ? "waiting" : "running", done, total, directories };
+      return { state: now ? "waiting" : "running", done, total, servers };
     }
     if (done === 0) return { state: "none" };
     const looked = state.people.value.filter(({ connects }) => connects);
@@ -267,10 +288,9 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   /** The discovery hash of one revealed number. It costs one lookup. */
   async function hashOf(identifier: TelIdentifier): Promise<Hex | null> {
-    const known = tables.contact.get(rowId(identifier))?.hashes ?? {};
-    const [first] = Object.values(known);
-    if (first) return first;
-    const sources = sourcesFor("tel", state.directories.value.filter(attests), ["discovery"]);
+    const known = tables.contact.get(rowId(identifier))?.hashes?.[verifier.domain];
+    if (known) return known;
+    const sources = sourcesFor("tel", [{ config: verifier, purpose: "discovery" }]);
     if (!sources) return null;
     for await (const [answer] of lookUpContacts(sources, [identifier])) return answer?.answers[0]?.discoveryHash ?? null;
     return null;
@@ -281,7 +301,6 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   return {
     states,
     clientOf,
-    attesterFor,
     keyFor,
     refresh: refreshing.wake,
     verification,
@@ -301,7 +320,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     resumeLookup() {
       if (unanswered.peek().length > 0 && attestations.peek().length > 0) startLookup();
     },
-    lookUp,
+    lookUpNostr: (identifiers: readonly Identifier[]) => lookUp(identifiers, "nostr", [{ config: verifier, purpose: "discovery" }]),
     hashOf,
     start: () =>
       effect(() => {
@@ -351,7 +370,8 @@ const isSendProblem = (problem: CodeProblem | null): problem is SendProblem => !
 function lookupProblemOf(error: unknown): LookupProblem {
   if (error instanceof NotVerified) return { type: "verify again" };
   if (!(error instanceof ServerError)) return { type: "no answer" };
-  if (error.code === "quota_exceeded") return { type: "limit", moreAt: error.retryAfter ? unixNow() + error.retryAfter : null };
+  if (error.code === "quota_exceeded" || error.code === "verifier_daily_limit")
+    return { type: "limit", isMine: error.code === "quota_exceeded", moreAt: error.retryAfter ? unixNow() + error.retryAfter : null };
   return error.code === "invalid_attestation" ? { type: "verify again" } : { type: "no answer" };
 }
 

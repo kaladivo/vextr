@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import { useI18n } from "@/i18n";
 import { firstName } from "@/i18n/words";
@@ -5,7 +6,6 @@ import type { Connection, PersonToAsk } from "@/model";
 import { type ConnectionLine, ConnectionRows } from "@/ui/OfferFacts";
 import { Text } from "@/ui/Text";
 import type { FriendToAsk } from "./AskFriendSheet";
-import { ModelClubPicture } from "./ModelClubPicture";
 
 const canBeAsked = (person: PersonToAsk): person is FriendToAsk => person.phone !== null;
 
@@ -24,11 +24,16 @@ export function Connections({
   words,
   note,
   onAsk,
+  hasPictures = true,
+  children,
 }: {
   readonly connections: readonly Connection[];
   readonly words: (connection: Connection) => string;
   readonly note: string;
   readonly onAsk: (friend: FriendToAsk) => void;
+  readonly hasPictures?: boolean;
+  /** Between the rows and the note. */
+  readonly children?: ReactNode;
 }) {
   const { t } = useI18n();
   const toLine = (connection: Connection): ConnectionLine => {
@@ -45,7 +50,8 @@ export function Connections({
       case "club":
         return {
           ...line,
-          picture: <ModelClubPicture name={connection.name} picture={connection.picture} />,
+          name: connection.name,
+          club: connection.circle,
           note: t("offerDetail.connection.clubCaution", { club: connection.name }),
         };
       default:
@@ -54,7 +60,8 @@ export function Connections({
   };
   return (
     <>
-      <ConnectionRows connections={connections.map(toLine)} />
+      <ConnectionRows connections={connections.map(toLine)} hasPictures={hasPictures} />
+      {children}
       <Text variant="meta" colour="ink2" style={styles.note}>
         {note}
       </Text>

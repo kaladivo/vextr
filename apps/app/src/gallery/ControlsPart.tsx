@@ -15,7 +15,7 @@ const nothing = () => {};
 export function ControlsPart() {
   const [chosen, setChosen] = useState<readonly string[]>(["Buy bitcoin"]);
   const [tab, setTab] = useState<"mine" | "scan" | "link">("mine");
-  const [text, setText] = useState("604 118 214");
+  const [text, setText] = useState("777 000 214");
   const [code, setCode] = useState("481902");
   const [search, setSearch] = useState("");
   const toggle = (name: string) =>

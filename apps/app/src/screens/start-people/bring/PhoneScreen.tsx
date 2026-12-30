@@ -66,7 +66,7 @@ function WhoSees() {
         <InfoRow icon="message" title={t("account.about.privacyParties.smsProvider.title")}>
           {t("bringPeople.phone.privacyNotice")}
         </InfoRow>
-        <InfoRow icon="server" title={t("account.about.privacyParties.directories.title")}>
+        <InfoRow icon="server" title={t("account.about.privacyParties.verifier.title")}>
           {t("bringPeople.phone.directoryNotice")}
         </InfoRow>
       </Tile>

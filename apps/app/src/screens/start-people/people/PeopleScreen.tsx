@@ -9,6 +9,7 @@ import {
   type FriendRow as Friend,
   model,
   type People,
+  useBlocked,
   useClubs,
   useConnecting,
   useFriends,
@@ -137,6 +138,7 @@ function Overview({
   const { isWide } = useRoom();
   const rows = useFriends("");
   const clubs = useClubs();
+  const hasBlocked = useBlocked().length > 0;
   const { openId } = useDetail("friend");
   const { copied, share } = useShare();
   const hasFriends = rows.length > 0;
@@ -194,13 +196,24 @@ function Overview({
         </Joined>
       </View>
       <Clubs clubs={clubs} />
-      {hasFriends && (
+      {(hasFriends || hasBlocked) && (
         <View style={styles.reset}>
-          <SettingsRow
-            icon="retry"
-            label={t("people.resetCircle.action")}
-            onPress={() => router.push("/reset-circle")}
-          />
+          <Joined>
+            {hasBlocked && (
+              <SettingsRow
+                icon="hidden"
+                label={t("people.blocked.heading")}
+                onPress={() => router.push("/blocked")}
+              />
+            )}
+            {hasFriends && (
+              <SettingsRow
+                icon="retry"
+                label={t("people.resetCircle.action")}
+                onPress={() => router.push("/reset-circle")}
+              />
+            )}
+          </Joined>
         </View>
       )}
     </>
@@ -359,7 +372,7 @@ const styles = StyleSheet.create({
   note: { marginTop: 2 },
   add: { marginTop: 12, alignSelf: "flex-start" },
   noFriends: { gap: 14, paddingBottom: 8 },
-  emptyWords: { gap: 6, paddingHorizontal: 4, paddingTop: 4 },
+  emptyWords: { gap: 6, paddingHorizontal: 6, paddingTop: 14 },
   group: { paddingTop: 12 },
   inUse: { marginTop: 4 },
   noClubs: { paddingHorizontal: 4, paddingBottom: 10 },

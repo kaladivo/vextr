@@ -24,7 +24,7 @@ import { createTable, type Table } from "./table";
 
 /** The circle of a friend with the seed as hex, because rows hold only JSON. */
 export type StoredGrant = Omit<NonNullable<Friend["grant"]>, "seed"> & { readonly seed: Hex };
-/** By directory domain. */
+/** By the domain of the server. */
 export type ByDirectory = Readonly<Record<string, string>>;
 /** How somebody is connected to me. Names are looked up when it is shown. */
 export type StoredRoute = RequestRoute | { readonly via: "own number" };
@@ -45,7 +45,7 @@ const SYNCED = {
     outputs: maybe(json<ByDirectory>()),
     removed: maybe(flag()),
   },
-  /** People from the address book and chosen follows. `outputs` and `hashes` are what the directories answered. */
+  /** People from the address book and chosen follows. `outputs` are what the directories answered, `hashes` what the verifier did. */
   contact: {
     identifier: text<Identifier>(),
     name: text(),
@@ -70,14 +70,13 @@ const SYNCED = {
     lostCircle: maybe(flag()),
     grant: maybe(json<StoredGrant>()),
     removed: maybe(flag()),
+    blocked: maybe(flag()),
     name: maybe(text()),
     leftOut: maybe(flag()),
   },
   token: { token: text(), name: text(), expiresAt: number() },
   /** The earliest one wins when two devices disagree. */
   tokenUse: { token: text(), peer: text(), sentAt: number() },
-  /** Discovery hashes of removed people. */
-  block: { hash: text() },
   /** A person whose question I answered with no. */
   refusal: { peer: text() },
   /** Every version of my offers is a row, so that my devices pick the winner like all readers do. */
@@ -106,8 +105,6 @@ const SYNCED = {
     secret: text(),
     name: text(),
     relays: json<readonly RelayUrl[]>(),
-    /** A small picture as a data URI. Links cannot carry it. */
-    picture: maybe(json<StoredPicture>()),
     left: maybe(flag()),
   },
   /** What I did with offers of others, by offer key. */

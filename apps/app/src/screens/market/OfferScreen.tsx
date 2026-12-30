@@ -118,7 +118,9 @@ function InColumns({
           </View>
         </View>
         <View role="complementary" style={[styles.aside, { width: width >= ROOMY ? 300 : 252 }]}>
-          {connections.length > 0 && <OfferConnections connections={connections} limit={2} />}
+          {connections.length > 0 && (
+            <OfferConnections connections={connections} limit={2} hasPictures={width >= ROOMY} />
+          )}
           <View style={styles.action}>
             {isWriting && footer.state === "can request" ? (
               <RequestBox offerId={id} />

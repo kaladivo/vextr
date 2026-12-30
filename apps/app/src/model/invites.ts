@@ -1,5 +1,5 @@
 import type { Outcome, Reason } from "./outcome";
-import type { NamedPerson, Photo, Seconds } from "./shared";
+import type { Id, NamedPerson, Seconds } from "./shared";
 
 /** My QR code for one friend. It works once. */
 export type MyCode =
@@ -23,14 +23,14 @@ export type Invite =
       readonly link: string;
       /** The nickname they chose. */
       readonly name: string;
-      readonly problem: "expired" | "own code" | "already friends" | null;
+      readonly problem: "expired" | "own code" | "already friends" | "blocked" | null;
     }
   | {
       readonly type: "club";
       readonly link: string;
-      /** Name and picture come from the link, so anyone could have written them. */
+      /** Comes from the link, so anyone could have written it. */
       readonly name: string;
-      readonly picture: Photo | null;
+      readonly circle: Id;
       readonly problem: "already in" | null;
     }
   | { readonly type: "unknown" };
@@ -45,7 +45,7 @@ export type InvitesModel = {
   addFriend(
     link: string,
     names: { readonly nickname: string; readonly myName: string },
-  ): Promise<Outcome<Reason<"unknown" | "expired" | "own code" | "already friends" | "no name">, NamedPerson>>;
+  ): Promise<Outcome<Reason<"unknown" | "expired" | "own code" | "already friends" | "blocked" | "no name">, NamedPerson>>;
   /** Where to get the app. Carries no invitation, because codes last only 15 minutes. */
   readonly appLink: string;
 };

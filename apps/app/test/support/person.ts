@@ -109,15 +109,19 @@ export async function lookAround(person: Person): Promise<void> {
   await eventually(() => person.session.useSession().state === "ready", "an account");
 }
 
-/** Confirms the number, takes over all contacts and looks them up. */
-export async function bringPhone(person: Person, number: string, contacts: string): Promise<void> {
-  const { phone } = person;
+export async function confirmPhone({ phone }: Person, number: string): Promise<void> {
   const checked = phone.checkNumber("CZ", number);
   if (!checked.ok) throw new Error(checked.reason);
   phone.sendCode(checked.value);
   await eventually(() => phone.useVerification().step === "code", "a code");
   phone.confirmCode("000000");
   await eventually(() => phone.useVerification().step === "verified", "a verified number");
+}
+
+/** Confirms the number, takes over all contacts and looks them up. */
+export async function bringPhone(person: Person, number: string, contacts: string): Promise<void> {
+  const { phone } = person;
+  await confirmPhone(person, number);
   const typed = phone.typeContacts(contacts);
   if (!typed.ok) throw new Error(typed.reason);
   phone.startLookup();

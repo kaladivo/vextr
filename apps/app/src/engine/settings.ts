@@ -17,7 +17,7 @@ export type Settings = {
   /** How I signed in to nostr, for devices without the signer. */
   readonly nostrVia: NostrVia;
   readonly preferences: Partial<Preferences>;
-  /** Added to the relays of the directories. */
+  /** Added to the recommended relays. */
   readonly relays: readonly string[];
   readonly syncRelays: readonly string[];
   readonly photoServers: readonly string[];

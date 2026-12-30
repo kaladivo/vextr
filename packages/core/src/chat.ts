@@ -34,10 +34,18 @@ export type RevealState = {
   readonly received: readonly { readonly ask: Hex; readonly reveal: Reveal }[];
 };
 
-export type TimelineItem = {
-  readonly message: ChatMessage<Extract<ChatContent, { type: "text" | "file" | "request" }>>;
-  readonly reactions: readonly { readonly from: Hex; readonly emoji: string }[];
-};
+type WrittenMessage = ChatMessage<Extract<ChatContent, { type: "text" | "file" | "request" }>>;
+
+/** What a chat shows, oldest first. */
+export type TimelineItem =
+  | {
+      readonly type: "message";
+      readonly message: WrittenMessage;
+      readonly reactions: readonly { readonly from: Hex; readonly emoji: string }[];
+    }
+  | { readonly type: "deleted"; readonly message: WrittenMessage }
+  /** Lines from the app itself. Each stands where the message that caused it was sent. `revealed`: they showed me something for the first time. */
+  | { readonly type: "accepted" | "agreed" | "revealed"; readonly message: ChatMessage };
 
 export type Decision = ChatMessage<Extract<ChatContent, { type: "accept" | "decline" | "cancel" | "leave" }>>;
 
@@ -68,8 +76,8 @@ export function chatState(messages: readonly ChatMessage[], pair: ChatPair, me: 
   const decided = request ? decisionOf(all, request.id, pair) : null;
   const phase = !request ? "none" : decided ? PHASES[decided.type] : "requested";
   const proposals = request ? proposalsOf(all, request.id) : [];
-  const [trade = null, ...earlierTrades] =
-    request && wasAccepted(all, request.id, pair) ? tradesOf(all, proposals, me) : [];
+  const trades = request && wasAccepted(all, request.id, pair) ? tradesOf(all, proposals, me) : [];
+  const [trade = null, ...earlierTrades] = trades;
   return {
     phase,
     request,
@@ -78,7 +86,7 @@ export function chatState(messages: readonly ChatMessage[], pair: ChatPair, me: 
     earlierTrades,
     nextTrade: proposals.reduce((highest, { n }) => Math.max(highest, n), 0) + 1,
     reveal: revealOf(all, phase === "accepted" ? (request?.id ?? null) : null, me),
-    timeline: timelineOf(all),
+    timeline: timelineOf(all, eventsOf(all, trades, pair, me)),
   };
 }
 
@@ -213,8 +221,20 @@ export function answerWithOtherFields(
   ];
 }
 
+/** By the id of the message that caused it. */
+function eventsOf(messages: readonly ChatMessage[], trades: readonly TradeState[], pair: ChatPair, me: Hex): Map<Hex, "accepted" | "agreed" | "revealed"> {
+  const [requests, answers, oks] = [ofType(messages, "request"), ofType(messages, "accept"), ofType(messages, "trade-ok")];
+  const accepts = requests.map((request) => answers.find(({ from, re }) => request.from === pair.request && from === pair.offer && re === request.id));
+  const agreed = trades.filter((trade) => trade.agreed);
+  const approvals = agreed.map(({ id, by }) => oks.find(({ from, re }) => re === id && (from === me) !== (by === "me")));
+  const reveal = ofType(messages, "reveal-ok").find(({ from }) => from !== me);
+  const lines = (type: "accepted" | "agreed" | "revealed", causes: readonly (ChatMessage | undefined)[]) =>
+    causes.flatMap((message) => (message ? [[message.id, type] as const] : []));
+  return new Map([...lines("accepted", accepts), ...lines("agreed", approvals), ...lines("revealed", [reveal])]);
+}
+
 /** People can delete only what they wrote, and each has one reaction per message. */
-function timelineOf(messages: readonly ChatMessage[]): TimelineItem[] {
+function timelineOf(messages: readonly ChatMessage[], events: ReturnType<typeof eventsOf>): TimelineItem[] {
   const deleted = new Set(ofType(messages, "delete").flatMap(({ from, ids }) => ids.map((id) => `${from} ${id}`)));
   const isDeleted = ({ id, from }: ChatMessage) => deleted.has(`${from} ${id}`);
   const reactions = new Map<Hex, Map<Hex, string>>();
@@ -223,9 +243,11 @@ function timelineOf(messages: readonly ChatMessage[]): TimelineItem[] {
     const { re, from, emoji } = reaction;
     reactions.set(re, (reactions.get(re) ?? new Map<Hex, string>()).set(from, emoji));
   }
-  return messages.flatMap((message) => {
+  return messages.flatMap((message): TimelineItem[] => {
+    const event = events.get(message.id);
+    if (event) return [{ type: event, message }];
     if (message.type !== "text" && message.type !== "file" && message.type !== "request") return [];
-    if (isDeleted(message)) return [];
-    return [{ message, reactions: [...(reactions.get(message.id) ?? [])].map(([from, emoji]) => ({ from, emoji })) }];
+    if (isDeleted(message)) return [{ type: "deleted", message }];
+    return [{ type: "message", message, reactions: [...(reactions.get(message.id) ?? [])].map(([from, emoji]) => ({ from, emoji })) }];
   });
 }

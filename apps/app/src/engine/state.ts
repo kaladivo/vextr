@@ -26,7 +26,7 @@ import {
 } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { sorted } from "@/model/list";
-import { attests, type Config } from "./config";
+import type { Config } from "./config";
 import { createKeys } from "./keys";
 import { groups, remember } from "./reactive";
 import { createSettings } from "./settings";
@@ -78,14 +78,11 @@ export function createState(config: Config) {
   const directories = computed(() => settings.shared.get("directories") ?? config.directories);
   /** The ones to use from now on. Their lookup may still be running. */
   const wantedDirectories = computed(() => settings.shared.get("nextDirectories") ?? directories.value);
-  const attesters = computed((): readonly Attester[] => {
-    const all = new Map([...directories.value, ...wantedDirectories.value].map((directory) => [directory.pubkey, directory]));
-    return [...all.values()].filter(attests).map(({ domain, pubkey }) => ({ domain, pubkey }));
-  });
+  const attesters: readonly Attester[] = [config.verifier];
   const ownRelays = computed(() => settings.shared.get("relays") ?? []);
   const roles = computed((): RelayRoles => {
     const recommended = settings.local.get("recommended") ?? {};
-    const all = directories.value.flatMap(({ domain }) => recommended[domain] ?? []);
+    const all = [config.verifier, ...directories.value].flatMap(({ domain }) => recommended[domain] ?? []);
     const union = (use: keyof RelayRoles) => [...new Set(all.flatMap((one) => one[use]))].flatMap((relay) => parseRelayUrl(relay) ?? []);
     const [inbox, market] = [union("inbox"), union("market")];
     return { inbox: inbox.length > 0 ? inbox : config.roles.inbox, market: market.length > 0 ? market : config.roles.market };
@@ -105,11 +102,11 @@ export function createState(config: Config) {
   const identities = computed(() => [...tables.identity.rows().values()].filter(({ removed }) => !removed));
   const checkedIdentities = computed(() =>
     identities.value.flatMap(({ identifier, attestation: event }) => {
-      const attestation = event && parseAttestation(secp, event, attesters.value, unixNow());
+      const attestation = event && parseAttestation(secp, event, attesters, unixNow());
       return attestation ? [{ identifier, attestation }] : [];
     }),
   );
-  /** Mine that a directory confirms now. */
+  /** Mine that the verifier confirms now. */
   const attestations = computed(() => checkedIdentities.value.filter(({ attestation }) => attestation.expiresAt > minute.value));
 
   // People
@@ -134,6 +131,7 @@ export function createState(config: Config) {
     helloSent: row.helloSent ?? false,
     lostCircle: row.lostCircle ?? false,
     removed: row.removed ?? false,
+    blocked: row.blocked ?? false,
     grant: row.grant && { ...row.grant, seed: hexToBytes(row.grant.seed) },
   }));
   /** Also the removed ones, because they must not come back. */
@@ -142,9 +140,11 @@ export function createState(config: Config) {
   const clubCircle = remember((club: RowOf<"club">) => circleFromSecret(secp, hexToBytes(club.secret)));
 
   const contactsByIdentifier = computed(() => new Map([...tables.contact.rows().values()].map((row) => [row.identifier, row])));
+  /** Without the blocked ones, so nothing goes through their numbers either. */
   const people = computed((): readonly Person[] => {
     const known = contactsByIdentifier.value;
-    const mine = new Set(identities.value.map(({ identifier }) => identifier));
+    const blocked = [...tables.friend.rows().values()].filter((row) => row.blocked);
+    const hidden = new Set([...identities.value, ...blocked].map(({ identifier }) => identifier));
     const found = new Map<Identifier, RowOf<"friend">>();
     const others: Person[] = [];
     for (const row of tables.friend.rows().values()) {
@@ -154,7 +154,7 @@ export function createState(config: Config) {
     }
     const contacts = [...known.values()].flatMap((contact) => {
       const friend = found.get(contact.identifier) ?? null;
-      return mine.has(contact.identifier) ? [] : [personOf(contact.id, contact.identifier, friend, contact)];
+      return hidden.has(contact.identifier) ? [] : [personOf(contact.id, contact.identifier, friend, contact)];
     });
     return [...contacts, ...others];
   });

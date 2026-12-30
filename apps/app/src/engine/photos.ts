@@ -2,7 +2,7 @@ import { computed, effect, signal, type Signal } from "@preact/signals-core";
 import { base64 } from "@scure/base";
 import { bytesToHex, hexToBytes, MAX_FILE_BYTES, type MediaFile } from "@vextr/core";
 import { aesGcmDecrypt, aesGcmEncrypt, sha256 } from "@vextr/native-crypto";
-import { BlossomClient, secretKeySigner } from "@vextr/node/client";
+import { BlossomClient, secretKeySigner } from "@vextr/service-client";
 import type { LoadedPhoto } from "@/model/photos";
 import { fail, succeed } from "@/model/outcome";
 import type { Photo, PickedPhoto } from "@/model/shared";

@@ -10,12 +10,12 @@ export const COUNTRIES: readonly { readonly id: Country; readonly callingCode: s
 export type SendProblem =
   | "country not supported"
   | "sms unavailable"
-  /** The directory sent all its messages for today. */
+  /** The verifier sent all its messages for today. */
   | "daily limit"
   /** This number or this connection asked too often. See `sendAgainAt`. */
   | "too many requests"
   | "offline"
-  /** The directory gave an answer that cannot be right. */
+  /** The verifier gave an answer that cannot be right. */
   | "failed";
 
 /** After `too many tries` and `expired` only a new code helps. */
@@ -61,21 +61,29 @@ export type Contacts =
       readonly total: number;
     };
 
-export type Directory = { readonly name: string; readonly answers: boolean };
+export type LookupServer = { readonly name: string; readonly answers: boolean };
 
 /** Goes on in the background, whatever screen is open. */
 export type Lookup =
   | { readonly state: "none" }
   | {
-      /** `waiting`: a directory does not answer. All of them have to, so there is no half result. */
+      /** `waiting`: a server does not answer. All of them have to, so there is no half result. */
       readonly state: "running" | "waiting";
       readonly done: number;
       readonly total: number;
-      readonly directories: readonly Directory[];
+      /** The directories and the verifier. */
+      readonly servers: readonly LookupServer[];
     }
   /** What was checked stays. The rest goes on by itself. */
-  | { readonly state: "limit reached"; readonly done: number; readonly total: number; readonly moreAt: Seconds | null }
-  /** The directories no longer accept the verification of my number. */
+  | {
+      readonly state: "limit reached";
+      readonly done: number;
+      readonly total: number;
+      /** False when too many new people came today, which has nothing to do with me. */
+      readonly isMine: boolean;
+      readonly moreAt: Seconds | null;
+    }
+  /** The servers no longer accept the verification of my number. */
   | { readonly state: "verify again" }
   | {
       readonly state: "finished";

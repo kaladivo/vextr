@@ -1,7 +1,7 @@
 import { type Href, Redirect, useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Directory, model, useLookup } from "@/model";
+import { type LookupServer, model, useLookup } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
@@ -28,13 +28,13 @@ function Progress({ done, total }: { readonly done: number; readonly total: numb
   );
 }
 
-function Directories({ directories }: { readonly directories: readonly Directory[] }) {
+function Servers({ servers }: { readonly servers: readonly LookupServer[] }) {
   const { t } = useI18n();
   return (
     <>
-      <SectionHeading>{t("account.network.directories")}</SectionHeading>
+      <SectionHeading>{t("account.network.title")}</SectionHeading>
       <Tile>
-        {directories.map(({ name, answers }) => (
+        {servers.map(({ name, answers }) => (
           <Row key={name} compact background="none">
             <Text strong>{name}</Text>
             <ServerStatus status={answers ? "connected" : "unreachable"} />
@@ -56,6 +56,7 @@ export function LookupScreen() {
   if (lookup.state === "none") return <Redirect href="/bring" />;
   if (lookup.state === "finished") return <Redirect href="/bring/result" />;
 
+  const isBusy = lookup.state === "limit reached" && !lookup.isMine;
   const { title, body, buttons } = {
     running: {
       title: t("bringPeople.lookup.title"),
@@ -74,7 +75,7 @@ export function LookupScreen() {
     },
     "limit reached": {
       title: t("bringPeople.lookup.quotaReached.title"),
-      body: t("bringPeople.lookup.quotaReached.body"),
+      body: t(isBusy ? "bringPeople.lookup.quotaReached.tooManyNew" : "bringPeople.lookup.quotaReached.body"),
       buttons: <Button label={t("bringPeople.lookup.quotaReached.continue")} onPress={toMarket} />,
     },
     "verify again": {
@@ -96,7 +97,7 @@ export function LookupScreen() {
         <Intro title={title}>{body}</Intro>
       </View>
       {"done" in lookup && <Progress done={lookup.done} total={lookup.total} />}
-      {"directories" in lookup && <Directories directories={lookup.directories} />}
+      {"servers" in lookup && <Servers servers={lookup.servers} />}
       {lookup.state === "limit reached" && lookup.moreAt !== null && (
         <Text strong style={styles.moreAt}>
           {t("bringPeople.lookup.quotaReached.moreAt", { when: format.dayTime(lookup.moreAt) })}

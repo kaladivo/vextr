@@ -10,7 +10,6 @@ import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
 import { cast } from "@/ui/art/cast";
 import { Example } from "./Example";
-import { photos } from "./examples";
 
 const nothing = () => {};
 
@@ -54,13 +53,13 @@ export function RowsPart() {
         />
         <Joined>
           <CheckboxRow
-            leading={<ClubPicture name="Brno Bitcoin klub" source={photos.club} size={36} />}
+            leading={<ClubPicture name="Brno Bitcoin klub" seed="bitcoiners" size={36} />}
             title="Brno Bitcoin klub"
             on={on}
             onChange={setOn}
           />
           <CheckboxRow
-            leading={<ClubPicture name="Cyklo Vysočina" source={null} size={36} />}
+            leading={<ClubPicture name="Cyklo Vysočina" seed="cyclists" size={36} />}
             title="Cyklo Vysočina"
             on={!on}
             onChange={(next) => setOn(!next)}
@@ -81,7 +80,7 @@ export function RowsPart() {
           <SwitchRow
             background="none"
             label="Phone number"
-            title="+420 604 118 214"
+            title="+420 777 000 214"
             note="Verified"
             on={!on}
             onChange={(next) => setOn(!next)}
@@ -106,7 +105,7 @@ export function RowsPart() {
               key: "club",
               text: "In Brno Bitcoin klub",
               name: "Brno Bitcoin klub",
-              club: photos.club,
+              club: "bitcoiners",
               note: "Shared in Brno Bitcoin klub. Anyone with the club link could join.",
             },
             { key: "number", text: "Has your number" },

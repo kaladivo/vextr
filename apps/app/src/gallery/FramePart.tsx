@@ -100,7 +100,7 @@ export function FramePart() {
           }
         >
           <Tile>
-            {["Tereza Malá", "+420 604 118 214", "npub1q7…x4ke"].map((title) => (
+            {["Tereza Malá", "+420 777 000 214", "npub1q7…x4ke"].map((title) => (
               <SwitchRow key={title} background="none" title={title} note="Verified" on onChange={nothing} />
             ))}
           </Tile>

@@ -1,4 +1,4 @@
-import { batch, computed } from "@preact/signals-core";
+import { computed } from "@preact/signals-core";
 import { isMutual, MAX_NAME } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { Page } from "@/model/market";
@@ -36,6 +36,14 @@ export function createPeople({ state, friends }: Parts) {
     connectingRows.value.filter(({ name, number }) => matches(search, [name, number, number.replace(/\s/g, "")])),
   );
 
+  /** One row for everybody, also for people who had several keys. */
+  const blocked = view(() => {
+    const rows = [...tables.friend.rows().values()].filter((row) => row.blocked);
+    const byPerson = new Map(rows.map((row) => [row.identifier ?? row.peer, row]));
+    const nameOf = ({ name, identifier }: (typeof rows)[number]) => name || (identifier && tables.contact.get(rowId(identifier))?.name) || "";
+    return sorted([...byPerson.values()].map((row) => ({ id: row.id, name: nameOf(row) })), byName);
+  });
+
   const pageOf = viewOf((id: string): Page<"friend", Friend> => {
     const person = peopleById.value.get(id);
     const [row] = person ? friendRow(person) : [];
@@ -69,16 +77,17 @@ export function createPeople({ state, friends }: Parts) {
     },
     leaveOut,
     remove(id) {
-      const person = peopleById.peek().get(id);
-      if (person) friends.remove(person);
+      const friend = peopleById.peek().get(id)?.friend;
+      if (friend) friends.remove(friend);
     },
     block(id) {
-      const person = peopleById.peek().get(id);
-      if (!person) return;
-      batch(() => {
-        leaveOut(id, true);
-        friends.remove(person);
-      });
+      const friend = peopleById.peek().get(id)?.friend;
+      if (friend) friends.setBlocked(friend, true);
+    },
+    useBlocked: () => useValue(blocked),
+    unblock(id) {
+      const friend = tables.friend.get(id);
+      if (friend) friends.setBlocked(friend, false);
     },
     resetCircle: friends.newCircle,
   };

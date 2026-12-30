@@ -7,7 +7,7 @@ import { bytesToHex, type Hex, type Secp } from "./secp";
 import { readExpiration } from "./tags";
 import { DAY, HOUR } from "./time";
 
-/** A directory the user trusts, with its pinned nostr key. */
+/** A verifier the user trusts, with its pinned nostr key. */
 export type Attester = { readonly domain: string; readonly pubkey: Hex };
 
 export type Attestation = {
@@ -27,12 +27,12 @@ export type Attestation = {
 const MAX_VERIFIED_AGE = 2 * 365 * DAY;
 const CLOCK_SKEW = HOUR;
 
-/** `output` is the unblinded result of the attesting directory's discovery key. */
+/** `output` is the unblinded result of the verifier's discovery key. */
 export function discoveryHash(domain: string, output: Uint8Array): Hex {
   return bytesToHex(sha256(concatBytes(utf8ToBytes(`featherbook/v2\n${domain}\n`), output)));
 }
 
-/** Null unless a trusted directory signed it and it is valid now. The caller still compares `pubkey` and `hash`. */
+/** Null unless a trusted verifier signed it and it is valid now. The caller still compares `pubkey` and `hash`. */
 export function parseAttestation(
   secp: Secp,
   value: unknown,

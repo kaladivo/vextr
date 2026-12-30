@@ -6,16 +6,15 @@ import type { Page } from "@/model/market";
 import { fail, succeed } from "@/model/outcome";
 import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
-import { rowId, type RowOf, type StoredPicture } from "../storage/tables";
+import { rowId, type RowOf } from "../storage/tables";
 import type { MyOffersView } from "./myOffers";
-import type { OfferCards } from "./offerCards";
 
 export const clubRowId = (secret: Uint8Array) => rowId("club", bytesToHex(secret));
 
-export function createClubs({ state, photos, relays }: Parts, cards: OfferCards, myOffers: MyOffersView) {
+export function createClubs({ state, relays }: Parts, myOffers: MyOffersView) {
   const { tables, clubs, clubCircle, config } = state;
   const idOf = (club: RowOf<"club">) => clubCircle(club).key.pk;
-  const rowOf = (club: RowOf<"club">): ClubRow => ({ id: idOf(club), name: club.name, picture: cards.clubPicture(idOf(club)) });
+  const rowOf = (club: RowOf<"club">): ClubRow => ({ id: idOf(club), name: club.name });
   const rows = view(() => sorted(clubs.value.map(rowOf), byName));
 
   const pageOf = viewOf((id: string): Page<"club", Club> => {
@@ -28,7 +27,7 @@ export function createClubs({ state, photos, relays }: Parts, cards: OfferCards,
     };
   });
 
-  function add(secret: Uint8Array, club: { readonly name: string; readonly relays: readonly string[]; readonly picture: StoredPicture | null }) {
+  function add(secret: Uint8Array, club: { readonly name: string; readonly relays: readonly string[] }) {
     const id = clubRowId(secret);
     tables.club.put(id, { ...club, secret: bytesToHex(secret), left: false });
     relays.follow();
@@ -39,19 +38,17 @@ export function createClubs({ state, photos, relays }: Parts, cards: OfferCards,
   const model: ClubsModel = {
     useClubs: () => useValue(rows),
     useClub: (id) => useValue(pageOf(id)),
-    async create({ name: typed, picture }) {
+    create(typed) {
       const name = typed.trim();
       if (!name) return fail("no name");
       if (name.length > MAX_NAME) return fail("name too long");
-      const kept = picture ? await photos.toPicture(picture) : null;
-      if (kept && !kept.ok) return kept;
-      return succeed(add(newClubSecret(), { name, relays: state.myRelays.value, picture: kept?.value ?? null }));
+      return succeed(add(newClubSecret(), { name, relays: state.myRelays.value }));
     },
     join(link) {
       const invite = parseLink(link);
       if (invite?.type !== "club") return fail("unknown");
       if (tables.club.get(clubRowId(invite.secret))?.left === false) return fail("already in");
-      return succeed(add(invite.secret, { name: invite.name, relays: invite.relays, picture: null }));
+      return succeed(add(invite.secret, { name: invite.name, relays: invite.relays }));
     },
     leave(id) {
       const club = clubs.peek().find((known) => idOf(known) === id);

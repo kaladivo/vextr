@@ -42,11 +42,14 @@ export function ChatLine({
 /** A request that waits for me, with both answers. The rest of the card opens it. */
 export function RequestCard({
   chat,
+  isFirst,
   onOpen,
   onAccept,
   onDecline,
 }: {
   readonly chat: Row;
+  /** Only the first one has the orange button. */
+  readonly isFirst: boolean;
   readonly onOpen: (id: Id) => void;
   readonly onAccept: (id: Id) => void;
   readonly onDecline: (id: Id) => void;
@@ -86,7 +89,13 @@ export function RequestCard({
       </Touch>
       <View style={styles.answers}>
         <Button kind="raised" small grow label={t("chats.request.decline")} onPress={() => onDecline(id)} />
-        <Button small grow label={t("chats.request.accept")} onPress={() => onAccept(id)} />
+        <Button
+          kind={isFirst ? "main" : "raised"}
+          small
+          grow
+          label={t("chats.request.accept")}
+          onPress={() => onAccept(id)}
+        />
       </View>
     </Tile>
   );

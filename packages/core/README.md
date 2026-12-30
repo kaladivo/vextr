@@ -54,12 +54,11 @@ Synced between the user's devices:
 |---|---|
 | Root, 16 bytes, in secure storage | Every key comes from it. The 12 words are the same 16 bytes |
 | Identifiers (phone, npub) and their attestations | Sent in a hello |
-| Directory outputs per saved number | Each lookup costs quota |
+| Lookup results per saved number | Each lookup costs quota |
 | Saved contacts with `excluded` | Who posts go to |
-| `OwnEpoch[]`, `Friend[]` | Friendships |
+| `OwnEpoch[]`, `Friend[]`, also removed and blocked ones | Friendships. An old hello or a new key must not bring anyone back |
 | Peers per epoch id | Who may hold my circle. Write it **before** sending a circle |
 | `Token[]`, for a month | A QR code may be read late |
-| Hashes of removed people | A new key must not bring them back |
 | `OwnOffer[]`, each `Offer` in **one** column | My offers. Merged field by field, two edits would become a third one |
 | `Recipient[]` per generation id | Decides when a new body key is needed. Write it **before** sending |
 | `doneKey(job, relay)` → time | What was already posted |
@@ -165,7 +164,7 @@ if (scanned?.type === "friend" && scanned.expiresAt > now) {
 
 // Contacts: download the discovery events and compare the hashes on the device
 const { events } = await query(pool, { lane: "discovery", relays: roles.inbox, filter: { kinds: [KIND.discovery] } });
-const found = resolveDiscoveries(events.flatMap((event) => parseDiscovery(secp, event, directories, now) ?? []));
+const found = resolveDiscoveries(events.flatMap((event) => parseDiscovery(secp, event, verifiers, now) ?? []));
 for (const { attestation } of found.values()) {
   const verdict = judgeContact(attestation, context); // "contact": add, "new key": ask the user, others: skip
 }
@@ -203,8 +202,14 @@ await Promise.all(friends.flatMap((friend) => friendMessagesDue(friend, epoch).m
 Pass `publish` a **function** for every wrap. It runs when the event is really sent, which can be hours later. A wrap
 with an old date would be missed by receivers that are online.
 
-**To remove a friend**, set `removed: true`, store the hashes, and run the same steps. `needsNewEpoch` says so when this
-friend may hold the current circle. Then post again: offers that reached this friend get a new body key.
+**To remove a friend**, set `removed: true` and run the same steps. `needsNewEpoch` says so when this friend may hold the
+current circle. Then post again: offers that reached this friend get a new body key. A removed friend who uses a new
+token of mine is judged `invited`. Then, or when I scan their code, put a `newFriend` in the place of the old one.
+
+**To block someone**, set `blocked: true` as well. `judgeHello` and `judgeContact` ignore them, even with a new token.
+
+Mark a token as used also when the hello that carries it comes from a friend. Otherwise it would let that person back in
+after a removal.
 
 **A club** is a link: `toAppLink({ type: "club", secret: newClubSecret(), name, relays })`. Anyone who has it is a member.
 
@@ -303,7 +308,7 @@ const state = chatState(messages, pair, me.pk);
 // `signer` is the nostr identity, or createLocalSigner over the discovery key of the phone number.
 const revealProof = await proveReveal(signer, { from: me.pk, to: pair.offer, ask, values });
 for (const answer of state.reveal.received) {
-  const { npub, phone } = checkReveal(secp, me, pair.offer, answer, directories, now);
+  const { npub, phone } = checkReveal(secp, me, pair.offer, answer, verifiers, now);
   // `npub` is verified. The phone is verified when looking up the revealed number gives `phone.hash`.
 }
 ```
@@ -326,7 +331,8 @@ recommended by the directories, `DEFAULT_ROLES` without one. `probeRelay` tests 
 
 ## Left to the app
 
-- **Directory client**: blinding, proof checks and quota. Feed the results to `discoveryHash` and `contactSecret`.
+- **Lookups**: `@vextr/service-client` does blinding, proof checks and quota. Feed the result of the verifier to
+  `discoveryHash` and those of the directories to `contactSecret`.
 - **Unknown servers**: relays and photo addresses in an offer are chosen by its author, who could log readers' IP
   addresses. Connect to servers the user does not have yet only after thinking about this.
 - **Limits**: store at most 50 new offers per circle and day, and few chat messages from a sender whose request is not
@@ -340,29 +346,10 @@ Needs `WebSocket`, `fetch`, `crypto.getRandomValues`, `performance.now`, `TextEn
 globals. Bare Hermes lacks the last two and random values, so the app has to provide them. `nostrKeyFromRoot` is the only
 function whose curve work bypasses `Secp`. Android signer apps (NIP-55) are not implemented, see `src/signer/nip55.md`.
 
-## Wire details the spec leaves open
+## Wire format
 
-| Detail | Value |
-|---|---|
-| Kinds | discovery 31599, attestation 1599; inside wraps: friend 1596, pointer 1597, control 1598 |
-| Secret of a friend circle | `bytes("circle/<M pubkey hex>")` with the seed from the `circle` message as input. So a circle belongs to one mailbox |
-| Proof in a `circle` message | Tag `proof`: HMAC-SHA256 with the NIP-44 conversation key of `M` and the receiver's `D`, over sender `D`, receiver `D` and `"grant"`. It shows that the sender owns `M` |
-| MAC key of a circle | `bytes("mac")` with the circle's secret as input |
-| Key of the request MAC | `bytes("request")` with the body secret as input |
-| Price | `["price", amount, currency, per?]`. A range adds `["price_max", amount]`, free is `["price", "0"]`, "make me an offer" has no price tag |
-| Areas | Pairs of `["location", name, kilometres]` and `["g", cell]`, matched by their order |
-| Payments | `pm` with `cash`, `bank`, `lightning`, `onchain` or `other`. Unknown ones are read as `other` |
-| Status | `active`, `paused`, or `sold` for an ended offer |
-| Payment of a trade | `pm` as in offers. It takes the place of the network, because cash and a bank transfer are agreed on, too |
-| Reason of a decline | The content of the `decline` message, up to 5,000 characters. May be empty |
-| Id of a trade | The id of the message that proposes it |
-| `replaced` | Kind 30402 with the single tag `["status", "replaced"]` |
-| Relays of a body and of an epoch | Fixed. A new one starts when none of its relays is mine any more |
-| Date of wraps and seals | Up to 1 day back. Readers go back 2 days and 1 hour before the last contact |
-| `created_at` of a body | Time of the edit. It decides between equal revisions |
-| Trade numbers | Count per request, and only up to 100 above the number of proposals |
-| Bodies per offer | A reader follows the 3 newest by pointer time |
-| Server addresses from others | Only `wss://` and `https://`. `allowLocalServers()` is for tests |
+Kinds and tags are in section 11 of [PROTOCOL.md](../../docs/PROTOCOL.md). `allowLocalServers()` lifts the rule that addresses from
+others must be `wss://` or `https://`. It is for tests.
 
 `test/vectors/keys.json` has test vectors for keys and MACs, made by the separate implementation in `keys.py`.
 

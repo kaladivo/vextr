@@ -75,19 +75,16 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
   // Theirs
 
   /** Checked once for each state of a chat. */
-  const checked = computed(() => {
-    const trusted = attesters.value;
-    return remember(({ me, pair, isAuthor, state: { reveal } }: OpenChat) =>
-      reveal.received.map((answer) => ({
-        values: answer.reveal.values,
-        check: checkReveal(secp, me, isAuthor ? pair.request : pair.offer, answer, trusted, unixNow()),
-      })),
-    );
-  });
+  const checked = remember(({ me, pair, isAuthor, state: { reveal } }: OpenChat) =>
+    reveal.received.map((answer) => ({
+      values: answer.reveal.values,
+      check: checkReveal(secp, me, isAuthor ? pair.request : pair.offer, answer, attesters, unixNow()),
+    })),
+  );
 
   /** What was shown last wins. */
   function theirsOf(chat: OpenChat): (RevealedPerson & { readonly identifiers: readonly Identifier[] }) | null {
-    const answers = checked.value(chat);
+    const answers = checked(chat);
     if (answers.length === 0) return null;
     const revealed = settings.local.get("revealed") ?? {};
     const last = <Field extends RevealField>(field: Field) => answers.findLast(({ values }) => values[field] !== null);
@@ -103,12 +100,12 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     };
   }
 
-  /** A proof is complete only when a directory gives the same hash for the number. */
+  /** A proof is complete only when the verifier gives the same hash for the number. */
   const verifying = createLoop(async () => {
     const revealed = settings.local.get("revealed") ?? {};
     for (const chat of chats.value.values()) {
       if (chat.state.reveal.received.length === 0) continue;
-      for (const { values, check } of checked.value(chat)) {
+      for (const { values, check } of checked(chat)) {
         if (!values.phone || !check.phone || revealed[values.phone]) continue;
         const hash = await directories.hashOf(values.phone);
         if (hash) settings.local.set("revealed", { ...settings.local.get("revealed"), [values.phone]: hash });
@@ -117,10 +114,16 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     return true;
   }, { retry: 30_000 });
 
+  /** Also when they have not answered yet. Not when I removed them, even if I still have the number. */
+  function isAdded(identifier: Identifier) {
+    const person = state.peopleByIdentifier.value.get(identifier);
+    return person !== undefined && (person.friend !== null || !state.friends.value.some((friend) => friend.identifier === identifier));
+  }
+
   function friendshipOf(theirs: { readonly identifiers: readonly Identifier[] } | null): Reveal["friendship"] {
     if (!theirs) return "not yet";
     if (theirs.identifiers.length === 0) return "needs phone or npub";
-    return theirs.identifiers.some((identifier) => state.peopleByIdentifier.value.has(identifier)) ? "friends" : "possible";
+    return theirs.identifiers.some(isAdded) ? "friends" : "possible";
   }
 
   return {

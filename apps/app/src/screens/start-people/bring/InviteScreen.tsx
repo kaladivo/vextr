@@ -3,7 +3,6 @@ import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Invite, model, type NamedPerson, useSession } from "@/model";
-import { usePhotoSource } from "@/screens/shared/usePhotoSource";
 import { useGoBack } from "@/shell/navigation";
 import { ClubArt, Crowd } from "@/ui/art/Crowd";
 import { Button, type ButtonProps } from "@/ui/Button";
@@ -83,7 +82,6 @@ function CloseButton({ onClose, ...button }: Pick<ButtonProps, "kind" | "label">
 function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClose: () => void }) {
   const { t } = useI18n();
   const router = useRouter();
-  const picture = usePhotoSource(invite.picture);
   const [hasFailed, setHasFailed] = useState(false);
   const join = useWithAccount(() => {
     const outcome = model.clubs.join(invite.link);
@@ -92,7 +90,7 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
   });
   const openMarket = () => router.dismissTo("/market");
 
-  const art = <ClubArt name={invite.name} source={picture} />;
+  const art = <ClubArt name={invite.name} seed={invite.circle} />;
   if (invite.problem !== null)
     return (
       <InvitePage
@@ -107,7 +105,7 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
       title={t("bringPeople.clubConfirm.title", { club: invite.name })}
       body={t("bringPeople.clubConfirm.body")}
       art={art}
-      picture={<ClubPicture name={invite.name} source={picture} size={72} />}
+      picture={<ClubPicture name={invite.name} seed={invite.circle} size={72} />}
       onClose={onClose}
       footer={
         <>

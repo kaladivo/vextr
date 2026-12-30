@@ -1,7 +1,6 @@
 import type { Connection, PersonToAsk } from "../../shared";
 import type { FriendSource } from "../../people";
 import type { StoredPerson } from "../state";
-import { photo } from "./make";
 
 const FIRST = [
   "Adam", "Alžbeta", "Barbora", "Daniel", "Dorota", "Filip", "Hana", "Ivan", "Jakub", "Karolína", "Lenka", "Lukáš",
@@ -89,7 +88,7 @@ export const through = {
   myNumber: { via: "my number", circle: "my-number" },
   contact: (id: string): Connection => ({ via: "contact", circle: `contact-${id}`, person: { ...toAsk(id), name: id === "taxi" ? "Taxi AAA" : toAsk(id).name } }),
   friendOf: (id: string): Connection => ({ via: "friend of", circle: `friend-${id}`, person: toAsk(id) }),
-  bitcoiners: { via: "club", circle: "club-bitcoiners", name: "Brno Bitcoin klub", picture: photo("bitcoiners") },
-  cyclists: { via: "club", circle: "club-cyclists", name: "Cyklo Vysočina", picture: photo("cyclists") },
+  bitcoiners: { via: "club", circle: "club-bitcoiners", name: "Brno Bitcoin klub" },
+  cyclists: { via: "club", circle: "club-cyclists", name: "Cyklo Vysočina" },
   unproven: { via: "unproven" },
 } as const satisfies Record<string, Connection | ((id: string) => Connection)>;

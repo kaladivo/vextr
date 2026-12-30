@@ -81,7 +81,7 @@ function compareDiscoveries(a: Discovery, b: Discovery): number {
   );
 }
 
-/** Keys that directories attested for one of my identifiers although they are not mine. Show an alarm. */
+/** Keys that a verifier attested for one of my identifiers although they are not mine. Show an alarm. */
 export function foreignKeys(mine: ReadonlyMap<Hex, Hex>, found: readonly Discovery[]): Discovery[] {
   return found.filter((discovery) => mine.has(discovery.hash) && mine.get(discovery.hash) !== discovery.pubkey);
 }

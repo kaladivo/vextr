@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { type I18n, useI18n } from "@/i18n";
 import {
   type ActiveFilter,
@@ -18,7 +18,7 @@ import { ChipWrap, RemovableChip } from "@/ui/Chip";
 import { SectionHeading } from "@/ui/Notes";
 import { OfferCardPlaceholder } from "@/ui/OfferCard";
 import { Text } from "@/ui/Text";
-import { radius, space, usePane, useRoom } from "@/ui/theme";
+import { space, usePane, useRoom } from "@/ui/theme";
 import { activeFilterWords } from "./filterWords";
 import { repeatsEmpty, SetupCard } from "./SetupCard";
 
@@ -60,6 +60,11 @@ export function MarketEmpty({
   }[reason];
   const isLoading = reason === "loading";
   const { hasRail, isWide } = useRoom();
+  const card = setup && !repeatsEmpty(setup, reason) && (
+    <View style={styles.setup}>
+      <SetupCard setup={setup} />
+    </View>
+  );
   const isPageOfItsOwn = useHasOwnPage(reason);
   if (isPageOfItsOwn)
     return (
@@ -70,6 +75,7 @@ export function MarketEmpty({
             {t(`market.empty.${copy}.body`)}
           </Text>
           <Button label={t(`market.empty.${copy}.action`)} onPress={act} style={styles.pageButton} />
+          {card}
         </View>
         <LargeStall />
       </View>
@@ -97,27 +103,17 @@ export function MarketEmpty({
         <Button label={t(`market.empty.${copy}.action`)} onPress={act} />
       )}
       {reason === "no offers" && <HiddenCirclesLink />}
-      {setup && !isWide && !repeatsEmpty(setup, reason) && reason !== "all filtered" && !isLoading && (
-        <View style={styles.setup}>
-          <SetupCard setup={setup} />
-        </View>
-      )}
+      {!isWide && reason !== "all filtered" && !isLoading && card}
     </ScrollView>
   );
 }
 
-/** Only whole numbers keep the squares of the lamplight sharp. */
-const twice = Platform.select({ web: { zoom: 2 } as object });
-
 function LargeStall() {
   const { width } = usePane();
   const { height } = useWindowDimensions();
-  const isTwice = width >= 900 && height >= 720;
   return (
     <View style={styles.art}>
-      <View style={[styles.stall, isTwice && twice]}>
-        <Stall scene="empty" />
-      </View>
+      <Stall scene="empty" isTwice={width >= 900 && height >= 720} />
     </View>
   );
 }
@@ -171,7 +167,6 @@ const styles = StyleSheet.create({
   pageWords: { flex: 1, maxWidth: 340, gap: 12, marginLeft: 16 },
   pageButton: { alignSelf: "flex-start", marginTop: 16 },
   art: { flex: 2, minWidth: 0, maxWidth: 616 },
-  stall: { width: "100%", overflow: "hidden", borderRadius: radius.art },
   content: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
   words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
   filters: { marginTop: -14, marginBottom: 8 },

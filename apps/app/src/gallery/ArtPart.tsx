@@ -30,9 +30,8 @@ export function ArtPart() {
         <Crowd picture="five" />
         <Crowd picture="two" height={190} />
       </Example>
-      <Example title="Join a club, with and without a picture">
-        <ClubArt name="Cyklo Vysočina" source={photos.cyclists} />
-        <ClubArt name="Cyklo Vysočina" source={null} />
+      <Example title="Join a club">
+        <ClubArt name="Cyklo Vysočina" seed="cyclists" />
       </Example>
       <Example title="Friends">
         <Tile style={{ alignItems: "flex-end", overflow: "hidden" }}>

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { G } from "react-native-svg";
-import { ClubPicture, type PhotoSource } from "../Photo";
+import { ClubPicture } from "../Photo";
 import { Bust } from "../people/HiddenPerson";
 import { type Look, you } from "../people/look";
 import { useColours } from "../theme";
@@ -26,7 +26,7 @@ export function StandingPerson({ look, x, y, size, ghost }: Standing) {
 
 const at = (look: Look, x: number, y: number, size: number): Standing => ({ look, x: x + size / 4, y, size });
 
-// The field is 358 x 170 and stands on the bottom of its box.
+// The field is 358 x 170, for the row 637 x 170, and stands on the bottom of its box.
 const pictures = {
   /** Bring people: you and two others. */
   three: [at(cast.redHelmet, -20, 26, 150), at(cast.earFlaps, 158, 26, 150), at(you, 58, 8, 164)],
@@ -40,6 +40,14 @@ const pictures = {
     at(cast.mossCrop, 132, 18, 152),
     at(you, 50, -2, 172),
   ],
+  /** The same on a wide page, side by side. */
+  row: [
+    at(cast.mossCrop, -15, 34, 136),
+    at(cast.redHelmet, 85, 18, 152),
+    at(cast.earFlaps, 330, 18, 152),
+    at(cast.stoneCurls, 447, 34, 136),
+    at(you, 189, -2, 172),
+  ],
   /** Nothing matches the filters. */
   two: [at(cast.mossCrop, -10, 14, 160), at(cast.stoneCurls, 128, 14, 160)],
   /** Left and right of the picture of a club. */
@@ -48,7 +56,13 @@ const pictures = {
 
 function People({ picture }: { readonly picture: keyof typeof pictures }) {
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax meet" style={styles.fill}>
+    <Svg
+      width="100%"
+      height="100%"
+      viewBox={`0 0 ${picture === "row" ? 637 : 358} 170`}
+      preserveAspectRatio="xMidYMax meet"
+      style={styles.fill}
+    >
       {pictures[picture].map((person, index) => (
         <StandingPerson key={index} {...person} />
       ))}
@@ -74,7 +88,7 @@ export function Crowd({
 }
 
 /** Joining a club: its own picture between two people. It carries the message, so it stays with large text. */
-export function ClubArt({ name, source }: { readonly name: string; readonly source: PhotoSource | null }) {
+export function ClubArt({ name, seed }: { readonly name: string; readonly seed: string }) {
   const colours = useColours();
   return (
     <ArtBox height={236} decorates={false} style={styles.centred}>
@@ -82,7 +96,7 @@ export function ClubArt({ name, source }: { readonly name: string; readonly sour
         <People picture="apart" />
       </View>
       <View style={[styles.frame, { backgroundColor: colours.art }]}>
-        <ClubPicture name={name} source={source} size={116} />
+        <ClubPicture name={name} seed={seed} size={116} />
       </View>
     </ArtBox>
   );

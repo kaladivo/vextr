@@ -23,21 +23,21 @@ export function OfflineBanner({
     <Animated.View exiting={FadeOut.duration(200)} role="status" accessibilityLiveRegion="polite">
       <Tile style={styles.banner}>
         <Icon name={icon} size={22} colour="warn" />
-        <View style={styles.grow}>
+        <View style={styles.bannerWords}>
           <Text strong>{title}</Text>
           {note !== undefined && (
             <Text variant="meta" colour="ink2">
               {note}
             </Text>
           )}
-          {action && (
-            <Touch onPress={action.onPress} aria-label={action.label} style={styles.bannerAction}>
-              <Text strong style={styles.underlined}>
-                {action.label}
-              </Text>
-            </Touch>
-          )}
         </View>
+        {action && (
+          <Touch onPress={action.onPress} aria-label={action.label} style={styles.bannerAction}>
+            <Text strong style={styles.underlined}>
+              {action.label}
+            </Text>
+          </Touch>
+        )}
       </Tile>
     </Animated.View>
   );
@@ -118,12 +118,15 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     minHeight: 52,
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
+    columnGap: 12,
+    paddingVertical: 4,
+    paddingLeft: 14,
+    paddingRight: 4,
   },
-  bannerAction: { minHeight: TARGET, marginBottom: -8, justifyContent: "center", alignSelf: "flex-start" },
+  bannerWords: { flexGrow: 1, flexShrink: 1, flexBasis: 150, minWidth: 0, paddingVertical: 4, paddingRight: 10 },
+  bannerAction: { minHeight: TARGET, justifyContent: "center", paddingHorizontal: 10, marginLeft: "auto" },
   floating: { position: "absolute", top: 4, alignSelf: "center" },
   pill: {
     minHeight: TARGET,

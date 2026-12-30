@@ -3,65 +3,71 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { fetchDirectoryDocument } from "@vextr/node/client";
+import { directory } from "@vextr/directory";
+import { media } from "@vextr/media";
+import { startService, type RunningServer, type ServerConfig, type ServiceDefinition } from "@vextr/server-kit";
+import { fetchDirectoryDocument } from "@vextr/service-client";
+import { verifier } from "@vextr/verifier";
 import { startFakeRelay } from "../../../../packages/core/test/net/fake-relay";
-import { loadConfig } from "../../../../services/node/src/config";
-import { startServer } from "../../../../services/node/src/server";
-import type { Config } from "@/engine/config";
+import type { Config, DirectoryConfig } from "@/engine/config";
 
 type Options = {
-  /** The first of six ports. Without it they are chosen freely. */
+  /** The first of ten ports. Without it they are chosen freely. */
   readonly port?: number;
   readonly eventInterval?: number;
   readonly syncRelays?: readonly string[];
   readonly lookupQuota?: number;
+  /** New phone numbers that a directory takes from the verifier in a day. */
+  readonly newNumbersPerDay?: number;
 };
 
-/** Relays, two directories that send no SMS, and a photo server, all in this process. */
-export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000 }: Options = {}) {
+/** Relays, a verifier that sends no SMS, two directories, and a photo server, all in this process. */
+export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000 }: Options = {}) {
   const folder = mkdtempSync(join(tmpdir(), "vextr-app-"));
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
   const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000 }));
   const urls = relays.map(({ url }) => url);
+  const running: RunningServer[] = [];
 
-  function startNode(name: string, offset: number, env: Record<string, string>) {
+  /** Each needs a name of its own. All of them lead to this machine. */
+  function start<C extends ServerConfig>(service: ServiceDefinition<C>, domain: string, offset: number, env: Record<string, string>) {
+    const name = `${service.name}-${domain}`;
     const seedFile = join(folder, `${name}.seed`);
     // The same keys every time, because a browser build holds them.
     writeFileSync(seedFile, bytesToHex(sha256(utf8ToBytes(name))));
-    const config = loadConfig({
+    const config = service.loadConfig({
+      DOMAIN: domain,
       PORT: String(portOf(offset)),
       STATE_DIRECTORY: join(folder, name),
       SEED_FILE: seedFile,
       REQUESTS_PER_MINUTE: "100000",
-      LOOKUP_QUOTA: String(lookupQuota),
-      SMS_PER_IP_HOUR: "1000",
-      SMS_PER_IP_DAY: "1000",
-      SMS_PER_DAY: "1000",
-      UPLOADS_PER_HOUR: "1000",
-      DISCOVERY_RELAYS: urls.join(),
-      OFFER_RELAYS: urls.join(),
       ...env,
     });
-    const server = startServer(config, { log: () => {} });
-    return { server, address: { domain: env.DIRECTORY_DOMAIN ?? "", baseUrl: `http://${env.DIRECTORY_DOMAIN}:${server.port}` } };
+    const server = startService(service, config, { log: () => {} });
+    running.push(server);
+    return { domain, baseUrl: `http://${domain}:${server.port}` };
   }
 
-  // Requests go by the name of the host, so the two names of this machine are the two operators.
-  const first = startNode("first", 3, { DIRECTORY_DOMAIN: "localhost", MEDIA_DOMAIN: "127.0.0.1", ATTESTS: "true", OTP_PROVIDER: "fake" });
-  const { pubkey } = await fetchDirectoryDocument(first.address);
-  const second = startNode("second", 4, { DIRECTORY_DOMAIN: "127.0.0.1", MEDIA_DOMAIN: "localhost", ACCEPTS: `localhost=${pubkey}` });
+  async function pinned(address: ReturnType<typeof start>): Promise<DirectoryConfig> {
+    const { pubkey, oprf } = await fetchDirectoryDocument(address);
+    return { ...address, pubkey, oprfKeys: { ...oprf.keys } };
+  }
 
-  const directories = await Promise.all(
-    [first, second].map(async ({ address }) => {
-      const document = await fetchDirectoryDocument(address);
-      return { ...address, pubkey: document.pubkey, oprfKeys: { ...document.oprf.keys }, accepts: document.accepts.map(({ domain }) => domain) };
-    }),
+  const lookups = { LOOKUP_QUOTA: String(lookupQuota), DISCOVERY_RELAYS: urls.join(), OFFER_RELAYS: urls.join() };
+  const theVerifier = await pinned(
+    start(verifier, "127.0.0.1", 3, { ...lookups, OTP_PROVIDER: "fake", SMS_PER_IP_HOUR: "1000", SMS_PER_IP_DAY: "1000", SMS_PER_DAY: "1000" }),
   );
+  const startDirectory = (domain: string, offset: number, { domain: accepted, pubkey } = theVerifier) =>
+    start(directory, domain, offset, { ...lookups, ACCEPTS: `${accepted}=${pubkey}`, NEW_NUMBERS_PER_DAY: String(newNumbersPerDay) });
+  const directories = await Promise.all([startDirectory("one.localhost", 4), startDirectory("two.localhost", 7)].map(pinned));
+  const photos = start(media, "127.0.0.1", 8, { UPLOADS_PER_HOUR: "1000" });
+
   const config: Config = {
+    verifier: theVerifier,
     directories,
     roles: { inbox: urls, market: urls },
     syncRelays,
-    photoServers: [`http://127.0.0.1:${first.server.port}`, `http://localhost:${second.server.port}`],
+    photoServers: [photos.baseUrl],
     priceSources: [],
     nostrRelays: urls,
     webApp: "https://vextr.test",
@@ -71,8 +77,10 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
   return {
     config,
     relays,
+    /** One more, that nobody uses yet. */
+    startDirectory,
     async stop() {
-      await Promise.all([...relays.map((relay) => relay.stop()), first.server.stop(), second.server.stop()]);
+      await Promise.all([...relays, ...running].map((server) => server.stop()));
       rmSync(folder, { recursive: true, force: true });
     },
   };

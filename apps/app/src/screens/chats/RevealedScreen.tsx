@@ -79,8 +79,7 @@ function Revealed({ chat }: { readonly chat: Chat }) {
         intro={text}
         art={<RevealScene {...scene} fills />}
         sideArt={<RevealScene {...scene} fills />}
-        width={800}
-        artWidth={360}
+        {...(theirs && { width: 800, artWidth: 360 })}
         footer={<ClosingActions chat={chat} />}
       >
         {details}

@@ -36,7 +36,7 @@ A scenario stays as it is until the user does something, then the network and th
 | `new` | Just looked around, nobody added. The whole phone flow works from here and fills the market |
 | `web` | The same without an address book and with a browser extension |
 | `denied` | Contacts, camera and notifications refused by the system |
-| `lookup`, `lookup-waiting`, `lookup-limit` | 184 of 248 looked up, limited access to contacts; a directory is silent; limit reached |
+| `lookup`, `lookup-waiting`, `lookup-limit`, `lookup-busy` | 184 of 248 looked up, limited access to contacts; a directory is silent; limit reached; too many new people at a directory today |
 | `quiet` | Two friends, no offers, no chats, follows nobody, my QR code was used |
 | `loading` | First load |
 | `many` | 1,500 offers, 1,750 people, 200 chats, 2,000 messages in chat `open` |
@@ -82,7 +82,7 @@ What to type to get a certain answer:
 | Chat | `useChat`, `useMessages` | `chats`: `markRead`, `accept`, `decline`, `cancelRequest`, `leave`, `block`, `sendText`, `sendPhoto`, `retry`, `react`, `deleteMessage` |
 | Trade | `useChat` | `chats`: `propose`, `agree`, `markDone`, `addToCalendar`; `offers.end` |
 | Reveal | `useChat`, `useMyDetails` | `reveal`: `ask`, `accept`, `askInstead`, `decline`, `addAsFriend` |
-| People | `usePeople`, `useFriends`, `useConnecting`, `useClubs` | `people`: `answer`, `leaveOut`, `resetCircle` |
+| People | `usePeople`, `useFriends`, `useConnecting`, `useBlocked`, `useClubs` | `people`: `answer`, `leaveOut`, `unblock`, `resetCircle` |
 | Friend | `useFriend` | `people`: `rename`, `leaveOut`, `remove`, `block`, `answer` |
 | Clubs, join, share | `useClubs`, `useClub` | `clubs`: `create`, `join`, `leave`; `invites.read` |
 | Me, phone numbers | `useMe` | `account`: `setName`, `setPhoto`, `setMainPhone`, `removePhone` |

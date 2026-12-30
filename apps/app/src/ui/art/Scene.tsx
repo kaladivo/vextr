@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Svg from "react-native-svg";
 import { type Look, you } from "../people/look";
 import { type RevealPhoto, RevealPerson } from "../people/RevealPerson";
-import { type Mode, useMode, useRoom } from "../theme";
+import { type Mode, radius, useMode, useRoom } from "../theme";
 import { ArtBox } from "./ArtBox";
 import { cast } from "./cast";
 import { type Standing, StandingPerson } from "./Crowd";
@@ -64,12 +64,19 @@ function SceneSvg({ height, children }: { readonly height: number; readonly chil
 }
 
 /** The market stall: open with three sellers on Welcome, with only you and two grey shapes on the empty market. */
-export function Stall({ scene }: { readonly scene: keyof typeof people }) {
+export function Stall({
+  scene,
+  isTwice = false,
+}: {
+  readonly scene: keyof typeof people;
+  /** Twice the size, in a browser. */
+  readonly isTwice?: boolean;
+}) {
   const sceneInks = inks[useMode()];
   const { isShort } = useRoom();
   const height = isShort ? SHORT_HEIGHT : scene === "empty" ? EMPTY_HEIGHT : STALL_HEIGHT;
   return (
-    <ArtBox height={height} background="scene" style={styles.box}>
+    <ArtBox height={height} background="scene" style={[styles.box, isTwice && twice]}>
       <Lamplight name="stall" />
       <SceneSvg height={STALL_HEIGHT}>
         <Drawing picture={awning} inks={sceneInks} />
@@ -123,7 +130,7 @@ export function RevealScene({
       <View style={styles.revealed}>
         <RevealPerson
           look={look}
-          size={waiting ? 224 : 260}
+          size={!waiting ? 260 : fills ? 380 : 224}
           theirs
           yours={!waiting}
           photo={photo}
@@ -133,6 +140,9 @@ export function RevealScene({
     </ArtBox>
   );
 }
+
+/** Only whole numbers keep the squares of the lamplight sharp. The corners stay as round as they are. */
+const twice = Platform.select({ web: { zoom: 2, borderRadius: radius.art / 2 } as object });
 
 const styles = StyleSheet.create({
   box: { maxWidth: SCENE_WIDTH, alignSelf: "center" },

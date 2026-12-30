@@ -42,7 +42,7 @@ function audienceFacts({ people, clubs, network }: DemoState): AudienceFacts {
     friends,
     contacts: people.filter(({ connects, leftOut }) => connects && !leftOut).length,
     hasFewFriends: friends < 5,
-    clubs: clubs.map(({ id, name, picture }) => ({ circle: id, name, picture })),
+    clubs: clubs.map(({ id, name }) => ({ circle: id, name })),
     leftOut: people.filter(({ leftOut }) => leftOut).map(({ id, name }) => ({ id, name })),
     hasOneOperator: network.hasOneOperator,
   };

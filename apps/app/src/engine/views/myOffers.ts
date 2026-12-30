@@ -10,7 +10,7 @@ import { statusOf, type OfferCards } from "./offerCards";
 
 const FEW_FRIENDS = 5;
 
-export function createMyOffers({ state, posting, relays, photos }: Parts, { mine, clubPicture }: OfferCards, chats: ChatsView) {
+export function createMyOffers({ state, posting, relays, photos }: Parts, { mine }: OfferCards, chats: ChatsView) {
   const { clubs, clubCircle, people, minute } = state;
   const clubRows = computed(() => sorted(clubs.value.map((club) => ({ circle: clubCircle(club).key.pk, name: club.name })), byName));
 
@@ -61,9 +61,9 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
       friends,
       contacts: people.value.filter(({ connects, leftOut }) => connects && !leftOut).length,
       hasFewFriends: friends < FEW_FRIENDS,
-      clubs: clubRows.value.map((club) => ({ ...club, picture: clubPicture(club.circle) })),
+      clubs: clubRows.value,
       leftOut: people.value.filter(({ leftOut }) => leftOut).map(({ id, name }) => ({ id, name })),
-      hasOneOperator: hasOneOperator(state.directories.value),
+      hasOneOperator: hasOneOperator([state.config.verifier, ...state.directories.value]),
     };
   });
 
@@ -100,6 +100,6 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
 export type MyOffersView = ReturnType<typeof createMyOffers>;
 
 /** Judged by the domain that somebody pays for, because nothing else is known about who runs a server. */
-export function hasOneOperator(directories: readonly { readonly domain: string }[]): boolean {
-  return new Set(directories.map(({ domain }) => domain.split(".").slice(-2).join("."))).size < 2;
+export function hasOneOperator(servers: readonly { readonly domain: string }[]): boolean {
+  return new Set(servers.map(({ domain }) => domain.split(".").slice(-2).join("."))).size < 2;
 }

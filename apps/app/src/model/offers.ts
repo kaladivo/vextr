@@ -43,9 +43,9 @@ export type AudienceFacts = {
   readonly contacts: number;
   /** People could guess that an offer is mine. */
   readonly hasFewFriends: boolean;
-  readonly clubs: readonly { readonly circle: Id; readonly name: string; readonly picture: Photo | null }[];
+  readonly clubs: readonly { readonly circle: Id; readonly name: string }[];
   readonly leftOut: readonly NamedPerson[];
-  /** One operator runs all directories and could read offers to friends of friends. */
+  /** One operator runs the verifier and all directories and could read offers to friends of friends. */
   readonly hasOneOperator: boolean;
 };
 

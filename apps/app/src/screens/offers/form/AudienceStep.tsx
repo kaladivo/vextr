@@ -2,11 +2,11 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type AudienceChoice, type AudienceFacts, useAudience } from "@/model";
-import { ModelClubPicture } from "@/screens/shared/ModelClubPicture";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Joined } from "@/ui/Joined";
 import { ErrorLine, InfoRow, SectionHeading } from "@/ui/Notes";
+import { ClubPicture } from "@/ui/Photo";
 import { CheckboxRow, ChoiceCard } from "@/ui/Row";
 import { Text } from "@/ui/Text";
 import { Touch } from "@/ui/Touch";
@@ -51,11 +51,11 @@ export function AudienceStep({ draft: { audience }, change, problems }: StepProp
         <>
           <SectionHeading>{t("newOffer.audience.clubsHeading")}</SectionHeading>
           <Joined>
-            {clubs.map(({ circle, name, picture }) => (
+            {clubs.map(({ circle, name }) => (
               <CheckboxRow
                 key={circle}
                 title={name}
-                leading={<ModelClubPicture name={name} picture={picture} />}
+                leading={<ClubPicture name={name} seed={circle} />}
                 on={audience.clubs.includes(circle)}
                 onChange={(on) =>
                   set({ clubs: on ? [...audience.clubs, circle] : audience.clubs.filter((other) => other !== circle) })
@@ -70,7 +70,7 @@ export function AudienceStep({ draft: { audience }, change, problems }: StepProp
   );
 }
 
-/** One operator runs all directories, so it could read these offers. */
+/** One operator runs the verifier and all directories, so it could read these offers. */
 function OneOperator() {
   const { t } = useI18n();
   const router = useRouter();

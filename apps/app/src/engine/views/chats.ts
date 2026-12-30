@@ -1,5 +1,5 @@
 import { batch, computed } from "@preact/signals-core";
-import { MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type Trade as CoreTrade } from "@vextr/core";
+import { MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type TimelineItem, type Trade as CoreTrade } from "@vextr/core";
 import { chatNote, nextStep, type Chat, type ChatList, type ChatOffer, type ChatPhase, type ChatRow, type ChatsModel, type Delivery, type MessageContent, type MessageRow, type Preview } from "@/model/chats";
 import { readAmount } from "@/model/drafts";
 import { sorted } from "@/model/list";
@@ -14,7 +14,7 @@ import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
 import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./offerCards";
 
-type Shown = { readonly id: string; readonly mine: boolean; readonly message: ChatMessage; readonly content: MessageContent };
+type Shown = Pick<MessageRow, "id" | "mine" | "content" | "reactions"> & { readonly message: ChatMessage };
 
 export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device }: Parts, cards: OfferCards) {
   const { tables, minute } = state;
@@ -99,37 +99,21 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
 
   // Messages
 
-  /** What can be seen in a chat, oldest first, with one line for each thing that was decided. */
-  function shownIn(chat: OpenChat): readonly Shown[] {
-    const all = sorted(chat.messages.map(({ message }) => message), (a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-    const deleted = new Set(all.flatMap((message) => (message.type === "delete" ? message.ids.map((id) => `${message.from} ${id}`) : [])));
-    const approvals = new Set([chat.state.trade, ...chat.state.earlierTrades].flatMap((trade) => (trade?.agreed ? [trade.id] : [])));
-    let hasRevealed = false;
-    const contentOf = (message: ChatMessage): MessageContent | null => {
-      switch (message.type) {
-        case "request":
-        case "text":
-          return deleted.has(`${message.from} ${message.id}`) ? { type: "deleted" } : { type: message.type, text: message.text };
-        case "file":
-          return deleted.has(`${message.from} ${message.id}`) ? { type: "deleted" } : { type: "photo", photo: photos.photoOf(message.file) };
-        case "accept":
-          return { type: "event", event: "accepted" };
-        case "trade-ok":
-          return approvals.delete(message.re) ? { type: "event", event: "agreed" } : null;
-        case "reveal-ok": {
-          if (isMine(chat, message) || hasRevealed) return null;
-          hasRevealed = true;
-          return { type: "event", event: "revealed" };
-        }
-        default:
-          return null;
-      }
-    };
-    return all.flatMap((message) => {
-      const content = contentOf(message);
-      return content ? [{ id: message.id, mine: isMine(chat, message), message, content }] : [];
-    });
+  function contentOf(item: TimelineItem): MessageContent {
+    if (item.type === "deleted") return { type: "deleted" };
+    if (item.type !== "message") return { type: "event", event: item.type };
+    const { message } = item;
+    return message.type === "file" ? { type: "photo", photo: photos.photoOf(message.file) } : { type: message.type, text: message.text };
   }
+
+  const shownIn = (chat: OpenChat): readonly Shown[] =>
+    chat.state.timeline.map((item) => ({
+      id: item.message.id,
+      mine: isMine(chat, item.message),
+      message: item.message,
+      content: contentOf(item),
+      reactions: item.type === "message" ? item.reactions.map(({ from, emoji }) => ({ emoji, mine: from === chat.me.pk })) : [],
+    }));
 
   function previewOf({ content, mine }: Shown): Preview | null {
     if (content.type === "event") return null;
@@ -141,10 +125,9 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     if (!chat) return [];
     const shown = shownIn(chat);
     const byId = new Map(shown.map((item) => [item.id, item]));
-    const reactions = new Map(chat.state.timeline.map((item) => [item.message.id, item.reactions]));
     const stored = new Map(chat.messages.map((item) => [item.message.id, item]));
     let day = "";
-    return shown.map(({ id, mine, message, content }) => {
+    return shown.map(({ id, mine, message, content, reactions }) => {
       const itsDay = new Date(message.at * 1000).toDateString();
       const startsDay = itsDay !== day;
       day = itsDay;
@@ -158,7 +141,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
         startsDay,
         content,
         replyTo: original && preview && content.type !== "deleted" ? { id: original.id, preview } : null,
-        reactions: (reactions.get(id) ?? []).map(({ from, emoji }) => ({ emoji, mine: from === chat.me.pk })),
+        reactions,
         delivery: mine && own && content.type !== "event" ? deliveryOf(own) : null,
       };
     });

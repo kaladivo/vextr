@@ -43,18 +43,18 @@ function DoorCard({ icon, title, gives, needs, result, isRunning = false, to }: 
       <View style={[styles.words, isWide && styles.tallWords]}>
         <Text variant="offerTitle">{title}</Text>
         <Text>{gives}</Text>
-        {result === null ? (
-          <Text variant="meta" colour="ink2" style={[styles.needs, isWide && styles.atEnd]}>
-            {needs}
+        <View style={[styles.last, isWide && styles.atEnd]}>
+          {result !== null && <Icon name={isRunning ? "time" : "check"} size={16} colour={isRunning ? "ink2" : "ok"} />}
+          <Text
+            variant="meta"
+            strong={result !== null}
+            colour={result === null ? "ink2" : isRunning ? "ink" : "ok"}
+            style={styles.lastWords}
+          >
+            {result ?? needs}
           </Text>
-        ) : (
-          <View style={[styles.result, isWide && styles.atEnd]}>
-            <Icon name={isRunning ? "time" : "check"} size={16} colour={isRunning ? "ink2" : "ok"} />
-            <Text variant="meta" strong colour={isRunning ? "ink" : "ok"} style={styles.shrink}>
-              {result}
-            </Text>
-          </View>
-        )}
+          {isWide && arrow}
+        </View>
       </View>
       {!isWide && arrow}
     </Touch>
@@ -98,7 +98,7 @@ export function BringScreen({ isAfterPeople }: { readonly isAfterPeople: boolean
         />
       }
     >
-      <Crowd picture={isWide ? "five" : "three"} height={isWide ? 200 : 170} />
+      <Crowd picture={isWide ? "row" : "three"} height={isWide ? 236 : 170} />
       <View style={styles.intro}>
         <Intro title={t("bringPeople.choose.title")}>{t("bringPeople.choose.subtitle")}</Intro>
       </View>
@@ -149,14 +149,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 0,
-    padding: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 20,
     minHeight: 240,
   },
   icon: { width: 56, height: 56, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   words: { flexGrow: 1, flexShrink: 1, flexBasis: 0, gap: 1 },
   tallWords: { flexBasis: "auto", alignSelf: "stretch" },
-  needs: { marginTop: 5 },
   atEnd: { marginTop: "auto", paddingTop: 12 },
-  result: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
-  shrink: { flexShrink: 1 },
+  last: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 5 },
+  lastWords: { flex: 1 },
 });

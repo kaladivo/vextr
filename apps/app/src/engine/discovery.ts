@@ -65,7 +65,7 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends) 
     if (events.length === 0 && problems.length > 0) return null;
     const { contacts } = friends.context.value;
     const wanted = events.filter(({ tags }) => tags.some(([name, hash]) => name === "d" && hash !== undefined && contacts.has(hash)));
-    const found = resolveDiscoveries(wanted.flatMap((event) => parseDiscovery(secp, event, attesters.value, unixNow()) ?? []));
+    const found = resolveDiscoveries(wanted.flatMap((event) => parseDiscovery(secp, event, attesters, unixNow()) ?? []));
     batch(() => {
       for (const { attestation, pubkey, relays: named } of found.values()) {
         const verdict = judgeContact(attestation, friends.context.value);

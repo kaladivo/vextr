@@ -70,7 +70,13 @@ export function ChatsScreen() {
             if (item.type === "heading") return <SectionHeading>{t(`chats.sections.${item.id}`)}</SectionHeading>;
             // Beside the page of a request the row only opens it, because the answers are there.
             return item.type === "request" && !isWide ? (
-              <RequestCard chat={item.chat} onOpen={open} onAccept={accept} onDecline={setDeclining} />
+              <RequestCard
+                chat={item.chat}
+                isFirst={item.id === requests[0]?.id}
+                onOpen={open}
+                onAccept={accept}
+                onDecline={setDeclining}
+              />
             ) : (
               <ChatLine chat={item.chat} href={hrefOf(item.id)} selected={item.id === openId} onOpen={open} />
             );

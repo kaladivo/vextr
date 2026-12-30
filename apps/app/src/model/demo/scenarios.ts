@@ -21,6 +21,7 @@ const newcomer = (): DemoState => ({
   verification: { step: "number", sending: false, problem: null, sendAgainAt: null },
   contacts: "not asked",
   people: [],
+  blocked: [],
   addressBook: ADDRESS_BOOK,
   questions: [],
   lookup: { state: "none" },
@@ -81,6 +82,7 @@ function full(): DemoState {
     verification: { step: "verified", number: "+420 777 000 200" },
     contacts: "ready",
     people: PEOPLE,
+    blocked: [{ id: "blocked-1", name: "Pavel z burzy" }],
     questions: [
       { type: "new key", id: "question-eva", friend: { id: "marek", name: "Marek Šimek" }, source: "phone" },
       { type: "late code", id: "question-late", name: "Terka z práce" },
@@ -102,8 +104,8 @@ function full(): DemoState {
     myOffers: mine,
     chats: talks,
     clubs: [
-      { id: "club-bitcoiners", name: "Brno Bitcoin klub", picture: photo("bitcoiners"), qr: "vextr:club/bitcoiners", link: "https://vextr.example/club#bitcoiners" },
-      { id: "club-cyclists", name: "Cyklo Vysočina", picture: photo("cyclists"), qr: "vextr:club/cyclists", link: "https://vextr.example/club#cyclists" },
+      { id: "club-bitcoiners", name: "Brno Bitcoin klub", qr: "vextr:club/bitcoiners", link: "https://vextr.example/club#bitcoiners" },
+      { id: "club-cyclists", name: "Cyklo Vysočina", qr: "vextr:club/cyclists", link: "https://vextr.example/club#cyclists" },
     ],
     me: {
       name: "Tereza Malá",
@@ -158,9 +160,10 @@ function trouble(): DemoState {
   };
 }
 
-const directories = (secondAnswers: boolean) => [
+const servers = (secondAnswers: boolean) => [
   { name: "one.directory.example", answers: true },
   { name: "two.directory.example", answers: secondAnswers },
+  { name: "verifier.example", answers: true },
 ];
 
 const lookingUp = (): DemoState => ({
@@ -169,7 +172,7 @@ const lookingUp = (): DemoState => ({
   verification: { step: "verified", number: "+420 777 000 200" },
   contacts: "limited",
   people: ADDRESS_BOOK.map((person) => ({ ...person, leftOut: ["taxi", "boss", "person-43"].includes(person.id) })),
-  lookup: { state: "running", done: 184, total: 248, directories: directories(true) },
+  lookup: { state: "running", done: 184, total: 248, servers: servers(true) },
   setup: [{ type: "notifications" }, { type: "recovery phrase" }],
   me: { name: null, photo: null, phones: [{ id: "phone-1", number: "+420 777 000 200", verified: true, isMain: true }], nostr: null },
 });
@@ -205,11 +208,15 @@ export const SCENARIOS = {
   lookup: lookingUp,
   "lookup-waiting": () => ({
     ...lookingUp(),
-    lookup: { state: "waiting", done: 184, total: 248, directories: directories(false) },
+    lookup: { state: "waiting", done: 184, total: 248, servers: servers(false) },
   }),
   "lookup-limit": () => ({
     ...lookingUp(),
-    lookup: { state: "limit reached", done: 184, total: 248, moreAt: now() + 9 * HOUR },
+    lookup: { state: "limit reached", done: 184, total: 248, isMine: true, moreAt: now() + 9 * HOUR },
+  }),
+  "lookup-busy": () => ({
+    ...lookingUp(),
+    lookup: { state: "limit reached", done: 0, total: 248, isMine: false, moreAt: now() + 9 * HOUR },
   }),
   quiet: () => ({
     ...full(),

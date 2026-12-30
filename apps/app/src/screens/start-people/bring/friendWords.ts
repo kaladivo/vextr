@@ -1,6 +1,6 @@
 import { useI18n } from "@/i18n";
 
-export type FriendProblem = "unknown" | "expired" | "own code" | "already friends" | "no name";
+export type FriendProblem = "unknown" | "expired" | "own code" | "already friends" | "blocked" | "no name";
 
 /** Why somebody cannot be added. */
 export const useFriendProblemWords = () => {
@@ -11,6 +11,7 @@ export const useFriendProblemWords = () => {
       expired: t("bringPeople.qr.errors.expiredCode"),
       "own code": t("bringPeople.qr.errors.ownCode"),
       "already friends": t("bringPeople.qr.alreadyFriends"),
+      blocked: t("bringPeople.qr.errors.blocked"),
       "no name": t("bringPeople.qr.nicknameHelper"),
     })[problem];
 };

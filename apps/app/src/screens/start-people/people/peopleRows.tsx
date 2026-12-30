@@ -2,10 +2,9 @@ import type { ListRenderItemInfo } from "@shopify/flash-list";
 import { memo } from "react";
 import { useI18n } from "@/i18n";
 import { type ClubRow as Club, type ConnectingRow, type FriendRow as Friend, model } from "@/model";
-import { ModelClubPicture } from "@/screens/shared/ModelClubPicture";
 import { useDetail } from "@/shell/navigation";
 import { PersonRow } from "@/ui/PersonRows";
-import { Initials } from "@/ui/Photo";
+import { ClubPicture, Initials } from "@/ui/Photo";
 import { useRoom } from "@/ui/theme";
 import { SwitchPerson } from "../parts/SwitchPerson";
 import { useFriendNote } from "./friendWords";
@@ -28,10 +27,10 @@ export const FriendRow = memo(function FriendRow({ friend }: { readonly friend: 
   );
 });
 
-export const ClubRow = memo(function ClubRow({ club: { id, name, picture } }: { readonly club: Club }) {
+export const ClubRow = memo(function ClubRow({ club: { id, name } }: { readonly club: Club }) {
   return (
     <PersonRow
-      picture={<ModelClubPicture name={name} picture={picture} size={44} />}
+      picture={<ClubPicture name={name} seed={id} size={44} />}
       name={name}
       {...useOpenRow("club", id)}
     />

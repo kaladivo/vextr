@@ -13,10 +13,12 @@ import { Text } from "@/ui/Text";
 export function OfferConnections({
   connections,
   limit = Number.POSITIVE_INFINITY,
+  hasPictures = true,
 }: {
   readonly connections: readonly Connection[];
   /** The rest is behind "Show 3 more". */
   readonly limit?: number;
+  readonly hasPictures?: boolean;
 }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -31,14 +33,16 @@ export function OfferConnections({
         words={(connection) => offerConnectionWords(i18n, connection)}
         note={t("offerDetail.connection.nobodyVouches")}
         onAsk={setAsked}
-      />
-      {rest > 0 && (
-        <View style={styles.more}>
-          <Row compact onPress={() => setShowsAll(true)} trailing={arrow}>
-            <Text strong>{t("offerDetail.connection.showMore", { count: rest })}</Text>
-          </Row>
-        </View>
-      )}
+        hasPictures={hasPictures}
+      >
+        {rest > 0 && (
+          <View style={styles.more}>
+            <Row compact onPress={() => setShowsAll(true)} trailing={arrow}>
+              <Text strong>{t("offerDetail.connection.showMore", { count: rest })}</Text>
+            </Row>
+          </View>
+        )}
+      </Connections>
       <AskFriendSheet friend={asked} about={null} onClose={() => setAsked(null)} />
     </>
   );

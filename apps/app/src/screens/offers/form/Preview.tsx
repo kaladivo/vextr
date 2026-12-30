@@ -46,6 +46,6 @@ export function PreviewPanel({
 
 const styles = StyleSheet.create({
   note: { paddingTop: 10, paddingHorizontal: 4 },
-  panel: { width: "45%", maxWidth: 440, marginVertical: 24, marginRight: 16, borderRadius: radius.art, padding: 20 },
+  panel: { marginVertical: 24, borderRadius: radius.art, padding: 20 },
   middle: { flex: 1, justifyContent: "center" },
 });
