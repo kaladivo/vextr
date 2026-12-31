@@ -425,7 +425,7 @@ export const cs: Texts = {
     },
     verifier: {
       title: "Ověřovací server a adresáře",
-      text: "Používají se jen tehdy, když potvrdíš telefonní číslo nebo npub. Ověřovací server ho při kontrole vidí a na disk ho neukládá. Oba adresáře ho nikdy nedostanou. Každý z těchto serverů vidí tvoji IP adresu a kolik kontaktů kontroluješ, ale ne které. Kvůli kvótám a limitům ukládají jen hashe: u IP adres na jeden den, u čísel a npubů nejvýše na 2 roky od posledního potvrzení. Jednou za měsíc ověřovací server podepíše průkaz, díky kterému se tvoje nahlášení nabídek počítají. Nevidí, co podepisuje, a nejvýše 3 měsíce si pamatuje, že číslo průkaz dostalo, také jen jako hash.",
+      text: "Používají se jen tehdy, když potvrdíš telefonní číslo nebo npub. Ověřovací server ho při kontrole vidí a na disk ho neukládá. Oba adresáře ho nikdy nedostanou. Každý z těchto serverů vidí tvoji IP adresu a kolik kontaktů kontroluješ, ale ne které. Kvůli kvótám a limitům ukládají jen hashe: u IP adres na jeden den, u čísel a npubů nejvýše na 2 roky od posledního potvrzení. Jednou za měsíc ověřovací server podepíše token, díky kterému se tvoje nahlášení nabídek počítají. Nevidí, co podepisuje, a nejvýše 3 měsíce si pamatuje, že číslo token dostalo, také jen jako hash.",
     },
     sms: {
       title: "Poskytovatel SMS: Prelude",
