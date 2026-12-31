@@ -271,7 +271,10 @@ function Actions({ offer: { id, status, endsAt, audience } }: { readonly offer: 
   };
   const isPaused = status === "paused";
   const pause = () => model.offers.pause(id);
-  const resume = () => (goesToNobody(audience) ? router.push(editHref(id, "audience")) : model.offers.resume(id));
+  const resume = () =>
+    goesToNobody(audience)
+      ? router.push({ pathname: "/my-offer/[id]/edit", params: { id, step: "audience", resume: "yes" } })
+      : model.offers.resume(id);
   return (
     <View style={styles.actions}>
       <Buttons>

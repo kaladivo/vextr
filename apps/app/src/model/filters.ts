@@ -139,7 +139,6 @@ function fits(offer: OfferCard, filters: Filters, rateOf: RateOf): boolean {
   );
 }
 
-/** Only what the card shows. */
 const nameIn = (connection: Connection): readonly string[] =>
   connection.via === "club" ? [connection.name] : "person" in connection ? [connection.person.name] : [];
 

@@ -16,7 +16,16 @@ const readStep = (step: string | undefined): Step => {
   return known ? stepOf(known) : "price";
 };
 
-export function EditOfferScreen({ id, step }: { readonly id: string; readonly step?: string }) {
+export function EditOfferScreen({
+  id,
+  step,
+  resume,
+}: {
+  readonly id: string;
+  readonly step?: string;
+  /** With any value, saving also puts the paused offer back on the market. */
+  readonly resume?: string;
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const goBack = useGoBack({ pathname: "/my-offer/[id]", params: { id } });
@@ -24,6 +33,10 @@ export function EditOfferScreen({ id, step }: { readonly id: string; readonly st
   const [first] = useState<OfferDraft | null>(page?.draft ?? null);
   const [isAsking, setIsAsking] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
+  const finish = () => {
+    if (resume) model.offers.resume(id);
+    goBack();
+  };
   const discard = () => {
     setIsLeaving(true);
     goBack();
@@ -48,10 +61,10 @@ export function EditOfferScreen({ id, step }: { readonly id: string; readonly st
         page={page}
         start={readStep(step)}
         title={t("newOffer.editTitle")}
-        finishLabel={t("newOffer.publish.saveChanges")}
+        finishLabel={t(resume ? "newOffer.myOffer.resume" : "newOffer.publish.saveChanges")}
         onClose={() => (isChanged ? setIsAsking(true) : discard())}
         onDiscard={discard}
-        onPublished={goBack}
+        onPublished={finish}
       />
       <ConfirmSheet
         title={t("newOffer.leaveConfirm.title")}
