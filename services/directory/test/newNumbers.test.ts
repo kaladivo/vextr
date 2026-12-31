@@ -40,7 +40,7 @@ function limitedTo(limit: number) {
 test("a verifier brings a limited number of new numbers per day, known ones are not held up", async () => {
   const { node, newHash, lookUp } = limitedTo(3);
   const known = [newHash(), newHash(), newHash()];
-  for (const hash of known) expect((await lookUp(hash)).remaining).toBe(999);
+  for (const hash of known) expect((await lookUp(hash)).remaining).toBe(1000);
   await lookUp(known[0] ?? "");
 
   const late = newHash();
@@ -53,7 +53,7 @@ test("a verifier brings a limited number of new numbers per day, known ones are 
   expect(await outcomes(known.map((hash) => lookUp(hash)))).toEqual({ ok: 3 });
 
   node.timeShift = error.retryAfter ?? 0;
-  expect((await lookUp(late)).remaining).toBe(999);
+  expect((await lookUp(late)).remaining).toBe(1000);
 });
 
 test("parallel requests cannot get past the limit", async () => {
@@ -82,10 +82,10 @@ test("each verifier has its own limit, and copied hashes of another one count as
   expect(await codeOf(lookUp(newHash()))).toBe("verifier_daily_limit");
 
   // Its own quota as well, so one verifier cannot use up the lookups of another one's users.
-  expect((await lookUp(hashes[0] ?? "", other)).remaining).toBe(999);
+  expect((await lookUp(hashes[0] ?? "", other)).remaining).toBe(1000);
   await lookUp(newHash(), other);
   expect(await codeOf(lookUp(hashes[1] ?? "", other))).toBe("verifier_daily_limit");
-  expect((await lookUp(hashes[1] ?? "")).remaining).toBe(998);
+  expect((await lookUp(hashes[1] ?? "")).remaining).toBe(999);
 });
 
 test("the operator sees how many new numbers each verifier brings, and nothing about people", async () => {
