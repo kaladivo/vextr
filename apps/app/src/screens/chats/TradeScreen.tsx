@@ -5,6 +5,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
 import { type Chat, model } from "@/model";
 import { Button } from "@/ui/Button";
+import { deliveryWords } from "@/ui/chat/Bubble";
 import { TradeTerms } from "@/ui/chat/Trade";
 import { ErrorLine, InfoRow } from "@/ui/Notes";
 import { arrow, Row } from "@/ui/Row";
@@ -24,8 +25,10 @@ export function TradeScreen({ id, reveal }: { readonly id: string; readonly reve
 
 /** All terms, what they were before, and what matters for them. */
 function Trade({ chat, showsReveal }: { readonly chat: Chat; readonly showsReveal: boolean }) {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const trade = useTrade(chat);
+  const waiting = deliveryWords(i18n, chat.unsent.trade);
   const { state, lines } = trade;
   const isOpen = chat.phase.type === "open";
   const intros = {

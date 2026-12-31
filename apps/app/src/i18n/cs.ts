@@ -1195,8 +1195,8 @@ export const cs: Copy = {
         confirm: "Zrušit žádost",
         keep: "Nechat žádost",
       },
-      declinedTitle: "Žádost odmítnuta",
       showAll: "Zobrazit všechny žádosti ({count})",
+      declinedTitle: "Žádost odmítnuta",
       declinedWithReason: "Důvod: {reason}",
       declinedNoReason: "Druhá strana tuhle žádost odmítla.",
       cooldownNote: {
@@ -1215,6 +1215,7 @@ export const cs: Copy = {
       you: "Ty",
       composerPlaceholder: "Napiš zprávu",
       tooLong: "Zpráva je moc dlouhá. Rozděl ji na dvě.",
+      noRoom: "V zařízení není volné místo, takže se nic neodeslalo. Uvolni trochu prostoru a pošli to znovu.",
       photoHelper: "Údaje o poloze před odesláním odstraníme.",
       friendInvite: "Pozvánka mezi kamarády: {name}",
       clubInvite: "Klubová pozvánka: {club}",
@@ -1235,6 +1236,8 @@ export const cs: Copy = {
       deletedPlaceholder: "Zpráva smazána",
       status: {
         sending: "Odesílá se",
+        late: "Zatím neodesláno, zkoušíme to dál",
+        notSaved: "Neuloženo, v zařízení není místo",
         sent: "Odesláno",
         failed: "Nepodařilo se odeslat. Klepni a zkus to znovu.",
         failedMouse: "Nepodařilo se odeslat. Klikni a zkus to znovu.",
@@ -1249,9 +1252,9 @@ export const cs: Copy = {
       },
       blockChat: "Zablokovat chat",
       blockConfirm: {
-        title: "Zablokovat tohoto člověka?",
-        body: "V tomhle chatu ti už nenapíše. Pokud máte společný kontakt, nabídky od tohoto člověka se k tobě přes něj pořád můžou dostat.",
-        confirm: "Zablokovat",
+        title: "Zablokovat tenhle chat?",
+        body: "Druhá strana ti sem už nenapíše. Vextr neví, kdo to je, takže se ti může ozvat k jiné nabídce. Kamarády blokuješ na jejich stránce v Lidech.",
+        confirm: "Zablokovat chat",
       },
       youLeft: "Už nejsi v tomhle chatu.",
       otherLeft: "Druhá strana opustila tenhle chat.",
@@ -1946,6 +1949,10 @@ export const cs: Copy = {
       body: "Používej vždy jen jednu kartu nebo aplikaci, ať se ti data nerozejdou.",
       action: "Použít tady",
     },
+    fullStorage: {
+      title: "V zařízení není volné místo",
+      body: "Nové zprávy a změny se neukládají ani neodesílají a po zavření Vextru se ztratí. Uvolni trochu prostoru, pak to půjde samo dál.",
+    },
     temporaryStorage: {
       title: "Dočasné úložiště prohlížeče",
       body: "Anonymní okno může po zavření smazat tvoje data. Ulož si svůj obnovovací klíč, nebo přejdi do běžného okna.",
@@ -1964,8 +1971,6 @@ export const cs: Copy = {
       rateLimited: "Moc požadavků najednou. Počkej minutu a zkus to znovu.",
       wrongClock:
         "Hodiny v tomhle zařízení nesedí. Zapni automatický čas, jinak tvoje nabídky a zprávy nedorazí.",
-      storageFull:
-        "V zařízení dochází místo. Uvolni trochu prostoru a zkus to znovu.",
       notPicture: "Tenhle soubor není obrázek.",
       cameraDenied:
         "Přístup k fotoaparátu je vypnutý. Povol ho v nastavení zařízení.",

@@ -19,6 +19,7 @@ export const useTradeActions = (chat: Chat) => {
   return {
     summary: {
       state,
+      unsent: chat.unsent.trade,
       lines,
       agreeLabel,
       onAgree: agree,

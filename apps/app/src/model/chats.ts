@@ -4,6 +4,8 @@ import type { Reveal } from "./reveal";
 import type { AvatarSeed, Connection, Id, OfferSummary, Photo, PhotoProblem, PickedPhoto, Seconds } from "./shared";
 import type { SafetyTip, Trade, TradeTerms } from "./trade";
 
+export { MAX_TEXT } from "@vextr/core";
+
 /** Hidden until they show themselves. `known.name` stays null when they showed only a phone number or an npub. */
 export type ChatPerson = {
   readonly avatar: AvatarSeed;
@@ -61,8 +63,11 @@ export type ChatList = {
   readonly empty: "no chats" | "nothing found" | null;
 };
 
-/** `waiting`: no connection, which is no error. `failed`: servers refused it, `retry` helps. */
-export type Delivery = "waiting" | "sending" | "sent" | "failed";
+/**
+ * `waiting`: no connection, which is no error. `late`: servers do not answer, and the app keeps trying. `not saved`: the
+ * device is full, and nothing is sent before it is saved. `failed`: servers refused it, `retry` helps.
+ */
+export type Delivery = "waiting" | "sending" | "late" | "not saved" | "sent" | "failed";
 
 /** Decides what is at the bottom: `open` has the composer, `asked me` the two buttons, `asked them` cancel. */
 export type ChatPhase =
@@ -104,6 +109,8 @@ export type Chat = {
   readonly next: NextStep | null;
   /** For the current terms. */
   readonly safety: readonly SafetyTip[];
+  /** What I last said about it has not left this device. Null when it has. */
+  readonly unsent: { readonly trade: Delivery | null; readonly reveal: Delivery | null };
   readonly unread: number;
 };
 
@@ -129,7 +136,7 @@ export type MessageRow = {
   readonly content: MessageContent;
   readonly replyTo: { readonly id: Id; readonly preview: Preview } | null;
   readonly reactions: readonly { readonly emoji: string; readonly mine: boolean }[];
-  /** Null for their messages. */
+  /** Null for their messages, and for a line of the app once it is sent. */
   readonly delivery: Delivery | null;
 };
 
@@ -149,15 +156,16 @@ export type ChatsModel = {
   leave(chatId: Id): void;
   /** Only this chat. The person has another key for every offer. */
   block(chatId: Id): void;
+  /** The chat stays closed, but they can ask about the offer again. */
+  unblock(chatId: Id): void;
 
-  sendText(chatId: Id, text: string, replyTo: Id | null): Outcome<Reason<"empty" | "too long">>;
-  sendPhoto(chatId: Id, photo: PickedPhoto): Promise<Outcome<Reason<PhotoProblem>>>;
+  /** `no room`: the device is full, and the message would be lost. */
+  sendText(chatId: Id, text: string, replyTo: Id | null): Outcome<Reason<"empty" | "too long" | "no room">>;
+  sendPhoto(chatId: Id, photo: PickedPhoto): Promise<Outcome<Reason<PhotoProblem | "no room">>>;
   retry(chatId: Id, messageId: Id): void;
   /** Null takes my reaction back. */
   react(chatId: Id, messageId: Id, emoji: string | null): void;
   /** Asks the other app to remove it, too. One that was never sent just disappears. */
-  /** The chat stays closed, but they can ask about the offer again. */
-  unblock(chatId: Id): void;
   deleteMessage(chatId: Id, messageId: Id): void;
 
   propose(chatId: Id, terms: TradeTerms): Outcome<Reason<"empty" | "place too long" | "invalid amount">>;

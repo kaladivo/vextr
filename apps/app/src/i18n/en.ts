@@ -1151,8 +1151,8 @@ export const en = {
         confirm: "Cancel request",
         keep: "Keep request",
       },
-      declinedTitle: "Request declined",
       showAll: "Show all requests ({count})",
+      declinedTitle: "Request declined",
       declinedWithReason: "Reason: {reason}",
       declinedNoReason: "The other person declined this request.",
       cooldownNote: {
@@ -1169,6 +1169,7 @@ export const en = {
       you: "You",
       composerPlaceholder: "Write a message",
       tooLong: "This message is too long. Split it into two.",
+      noRoom: "This device has no free space, so nothing was sent. Free up some space and send it again.",
       photoHelper: "Location data is removed before sending.",
       friendInvite: "Friend invitation from {name}",
       clubInvite: "Club invitation: {club}",
@@ -1189,6 +1190,8 @@ export const en = {
       deletedPlaceholder: "Message deleted",
       status: {
         sending: "Sending",
+        late: "Not sent yet, still trying",
+        notSaved: "Not saved, no space on this device",
         sent: "Sent",
         failed: "Not sent. Tap to retry.",
         failedMouse: "Not sent. Click to retry.",
@@ -1890,6 +1893,10 @@ export const en = {
       body: "Use one tab or app at a time so your data stays in sync.",
       action: "Use it here",
     },
+    fullStorage: {
+      title: "No free space on this device",
+      body: "New messages and changes are not saved or sent, and closing Vextr loses them. Free up some space and it goes on by itself.",
+    },
     temporaryStorage: {
       title: "Temporary browser storage",
       body: "This private window may erase your data when it closes. Save your recovery key or switch to a regular window.",
@@ -1908,7 +1915,6 @@ export const en = {
       rateLimited: "Too many requests right now. Wait a minute and try again.",
       wrongClock:
         "Your device clock is off. Turn on automatic time so your offers and messages get through.",
-      storageFull: "Your device is low on storage. Free up space and try again.",
       notPicture: "This file is not a picture.",
       cameraDenied:
         "Camera access is off. Allow it in device settings to take photos.",

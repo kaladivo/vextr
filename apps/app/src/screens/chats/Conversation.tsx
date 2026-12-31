@@ -214,7 +214,7 @@ function Dock({
     );
   const strip = (
     <View style={styles.strip}>
-      <TradeStrip state={summary.state} changed={changed} canWait={summary.canWait} onReview={onReview} />
+      <TradeStrip state={summary.state} unsent={summary.unsent} changed={changed} canWait={summary.canWait} onReview={onReview} />
       {isOpen && reveal.question.state === "they asked" && (
         <View style={styles.inStrip}>
           <RevealLine chat={chat} />

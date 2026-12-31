@@ -34,11 +34,20 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     return { ...summaryOf(row.snapshot), id, mine: isAuthor, status };
   }
 
+  const isFull = () => state.database.value?.health.value === "full";
+
   function deliveryOf({ message, sent }: OpenChat["messages"][number]): Delivery {
     if (sent) return "sent";
+    if (isFull()) return "not saved";
     if (relays.isOffline.value) return "waiting";
     const isRefused = sending.failed.value.has(message.id) || (message.type === "file" && photos.failed.value.has(message.file.encryptedHash));
-    return isRefused ? "failed" : "sending";
+    if (isRefused) return "failed";
+    return message.at < minute.value - LATE ? "late" : "sending";
+  }
+
+  function unsentOf(chat: OpenChat, types: readonly ChatContent["type"][]): Delivery | null {
+    const unsent = chat.messages.findLast(({ message, sent }) => !sent && types.includes(message.type) && isMine(chat, message));
+    return unsent ? deliveryOf(unsent) : null;
   }
 
   function phaseOf(chat: OpenChat, offer: ChatOffer): ChatPhase {
@@ -160,7 +169,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
         content,
         replyTo: original && preview && content.type !== "deleted" ? { id: original.id, preview } : null,
         reactions,
-        delivery: mine && own && content.type !== "event" ? deliveryOf(own) : null,
+        delivery: mine && own && !(content.type === "event" && own.sent) ? deliveryOf(own) : null,
       };
     });
   });
@@ -236,6 +245,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       ),
     cancelRequest: (chatId) => say(chatId, ({ isAuthor, state: { phase } }, re) => (!isAuthor && phase === "requested" ? { type: "cancel", re } : null)),
     leave: (chatId) => say(chatId, ({ state: { phase } }, re) => (phase === "accepted" ? { type: "leave", re } : null)),
+    unblock: (chatId) => tables.chat.change(chatId, { blocked: false }),
     block(chatId) {
       batch(() => {
         model.leave(chatId);
@@ -245,15 +255,16 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       });
     },
 
-    unblock: (chatId) => tables.chat.change(chatId, { blocked: false }),
     sendText(chatId, text, replyTo) {
       const trimmed = text.trim();
       if (!trimmed) return fail("empty");
       if (trimmed.length > MAX_TEXT) return fail("too long");
+      if (isFull()) return fail("no room");
       say(chatId, () => ({ type: "text", text: trimmed, re: replyTo }));
       return done;
     },
     async sendPhoto(chatId, picked) {
+      if (isFull()) return fail("no room");
       const added = await photos.add(picked);
       if (!added.ok) return added;
       say(chatId, () => ({ type: "file", file: added.value }));

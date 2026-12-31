@@ -65,6 +65,7 @@ function chatPage({ chats: all, isLoading }: DemoState, id: Id): Page<"chat", Ch
       ...rest,
       next: phase.type === "open" ? nextStep(trade, reveal) : null,
       safety: safetyTips(offer, offer.mine, terms),
+      unsent: { trade: null, reveal: null },
     },
   };
 }
@@ -163,8 +164,8 @@ export const chats: ChatsModel = {
   cancelRequest: (chatId) => changeChat(chatId, () => ({ phase: { type: "cancelled", by: "me" } })),
   leave: (chatId) => changeChat(chatId, () => ({ phase: { type: "left", by: "me" }, unread: 0 })),
   block: (chatId) => changeChat(chatId, () => ({ phase: { type: "blocked" }, unread: 0 })),
-
   unblock: (chatId) => changeChat(chatId, () => ({ phase: { type: "left", by: "me" } })),
+
   sendText(chatId, text, replyTo) {
     const trimmed = text.trim();
     if (!trimmed) return fail("empty");

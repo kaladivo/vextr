@@ -277,7 +277,7 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     save,
     start: () =>
       effect(() => {
-        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value];
+        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value, state.database.value?.health.value];
         loop.wake();
       }),
     /** Once an hour. Returns the offers that live longer now. */
