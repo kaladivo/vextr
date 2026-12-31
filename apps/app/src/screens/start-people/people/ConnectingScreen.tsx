@@ -5,10 +5,11 @@ import { Text } from "@/ui/Text";
 import { renderConnecting } from "./peopleRows";
 import { PersonList } from "./PersonList";
 
-export function ConnectingScreen() {
+/** `name` is who somebody came to change. */
+export function ConnectingScreen({ name = "" }: { readonly name?: string }) {
   const { t } = useI18n();
   const { connecting } = usePeople();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(name);
   return (
     <PersonList
       title={t("people.connecting.heading")}
