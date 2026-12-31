@@ -1719,6 +1719,26 @@ export const en = {
         changeConfirmButton: "Apply changes",
       },
     },
+    install: {
+      homeScreen: "Add to home screen",
+      dock: "Add to Dock",
+      computer: "Install on this computer",
+      introTitle: "Open Vextr like any other app",
+      ownStorage:
+        "The app has its own storage and starts empty. Your recovery key brings your account to it.",
+      sameStorage: "Your account and everything in it will be there, too.",
+      saveKey: "Save your recovery key.",
+      share: "Tap Share in the browser. It may be in the menu with three dots.",
+      addToHomeScreen: "Choose Add to Home Screen. You may find it under View More.",
+      addToDock: "In the File menu of the browser choose Add to Dock.",
+      menu: "Open the menu of the browser and choose Add to Home screen or Install.",
+      restore: "Open the new app, choose \"I have an account\" and enter the recovery key.",
+      why: "This browser may delete the data of a website you have not used for a week. It does not do that to an installed app.",
+      startsEmpty:
+        "Do you use Vextr in the browser already? Choose \"I have an account\" and enter your recovery key.",
+      openedElsewhere: "Do you have Vextr on your home screen? Copy the link and paste it there when you add a friend.",
+      copyLink: "Copy link",
+    },
     preferences: {
       appearance: "Appearance",
       system: "System",
@@ -1853,9 +1873,9 @@ export const en = {
       },
     },
     anotherTab: {
-      title: "Vextr is open in another tab",
-      body: "Use one tab at a time so your data stays in sync.",
-      action: "Use this tab",
+      title: "Vextr is open somewhere else",
+      body: "Use one tab or app at a time so your data stays in sync.",
+      action: "Use it here",
     },
     temporaryStorage: {
       title: "Temporary browser storage",

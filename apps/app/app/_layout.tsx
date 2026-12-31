@@ -7,9 +7,12 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
 import { BlockedScreen } from "@/shell/BlockedScreen";
+import { keepAppearance, lastAppearance } from "@/shell/lastAppearance";
 import { useLoadPages } from "@/shell/loadPages";
+import { useNewVersion } from "@/shell/newVersion";
 import { useNotices } from "@/shell/notices";
 import { Opening } from "@/shell/Opening";
+import { SafeArea } from "@/shell/SafeArea";
 import { Shell } from "@/shell/Shell";
 import { usePageStyle } from "@/shell/usePageStyle";
 import { fontFiles } from "@/ui/theme/fontFiles";
@@ -29,11 +32,12 @@ void SplashScreen.preventAutoHideAsync();
 const LONGEST_WAIT = 1000;
 
 export default function RootLayout() {
-  const { appearance, language } = usePreferences();
+  const { appearance: chosen, language } = usePreferences();
   const system = useColorScheme();
   const [hasFonts, fontError] = useFonts(fontFiles);
   const { blocked } = useStatus();
   const isOpening = useSession().state === "opening";
+  const appearance = isOpening ? lastAppearance() : chosen;
   const isReady = (hasFonts || fontError !== null) && (!isOpening || blocked !== null);
 
   const [isShown, setIsShown] = useState(false);
@@ -48,6 +52,9 @@ export default function RootLayout() {
     if (isShown) void SplashScreen.hideAsync();
   }, [isShown]);
 
+  useEffect(() => {
+    if (!isOpening) keepAppearance(chosen);
+  }, [chosen, isOpening]);
   // The system bars, the keyboard and the pages of the system follow the choice, too.
   useEffect(() => {
     if (Platform.OS !== "web") Appearance.setColorScheme(appearance === "system" ? "unspecified" : appearance);
@@ -59,18 +66,20 @@ export default function RootLayout() {
       <I18nProvider language={language}>
         <ThemeProvider mode={mode}>
           <StatusBar style={mode === "dark" ? "light" : "dark"} />
-          <KeyboardProvider>
-            <PortalHost>
-              <PageShown value={show}>
-                {isReady && (blocked ? <BlockedScreen reason={blocked} /> : <Navigator />)}
-              </PageShown>
-            </PortalHost>
-            {(!isReady || !isShown) && (
-              <View style={StyleSheet.absoluteFill}>
-                <Opening />
-              </View>
-            )}
-          </KeyboardProvider>
+          <SafeArea>
+            <KeyboardProvider>
+              <PortalHost>
+                <PageShown value={show}>
+                  {isReady && (blocked ? <BlockedScreen reason={blocked} /> : <Navigator />)}
+                </PageShown>
+              </PortalHost>
+              {(!isReady || !isShown) && (
+                <View style={StyleSheet.absoluteFill}>
+                  <Opening />
+                </View>
+              )}
+            </KeyboardProvider>
+          </SafeArea>
           <Tooltips />
         </ThemeProvider>
       </I18nProvider>
@@ -86,6 +95,7 @@ const pages = [
   "account/delete",
   "account/help",
   "account/index",
+  "account/install",
   "account/me",
   "account/network/index",
   "account/network/operator",
@@ -132,6 +142,7 @@ function Navigator() {
   usePageStyle(language);
   useNotices();
   useLoadPages();
+  useNewVersion();
   const base = mode === "dark" ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,

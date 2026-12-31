@@ -23,6 +23,9 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 - `bun test/browser/story.ts [folder]` builds the app and plays the story in one browser, with a separate storage for each person. The build stays in `folder` for the next run and must be deleted after a change.
 - `BROWSER=webkit bun test/browser/reload.ts [folder]` reloads the page soon after a change, 50 times in a minute, and fails when a change is lost.
 - `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.
+- `bun test/browser/versions.ts [folder]` starts the web app without a network, deploys new versions under it and switches its service worker off.
+
+All of them use the ports from 47100. `FIRST_PORT` moves a run to others, and its build only works there.
 
 ## Data files
 

@@ -7,9 +7,11 @@ import type { Config } from "@/engine/config";
 import type { Model } from "@/model/model";
 import { startSyncRelay } from "../support/evolu";
 import { startServers } from "../support/servers";
+import { startHost } from "./host";
 
 const APP = join(import.meta.dir, "../..");
-const FIRST_PORT = 47100;
+/** `FIRST_PORT` moves a second run out of the way of the first. The build holds the ports. */
+const FIRST_PORT = Number(process.env.FIRST_PORT ?? 47100);
 const WEB_PORT = FIRST_PORT + 9;
 /** `BROWSER=webkit` or `BROWSER=firefox` uses another one. */
 const browserType = [webkit, firefox].find((type) => type.name() === process.env.BROWSER) ?? chromium;
@@ -23,27 +25,22 @@ export async function startWeb({ site, ...options }: { readonly site?: string | 
   const pages = site ?? join(folder, "site");
   if (!existsSync(pages)) await build(servers.config, pages);
   const context = await browserType.launchPersistentContext(join(folder, "profile"), { locale: "cs-CZ" });
-  const origins: Bun.Server<undefined>[] = [];
+  const hosts: ReturnType<typeof startHost>[] = [];
 
   /** An origin of their own in the one browser. WebKit in Playwright shares OPFS between profiles, and other contexts have none. */
   async function open(name: string) {
-    const origin = Bun.serve({
-      port: WEB_PORT + origins.length,
-      fetch({ url }) {
-        const file = join(pages, decodeURIComponent(new URL(url).pathname));
-        return new Response(Bun.file(existsSync(file) && !file.endsWith("/") ? file : join(pages, "index.html")));
-      },
-    });
-    origins.push(origin);
-    return browserPerson(name, await context.newPage(), origin.url.origin);
+    const host = startHost(pages, WEB_PORT + hosts.length);
+    hosts.push(host);
+    return browserPerson(name, await context.newPage(), host);
   }
 
   return {
     ...servers,
+    pages,
     open,
     async stop() {
       await context.close();
-      await Promise.all(origins.map((origin) => origin.stop(true)));
+      await Promise.all(hosts.map((host) => host.stop()));
       await servers.stop();
       process.chdir(APP);
       await rm(folder, { recursive: true, force: true });
@@ -59,11 +56,17 @@ async function build(config: Config, output: string): Promise<void> {
     stderr: "pipe",
   });
   if ((await exporting.exited) !== 0) throw new Error(await new Response(exporting.stderr).text());
+  await addServiceWorker(output);
+}
+
+/** `off` puts the one in its place that removes everything. */
+export async function addServiceWorker(site: string, state: "on" | "off" = "on"): Promise<void> {
+  await Bun.$`bun ${join(APP, "scripts/serviceWorker.ts")} ${site}`.env({ ...process.env, SERVICE_WORKER: state }).quiet();
 }
 
 export type BrowserPerson = Awaited<ReturnType<typeof browserPerson>>;
 
-async function browserPerson(name: string, page: Page, origin: string) {
+async function browserPerson(name: string, page: Page, host: ReturnType<typeof startHost>) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -84,9 +87,9 @@ async function browserPerson(name: string, page: Page, origin: string) {
   /** Like a new visit, also when the page is open. */
   async function load() {
     await page.goto("about:blank");
-    await page.goto(`${origin}/dev-engine`);
-    await page.waitForFunction("globalThis.vextr");
+    await page.goto(`${host.origin}/dev-engine`);
+    await page.waitForFunction(() => "vextr" in globalThis);
   }
   await load();
-  return { name, page, errors, until, act, load };
+  return { name, page, host, errors, until, act, load };
 }
