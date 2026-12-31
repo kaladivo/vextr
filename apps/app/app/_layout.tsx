@@ -1,8 +1,8 @@
 import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider as NavigationTheme } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import { Appearance, Platform, StyleSheet, useColorScheme } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { Appearance, Platform, StyleSheet, useColorScheme, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
@@ -13,6 +13,7 @@ import { Shell } from "@/shell/Shell";
 import { usePageStyle } from "@/shell/usePageStyle";
 import { fontFiles } from "@/ui/theme/fontFiles";
 import { KeyboardProvider } from "@/ui/keyboard";
+import { PageShown } from "@/ui/Screen";
 import { PortalHost } from "@/ui/sheet";
 import { sheetRoute } from "@/ui/sheet/route";
 import { ThemeProvider, useColours, useMode, useRoom } from "@/ui/theme";
@@ -23,6 +24,9 @@ export const unstable_settings = { anchor: "(tabs)" };
 
 void SplashScreen.preventAutoHideAsync();
 
+/** A page that does not report itself must not stay hidden. */
+const LONGEST_WAIT = 1000;
+
 export default function RootLayout() {
   const { appearance, language } = usePreferences();
   const system = useColorScheme();
@@ -31,9 +35,17 @@ export default function RootLayout() {
   const isOpening = useSession().state === "opening";
   const isReady = (hasFonts || fontError !== null) && (!isOpening || blocked !== null);
 
+  const [isShown, setIsShown] = useState(false);
+  const show = useCallback(() => setIsShown(true), []);
+
   useEffect(() => {
-    if (isReady) void SplashScreen.hideAsync();
-  }, [isReady]);
+    if (!isReady) return;
+    const timer = setTimeout(show, LONGEST_WAIT);
+    return () => clearTimeout(timer);
+  }, [isReady, show]);
+  useEffect(() => {
+    if (isShown) void SplashScreen.hideAsync();
+  }, [isShown]);
 
   // The system bars, the keyboard and the pages of the system follow the choice, too.
   useEffect(() => {
@@ -48,8 +60,15 @@ export default function RootLayout() {
           <StatusBar style={mode === "dark" ? "light" : "dark"} />
           <KeyboardProvider>
             <PortalHost>
-              {!isReady ? <Opening /> : blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}
+              <PageShown value={show}>
+                {isReady && (blocked ? <BlockedScreen reason={blocked} /> : <Navigator />)}
+              </PageShown>
             </PortalHost>
+            {!isShown && (
+              <View style={StyleSheet.absoluteFill}>
+                <Opening />
+              </View>
+            )}
           </KeyboardProvider>
           <Tooltips />
         </ThemeProvider>

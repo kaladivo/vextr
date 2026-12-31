@@ -166,7 +166,7 @@ export function RevealRow({
 type TradeSummaryProps = {
   readonly state: TradeState;
   readonly lines: readonly TermLine[];
-  /** "Agree to 10 000 Kč, Mon 17:30" */
+  /** "Agree to 10 000 Kč, Mon 4 Jan, 17:30" */
   readonly agreeLabel: string;
   readonly onAgree: () => void;
   /** Opens the trade sheet. */

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { offers as demoOffers } from "@/model/demo/data/offers";
 import { NO_TERMS, type TradeTerms } from "@/model/trade";
 import { createFormat } from "./format";
-import { termLines } from "./tradeWords";
+import { agreeWords, termLines, termWords } from "./tradeWords";
 import { createTranslate, type Language, keepTogether } from "./translate";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
@@ -37,7 +37,7 @@ test("dates", () => {
   const date = new Date(2027, 0, 4, 17, 30).getTime() / 1000;
   assert.equal(plain(en.format.dayTime(date)), "Mon 4 Jan, 17:30");
   assert.equal(plain(cs.format.dayTime(date)), "po 4. 1. 17:30");
-  assert.equal(plain(sk.format.weekdayTime(date)), "po 17:30");
+  assert.equal(sk.format.weekday(date), "po");
   assert.equal(plain(en.format.when(date, date + 8 * 3600)), "4 Jan");
   assert.equal(plain(en.format.when(date, date)), "17:30");
 });
@@ -68,4 +68,16 @@ test("a first proposal says the exact bitcoin and what the offer says instead", 
   assert.equal(plain(payment?.value ?? ""), "Cash or bank transfer");
   assert.equal(network?.value, "Lightning");
   assert.equal(linesFor({ price: { amount: "3000", currency: "CZK" } })[0]?.was, undefined);
+});
+
+test("a meeting has its date, and what changed is said only while an answer is due", () => {
+  const [offer = assert.fail()] = demoOffers();
+  const at = (day: number) => new Date(2027, 0, day, 17, 15).getTime() / 1000;
+  const [previous, terms] = [1, 8].map((day): TradeTerms => ({ ...NO_TERMS, time: at(day) })) as [TradeTerms, TradeTerms];
+  assert.equal(plain(agreeWords(cs, terms)), "Souhlasím: pá 8. 1. 17:15");
+  assert.equal(plain(termWords(en, terms)), "Fri 8 Jan, 17:15");
+  const timeIn = (state: "changed" | "agreed" | "done") =>
+    termLines(en, { offer: { ...offer, mine: false }, trade: { state, id: "1", by: "them", terms, previous, changed: ["time"] } }, null).find(({ term }) => term === "time");
+  assert.equal(plain(timeIn("changed")?.was ?? ""), "Was Fri 1 Jan, 17:15");
+  for (const state of ["agreed", "done"] as const) assert.partialDeepStrictEqual(timeIn(state), { changed: null, was: undefined });
 });

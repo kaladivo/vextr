@@ -59,7 +59,7 @@ export function PersonList<Person extends { readonly id: string }>({
         ListHeaderComponent={search === "" ? <View style={styles.above}>{children}</View> : null}
         ListEmptyComponent={
           <Text colour="ink2" style={styles.nobody}>
-            {t("people.noMatch")}
+            {t(search === "" ? "people.nobodyYet" : "people.noMatch")}
           </Text>
         }
         keyboardShouldPersistTaps="handled"

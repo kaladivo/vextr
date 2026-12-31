@@ -1372,6 +1372,7 @@ export const en = {
     },
     searchPlaceholder: "Search people",
     noMatch: "Nobody matches your search.",
+    nobodyYet: "Nobody here yet.",
     friendsHeading: "Friends",
     circleNote: {
       one: "and the people they know. Nobody can count them.",
@@ -1402,12 +1403,12 @@ export const en = {
     confirmAgain: {
       title: "Confirm {number} again",
       taken: "Another Vextr account confirmed this number too, and friends now find that one. If the number is yours, confirm it again.",
-      runsOut: "Your confirmation runs out soon and cannot be renewed by itself. Without a new one, friends stop finding you by this number.",
-      ended: "Your confirmation has run out, so friends no longer find you by this number.",
+      runsOut: "Your confirmation expires soon and cannot renew automatically. Confirm it again so friends can keep finding you by this number. Existing friends stay.",
+      ended: "Your confirmation expired, so friends can no longer find you by this number. Existing friends stay.",
       nostrTitle: "Confirm your Nostr account again",
       nostrTaken: "Another Vextr account confirmed your npub too, and friends now find that one. Disconnect Nostr and connect it again.",
-      nostrRunsOut: "Your confirmation runs out soon and cannot be renewed by itself. Disconnect Nostr and connect it again.",
-      nostrEnded: "Your confirmation has run out, so friends no longer find you by your npub. Disconnect Nostr and connect it again.",
+      nostrRunsOut: "Your confirmation expires soon and cannot renew automatically. Existing friends stay. Disconnect Nostr and connect it again.",
+      nostrEnded: "Your confirmation expired, so friends can no longer find you by your npub. Existing friends stay. Disconnect Nostr and connect it again.",
       confirm: "Confirm again",
       openAccount: "Open account",
       later: "Not now",
@@ -1463,7 +1464,7 @@ export const en = {
         membersNote:
           "Members are not listed because nobody knows who is in a club.",
         shareNote:
-          "Anyone with this link or QR code can join, and it cannot be taken back yet.",
+          "Anyone with this link or QR code can join, and the link cannot be cancelled yet.",
         shareLink: "Share link",
         showQr: "Show QR",
         leave: "Leave club",
@@ -1687,7 +1688,7 @@ export const en = {
         singleOperatorAuthor:
           "Seeing which circles hold one offer can reveal whose address book it came from, which may identify the author. Neither directory gets your number and one directory alone cannot compute a circle. Both directories together, or a dishonest verifier that invents numbers and queries both, could still compute circles and read friends-of-friends offers.",
         relaysNotice:
-          "Offers and circles also go through its relays: {relays}",
+          "Offers and circles will also use these relays: {relays}",
         changeConfirmTitle: "Change directories?",
         changeConfirmBody:
           "Your contacts will be looked up again, and you will only meet people who use the same directories. You do not need a new text code.",
@@ -1735,7 +1736,7 @@ export const en = {
           title: "Other people on Vextr",
           body: "Others see how an offer reached them, never your name, photo, or number unless you both reveal it. Shared contacts or having fewer than 5 friends may still be enough to guess who posted it.",
           extra:
-            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with lookup quota can check whether a confirmed number uses Vextr, or read any number's circle.",
+            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with lookup quota can check whether a number is confirmed in Vextr, and can read any number's circle, confirmed or not.",
         },
         smsProvider: {
           title: "SMS provider (Prelude)",
@@ -1757,7 +1758,7 @@ export const en = {
         },
         photoServers: {
           title: "Photo servers",
-          body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address. Vextr asks them to delete a photo when you remove it or its offer ends.",
+          body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address. Vextr asks them to delete a photo when you remove it or the offer ends.",
         },
         sync: {
           title: "Sync relays",

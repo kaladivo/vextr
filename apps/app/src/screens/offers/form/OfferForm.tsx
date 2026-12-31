@@ -96,7 +96,7 @@ export function OfferForm({
   const { isLow } = useRoom();
   const colours = useColours();
   const { draft, preview } = page;
-  const [isRestored] = useState(page.restored || (id === "new" && (draft.type !== null || draft.side !== null)));
+  const [isRestored, setIsRestored] = useState(page.restored || (id === "new" && (draft.type !== null || draft.side !== null)));
   const [open, setOpen] = useState<Step>(start ?? firstOpen(page));
   const [answered, setAnswered] = useState<ReadonlySet<Step>>(
     () => new Set(start ? STEPS : STEPS.slice(0, STEPS.indexOf(open))),
@@ -117,6 +117,7 @@ export function OfferForm({
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
   const goTo = (step: Step) => {
+    setIsRestored(false);
     setAnswered(new Set([...answered, open]));
     show(step);
   };

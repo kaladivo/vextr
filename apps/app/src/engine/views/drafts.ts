@@ -1,6 +1,6 @@
 import { batch, effect } from "@preact/signals-core";
 import { useEffect } from "react";
-import { isMutual, isValidOffer, newOffer, reviseOffer, unixNow, type MediaFile, type Offer, type OfferDraft as CoreDraft } from "@vextr/core";
+import { isMutual, isValidOffer, newId, newOffer, reviseOffer, unixNow, type MediaFile, type Offer, type OfferDraft as CoreDraft } from "@vextr/core";
 import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, moneyOf, networksOf, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
 import { succeed } from "@/model/outcome";
 import type { Connection, PhotoProblem } from "@/model/shared";
@@ -15,6 +15,8 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
   const { tables, settings, people } = state;
   /** Changed since the app was opened. The others were here before. */
   const touched = new Set<string>();
+  /** Known before it is published, because the avatar comes from it. */
+  let nextId = newId();
 
   function photoWith(id: string): DraftPhoto {
     const loaded = photos.loadedOf(id).value;
@@ -51,7 +53,7 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
     const draft = draftWith(id);
     if (!draft) return null;
     const file = draft.photos[0] && photos.fileOf(draft.photos[0].id);
-    const avatar = id === "new" ? avatarOf(rowId("new")) : avatarOf(state.keys.offer(id).pk);
+    const avatar = avatarOf(state.keys.offer(id === "new" ? nextId : id).pk);
     return {
       draft,
       restored: tables._draft.get(rowId(id)) !== undefined && !touched.has(id),
@@ -153,8 +155,9 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
       if (!draft || !core || problems.length > 0) return { ok: false, reason: "problems", problems };
       const now = unixNow();
       const own = cards.mine.peek().find(({ card }) => card.id === id)?.own;
-      const offer: Offer = own ? reviseOffer({ ...core, ...assignedOf(own.offer) }, {}, now) : newOffer(core, now);
+      const offer: Offer = own ? reviseOffer({ ...core, ...assignedOf(own.offer) }, {}, now) : { ...newOffer(core, now), id: nextId };
       if (!isValidOffer(offer)) return { ok: false, reason: "problems", problems: [{ step: "words", reason: "text too long" } satisfies DraftProblem] };
+      if (!own) nextId = newId();
       batch(() => {
         posting.store(offer, draft.audience);
         photos.discard((own?.offer.images ?? []).filter(({ encryptedHash }) => !isAmong(offer.images, encryptedHash)));

@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { model, type NamedPerson, useMyCode } from "@/model";
+import { model, type NamedPerson, useCamera, useMyCode } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
@@ -66,6 +66,7 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
   const goBack = useGoBack("/bring");
   const problemWords = useFriendProblemWords();
   const myCode = useMyCode();
+  const camera = useCamera();
   const { copied, copy, share } = useShare();
   const [view, setView] = useState<Way>(from ?? "code");
   const [typed, setTyped] = useState("");
@@ -99,6 +100,7 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
   };
   const show = (next: Way) => {
     setView(next);
+    if (next === "scan" && camera === "not asked") void model.app.askForCamera();
     setProblem(null);
   };
 

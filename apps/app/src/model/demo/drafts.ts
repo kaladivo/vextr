@@ -27,7 +27,7 @@ function draftPage(state: DemoState, id: Id): DraftPage | null {
     restored: state.drafts[id]?.restored ?? false,
     problems: draftProblems(draft),
     preview: previewOf(draft, {
-      avatar: avatar(id),
+      avatar: state.myOffers.find((mine) => mine.id === id)?.avatar ?? avatar(id),
       photo: first ? photoOf(state, first.id) : null,
       known: known ? { via: "friend of", circle: known.id, person: { id: known.id, name: known.name, phone: known.number } } : null,
       clubs: audienceFacts(state).clubs,
@@ -94,7 +94,6 @@ export const drafts: DraftsModel = {
     const offer: StoredMyOffer = {
       ...preview,
       id: offerId,
-      avatar: before?.avatar ?? avatar(offerId),
       connections: [],
       status: before?.status ?? "active",
       photo: photos[0] ?? null,

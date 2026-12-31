@@ -5,6 +5,7 @@ import { TodoDot } from "./Notes";
 import { arrow, Row, RowText } from "./Row";
 import { Text } from "./Text";
 import { radius, useRoom } from "./theme";
+import { Badge } from "./TabBar";
 import { Switch } from "./Toggle";
 import { Touch } from "./Touch";
 
@@ -66,7 +67,8 @@ export function ChatRow({
   when,
   preview,
   state,
-  unread,
+  unread = 0,
+  unreadLabel,
   selected = false,
   href,
   onPress,
@@ -76,8 +78,10 @@ export function ChatRow({
   readonly when: string;
   readonly preview: string;
   readonly state?: ChatRowState;
-  /** "2 unread messages". The preview is bold then. */
-  readonly unread?: string;
+  /** With new messages the preview is bold, too. */
+  readonly unread?: number;
+  /** "2 unread messages" */
+  readonly unreadLabel?: string | undefined;
   readonly selected?: boolean;
   readonly href?: string;
   readonly onPress: () => void;
@@ -91,7 +95,7 @@ export function ChatRow({
       onPress={onPress}
       href={href}
       aria-selected={selected}
-      aria-label={[name, unread, state?.text, state?.detail, preview, when].filter(Boolean).join(", ")}
+      aria-label={[name, unreadLabel, state?.text, state?.detail, preview, when].filter(Boolean).join(", ")}
       background={selected ? "soft" : "none"}
       style={styles.chat}
     >
@@ -107,9 +111,12 @@ export function ChatRow({
             {when}
           </Text>
         </View>
-        <Text numberOfLines={isNarrow ? 2 : 1} strong={unread !== undefined} colour={unread === undefined ? ink2 : ink}>
-          {preview}
-        </Text>
+        <View style={styles.previewLine}>
+          <Text numberOfLines={isNarrow ? 2 : 1} strong={unread > 0} colour={unread > 0 ? ink : ink2} style={styles.preview}>
+            {preview}
+          </Text>
+          {unread > 0 && <Badge count={unread} />}
+        </View>
         {state && (
           <View style={styles.state}>
             {state.mark === "todo" ? <TodoDot /> : state.mark && <Icon name={state.mark} size={14} colour={colour} />}
@@ -151,5 +158,7 @@ const styles = StyleSheet.create({
   nameLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 105 },
   when: { marginLeft: "auto" },
+  previewLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  preview: { flex: 1, minWidth: 0 },
   state: { flexDirection: "row", alignItems: "center", gap: 5 },
 });

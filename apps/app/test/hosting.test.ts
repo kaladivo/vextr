@@ -4,9 +4,16 @@ import vercel from "../vercel.json";
 
 const hashOf = (styles: string) => `'sha256-${new Bun.CryptoHasher("sha256").update(styles).digest("base64")}'`;
 
+const policy = vercel.routes.map(({ headers }) => headers?.["Content-Security-Policy"]).find(Boolean);
+
+test("the security policy allows the styles of the page", async () => {
+  const page = await Bun.file(join(import.meta.dir, "../public/index.html")).text();
+  const [, styles = ""] = /<style>([^]+)<\/style>/.exec(page) ?? [];
+  expect(policy).toContain(hashOf(styles));
+});
+
 /** A new version of expo-image may need a new hash in vercel.json. */
 test("the security policy allows the styles that libraries add", async () => {
-  const policy = vercel.routes.map(({ headers }) => headers?.["Content-Security-Policy"]).find(Boolean);
   const source = await Bun.file(join(import.meta.dir, "../../../node_modules/expo-image/src/web/imageStyles.tsx")).text();
   const [, imageStyles = ""] = /`([^`]+)`/.exec(source) ?? [];
   expect(policy).toContain(hashOf(imageStyles));

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
-import { createLocalSigner, nobleSecp, toNpub } from "@vextr/core";
+import { createLocalSigner, nobleSecp, parseLink, type RelayUrl, toAppLink, toNpub } from "@vextr/core";
 import { readInvite } from "./support/invites";
 import { publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, type Person } from "./support/person";
@@ -139,8 +139,11 @@ test("members of a club see its offers until they leave", async () => {
   if (!created.ok) throw new Error(created.reason);
   const club = host.clubs.useClub(created.value);
   const link = club.state === "ready" ? club.club.link : "";
-  const hosts = servers.config.roles.market.slice(0, 2).map((relay) => new URL(relay).host);
-  expect(guest.invites.read(link)).toMatchObject({ type: "club", name: "Cyklisti", relays: hosts, problem: null });
+  expect(guest.invites.read(link)).toMatchObject({ type: "club", name: "Cyklisti", relays: [], problem: null });
+  const invite = parseLink(link);
+  if (invite?.type !== "club") throw new Error("no club");
+  const further = toAppLink({ ...invite, relays: [...invite.relays, "wss://further.example/" as RelayUrl] });
+  expect(guest.invites.read(further)).toMatchObject({ relays: ["further.example"] });
   expect(guest.clubs.join(link)).toEqual({ ok: true, value: created.value });
   expect(guest.clubs.join(link)).toEqual({ ok: false, reason: "already in" });
   publish(host, "Přilba", { to: null, clubs: [created.value] });

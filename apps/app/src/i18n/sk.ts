@@ -1413,6 +1413,7 @@ export const sk: Copy = {
     },
     searchPlaceholder: "Hľadať ľudí",
     noMatch: "Hľadaniu nikto nezodpovedá.",
+    nobodyYet: "Zatiaľ tu nikto nie je.",
     friendsHeading: "Kamaráti",
     circleNote: {
       one: "a ľudia, ktorých pozná. Nikto ich nespočíta.",
@@ -1443,12 +1444,12 @@ export const sk: Copy = {
     confirmAgain: {
       title: "Potvrď znova číslo {number}",
       taken: "Toto číslo potvrdil aj iný účet Vextr a kamaráti teraz nájdu ten. Ak je číslo tvoje, potvrď ho znova.",
-      runsOut: "Platnosť potvrdenia sa čoskoro skončí a sama sa nepredĺži. Bez nového ťa kamaráti podľa tohto čísla prestanú nachádzať.",
-      ended: "Platnosť potvrdenia sa skončila, takže ťa kamaráti podľa tohto čísla už nenájdu.",
+      runsOut: "Potvrdenie čísla čoskoro vyprší a samo sa nepredĺži. Potvrď ho znova, nech ťa kamaráti podľa neho ďalej nájdu. Kamaráti, ktorých už máš, zostanú.",
+      ended: "Potvrdenie čísla vypršalo, takže ťa kamaráti podľa neho už nenájdu. Kamaráti, ktorých už máš, zostanú.",
       nostrTitle: "Potvrď znova svoj Nostr účet",
       nostrTaken: "Tvoj npub potvrdil aj iný účet Vextr a kamaráti teraz nájdu ten. Odpoj Nostr a pripoj ho znova.",
-      nostrRunsOut: "Platnosť potvrdenia sa čoskoro skončí a sama sa nepredĺži. Odpoj Nostr a pripoj ho znova.",
-      nostrEnded: "Platnosť potvrdenia sa skončila, takže ťa kamaráti podľa npubu už nenájdu. Odpoj Nostr a pripoj ho znova.",
+      nostrRunsOut: "Potvrdenie čoskoro vyprší a samo sa nepredĺži. Kamaráti, ktorých už máš, zostanú. Odpoj Nostr a pripoj ho znova.",
+      nostrEnded: "Potvrdenie vypršalo, takže ťa kamaráti podľa npub už nenájdu. Kamaráti, ktorých už máš, zostanú. Odpoj Nostr a pripoj ho znova.",
       confirm: "Potvrdiť znova",
       openAccount: "Otvoriť účet",
       later: "Teraz nie",
@@ -1506,7 +1507,7 @@ export const sk: Copy = {
         membersNote:
           "Zoznam členov neexistuje, pretože nikto nevie, kto všetko v klube je.",
         shareNote:
-          "Kto má tento odkaz alebo QR kód, môže vstúpiť, a zatiaľ nejde vziať späť.",
+          "Kto má tento odkaz alebo QR kód, môže vstúpiť, a odkaz zatiaľ nejde zrušiť.",
         shareLink: "Zdieľať odkaz",
         showQr: "Ukázať QR",
         leave: "Opustiť klub",
@@ -1734,7 +1735,7 @@ export const sk: Copy = {
         singleOperatorAuthor:
           "Keď vidí, v ktorých okruhoch je rovnaká ponuka, môže spoznať, z koho kontaktov pochádza, a určiť, kto ju pridal. Žiadny z adresárov tvoje číslo nedostane a jeden adresár sám žiadny okruh nespočíta. Oba adresáre dohromady, alebo nepoctivý overovač, ktorý si vymyslí čísla a opýta sa oboch, však stále môžu spočítať okruhy a čítať ponuky pre kamarátov kamarátov.",
         relaysNotice:
-          "Ponuky a okruhy pôjdu aj cez jeho relaye: {relays}",
+          "Ponuky a okruhy pôjdu aj cez tieto relaye: {relays}",
         changeConfirmTitle: "Zmeniť adresáre?",
         changeConfirmBody:
           "Tvoje kontakty sa znova overia a stretneš len ľudí, ktorí používajú rovnaké adresáre. Nový kód z SMS netreba.",
@@ -1782,7 +1783,7 @@ export const sk: Copy = {
           title: "Ostatní ľudia používajúci Vextr",
           body: "Ostatní vidia len to, kadiaľ sa k nim ponuka dostala, nikdy tvoje meno, fotku ani číslo, kým si ich obe strany neodhalia. Spoločné kontakty alebo menej než 5 kamarátov však môžu stačiť na to, aby spoznali, kto ju pridal.",
           extra:
-            "Dvaja kamaráti, ktorí ťa poznajú pod rôznymi údajmi, napríklad podľa čísla a podľa npub, môžu zistiť, že oba patria tebe. Ktokoľvek s voľným limitom dopytov môže overiť, či potvrdené číslo používa Vextr, alebo čítať okruh ľubovoľného čísla.",
+            "Dvaja kamaráti, ktorí ťa poznajú pod rôznymi údajmi, napríklad podľa čísla a podľa npub, môžu zistiť, že oba patria tebe. Ktokoľvek s voľným limitom dopytov môže overiť, či je nejaké číslo v aplikácii Vextr potvrdené, a môže čítať okruh ľubovoľného čísla, aj nepotvrdeného.",
         },
         smsProvider: {
           title: "Poskytovateľ SMS (Prelude)",
@@ -1804,7 +1805,7 @@ export const sk: Copy = {
         },
         photoServers: {
           title: "Fotkové servery",
-          body: "Z fotiek sa odstráni poloha a pred nahraním sa zašifrujú. Fotkové servery ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu. Keď fotku odoberieš alebo sa jej ponuka skončí, Vextr ich požiada o zmazanie.",
+          body: "Z fotiek sa odstráni poloha a pred nahraním sa zašifrujú. Fotkové servery ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu. Keď fotku odoberieš alebo ponuka skončí, Vextr ich požiada o zmazanie.",
         },
         sync: {
           title: "Synchronizačné relaye",

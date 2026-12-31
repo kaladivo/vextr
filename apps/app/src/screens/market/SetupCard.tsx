@@ -42,6 +42,11 @@ function TaskCard({ type, onPanel = false }: Place & { readonly type: keyof type
   const colours = useColours();
   const router = useRouter();
   const { copy, href } = cards[type];
+  const open = async () => {
+    // Its page says what to do when the system refuses.
+    if (type === "notifications" && (await model.account.setNotifications(true)).ok) return;
+    router.push(href);
+  };
   return (
     <Tile style={[styles.card, onPanel && { backgroundColor: colours.page }]}>
       <View style={styles.head}>
@@ -63,7 +68,7 @@ function TaskCard({ type, onPanel = false }: Place & { readonly type: keyof type
         kind="raised"
         small
         label={t(`market.setupCard.${copy}.action`)}
-        onPress={() => router.push(href)}
+        onPress={() => void open()}
         style={styles.button}
       />
     </Tile>

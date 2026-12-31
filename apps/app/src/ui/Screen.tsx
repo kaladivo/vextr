@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useRef } from "react";
+import { createContext, type ReactNode, type RefObject, use, useRef } from "react";
 import {
   Platform,
   ScrollView,
@@ -16,6 +16,9 @@ import { useMoreBelow } from "./useMoreBelow";
 
 /** Text and forms do not get wider than this on a large screen. */
 const COLUMN = 560;
+
+/** Called when a page has its place. The first one ends the opening of the app. */
+export const PageShown = createContext<(() => void) | undefined>(undefined);
 
 /**
  * A page: header, a middle that scrolls, and buttons that stay in view, also over the keyboard. For a page with a list
@@ -53,6 +56,7 @@ export function Screen({
 }) {
   const own = useRef<ScrollViewInstance>(null);
   const scroll = scrollRef ?? own;
+  const onShown = use(PageShown);
   const colours = useColours();
   const insets = useSafeAreaInsets();
   const { hasRail, isLow } = useRoom();
@@ -73,6 +77,7 @@ export function Screen({
     <KeyboardPage
       enabled={!isChat}
       hasFooter={hasFooter}
+      onLayout={onShown}
       style={[
         styles.screen,
         centred && hasRail && styles.centred,

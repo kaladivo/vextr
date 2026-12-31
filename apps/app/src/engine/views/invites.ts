@@ -64,7 +64,7 @@ export function createInvites({ state, friends }: Parts) {
       appLink,
       name: invite.name,
       circle: circleFromSecret(secp, invite.secret).key.pk,
-      relays: invite.relays.map((relay) => new URL(relay).host),
+      relays: invite.relays.filter((relay) => !state.trustedRelays.peek().has(relay)).map((relay) => new URL(relay).host),
       problem: club ? "already in" : null,
     };
   }

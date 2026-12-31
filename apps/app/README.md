@@ -21,6 +21,6 @@ The web app runs at <https://app.vextr.roguedave.codes>. On Vercel, set the root
 - **Bun.** Vercel picks Bun 1.4 because of `bun.lock`.
 - **The security policy.** The recovery phrase is in the local storage of the browser, so only scripts of this site run, without `eval`. `wasm-unsafe-eval` is for SQLite and the QR reader. The app may connect to any `https:` and `wss:` address, because people choose their own relays and servers.
 
-The policy allows two inline styles by their hashes. One is the empty sheet that react-native-web, Reanimated and expo-font fill from their scripts. The other comes from expo-image and may change with a new version. `test/hosting.test.ts` fails then and shows the new hash. Styles of our own go into `src/shell/page.css`.
+The policy allows three inline styles by their hashes. One is the empty sheet that react-native-web, Reanimated and expo-font fill from their scripts. One comes from expo-image and may change with a new version. The third has all styles of our own and is in `public/index.html`, so that the opening logo waits for no other file. After a change of the last two, `test/hosting.test.ts` fails and shows the new hash.
 
 `vercel.json` has no effect in `bun run web` and `bun run preview:web`. After a deployment, look into the console of the browser for blocked files.

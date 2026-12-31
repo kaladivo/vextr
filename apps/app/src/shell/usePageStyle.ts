@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { type Mode, useColours, useMode } from "@/ui/theme";
-import "./page.css";
 
 /** Colours what the app does not draw itself: the edges of the page, scroll bars and the ring around the focus. */
 export const usePageStyle = (language: string) => {

@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useIsFocused } from "expo-router";
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   Keyboard,
   type NativeScrollEvent,
@@ -14,13 +14,15 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
-import { type Chat, type MessageRow, model, type Photo, useMessages } from "@/model";
+import { type Chat, type MessageRow, model, type Photo, type PickedPhoto, useMessages } from "@/model";
+import { LightStatusBar } from "@/screens/shared/photos/LightStatusBar";
 import { TradeBlock, TradeStrip } from "@/ui/chat/Trade";
 import { TradeDock } from "@/ui/chat/TradeDock";
 import { IconButton } from "@/ui/IconButton";
 import { chatScroll, OnKeyboard, useCovered } from "@/ui/keyboard";
 import { Snack } from "@/ui/Messages";
 import { space, useColours, usePane, useRoom } from "@/ui/theme";
+import { SendingPhoto } from "./ChatPhoto";
 import { ComposerArea } from "./ComposerArea";
 import { useDraft } from "./draft";
 import { type MessageActions, MessageLine } from "./MessageLine";
@@ -29,6 +31,7 @@ import { PhotoViewer } from "./PhotoViewer";
 import { ClosedStatus } from "./RequestPage";
 import { RevealLine } from "./RevealLine";
 import type { TradeActions } from "./useTradeActions";
+import { chatName } from "./words";
 
 /** Messages closer together than this share one time. */
 const PAUSE = 10 * 60;
@@ -69,6 +72,7 @@ export function Conversation({
   const [distance, setDistance] = useState<"end" | "away" | "far">("end");
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
+  const [sending, setSending] = useState<readonly PickedPhoto[]>([]);
 
   const last = messages.at(-1);
   const lastId = last?.id;
@@ -83,6 +87,9 @@ export function Conversation({
     seen.current = lastId;
     if (isMine) list.current?.scrollToEnd({ animated: true });
   }, [isMine, lastId]);
+  useEffect(() => {
+    if (sending.length > 0) list.current?.scrollToEnd({ animated: true });
+  }, [sending.length]);
 
   const { replyTo, setReplyTo } = draft;
   // An effect, because the menu that closes gives the focus back to the message first.
@@ -110,15 +117,16 @@ export function Conversation({
 
   const covered = useCovered();
   const isAtEnd = useRef(true);
-  const lastOffset = useRef(0);
+  const lastScroll = useRef({ y: 0, height: 0 });
   const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     const { y } = contentOffset;
     const left = contentSize.height + covered() - layoutMeasurement.height - y;
-    // Only a scroll up leaves the end. The trade and new messages change the heights and not the offset.
+    const { height } = contentSize;
+    // Only a scroll up leaves the end. When the trade or a new message changes the height, the list may move by itself.
     if (left <= END) isAtEnd.current = true;
-    else if (y < lastOffset.current) isAtEnd.current = false;
-    lastOffset.current = y;
+    else if (y < lastScroll.current.y && height === lastScroll.current.height) isAtEnd.current = false;
+    lastScroll.current = { y, height };
     setDistance(isAtEnd.current || left <= AWAY ? "end" : left > FAR ? "far" : "away");
   };
   const keepEnd = () => {
@@ -136,6 +144,7 @@ export function Conversation({
             <Messages
               list={list}
               messages={messages}
+              sending={sending}
               chat={chat}
               actions={isOpen ? actions : undefined}
               paddingTop={paddingTop}
@@ -151,7 +160,7 @@ export function Conversation({
           {trade.notice && <Snack key={trade.notice.text} text={trade.notice.text} onEnd={trade.forgetNotice} />}
         </View>
         {isOpen ? (
-          <ComposerArea chat={chat} draft={draft} fieldRef={field} onFocusChange={setIsTyping} />
+          <ComposerArea chat={chat} draft={draft} fieldRef={field} onFocusChange={setIsTyping} setSending={setSending} />
         ) : (
           <View style={styles.closed}>
             <ClosedStatus phase={phase} />
@@ -159,6 +168,7 @@ export function Conversation({
         )}
       </OnKeyboard>
       <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
+      <LightStatusBar on={photo !== null} />
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />}
     </>
   );
@@ -220,6 +230,7 @@ function Dock({
 function Messages({
   list,
   messages,
+  sending,
   chat,
   actions,
   paddingTop,
@@ -228,6 +239,7 @@ function Messages({
 }: {
   readonly list: RefObject<FlashListRef<MessageRow> | null>;
   readonly messages: readonly MessageRow[];
+  readonly sending: readonly PickedPhoto[];
   readonly chat: Chat;
   readonly actions: MessageActions | undefined;
   readonly paddingTop: number;
@@ -237,8 +249,11 @@ function Messages({
   const i18n = useI18n();
   const pane = usePane();
   const { hasRail } = useRoom();
-  const theirName = chat.person.known?.name ?? i18n.t("chats.hiddenName");
+  const theirName = chatName(i18n, chat);
   const maxWidth = hasRail ? Math.min(460, pane.width * 0.78) : 290;
+  const keepEnd = useEffectEvent((_room: number) => onResize());
+  // A browser reports a new height of the content, but not of the room above it.
+  useEffect(() => keepEnd(paddingTop), [paddingTop]);
   return (
     <FlashList
       {...chatScroll}
@@ -258,6 +273,13 @@ function Messages({
           actions={actions}
         />
       )}
+      ListFooterComponent={
+        <View style={styles.sending}>
+          {sending.map((photo) => (
+            <SendingPhoto key={photo.uri} photo={photo} maxWidth={maxWidth} />
+          ))}
+        </View>
+      }
       maintainVisibleContentPosition={position}
       onScroll={onScroll}
       scrollEventThrottle={32}
@@ -295,6 +317,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: "100%", maxWidth: 776, alignSelf: "center" },
   closed: { paddingHorizontal: space.margin, paddingTop: 8, paddingBottom: 24 },
+  sending: { gap: 6 },
   above: { position: "absolute", bottom: "100%", left: 0, right: 0 },
   strip: { gap: 2 },
   inStrip: { marginHorizontal: space.margin },

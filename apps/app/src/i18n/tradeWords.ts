@@ -28,9 +28,11 @@ const moneyWords = ({ format }: I18n, money: Money | null) => money && format.mo
 const sameDay = (one: number, other: number) =>
   new Date(one * 1000).toDateString() === new Date(other * 1000).toDateString();
 
+const timeInLine = ({ format }: I18n, time: number) => format.dayTime(time).replaceAll(" ", "\u00a0");
+
 /** Of a time on the same day only the hour is news. */
-const timeBefore = ({ format }: I18n, before: number, now: number | null) =>
-  now !== null && sameDay(before, now) ? format.time(before) : format.dayTime(before).replaceAll(" ", "\u00a0");
+const timeBefore = (i18n: I18n, before: number, now: number | null) =>
+  now !== null && sameDay(before, now) ? i18n.format.time(before) : timeInLine(i18n, before);
 
 /** Exact, because this is what one of them sends. Another rate changes it, while the price in money stays. */
 const bitcoinWords = ({ t, format }: I18n, sats: number | null, before: number | null) => {
@@ -54,7 +56,9 @@ export const termLines = (
 ): readonly TermLine[] => {
   if (trade.state === "none") return [];
   const { t, format } = i18n;
-  const { terms, previous, changed } = trade;
+  const { terms, changed } = trade;
+  const isWaiting = trade.state === "proposed" || trade.state === "changed";
+  const previous = isWaiting ? trade.previous : null;
   const { rate, time } = terms;
   const notSet = t("chats.trade.notSet");
   const line = (
@@ -108,17 +112,18 @@ export const termLines = (
   ];
 };
 
-/** "4 200 Kč, Sat 14:30, Brno", for a line of the conversation. */
+/** "4 200 Kč, Sat 9 Jan, 14:30, Brno", for a line of the conversation. */
 export const termWords = (i18n: I18n, { price, sats, time, place, payments }: TradeTerms) =>
-  [moneyWords(i18n, price), sats !== null && i18n.format.bitcoin(sats), time !== null && i18n.format.weekdayTime(time), place]
+  [moneyWords(i18n, price), sats !== null && i18n.format.bitcoin(sats), time !== null && timeInLine(i18n, time), place]
     .filter(Boolean)
     .join(", ") || paymentWords(i18n, payments, "or");
 
-/** "Agree to 10 000 Kč, Mon 17:30" */
-export const agreeWords = ({ t, format }: I18n, { price, time }: Pick<TradeTerms, "price" | "time">) => {
+/** "Agree to 10 000 Kč, Mon 4 Jan, 17:30" */
+export const agreeWords = (i18n: I18n, { price, time }: Pick<TradeTerms, "price" | "time">) => {
+  const { t } = i18n;
   const terms = [
-    price && format.money(Number(price.amount), price.currency),
-    time !== null && format.weekdayTime(time),
+    moneyWords(i18n, price),
+    time !== null && timeInLine(i18n, time),
   ].filter(Boolean);
   return terms.length > 0 ? t("chats.trade.agreeTo", { terms: terms.join(", ") }) : t("chats.trade.sheet.agreeButton");
 };

@@ -41,8 +41,10 @@ test("an offer with a photo reaches friends of friends", async () => {
     payments: ["cash"],
     audience: { to: "friends of friends", clubs: [] },
   });
+  const preview = ana.drafts.useDraft("new")?.preview;
   const published = ana.drafts.publish("new");
   if (!published.ok) throw new Error(JSON.stringify(published.problems));
+  expect(ana.offers.useMyOffers().active[0]?.avatar).toBe(preview?.avatar);
   const seen = await eventually(() => cyril.market.useMarket().rows[0], "Cyril sees the offer");
   expect(seen).toMatchObject({ type: "offer", offer: { title: "Kolo", mine: false, connections: [{ via: "contact", person: { name: "Taxi" } }] } });
   const toFriend = await eventually(() => ben.market.useMarket().rows[0], "Ben sees the offer");
