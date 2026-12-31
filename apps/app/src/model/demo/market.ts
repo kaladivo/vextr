@@ -30,7 +30,8 @@ function emptyReason({ isLoading, status, people, clubs }: DemoState, all: reado
   if (isLoading) return "loading";
   if (all.some((offer) => offer.status === "active")) return "all filtered";
   if (status.offline) return "offline";
-  return people.some(({ friend, connects }) => friend || connects) || clubs.length > 0 ? "no offers" : "no people";
+  if (clubs.length > 0 || people.some(({ friend, connects }) => friend?.isWaiting === false || connects)) return "no offers";
+  return people.some(({ friend }) => friend) ? "waiting for friends" : "no people";
 }
 
 function marketList(state: DemoState): Market {
@@ -40,6 +41,7 @@ function marketList(state: DemoState): Market {
     count: offers.length,
     empty: offers.length === 0 ? emptyReason(state, visible(state)) : null,
     newOffers: state.arriving.length,
+    loading: false,
     refreshing: state.refreshing,
     active: activeFilters(state.filters),
   };
@@ -103,6 +105,7 @@ export const market: MarketModel = {
     update({ refreshing: false });
   },
   showNew: () => update(({ offers, arriving }) => ({ offers: [...arriving, ...offers], arriving: [] })),
+  hold: () => {},
 
   useCrowd: (personId) => useDemo(crowd, personId),
   useOffer: (id) => useDemo(offerPage, id),

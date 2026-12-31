@@ -602,6 +602,7 @@ export const sk: Copy = {
       show: "Znova ukázať",
     },
     refreshA11y: "Obnoviť ponuky",
+    loadingMore: "Načítavame ďalšie",
     newOffersPill: {
       one: "{count} nová ponuka",
       few: "{count} nové ponuky",
@@ -725,12 +726,12 @@ export const sk: Copy = {
         body: "Nikto v tvojom okruhu teraz nemá aktívnu ponuku. Začni a pridaj, čo ponúkaš alebo hľadáš.",
         action: "Nová ponuka",
       },
-      allFiltered: {
       waiting: {
         title: "Čakáme na kamaráta",
         body: "Ponuky prídu, keď kamarát otvorí Vextr. Obe aplikácie si musia odpovedať, takže to môže chvíľu trvať.",
         action: "Pridať ďalšieho kamaráta",
       },
+      allFiltered: {
         title: "Filtrom nič nevyhovuje",
         body: "Skús rozšíriť oblasť, cenové rozpätie alebo spôsoby platby.",
         activeHeading: "Zapnuté filtre",

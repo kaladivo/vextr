@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { noFilters } from "@/model/filters";
-import { meet, publish } from "./support/offers";
+import { createClub, meet, publish } from "./support/offers";
+import { readInvite } from "./support/invites";
 import { createPerson, eventually, lookAround, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -65,4 +66,39 @@ test("a new offer for an empty list is still told while nobody looks", async () 
   publish(host, "Stůl", { to: "friends" });
   await eventually(() => guest.shown.length > 0, "the notification");
   expect(guest.shown).toEqual([{ type: "offers", count: 1 }]);
+});
+
+test("offers of a new friend go straight to the list, unless somebody reads further down", async () => {
+  for (const isHeld of [false, true]) {
+    const { guest } = await lookAtOffer();
+    const other = createPerson(servers.config);
+    await lookAround(other);
+    publish(other, "Stůl", { to: "friends" });
+    guest.market.hold(isHeld);
+    await meet(other, guest);
+    if (isHeld) await eventually(() => guest.market.useMarket().newOffers === 1, "the button");
+    else await eventually(() => listOf(guest).includes("Stůl"), "the offer");
+    expect(listOf(guest).includes("Stůl")).toBe(!isHeld);
+  }
+});
+
+test("the market waits for a friend whose app has not answered", async () => {
+  const [host, guest] = [createPerson(servers.config), createPerson(servers.config)];
+  await Promise.all([host, guest].map(lookAround));
+  await eventually(() => guest.market.useMarket().empty === "no people", "an empty market");
+  host.invites.setMyName("Host");
+  const link = readInvite(host);
+  await host.account.deleteAccount({ anyway: true });
+  expect((await guest.invites.addFriend(link, { nickname: "Host", myName: "Guest" })).ok).toBe(true);
+  expect(guest.market.useMarket().empty).toBe("waiting for friends");
+});
+
+test("a filter by a club ends when I leave the club", async () => {
+  const { guest } = await lookAtOffer();
+  const club = createClub(guest);
+  guest.market.setFilters({ ...noFilters("CZK"), club });
+  expect(guest.market.useMarket().empty).toBe("all filtered");
+  guest.clubs.leave(club);
+  expect(listOf(guest)).toEqual(["Kolo"]);
+  expect(guest.market.useMarket().active).toEqual([]);
 });

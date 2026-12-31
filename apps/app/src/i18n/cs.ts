@@ -602,6 +602,7 @@ export const cs: Copy = {
       show: "Znovu ukázat",
     },
     refreshA11y: "Obnovit nabídky",
+    loadingMore: "Načítáme další",
     newOffersPill: {
       one: "{count} nová nabídka",
       few: "{count} nové nabídky",
@@ -724,6 +725,11 @@ export const cs: Copy = {
         title: "V tvém okruhu je ticho",
         body: "Nikdo v tvém okruhu teď nemá aktivní nabídku. Začni a přidej, co nabízíš nebo hledáš.",
         action: "Nová nabídka",
+      },
+      waiting: {
+        title: "Čekáme na kamaráda",
+        body: "Nabídky přijdou, až kamarád otevře Vextr. Obě aplikace si musí odpovědět, takže to může chvíli trvat.",
+        action: "Přidat dalšího kamaráda",
       },
       allFiltered: {
         title: "Filtrům nic neodpovídá",

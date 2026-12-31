@@ -585,6 +585,7 @@ export const en = {
       show: "Show again",
     },
     refreshA11y: "Refresh offers",
+    loadingMore: "Loading more",
     newOffersPill: {
       one: "{count} new offer",
       other: "{count} new offers",
@@ -701,6 +702,11 @@ export const en = {
         title: "Quiet in your circle",
         body: "Nobody in your circle has an active offer right now. Go first and post what you want to trade.",
         action: "New offer",
+      },
+      waiting: {
+        title: "Waiting for your friend",
+        body: "Offers appear here once your friend opens Vextr. Both apps have to answer each other, so it can take a while.",
+        action: "Add another friend",
       },
       allFiltered: {
         title: "Nothing matches your filters",
