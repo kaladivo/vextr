@@ -111,28 +111,56 @@ test("nothing is sent before it is saved", async () => {
   await eventually(() => titles(cyril).includes("Kolo"), "the offer", 15_000);
 });
 
-test("a clock that was behind hides no offer for good", async () => {
-  const [ana, cloud, secrets, local] = [createPerson(servers.config), createMemoryCloud(), new Map(), new Map()];
+/** The app of one person, which can be closed and started again. */
+function restartable() {
+  const [cloud, secrets, local] = [createMemoryCloud(), new Map(), new Map()];
   let close = () => {};
-  const start = () =>
-    createPerson(servers.config, { cloud, secrets, local, overrides: { claim: async ({ onLost }) => ((close = onLost), true) } });
-  const cyril = start();
+  const start = () => createPerson(servers.config, { cloud, secrets, local, overrides: { claim: async ({ onLost }) => ((close = onLost), true) } });
+  return {
+    start,
+    async close() {
+      close();
+      await Bun.sleep(200);
+    },
+  };
+}
+
+test("a clock that was behind hides no offer for good", async () => {
+  const [ana, reader] = [createPerson(servers.config), restartable()];
+  const cyril = reader.start();
   await Promise.all([lookAround(ana), lookAround(cyril)]);
   await meet(ana, cyril);
-  close();
-  await Bun.sleep(200);
+  await reader.close();
   publish(ana, "Kolo", { to: "friends" });
   await eventually(() => ana.offers.useMyOffers().active[0]?.publishing.state === "sent", "a sent offer");
 
   setSystemTime(Date.now() - 2 * HOUR * 1000);
-  const behind = start();
+  const behind = reader.start();
   await eventually(() => behind.session.useSession().state === "ready", "the account");
   await Bun.sleep(1500);
-  close();
-  await Bun.sleep(200);
+  await reader.close();
   setSystemTime();
-  const right = start();
+  const right = reader.start();
   await eventually(() => offersFor(right).length === 1, "the offer");
+});
+
+test("an offer that was written with a clock ahead goes out again once the clock is right", async () => {
+  const [author, reader] = [restartable(), restartable()];
+  const [ana, cyril] = [author.start(), reader.start()];
+  await Promise.all([lookAround(ana), lookAround(cyril)]);
+  await meet(ana, cyril);
+  await reader.close();
+  setSystemTime(Date.now() + 3 * HOUR * 1000);
+  publish(ana, "Kolo", { to: "friends" });
+  await eventually(() => ana.offers.useMyOffers().active[0]?.publishing.state === "sent", "a sent offer");
+  await author.close();
+  setSystemTime();
+  const later = reader.start();
+  await eventually(() => later.session.useSession().state === "ready", "the account");
+  await Bun.sleep(1500);
+  expect(titles(later)).toEqual([]);
+  author.start();
+  await eventually(() => titles(later).includes("Kolo"), "the offer", 15_000);
 });
 
 test("a wrong clock is noticed", async () => {

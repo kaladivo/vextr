@@ -98,12 +98,14 @@ export {
 // Offers
 export {
   compareOffers,
+  isAhead,
   isRenewalDue,
   isValidOffer,
   newOffer,
   OFFER_LIMITS,
   PAYMENTS,
   readPayments,
+  redateOffer,
   reviseOffer,
   type Area,
   type BitcoinNetwork,

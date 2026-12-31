@@ -100,6 +100,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       chats.start(),
       prices.start(),
       startViews(),
+      effect(() => {
+        if (directories.isClockRight.value) void renew();
+      }),
       () => clearInterval(timer),
       () => clearInterval(renewal),
     ];
@@ -123,6 +126,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     await opened.catchUp();
     if (database.peek() !== opened || stage.peek().state !== "ready") return;
     directories.renew();
+    if (directories.isClockRight.peek()) posting.redate();
     await photos.prolong([...posting.renew().flatMap(({ images }) => images), ...pausedPictures()]);
   }
 
