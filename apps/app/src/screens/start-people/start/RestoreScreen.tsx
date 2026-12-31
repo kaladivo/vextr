@@ -6,6 +6,7 @@ import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
+import { useNoScreenshots } from "../parts/noScreenshots";
 import { PhraseField } from "./PhraseField";
 import { StartFrame } from "./StartFrame";
 
@@ -26,6 +27,7 @@ const useFailureWords = () => {
 export function RestoreScreen() {
   const { t } = useI18n();
   const goBack = useGoBack("/welcome");
+  useNoScreenshots("restore");
   const failureWords = useFailureWords();
   const [phrase, setPhrase] = useState("");
   const [failure, setFailure] = useState<PhraseFailure | null>(null);

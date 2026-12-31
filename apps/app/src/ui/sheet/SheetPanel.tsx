@@ -1,9 +1,10 @@
-import { createContext, type ReactNode, use, useCallback, useEffect } from "react";
+import { createContext, type ReactNode, use, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import {
-  KeyboardAvoidingView,
+  Keyboard,
   type LayoutChangeEvent,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -22,9 +23,12 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useI18n } from "@/i18n";
 import { IconButton } from "../IconButton";
 import { OwnCorners } from "../Joined";
+import { useKeyboardHeight } from "../keyboard";
+import { ScrollContext } from "../scroll";
 import { Text } from "../Text";
 import { PaneContext, radius, SheetTheme, space, useColours, useRoom } from "../theme";
 import { useMoreBelow } from "../useMoreBelow";
+import { useRemoval } from "./removal";
 
 export type SheetContent = {
   readonly title: string;
@@ -68,6 +72,7 @@ const DIALOG_WIDTH = 480;
 const SIDE_DIALOG_WIDTH = 760;
 const SIDE_ART_WIDTH = 300;
 const DIALOG_MARGIN = 20;
+const DIALOG_GAP = 24;
 const DIALOG_SHIFT = 24;
 const CLOSING_DISTANCE = 90;
 const CLOSING_SPEED = 900;
@@ -79,12 +84,20 @@ const useSlide = (onClosed: () => void) => {
   const progress = useSharedValue(0);
   const height = useSharedValue(0);
   const drag = useSharedValue(0);
+  const isGone = useRef(false);
+
+  const remove = useCallback(() => {
+    if (isGone.current) return false;
+    isGone.current = true;
+    onClosed();
+    return true;
+  }, [onClosed]);
+  useRemoval(remove);
 
   const close: Close = useCallback(
     (then) => {
       const finish = () => {
-        onClosed();
-        then?.();
+        if (remove()) then?.();
       };
       progress.set(
         withTiming(0, isStill ? STILL : DOWN, (finished) => {
@@ -92,7 +105,7 @@ const useSlide = (onClosed: () => void) => {
         }),
       );
     },
-    [isStill, onClosed, progress],
+    [isStill, progress, remove],
   );
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -148,6 +161,10 @@ export function SheetPanel({
   useEffect(() => {
     if (!isOpen) close();
   }, [close, isOpen]);
+  // Before a field of the sheet itself gets the focus, which a browser gives earlier.
+  useLayoutEffect(() => {
+    if (Platform.OS !== "web") Keyboard.dismiss();
+  }, []);
   return (
     <Portal onRequestClose={requestClose}>
       <SheetTheme>
@@ -190,8 +207,10 @@ function SheetBody({
   const colours = useColours();
   const { isWide, hasRail, isLow, hidesArt } = useRoom();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
   const { hasMore, scrollProps } = useMoreBelow();
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const artHeight = useSheetArtHeight();
   const side = isWide && !hidesArt ? sideArt : undefined;
@@ -203,6 +222,7 @@ function SheetBody({
   // The width of a dialog with a picture beside the text means nothing without the picture.
   const isWithout = sideArt !== undefined && side === undefined;
   const dialogWidth = Math.min((!isWithout && wantedWidth) || usualWidth, window.width - 32);
+  const gap = hasRail && !isLow ? DIALOG_GAP : space.tight;
   const cross = <IconButton icon="close" label={t("common.actions.close")} onPress={close} />;
   const pane = hasRail
     ? {
@@ -215,10 +235,12 @@ function SheetBody({
     : null;
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      enabled={Platform.OS !== "web"}
-      style={[styles.window, hasRail && styles.dialogWindow]}
+    <View
+      style={[
+        styles.window,
+        hasRail && styles.dialogWindow,
+        { paddingTop: insets.top + gap, paddingBottom: keyboard + (hasRail ? gap : 0) },
+      ]}
     >
       <Animated.View
         // The cross says the same to a screen reader and to a keyboard.
@@ -239,13 +261,12 @@ function SheetBody({
           hasRail && [styles.dialog, { width: dialogWidth }],
           isLow && styles.lowDialog,
           side !== undefined && styles.beside,
-          {
-            backgroundColor: colours.page,
-            maxHeight: window.height - insets.top - (isLow ? 16 : hasRail ? 48 : 8),
-          },
+          { backgroundColor: colours.page },
           sheetStyle,
         ]}
       >
+        {/* The keyboard of iOS lets through what is behind it. */}
+        {!hasRail && <View style={[styles.below, { height: keyboard, backgroundColor: colours.page }]} />}
         {side !== undefined && (
           <View style={[styles.art, { width: artWidth, backgroundColor: colours.art }]}>{side}</View>
         )}
@@ -256,7 +277,9 @@ function SheetBody({
           key="body"
           style={[
             styles.body,
-            hasRail ? styles.dialogBody : { paddingBottom: Math.max(insets.bottom, space.margin) },
+            hasRail
+              ? styles.dialogBody
+              : { paddingBottom: Math.max(keyboard > 0 ? 0 : insets.bottom, space.margin) },
             isLow && styles.lowBody,
             side !== undefined && styles.bodyBeside,
           ]}
@@ -279,8 +302,10 @@ function SheetBody({
             </View>
           </GestureDetector>
           <ScrollView
+            ref={scroll}
             {...scrollProps}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === "android" ? "on-drag" : "interactive"}
             showsVerticalScrollIndicator={hasRail}
             bounces={false}
             style={styles.middle}
@@ -290,7 +315,9 @@ function SheetBody({
                 {intro}
               </Text>
             )}
-            <PaneContext value={pane}>{children}</PaneContext>
+            <ScrollContext value={scroll}>
+              <PaneContext value={pane}>{children}</PaneContext>
+            </ScrollContext>
           </ScrollView>
           {footer !== undefined && (
             <View
@@ -306,14 +333,15 @@ function SheetBody({
           )}
         </View>
       </Animated.View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   window: { flex: 1, justifyContent: "flex-end" },
   dialogWindow: { justifyContent: "center", alignItems: "center" },
-  sheet: { width: "100%", borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
+  sheet: { width: "100%", flexShrink: 1, minHeight: 0, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
+  below: { position: "absolute", top: "100%", left: 0, right: 0 },
   dialog: { borderRadius: radius.art, overflow: "hidden" },
   lowDialog: { borderRadius: radius.card },
   beside: { flexDirection: "row" },

@@ -93,6 +93,7 @@ export function WhenSheet({
             onChange={setTyped}
             onBlur={() => minutes !== null && setTyped(clock(minutes))}
             inputMode="numeric"
+            enterKeyHint="done"
             maxLength={5}
             selectTextOnFocus
             invalid={minutes === null || isPast}

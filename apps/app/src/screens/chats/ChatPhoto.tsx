@@ -15,7 +15,7 @@ export function ChatPhoto({
   ...bubble
 }: Omit<BubbleProps, "photo" | "text" | "quiet"> & {
   readonly photo: Photo;
-  readonly onOpen: ((uri: string) => void) | undefined;
+  readonly onOpen: ((photo: Photo) => void) | undefined;
   readonly delivery: MessageRow["delivery"];
 }) {
   const { t } = useI18n();
@@ -40,7 +40,7 @@ export function ChatPhoto({
         aspect: aspectOf(photo),
         label: t("chats.reveal.fields.photo"),
       }}
-      onPress={bubble.onPress ?? (uri === null ? undefined : () => onOpen?.(uri))}
+      onPress={bubble.onPress ?? (uri === null ? undefined : () => onOpen?.(photo))}
     />
   );
 }

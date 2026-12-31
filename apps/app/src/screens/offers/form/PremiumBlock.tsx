@@ -5,6 +5,7 @@ import { premiumWords } from "@/i18n/words";
 import { type Currency, isExtreme, premiumEffect, type Rate, type Side, useRate, withPremium } from "@/model";
 import { TileField } from "@/ui/Field";
 import { InfoRow, SectionHeading } from "@/ui/Notes";
+import { useInView } from "@/ui/scroll";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
 import { PremiumSlider } from "./PremiumSlider";
@@ -42,7 +43,7 @@ export function PremiumBlock({
   const result = resultWords(i18n, premium, currency, rate);
   const label = t("newOffer.price.premiumLabel");
   return (
-    <View>
+    <View {...useInView()}>
       <SectionHeading>{label}</SectionHeading>
       <Tile style={styles.tile}>
         <View style={styles.controls}>

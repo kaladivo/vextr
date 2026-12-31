@@ -466,7 +466,7 @@ export const cs: Copy = {
       alreadyFriends: "Už jste kamarádi.",
       shareLink: "Sdílet odkaz",
       copyLink: "Kopírovat odkaz",
-      scanPrompt: "Namiř kameru na kamarádův QR kód z aplikace Vextr.",
+      scanPrompt: "Namiř kameru na QR kód kamaráda nebo klubu.",
       cameraDenied:
         "Přístup ke kameře je vypnutý. Povol ho v nastavení zařízení, nebo vlož kamarádův odkaz.",
       pasteLinkLabel: "Vložit odkaz od kamaráda",
@@ -476,6 +476,7 @@ export const cs: Copy = {
         title: "Přidat kontakt {name} mezi kamarády?",
         yourNicknameLabel: "Tvoje přezdívka pro druhou stranu",
         yourNicknamePlaceholder: "Jak tě zná",
+        nicknameHelper: "Tvoji přezdívku dostane jen ten, koho přidáváš.",
         addButton: "Přidat kamaráda",
       },
       success: {
@@ -1339,6 +1340,12 @@ export const cs: Copy = {
   people: {
     title: "Lidé",
     pick: "Vyber kontakt nebo klub",
+    questionsA11y: {
+      one: "{count} otázka čeká na odpověď",
+      few: "{count} otázky čekají na odpověď",
+      many: "{count} otázky čeká na odpověď",
+      other: "{count} otázek čeká na odpověď",
+    },
     searchPlaceholder: "Hledat lidi",
     noMatch: "Hledání nikdo neodpovídá.",
     friendsHeading: "Kamarádi",
@@ -1546,8 +1553,8 @@ export const cs: Copy = {
         friends: "Kamarádi",
         friendsHelper: "Noví kamarádi a kontrola změny telefonu",
       },
-      iosNote:
-        "Na iOS běží kontrola na pozadí podle toho, kdy ji systém pustí. Když je aplikace zavřená, oznámení můžou přijít i o hodiny později.",
+      lateNote:
+        "Kontrola na pozadí běží, jen když ji systém pustí. Když je aplikace zavřená, oznámení můžou přijít i o hodiny později.",
       browserNote:
         "Oznámení chodí jen tehdy, když je Vextr otevřený v některé kartě.",
       push: {
@@ -1749,6 +1756,7 @@ export const cs: Copy = {
     appTooOld: {
       title: "Aktualizuj Vextr",
       body: "Data v tomhle zařízení uložila novější verze. Pro otevření aktualizuj Vextr.",
+      action: "Aktualizovat",
     },
     storageFailed: {
       title: "Data aplikace nejdou otevřít",

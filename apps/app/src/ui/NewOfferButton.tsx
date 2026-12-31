@@ -29,8 +29,7 @@ export function NewOfferButton({
   const { hasRail, isNarrow } = useRoom();
   const isRound = small || isNarrow;
   const shape = (isShown: boolean) => ({
-    backgroundColor: colours.act,
-    borderColor: colours.page,
+    backgroundColor: colours.page,
     opacity: isShown ? 1 : 0,
     transitionProperty: "opacity" as const,
     transitionDuration: 180,
@@ -40,15 +39,19 @@ export function NewOfferButton({
     <View style={styles.place} pointerEvents="box-none">
       <Touch onPress={onPress} aria-label={label} style={styles.target}>
         {!isNarrow && (
-          <Animated.View style={[styles.shape, styles.pill, shape(!isRound)]}>
-            <Icon name="plus" size={22} colour="onact" />
-            <Text variant="large" strong colour="onact" numberOfLines={1}>
-              {label}
-            </Text>
+          <Animated.View style={[styles.ring, shape(!isRound)]}>
+            <View style={[styles.pill, { backgroundColor: colours.act }]}>
+              <Icon name="plus" size={22} colour="onact" />
+              <Text variant="large" strong colour="onact" numberOfLines={1}>
+                {label}
+              </Text>
+            </View>
           </Animated.View>
         )}
-        <Animated.View style={[styles.shape, styles.circle, !isNarrow && styles.over, shape(isRound)]}>
-          <Icon name="plus" size={22} colour="onact" />
+        <Animated.View style={[styles.ring, styles.roundRing, !isNarrow && styles.over, shape(isRound)]}>
+          <View style={[styles.circle, { backgroundColor: colours.act }]}>
+            <Icon name="plus" size={22} colour="onact" />
+          </View>
         </Animated.View>
       </Touch>
     </View>
@@ -67,8 +70,19 @@ export const useIsScrolled = () => {
 const styles = StyleSheet.create({
   place: { position: "absolute", right: 16 - RING, bottom: 12 - RING },
   target: { alignItems: "flex-end", justifyContent: "flex-end" },
-  shape: { flexDirection: "row", alignItems: "center", justifyContent: "center", borderWidth: RING },
-  pill: { minHeight: 52 + RING * 2, borderRadius: 18 + RING, gap: 8, paddingLeft: 14, paddingRight: 18 },
-  circle: { width: 56 + RING * 2, height: 56 + RING * 2, borderRadius: 28 + RING },
+  // A view of its own, because the background of a view shines through at the edge of its border.
+  ring: { padding: RING, borderRadius: 18 + RING },
+  roundRing: { borderRadius: 28 + RING },
+  pill: {
+    minHeight: 52,
+    borderRadius: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingLeft: 14,
+    paddingRight: 18,
+  },
+  circle: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center" },
   over: { position: "absolute", right: 0, bottom: 0 },
 });

@@ -2,6 +2,7 @@ import { useI18n } from "@/i18n";
 import { Field } from "@/ui/Field";
 import { Joined } from "@/ui/Joined";
 import { ErrorLine, InfoRow } from "@/ui/Notes";
+import { nameInput } from "../parts/nameInput";
 import { useFriendProblemWords } from "./friendWords";
 import type { NewFriend } from "./useNewFriend";
 
@@ -22,7 +23,7 @@ export function NewFriendFields({ friend }: { readonly friend: NewFriend }) {
           value={friend.nickname}
           onChange={friend.setNickname}
           maxLength={MAX_NICKNAME}
-          autoComplete="off"
+          {...nameInput}
         />
         <Field
           label={t("bringPeople.qr.nicknameLabel")}
@@ -30,10 +31,10 @@ export function NewFriendFields({ friend }: { readonly friend: NewFriend }) {
           value={friend.myName}
           onChange={friend.setMyName}
           maxLength={MAX_NICKNAME}
-          autoComplete="off"
+          {...nameInput}
         />
       </Joined>
-      <InfoRow icon="hidden">{t("bringPeople.qr.nicknameHelper")}</InfoRow>
+      <InfoRow icon="hidden">{t("bringPeople.qr.confirm.nicknameHelper")}</InfoRow>
       {problem}
     </>
   );

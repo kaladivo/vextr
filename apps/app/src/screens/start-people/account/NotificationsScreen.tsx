@@ -67,7 +67,7 @@ export function NotificationsScreen() {
       </Tile>
       {(isWeb || canBeLate) && (
         <InfoRow icon="time">
-          {t(isWeb ? "account.notifications.browserNote" : "account.notifications.iosNote")}
+          {t(isWeb ? "account.notifications.browserNote" : "account.notifications.lateNote")}
         </InfoRow>
       )}
     </Screen>

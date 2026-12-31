@@ -18,6 +18,7 @@ import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
 import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
 import { Spread } from "../parts/Spread";
+import { nameInput } from "../parts/nameInput";
 import { shortNpub } from "../parts/shorten";
 import { chooseSquare } from "@/screens/shared/photos/pickPhotos";
 import { usePhotoProblemWords } from "../parts/usePhotoProblemWords";
@@ -89,6 +90,7 @@ function MyName({ name }: { readonly name: string }) {
           setIsTooLong(false);
         }}
         invalid={isTooLong}
+        {...nameInput}
         autoComplete="name"
         enterKeyHint="done"
         onBlur={save}

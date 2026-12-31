@@ -14,6 +14,16 @@ import { FilterFields } from "./FilterFields";
 /** The kinds and the search stay, because they are on the market itself. */
 const cleared = ({ chips, search, price }: Filters): Filters => ({ ...noFilters(price.currency), chips, search });
 
+/** The new key also empties the fields that hold what was typed. */
+const useClear = (filters: Filters, onChange: (filters: Filters) => void) => {
+  const [key, setKey] = useState(0);
+  const clear = () => {
+    onChange(cleared(filters));
+    setKey(key + 1);
+  };
+  return { key, clear };
+};
+
 const hasAny = (filters: Filters) =>
   filters.sort !== "newest" || activeFilters(filters).some(({ type }) => type !== "chip" && type !== "search");
 
@@ -29,7 +39,7 @@ function FiltersPage() {
   const filters = useFilters();
   const goBack = useGoBack("/market");
   const { width } = usePane();
-  const clear = () => model.market.setFilters(cleared(filters));
+  const { key, clear } = useClear(filters, model.market.setFilters);
   return (
     <Screen
       wide
@@ -47,6 +57,7 @@ function FiltersPage() {
     >
       <View>
         <FilterFields
+          key={key}
           filters={filters}
           onChange={model.market.setFilters}
           twoColumns={width >= TWO_COLUMNS}
@@ -62,18 +73,17 @@ function FiltersSheet() {
   const { t } = useI18n();
   const applied = useFilters();
   const [filters, setFilters] = useState(applied);
+  const { key, clear } = useClear(filters, setFilters);
   return (
     <SheetScreen
       fallback="/market"
       title={t("market.filters.title")}
       tool={
-        hasAny(filters) && (
-          <Button kind="text" small label={t("market.filters.clearAll")} onPress={() => setFilters(cleared(filters))} />
-        )
+        hasAny(filters) && <Button kind="text" small label={t("market.filters.clearAll")} onPress={clear} />
       }
       footer={<ApplyButton filters={filters} />}
     >
-      <SheetFields filters={filters} onChange={setFilters} />
+      <SheetFields key={key} filters={filters} onChange={setFilters} />
     </SheetScreen>
   );
 }

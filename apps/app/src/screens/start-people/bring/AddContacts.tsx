@@ -110,7 +110,7 @@ export function AddContacts({ onBack, onAdded }: { readonly onBack: () => void; 
             value={numbers}
             placeholder={t("bringPeople.contacts.web.manualPlaceholder")}
             multiline
-            numberOfLines={isWide ? 8 : 4}
+            minLines={isWide ? 8 : 4}
             autoComplete="off"
             autoCorrect={false}
             invalid={numbersProblem !== null}

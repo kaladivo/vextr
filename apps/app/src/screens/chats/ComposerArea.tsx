@@ -8,14 +8,21 @@ import { PhotoSourceSheet } from "@/screens/shared/photos/PhotoSourceSheet";
 import { choosePhotos } from "@/screens/shared/photos/pickPhotos";
 import { useFileDrop } from "@/screens/shared/photos/useFileDrop";
 import { Composer } from "@/ui/chat/Composer";
+import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { IconButton } from "@/ui/IconButton";
+import { useKeyboardIsOpen } from "@/ui/keyboard";
 import { ErrorLine } from "@/ui/Notes";
 import { Photo } from "@/ui/Photo";
 import { Text } from "@/ui/Text";
 import { radius, space, useColours, useRoom } from "@/ui/theme";
+import { TARGET, Touch } from "@/ui/Touch";
 import type { DraftState } from "./draft";
-import { useKeyboardIsOpen } from "./useKeyboardIsOpen";
+
+/** The middle of the cross on a photo, from its corner. */
+const REMOVE_AT = 18;
+/** How far its target reaches out of the photo. */
+const OUTSIDE = TARGET / 2 - REMOVE_AT;
 
 /** Everything at the bottom of an open chat: the answered message, the photos that wait, and the text. */
 export function ComposerArea({
@@ -35,6 +42,7 @@ export function ComposerArea({
   const isKeyboardOpen = useKeyboardIsOpen();
   const [problem, setProblem] = useState<string | null>(null);
   const [isPicking, setIsPicking] = useState(false);
+  const noCamera = t("everywhere.errors.cameraDenied");
   const { text, replyTo, photos, setText, setReplyTo, setPhotos } = draft;
 
   const photoProblem = (reason: PhotoProblem) =>
@@ -96,6 +104,15 @@ export function ComposerArea({
       {problem !== null && (
         <View style={styles.problem}>
           <ErrorLine>{problem}</ErrorLine>
+          {problem === noCamera && (
+            <Button
+              kind="quiet"
+              small
+              label={t("common.actions.openSettings")}
+              onPress={model.app.openSystemSettings}
+              style={styles.settings}
+            />
+          )}
         </View>
       )}
       <View style={isLow ? undefined : styles.composer}>
@@ -115,7 +132,7 @@ export function ComposerArea({
         title={t("common.a11y.attachPhoto")}
         limit={MAX_PHOTOS}
         onPhotos={add}
-        onDenied={() => setProblem(t("everywhere.errors.cameraDenied"))}
+        onDenied={() => setProblem(noCamera)}
       />
     </View>
   );
@@ -158,21 +175,18 @@ function Waiting({
   readonly onRemove: (photo: PickedPhoto) => void;
 }) {
   const { t } = useI18n();
+  const colours = useColours();
   return (
     <View style={styles.waiting}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
         {photos.map((photo) => (
           <View key={photo.uri}>
             <Photo source={{ uri: photo.uri }} label={t("chats.reveal.fields.photo")} style={styles.photo} />
-            <View style={styles.remove}>
-              <IconButton
-                icon="close"
-                size={16}
-                background="page"
-                label={t("common.a11y.removePhoto")}
-                onPress={() => onRemove(photo)}
-              />
-            </View>
+            <Touch aria-label={t("common.a11y.removePhoto")} onPress={() => onRemove(photo)} style={styles.remove}>
+              <View style={[styles.cross, { backgroundColor: colours.page }]}>
+                <Icon name="close" size={12} />
+              </View>
+            </Touch>
           </View>
         ))}
       </ScrollView>
@@ -200,12 +214,22 @@ function DropHere() {
 const styles = StyleSheet.create({
   composer: { paddingBottom: 4 },
   problem: { paddingHorizontal: space.margin, paddingBottom: 4 },
+  settings: { alignSelf: "flex-start", marginTop: 8 },
   reply: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 24, paddingRight: 8, paddingTop: 4 },
   quote: { flex: 1, minWidth: 0, borderLeftWidth: 2, paddingLeft: 10 },
-  waiting: { gap: 6, paddingTop: 8, paddingHorizontal: space.margin },
-  photos: { gap: 8 },
+  waiting: { gap: 6, paddingTop: 8 - OUTSIDE, paddingHorizontal: space.margin },
+  photos: { gap: 8, paddingTop: OUTSIDE, paddingRight: OUTSIDE },
   photo: { width: 84, height: 84, borderRadius: radius.small },
-  remove: { position: "absolute", top: -4, right: -4, transform: [{ scale: 0.64 }] },
+  remove: {
+    position: "absolute",
+    top: -OUTSIDE,
+    right: -OUTSIDE,
+    width: TARGET,
+    height: TARGET,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cross: { width: 28, height: 28, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   drop: {
     position: "absolute",
     left: space.margin,

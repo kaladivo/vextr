@@ -1,4 +1,5 @@
-import { StyleSheet, View } from "react-native";
+import { useRef } from "react";
+import { StyleSheet, type TextInputInstance, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Currency, type PriceDraft, readAmount } from "@/model";
 import { AmountField } from "@/screens/shared/AmountField";
@@ -26,6 +27,7 @@ const units = [null, "hour", "day", "month"] as const;
 export function PriceStep({ draft: { type, side, price }, change, problems }: StepProps) {
   const { t } = useI18n();
   const { width, left, right } = usePane();
+  const maxField = useRef<TextInputInstance>(null);
   const { mode, amount, min, max, currency, per, premium } = price;
   const isBitcoin = type === "bitcoin";
   const set = (changes: Partial<PriceDraft>) => change({ price: { ...price, ...changes } });
@@ -71,12 +73,14 @@ export function PriceStep({ draft: { type, side, price }, change, problems }: St
                   key="min"
                   label={t("newOffer.price.from")}
                   value={min}
+                  next={maxField}
                   placeholder={t("newOffer.price.pricePlaceholder")}
                   invalid={isWrong(min)}
                   onChange={(next) => set({ min: next })}
                 />,
                 <AmountField
                   key="max"
+                  ref={maxField}
                   label={t("newOffer.price.to")}
                   value={max}
                   placeholder={t("newOffer.price.pricePlaceholder")}

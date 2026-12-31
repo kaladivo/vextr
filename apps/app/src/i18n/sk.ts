@@ -467,7 +467,7 @@ export const sk: Copy = {
       alreadyFriends: "Už ste kamaráti.",
       shareLink: "Zdieľať odkaz",
       copyLink: "Kopírovať odkaz",
-      scanPrompt: "Namier kameru na kamarátov QR kód z aplikácie Vextr.",
+      scanPrompt: "Namier kameru na QR kód kamaráta alebo klubu.",
       cameraDenied:
         "Prístup ku kamere je vypnutý. Povoľ ho v nastaveniach zariadenia, alebo vlož kamarátov odkaz.",
       pasteLinkLabel: "Vložiť odkaz od kamaráta",
@@ -477,6 +477,7 @@ export const sk: Copy = {
         title: "Pridať kontakt {name} medzi kamarátov?",
         yourNicknameLabel: "Tvoja prezývka pre druhú stranu",
         yourNicknamePlaceholder: "Ako ťa pozná",
+        nicknameHelper: "Tvoju prezývku dostane len ten, koho pridávaš.",
         addButton: "Pridať kamaráta",
       },
       success: {
@@ -1339,6 +1340,12 @@ export const sk: Copy = {
   people: {
     title: "Ľudia",
     pick: "Vyber kontakt alebo klub",
+    questionsA11y: {
+      one: "{count} otázka čaká na odpoveď",
+      few: "{count} otázky čakajú na odpoveď",
+      many: "{count} otázky čaká na odpoveď",
+      other: "{count} otázok čaká na odpoveď",
+    },
     searchPlaceholder: "Hľadať ľudí",
     noMatch: "Hľadaniu nikto nezodpovedá.",
     friendsHeading: "Kamaráti",
@@ -1546,8 +1553,8 @@ export const sk: Copy = {
         friends: "Kamaráti",
         friendsHelper: "Noví kamaráti a kontrola zmeny telefónu",
       },
-      iosNote:
-        "Na iOS beží kontrola na pozadí podľa toho, kedy ju systém pustí. Keď je aplikácia zavretá, upozornenia môžu prísť aj o hodiny neskôr.",
+      lateNote:
+        "Kontrola na pozadí beží, len keď ju systém pustí. Keď je aplikácia zavretá, upozornenia môžu prísť aj o hodiny neskôr.",
       browserNote:
         "Upozornenia chodia len vtedy, keď je Vextr otvorený v niektorej karte.",
       push: {
@@ -1749,6 +1756,7 @@ export const sk: Copy = {
     appTooOld: {
       title: "Aktualizuj Vextr",
       body: "Dáta v tomto zariadení uložila novšia verzia. Pre otvorenie aktualizuj Vextr.",
+      action: "Aktualizovať",
     },
     storageFailed: {
       title: "Dáta aplikácie nejdú otvoriť",

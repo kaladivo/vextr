@@ -1,4 +1,5 @@
 import { Redirect, useRouter } from "expo-router";
+import { useState } from "react";
 import { useI18n } from "@/i18n";
 import { type Id, type OfferDetail, useOffer } from "@/model";
 import { offerWords } from "@/screens/shared/ModelOfferCard";
@@ -12,8 +13,6 @@ import { useHasAside } from "./offer/useHasAside";
 /** A sheet over the offer. With an aside the text box is on the page of the offer itself. */
 export function RequestScreen({ id }: { readonly id: Id }) {
   const page = useOffer(id);
-  const hasAside = useHasAside();
-  if (hasAside) return <Redirect href={{ pathname: "/offer/[id]", params: { id, write: "1" } }} />;
   if (page.state === "gone") return <Redirect href={{ pathname: "/offer/[id]", params: { id } }} />;
   return page.state === "ready" ? <RequestSheet offer={page.offer} /> : null;
 }
@@ -21,8 +20,13 @@ export function RequestScreen({ id }: { readonly id: Id }) {
 function RequestSheet({ offer }: { readonly offer: OfferDetail }) {
   const i18n = useI18n();
   const { t } = i18n;
+  const hasAside = useHasAside();
+  // As it was at first, because the request that is sent here starts a chat, too.
+  const [footer] = useState(offer.footer);
   const request = useRequest(offer.id);
   const { title, price } = offerWords(i18n, offer);
+  if (footer.state === "talking") return <Redirect href={{ pathname: "/chat/[id]", params: { id: footer.chatId } }} />;
+  if (hasAside) return <Redirect href={{ pathname: "/offer/[id]", params: { id: offer.id, write: "1" } }} />;
   return (
     <SheetScreen
       fallback={{ pathname: "/offer/[id]", params: { id: offer.id } }}

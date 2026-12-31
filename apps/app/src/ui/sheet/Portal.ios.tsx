@@ -19,8 +19,8 @@ export function RoutePortal({ children }: Props) {
   return <View style={styles.fill}>{children}</View>;
 }
 
-export function PortalHost() {
-  return null;
+export function PortalHost({ children }: { readonly children: ReactNode }) {
+  return children;
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

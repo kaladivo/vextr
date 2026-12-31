@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { StyleSheet, type TextInputInstance, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { paymentWords } from "@/i18n/words";
 import {
@@ -10,6 +10,7 @@ import {
   NO_TERMS,
   type Payment,
   PAYMENTS,
+  readAmount,
   safetyTips,
   satsFor,
   type Seconds,
@@ -17,7 +18,7 @@ import {
   useRate,
   withPremium,
 } from "@/model";
-import { AmountField, groupDigits } from "@/screens/shared/AmountField";
+import { AmountField } from "@/screens/shared/AmountField";
 import { Button } from "@/ui/Button";
 import { Chip, ChipWrap } from "@/ui/Chip";
 import { Field } from "@/ui/Field";
@@ -51,10 +52,10 @@ const startOf = ({ trade, offer }: Chat): TradeTerms => {
   return { ...NO_TERMS, price: fixed, payments };
 };
 
-/** "10 000,50" as "10000.50", or null when it is no amount. */
+/** Null when it is no amount, or zero. */
 const toAmount = (typed: string) => {
-  const text = typed.replace(/\s/g, "").replace(",", ".");
-  return /^\d+(\.\d{1,2})?$/.test(text) && Number(text) > 0 ? text : null;
+  const amount = readAmount(typed);
+  return Number(amount) > 0 ? amount : null;
 };
 
 /** What was typed, as terms. An amount that makes no sense comes back as "invalid". */
@@ -66,14 +67,14 @@ const useTermsForm = (chat: Chat) => {
   const market = useRate(currency);
   const isBitcoin = offer.type === "bitcoin";
   const premium = "premium" in offer.price ? offer.price.premium : 0;
-  const [amount, setAmount] = useState(() => groupDigits(start.price?.amount ?? ""));
+  const [amount, setAmount] = useState(start.price?.amount ?? "");
   const [typedRate, setRate] = useState<string | null>(null);
   const [place, setPlace] = useState(start.place ?? "");
   const [time, setTime] = useState<Seconds | null>(start.time);
   const [payments, setPayments] = useState<readonly Payment[]>(start.payments);
 
   const offered = market.state === "known" ? String(Math.round(withPremium(market.perBitcoin, premium))) : "";
-  const rate = typedRate ?? groupDigits(start.rate?.amount ?? offered);
+  const rate = typedRate ?? start.rate?.amount ?? offered;
   const price = toAmount(amount);
   const perBitcoin = toAmount(rate);
   const hasPrice = amount.trim() !== "";
@@ -140,6 +141,8 @@ function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly show
   const i18n = useI18n();
   const { t, format } = i18n;
   const [isPickingTime, setIsPickingTime] = useState(false);
+  const rateField = useRef<TextInputInstance>(null);
+  const placeField = useRef<TextInputInstance>(null);
   const { isBitcoin, currency, fields } = form;
   const { amount, rate, place, time, payments } = fields;
   const amountField = (
@@ -147,6 +150,7 @@ function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly show
       label={`${t("chats.trade.fields.amount")} · ${format.currency(currency)}`}
       placeholder={t("chats.trade.sheet.amountPlaceholder")}
       value={amount}
+      next={isBitcoin ? rateField : placeField}
       onChange={form.setAmount}
       invalid={showsProblem && form.isBadAmount}
     />
@@ -159,6 +163,8 @@ function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly show
             {amountField}
             <AmountField
               label={t("chats.trade.sheet.pricePerBitcoin")}
+              ref={rateField}
+              next={placeField}
               value={rate}
               onChange={form.setRate}
               invalid={showsProblem && form.isBadRate}
@@ -168,6 +174,7 @@ function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly show
           amountField
         )}
         <Field
+          ref={placeField}
           label={t("chats.trade.fields.place")}
           placeholder={t("chats.trade.sheet.placePlaceholder")}
           value={place}

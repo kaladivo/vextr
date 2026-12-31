@@ -12,6 +12,7 @@ import { IconButton } from "@/ui/IconButton";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
 import { QrCode } from "@/ui/QrCode";
 import { Screen } from "@/ui/Screen";
+import { useInView } from "@/ui/scroll";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
@@ -88,6 +89,7 @@ function SignerWay({
   readonly problem: string | null;
 }) {
   const { t } = useI18n();
+  const inView = useInView();
   const { isWide } = useRoom();
   const [showsQr, setShowsQr] = useState(false);
   const [isPasting, setIsPasting] = useState(false);
@@ -147,7 +149,7 @@ function SignerWay({
             onPress={() => start("qr")}
           />
           {isPasting ? (
-            <>
+            <View {...inView} style={styles.buttons}>
               <TileField
                 label={t("bringPeople.nostr.signer.linkLabel")}
                 placeholder="bunker://"
@@ -168,7 +170,7 @@ function SignerWay({
                 disabled={bunker.trim() === "" || isBusy}
                 onPress={() => model.nostr.connectSignerLink(bunker)}
               />
-            </>
+            </View>
           ) : (
             <Button
               small
@@ -213,6 +215,7 @@ function ExtensionWay({ login, problem }: { readonly login: NostrLogin; readonly
 
 function KeyWay({ login, problem }: { readonly login: NostrLogin; readonly problem: string | null }) {
   const { t } = useI18n();
+  const inView = useInView();
   const [key, setKey] = useState("");
   const [isVisible, setIsVisible] = useState(false);
   const connect = () => model.nostr.signInWithKey(key);
@@ -223,39 +226,41 @@ function KeyWay({ login, problem }: { readonly login: NostrLogin; readonly probl
           {t("bringPeople.nostr.key.warning")}
         </InfoRow>
       </View>
-      <TileField
-        label={t("bringPeople.nostr.key.label")}
-        placeholder={t("bringPeople.nostr.key.placeholder")}
-        value={key}
-        onChange={setKey}
-        invalid={problem !== null}
-        secureTextEntry={!isVisible}
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        autoComplete="off"
-        onSubmitEditing={connect}
-        trailing={
-          key !== "" && (
-            <IconButton
-              icon={isVisible ? "open" : "hidden"}
-              size={20}
-              colour="ink2"
-              label={t(isVisible ? "bringPeople.nostr.key.hide" : "bringPeople.nostr.key.show")}
-              onPress={() => setIsVisible(!isVisible)}
-            />
-          )
-        }
-      />
-      {problem && <ErrorLine>{problem}</ErrorLine>}
-      <Button
-        small
-        kind="raised"
-        label={t("bringPeople.nostr.key.connect")}
-        busy={login.state === "waiting" && login.via === "key"}
-        disabled={key.trim() === "" || login.state === "waiting"}
-        onPress={connect}
-      />
+      <View {...inView} style={styles.buttons}>
+        <TileField
+          label={t("bringPeople.nostr.key.label")}
+          placeholder={t("bringPeople.nostr.key.placeholder")}
+          value={key}
+          onChange={setKey}
+          invalid={problem !== null}
+          secureTextEntry={!isVisible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="off"
+          onSubmitEditing={connect}
+          trailing={
+            key !== "" && (
+              <IconButton
+                icon={isVisible ? "open" : "hidden"}
+                size={20}
+                colour="ink2"
+                label={t(isVisible ? "bringPeople.nostr.key.hide" : "bringPeople.nostr.key.show")}
+                onPress={() => setIsVisible(!isVisible)}
+              />
+            )
+          }
+        />
+        {problem && <ErrorLine>{problem}</ErrorLine>}
+        <Button
+          small
+          kind="raised"
+          label={t("bringPeople.nostr.key.connect")}
+          busy={login.state === "waiting" && login.via === "key"}
+          disabled={key.trim() === "" || login.state === "waiting"}
+          onPress={connect}
+        />
+      </View>
     </Way>
   );
 }

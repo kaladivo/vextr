@@ -5,6 +5,7 @@ import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
 import { Sheet, useCloseSheet } from "@/ui/sheet";
 import { MAX_NICKNAME } from "../bring/NewFriendFields";
+import { nameInput } from "../parts/nameInput";
 
 const useSave = (name: string, onSave: (name: string) => void) => {
   const close = useCloseSheet();
@@ -40,7 +41,7 @@ function NameField({ name, onSave, onChange }: Props & { readonly onChange: (nam
         onChange={onChange}
         maxLength={MAX_NICKNAME}
         autoFocus
-        autoComplete="off"
+        {...nameInput}
         enterKeyHint="done"
         onSubmitEditing={() => canSave && save()}
       />

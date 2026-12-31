@@ -1,4 +1,4 @@
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Platform, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "./Icon";
@@ -70,10 +70,12 @@ export function Tab({
 export function TabBar({ tabs }: { readonly tabs: readonly Destination[] }) {
   const colours = useColours();
   const { bottom } = useSafeAreaInsets();
+  // The line of iOS needs less room than its inset. The three buttons of Android fill all of it.
+  const free = Platform.OS === "ios" ? bottom - 8 : bottom;
   return (
     <View
       role="tablist"
-      style={[styles.bar, { backgroundColor: colours.page, paddingBottom: Math.max(bottom - 8, 8) }]}
+      style={[styles.bar, { backgroundColor: colours.page, paddingBottom: Math.max(free, 8) }]}
     >
       {tabs.map(({ href: _href, ...tab }) => (
         <Tab key={tab.label} tab={tab} role="tab" style={styles.grow} />
@@ -90,8 +92,8 @@ const styles = StyleSheet.create({
   badgePlace: { position: "absolute", top: -4, left: 40 },
   badge: {
     minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    minHeight: 18,
+    borderRadius: 12,
     paddingHorizontal: 5,
     alignItems: "center",
     justifyContent: "center",

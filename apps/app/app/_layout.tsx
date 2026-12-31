@@ -2,7 +2,7 @@ import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider as NavigationTheme } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { StyleSheet, useColorScheme } from "react-native";
+import { Appearance, Platform, StyleSheet, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
@@ -33,14 +33,19 @@ export default function RootLayout() {
     if (isReady) void SplashScreen.hideAsync();
   }, [isReady]);
 
+  // The system bars, the keyboard and the pages of the system follow the choice, too.
+  useEffect(() => {
+    if (Platform.OS !== "web") Appearance.setColorScheme(appearance === "system" ? "unspecified" : appearance);
+  }, [appearance]);
+
   if (!isReady) return null;
   const mode = appearance === "system" ? (system === "dark" ? "dark" : "light") : appearance;
   return (
     <GestureHandlerRootView style={styles.app}>
       <I18nProvider language={language}>
         <ThemeProvider mode={mode}>
-          {blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}
-          <PortalHost />
+          <StatusBar style={mode === "dark" ? "light" : "dark"} />
+          <PortalHost>{blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}</PortalHost>
           <Tooltips />
         </ThemeProvider>
       </I18nProvider>
@@ -109,9 +114,15 @@ function Navigator() {
   };
   return (
     <NavigationTheme value={theme}>
-      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       <Shell>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colours.page } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colours.page },
+            // iOS takes it from here instead of from StatusBar.
+            ...(Platform.OS === "ios" && { statusBarStyle: mode === "dark" ? "light" : "dark" }),
+          }}
+        >
           <Stack.Protected guard={state === "ready"} redirectTo={start}>
             <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
             {pages.map((name) => (

@@ -6,6 +6,7 @@ import { useTypeStyle } from "../Text";
 import { useColours } from "../theme";
 import { type } from "../theme/type";
 import { TARGET } from "../Touch";
+import { useInputColours } from "../useInputColours";
 import { usesMouse } from "../usesMouse";
 
 const MAX_LINES = 5;
@@ -39,6 +40,7 @@ export function Composer({
 }) {
   const { t } = useI18n();
   const colours = useColours();
+  const inputColours = useInputColours();
   const typeStyle = useTypeStyle("large");
   const line = typeStyle.lineHeight ?? type.large.line;
   const label = placeholder ?? t("chats.chat.composerPlaceholder");
@@ -55,9 +57,7 @@ export function Composer({
         onBlur={() => onFocusChange?.(false)}
         aria-label={label}
         placeholder={label}
-        placeholderTextColor={colours.ink2}
-        selectionColor={colours.ink}
-        cursorColor={colours.ink}
+        {...inputColours}
         maxFontSizeMultiplier={type.large.cap}
         {...(Platform.OS === "web" && { rows: 1 })}
         {...(usesMouse && {

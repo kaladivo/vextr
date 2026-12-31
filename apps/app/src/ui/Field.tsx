@@ -12,12 +12,14 @@ import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
 import { useCorners } from "./Joined";
 import { Text, useTypeStyle } from "./Text";
+import { useInView } from "./scroll";
 import { radius, useColours } from "./theme";
 import { type } from "./theme/type";
+import { useInputColours } from "./useInputColours";
 
 type InputProps = Omit<
   TextInputProps,
-  "style" | "value" | "onChange" | "onChangeText" | "placeholderTextColor" | "accessibilityLabel"
+  "style" | "value" | "onChange" | "onChangeText" | "placeholderTextColor" | "accessibilityLabel" | "numberOfLines"
 >;
 
 type FieldProps = InputProps & {
@@ -26,6 +28,8 @@ type FieldProps = InputProps & {
   readonly onChange: (value: string) => void;
   /** Red outline. The reason goes below in an ErrorLine. */
   readonly invalid?: boolean;
+  /** The height while it is empty. It grows with the text. */
+  readonly minLines?: number;
   /** After the text, for example a button that clears it. */
   readonly trailing?: ReactNode;
   readonly ref?: RefObject<TextInputInstance | null>;
@@ -57,15 +61,27 @@ const useInput = ({ onFocus, onBlur }: InputProps) => {
 };
 
 /** A row of a Joined group with its label above the text. */
-export function Field({ label, value, onChange, invalid = false, trailing, ref, ...rest }: FieldProps) {
+export function Field({
+  label,
+  value,
+  onChange,
+  invalid = false,
+  minLines = 1,
+  trailing,
+  ref,
+  ...rest
+}: FieldProps) {
   const colours = useColours();
+  const inputColours = useInputColours();
   const corners = useCorners();
   const { lineHeight, ...text } = useTypeStyle("large", value !== "" && !rest.multiline);
   const own = useRef<TextInputInstance>(null);
   const inputRef = ref ?? own;
   const { focused, input } = useInput(rest);
+  const inView = useInView();
   return (
     <Pressable
+      {...inView}
       accessible={false}
       tabIndex={-1}
       onPress={() => inputRef.current?.focus()}
@@ -84,10 +100,13 @@ export function Field({ label, value, onChange, invalid = false, trailing, ref, 
           aria-label={label}
           aria-invalid={invalid}
           maxFontSizeMultiplier={type.large.cap}
-          placeholderTextColor={colours.ink2}
-          selectionColor={colours.ink}
-          cursorColor={colours.ink}
-          style={[styles.input, text, rest.multiline && { lineHeight }, { color: colours.ink }]}
+          {...inputColours}
+          style={[
+            styles.input,
+            text,
+            rest.multiline && [styles.lines, { lineHeight, minHeight: minLines * type.large.line }],
+            { color: colours.ink },
+          ]}
         />
       </View>
       {trailing}
@@ -99,6 +118,7 @@ export function Field({ label, value, onChange, invalid = false, trailing, ref, 
 /** A field without a visible label, on a tile. The label is for screen readers. */
 export function TileField({ label, value, onChange, invalid = false, trailing, ref, textAlign, ...rest }: FieldProps) {
   const colours = useColours();
+  const inputColours = useInputColours();
   const { lineHeight, ...text } = useTypeStyle("large");
   const { focused, input } = useInput(rest);
   return (
@@ -112,9 +132,7 @@ export function TileField({ label, value, onChange, invalid = false, trailing, r
         aria-label={label}
         aria-invalid={invalid}
         maxFontSizeMultiplier={type.large.cap}
-        placeholderTextColor={colours.ink2}
-        selectionColor={colours.ink}
-        cursorColor={colours.ink}
+        {...inputColours}
         style={[
           styles.input,
           styles.tileInput,
@@ -150,6 +168,7 @@ export function SearchField({
   readonly clearLabel: string;
 }) {
   const colours = useColours();
+  const inputColours = useInputColours();
   const { lineHeight: _, ...text } = useTypeStyle("large");
   return (
     <View style={[styles.search, { backgroundColor: colours.tile }]}>
@@ -168,9 +187,7 @@ export function SearchField({
         enterKeyHint="search"
         autoCorrect={false}
         maxFontSizeMultiplier={type.large.cap}
-        placeholderTextColor={colours.ink2}
-        selectionColor={colours.ink}
-        cursorColor={colours.ink}
+        {...inputColours}
         style={[styles.input, styles.searchInput, text, { color: colours.ink }]}
       />
       {value !== "" && (
@@ -250,6 +267,8 @@ export function CodeField({
 
 const webInput = Platform.select({ web: { outlineStyle: "none", textOverflow: "ellipsis" } as object });
 
+const webLines = Platform.select({ web: { fieldSizing: "content" } as object });
+
 const styles = StyleSheet.create({
   field: {
     minHeight: 60,
@@ -262,6 +281,7 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, minWidth: 0 },
   input: { padding: 0, margin: 0, minHeight: 22, ...webInput },
+  lines: { textAlignVertical: "top", ...webLines },
   tileField: {
     minHeight: 48,
     borderRadius: radius.small,
@@ -284,6 +304,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   digit: { fontSize: 22 },
-  codeInput: { position: "absolute", inset: 0, opacity: 0, fontSize: 22, ...webInput },
+  // At 0 neither fingers nor screen readers find it.
+  codeInput: { position: "absolute", inset: 0, opacity: 0.02, color: "transparent", fontSize: 22, ...webInput },
   locked: { opacity: 0.6 },
 });

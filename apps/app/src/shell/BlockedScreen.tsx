@@ -1,10 +1,11 @@
+import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Blocked, model } from "@/model";
 import { Button } from "@/ui/Button";
 import { Logo } from "@/ui/Logo";
 import { Intro } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
-import { StyleSheet, View } from "react-native";
+import { update } from "./update";
 
 /** Instead of the whole app when no screen can work. */
 export function BlockedScreen({ reason }: { readonly reason: Blocked }) {
@@ -18,7 +19,7 @@ export function BlockedScreen({ reason }: { readonly reason: Blocked }) {
     "app too old": {
       title: t("everywhere.appTooOld.title"),
       body: t("everywhere.appTooOld.body"),
-      action: undefined,
+      action: update && <Button label={t("everywhere.appTooOld.action")} onPress={update} />,
     },
     "storage failed": {
       title: t("everywhere.storageFailed.title"),

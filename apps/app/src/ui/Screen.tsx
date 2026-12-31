@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useColours, usePane, useRoom } from "./theme";
+import { useKeyboardIsOpen } from "./keyboard";
+import { ScrollContext } from "./scroll";
 import { useMoreBelow } from "./useMoreBelow";
 
 /** Text and forms do not get wider than this on a large screen. */
@@ -47,8 +49,11 @@ export function Screen({
   readonly contentStyle?: StyleProp<ViewStyle>;
   readonly scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
+  const own = useRef<ScrollViewInstance>(null);
+  const scroll = scrollRef ?? own;
   const colours = useColours();
   const insets = useSafeAreaInsets();
+  const isKeyboardOpen = useKeyboardIsOpen();
   const { hasRail, isLow } = useRoom();
   const { left, right, isAlone, isList } = usePane();
   const { hasMore, scrollProps } = useMoreBelow();
@@ -59,7 +64,7 @@ export function Screen({
   const top = hasRail && !isLow ? 16 : 0;
   // A browser has no status bar, and a picture without a header must not touch the edge.
   const safeTop = header === undefined && scrolls ? Math.max(insets.top, hasRail ? 0 : 12) : insets.top;
-  const bottom = Math.max(insets.bottom, isLow ? 8 : space.margin);
+  const bottom = Math.max(isKeyboardOpen ? 0 : insets.bottom, isLow ? 8 : space.margin);
   const hasFooter = footer !== undefined;
   // The list of the page scrolls by itself, so the line is always there.
   const showsLine = hasMore || !scrolls;
@@ -76,7 +81,7 @@ export function Screen({
       {header !== undefined && <View style={column}>{header}</View>}
       {scrolls ? (
         <ScrollView
-          ref={scrollRef}
+          ref={scroll}
           {...(hasFooter && scrollProps)}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
@@ -84,7 +89,7 @@ export function Screen({
           style={hasRail && [scrolling, (centred || hasFooter) && styles.hugsContent]}
           contentContainerStyle={[margins, column, { paddingBottom: hasFooter ? 12 : bottom }, contentStyle]}
         >
-          {children}
+          <ScrollContext value={scroll}>{children}</ScrollContext>
         </ScrollView>
       ) : (
         <View style={[styles.fill, column]}>{children}</View>

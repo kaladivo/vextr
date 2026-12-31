@@ -42,7 +42,7 @@ export function RevealedScreen({ id }: { readonly id: string }) {
 function Revealed({ chat }: { readonly chat: Chat }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const { hasRail } = useRoom();
+  const { hasRail, isShort } = useRoom();
   const { id, person, reveal } = chat;
   const { theirs, sent } = reveal;
   const fallback = { pathname: "/chat/[id]", params: { id } } as const;
@@ -85,10 +85,17 @@ function Revealed({ chat }: { readonly chat: Chat }) {
         {details}
       </SheetScreen>
     );
+  // On a small screen the other buttons would leave no room for what they showed.
+  const hasMoreInside = isShort && theirs !== null;
   return (
     <Screen
       header={<BackHeader icon="close" onBack={goBack} />}
-      footer={<Actions chat={chat} leave={(then) => (then ? then() : goBack())} />}
+      footer={
+        <>
+          {theirs && !hasMoreInside && <More chat={chat} theirs={theirs} />}
+          <Back isOnly={theirs === null || hasMoreInside} onPress={goBack} />
+        </>
+      }
     >
       <RevealScene {...scene} />
       <View style={styles.words} accessibilityLiveRegion="polite">
@@ -98,17 +105,31 @@ function Revealed({ chat }: { readonly chat: Chat }) {
         </Text>
       </View>
       {details}
+      {hasMoreInside && (
+        <View style={styles.inside}>
+          <More chat={chat} theirs={theirs} />
+        </View>
+      )}
     </Screen>
   );
 }
 
 function ClosingActions({ chat }: { readonly chat: Chat }) {
-  return <Actions chat={chat} leave={useCloseSheet()} />;
+  const close = useCloseSheet();
+  const { theirs } = chat.reveal;
+  return (
+    <>
+      {theirs && <More chat={chat} theirs={theirs} />}
+      <Back isOnly={theirs === null} onPress={() => close()} />
+    </>
+  );
 }
 
 function Theirs({ person }: { readonly person: RevealedPerson }) {
   const { t } = useI18n();
+  const { isNarrow } = useRoom();
   const { name, photo, phone, npub } = person;
+  const chosenByThem = t("chats.reveal.chosenByThem");
   const chosenLabel =
     name && photo
       ? "chats.reveal.fields.nameAndPhoto"
@@ -121,12 +142,18 @@ function Theirs({ person }: { readonly person: RevealedPerson }) {
         <Row
           background="none"
           trailing={
-            <Text variant="meta" colour="ink2">
-              {t("chats.reveal.chosenByThem")}
-            </Text>
+            isNarrow ? undefined : (
+              <Text variant="meta" colour="ink2">
+                {chosenByThem}
+              </Text>
+            )
           }
         >
-          <RowText title={name ?? t(chosenLabel)} {...(name && { label: t(chosenLabel) })} />
+          <RowText
+            title={name ?? t(chosenLabel)}
+            label={name ? t(chosenLabel) : undefined}
+            note={isNarrow ? chosenByThem : undefined}
+          />
         </Row>
       )}
       {phone && (
@@ -222,23 +249,23 @@ function Waiting({ chat: { reveal } }: { readonly chat: Chat }) {
   );
 }
 
-function Actions({
+function Back({ isOnly, onPress }: { readonly isOnly: boolean; readonly onPress: () => void }) {
+  const { t } = useI18n();
+  return <Button kind={isOnly ? "quiet" : "text"} label={t("chats.reveal.backToTrade")} onPress={onPress} />;
+}
+
+/** What can be done with somebody who is no longer hidden. */
+function More({
   chat: { id, reveal, connections },
-  leave,
+  theirs,
 }: {
   readonly chat: Chat;
-  /** Goes away first and then does what is given. */
-  readonly leave: (then?: () => void) => void;
+  readonly theirs: RevealedPerson;
 }) {
   const { t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState<"ask" | "add" | null>(null);
-  const { theirs, friendship } = reveal;
-  const back = (kind: "quiet" | "text") => (
-    <Button kind={kind} label={t("chats.reveal.backToTrade")} onPress={() => leave()} />
-  );
-  if (!theirs) return back("quiet");
-
+  const { friendship } = reveal;
   const name = theirs.name && firstName(theirs.name);
   const friend = friendToAsk(connections);
   const askMore = () => router.replace({ pathname: "/chat/[id]/reveal", params: { id } });
@@ -270,7 +297,6 @@ function Actions({
           <Button kind="quiet" label={t("chats.reveal.askMore")} onPress={askMore} />
         )}
       </View>
-      {back("text")}
       <AskFriendSheet friend={open === "ask" ? friend : null} about={name} onClose={() => setOpen(null)} />
       <AddFriendSheet chatId={id} name={theirs.name} open={open === "add"} onClose={() => setOpen(null)} />
     </>
@@ -281,4 +307,5 @@ const styles = StyleSheet.create({
   words: { gap: 6, paddingHorizontal: 4, paddingTop: 18, paddingBottom: 14 },
   proof: { flexDirection: "row", alignItems: "center", gap: 4 },
   actions: { gap: 8 },
+  inside: { paddingTop: 14 },
 });

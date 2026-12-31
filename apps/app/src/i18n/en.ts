@@ -459,7 +459,7 @@ export const en = {
       alreadyFriends: "You are already friends.",
       shareLink: "Share link",
       copyLink: "Copy link",
-      scanPrompt: "Point the camera at your friend's Vextr QR code.",
+      scanPrompt: "Point the camera at the QR code of a friend or a club.",
       cameraDenied:
         "Camera access is off. Allow camera access in device settings, or paste a friend link instead.",
       pasteLinkLabel: "Paste a friend link",
@@ -469,6 +469,7 @@ export const en = {
         title: "Add {name} as a friend?",
         yourNicknameLabel: "Your nickname for them",
         yourNicknamePlaceholder: "How they know you",
+        nicknameHelper: "Your nickname goes only to the person you add.",
         addButton: "Add friend",
       },
       success: {
@@ -1302,6 +1303,10 @@ export const en = {
   people: {
     title: "People",
     pick: "Pick a friend or a club",
+    questionsA11y: {
+      one: "{count} question waiting for your answer",
+      other: "{count} questions waiting for your answer",
+    },
     searchPlaceholder: "Search people",
     noMatch: "Nobody matches your search.",
     friendsHeading: "Friends",
@@ -1507,8 +1512,8 @@ export const en = {
         friends: "Friends",
         friendsHelper: "New friends and phone change checks",
       },
-      iosNote:
-        "On iOS, background checks run when the system allows them. Notifications can arrive hours late while the app is closed.",
+      lateNote:
+        "Background checks run when the system allows them. Notifications can arrive hours late while the app is closed.",
       browserNote: "Notifications arrive only while Vextr is open in a tab.",
       push: {
         newRequestTitle: "New request",
@@ -1706,6 +1711,7 @@ export const en = {
     appTooOld: {
       title: "Update Vextr",
       body: "A newer version saved the data on this device. Update Vextr to open it.",
+      action: "Update",
     },
     storageFailed: {
       title: "Could not open app data",

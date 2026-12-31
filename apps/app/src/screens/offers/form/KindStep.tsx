@@ -33,6 +33,7 @@ export function KindStep({ draft: { type, side }, change }: StepProps) {
             icon={icon}
             label={t(`newOffer.what.${copy}`)}
             chosen={type === value}
+            wide={!fitsTwo}
             onChoose={() => change({ type: value })}
           />
         ))}
@@ -69,11 +70,14 @@ function TypeButton({
   icon,
   label,
   chosen,
+  wide,
   onChoose,
 }: {
   readonly icon: IconName;
   readonly label: string;
   readonly chosen: boolean;
+  /** Alone in its line. */
+  readonly wide: boolean;
   readonly onChoose: () => void;
 }) {
   const colour = chosen ? "onsoft" : "ink";
@@ -84,7 +88,7 @@ function TypeButton({
       aria-label={label}
       onPress={onChoose}
       background={chosen ? "soft" : "tile"}
-      style={styles.type}
+      style={[styles.type, wide && styles.wide]}
     >
       <Icon name={icon} size={28} colour={colour} />
       <Text variant="large" strong centred colour={colour}>
@@ -107,5 +111,6 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 10,
   },
+  wide: { flexBasis: "100%", minHeight: 0, flexDirection: "row", padding: 16 },
   side: { paddingTop: 26, paddingBottom: 12, paddingHorizontal: 4 },
 });

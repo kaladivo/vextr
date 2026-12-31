@@ -15,15 +15,19 @@ const clearCarons = (text: string) => text.replaceAll("ď ", "ď\u00a0 ");
 
 const titleRoles: ReadonlySet<TypeRole> = new Set(["poster", "display", "empty", "heading", "page"]);
 
+const SMALL = 14;
+
 /** The size of a type role at the current text scale. On native it is unscaled, because the view scales it. */
 export const useTypeStyle = (variant: TypeRole, strong = false, cap: number = type[variant].cap): TextStyle => {
   const role: (typeof type)[TypeRole] = type[variant];
   const textScale = useTextScale();
   const scale = scalesItself ? 1 : Math.min(textScale, cap);
+  // Android has the cap only for the letters. Large letters never reach it, because Android scales them less.
+  const lineScale = Platform.OS === "android" && role.size < SMALL ? Math.min(1, cap / textScale) : scale;
   return {
     fontFamily: fonts[strong ? "strong" : role.font],
     fontSize: role.size * scale,
-    lineHeight: role.line * scale,
+    lineHeight: role.line * lineScale,
     ...("tracking" in role && {
       letterSpacing: role.tracking * role.size * scale,
     }),
