@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Vextr",
+  "short_name": "Vextr",
+  "description": "Buy and sell bitcoin privately for cash, plus things and services with people you know.",
+  "description_localized": {
+    "cs": "Kupuj a prodávej bitcoin za hotovost, k tomu i věci a služby. Mezi lidmi, které znáš.",
+    "sk": "Kupuj a predávaj bitcoin za hotovosť, k tomu aj veci a služby. Medzi ľuďmi, ktorých poznáš."
+  },
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#FFFFFF",
+  "background_color": "#141414",
+  "categories": ["shopping", "finance", "social"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

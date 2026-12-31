@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Modal, StyleSheet, View, type ViewInstance } from "react-native";
+import { useAndroidBack } from "../useAndroidBack";
 import { useFocusBack } from "../useFocusBack";
 
 type Props = { readonly children: ReactNode; readonly onRequestClose: () => void };
@@ -26,6 +27,7 @@ function StartAtHeading({ children }: { readonly children: ReactNode }) {
 
 /** Above everything, with the focus kept inside and Escape as the way out. */
 export function Portal({ children, onRequestClose }: Props) {
+  useAndroidBack(onRequestClose);
   return (
     <Modal transparent animationType="none" onRequestClose={onRequestClose}>
       <StartAtHeading>{children}</StartAtHeading>

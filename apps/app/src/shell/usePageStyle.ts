@@ -20,7 +20,7 @@ export const usePageStyle = (language: string) => {
     document.documentElement.style.colorScheme = mode;
     document.body.style.backgroundColor = page;
     document.body.style.color = ink;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", page);
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", page);
   }, [ink, language, mode, page]);
 };
 

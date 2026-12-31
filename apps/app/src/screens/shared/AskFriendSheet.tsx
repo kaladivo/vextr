@@ -1,12 +1,13 @@
 import { setStringAsync } from "expo-clipboard";
 import { useState } from "react";
-import { Linking, Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { keepTogether, useI18n } from "@/i18n";
 import type { PersonToAsk } from "@/model";
 import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
 import { Initials } from "@/ui/Photo";
 import { Row, RowText } from "@/ui/Row";
+import { openApp } from "@/ui/openApp";
 import { Sheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
@@ -83,14 +84,14 @@ function Ways({ phone, message }: { readonly phone: string; readonly message: st
       <Button
         icon="message"
         label={t("offerDetail.connection.askSheet.message")}
-        onPress={() => void Linking.openURL(textMessage(phone, message))}
+        onPress={() => void openApp(textMessage(phone, message))}
       />
       <View style={styles.gap} />
       <Button
         kind="quiet"
         icon="phone"
         label={t("offerDetail.connection.askSheet.call")}
-        onPress={() => void Linking.openURL(`tel:${phone.replace(/\s/g, "")}`)}
+        onPress={() => void openApp(`tel:${phone.replace(/\s/g, "")}`)}
       />
     </>
   );
