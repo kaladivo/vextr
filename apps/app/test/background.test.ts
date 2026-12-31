@@ -1,11 +1,11 @@
-import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, mock, setSystemTime, spyOn, test } from "bun:test";
 import { signal } from "@preact/signals-core";
 import { DAY, KIND, unixNow } from "@vextr/core";
 import type { SyncRelay } from "@/engine/storage/database";
 import { rowId } from "@/engine/storage/tables";
 import { readInvite } from "./support/invites";
 import { copyOf, createMemoryCloud, sync } from "./support/memory";
-import { createClub, insideOf, isSent, meet, offersFor, openChat, publish, titles } from "./support/offers";
+import { chatOf, createClub, forge, insideOf, isSent, meet, offersFor, openChat, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -14,7 +14,10 @@ beforeAll(async () => {
   servers = await startServers();
 });
 afterAll(() => servers.stop());
-afterEach(() => setSystemTime());
+afterEach(() => {
+  setSystemTime();
+  mock.restore();
+});
 
 /** Like a phone, which has no connections while the app is not on the screen. */
 const phone = { overrides: { sleepsInBackground: true } };
@@ -28,7 +31,9 @@ type MemoryLocal = Parameters<Person["cloud"]["open"]>[0];
 /** The system starts the app, and nobody looks at it. */
 const coldStart = (person: Person, local: MemoryLocal) => reopen(person, servers.config, { ...phone, local, isActive: false });
 const goTo = (time: number) => setSystemTime(time * 1000);
-const wraps = () => servers.relays.flatMap(({ stored }) => [...stored.values()].filter(({ kind }) => kind === KIND.wrap)).length;
+const wrapsTo = (key?: string) =>
+  servers.relays.flatMap(({ stored }) => [...stored.values()].filter(({ kind, tags }) => kind === KIND.wrap && (!key || tags.some(([, to]) => to === key))));
+const wraps = () => wrapsTo().length;
 
 test("whoever opens an invite sees all offers after the other phone woke up once, and is announced once", async () => {
   const local = new Map();
@@ -85,8 +90,9 @@ test.each(["is woken", "is started"])("a phone that %s sends nothing before it k
   const slowly = { ...phone.overrides, openDatabase: async () => ({ ...cloud.open(local), syncRelays, useSyncRelays() {} }) };
   setSynced("synced");
   const ana = createPerson(servers.config, { cloud, overrides: slowly });
-  const nova = await newPhone();
+  const [nova, ben] = [await newPhone(), await newPhone()];
   await lookAround(ana);
+  await meet(ana, ben);
   const club = createClub(ana);
   const bike = publish(ana, "Kolo", { to: "friends" });
   publish(ana, "Stůl", { to: "friends" });
@@ -100,13 +106,18 @@ test.each(["is woken", "is started"])("a phone that %s sends nothing before it k
   tablet.drafts.change(bike, { audience: { to: null, clubs: [club] } });
   expect(tablet.drafts.publish(bike).ok).toBe(true);
   await Bun.sleep(1000);
+  tablet.people.remove(tablet.people.useFriends("")[0]?.id ?? "");
+  // Reset on the phone at the last moment, which would send the new one to Ben.
+  ana.people.resetCircle();
+  await Bun.sleep(500);
   tablet.setActive(false);
   expect((await nova.invites.addFriend(invite, { nickname: "Ana", myName: "Nova" })).ok).toBe(true);
   await Bun.sleep(500);
 
   setSynced("syncing");
-  const woken = how === "is woken" ? ana : await reopen(ana, servers.config, { overrides: slowly, isActive: false });
-  const before = wraps();
+  const woken = how === "is woken" ? ana : createPerson(servers.config, { overrides: slowly, secrets: ana.secrets, isActive: false });
+  const bens = (await insideOf(ben, servers.config)).keys.discovery("qr").pk;
+  const [before, toBen] = [wraps(), wrapsTo(bens).length];
   const run = woken.wake();
   await Bun.sleep(3000);
   expect(wraps()).toBe(before);
@@ -115,6 +126,7 @@ test.each(["is woken", "is started"])("a phone that %s sends nothing before it k
   await run;
   await eventually(() => titles(nova).length > 0, "the offer that is still for friends");
   expect(titles(nova)).toEqual(["Stůl"]);
+  expect(wrapsTo(bens)).toHaveLength(toBen);
 }, 60_000);
 
 test("only somebody who opens the app renews offers", async () => {
@@ -249,44 +261,94 @@ test("a new offer is announced once, whether the app was asleep or the system st
   expect(await look()).toEqual([]);
 }, 60_000);
 
-test("a phone that wakes up tells nothing about what another device blocked or reported in the meantime", async () => {
-  const cloud = createMemoryCloud();
+test.each([["is woken", "60140002"], ["is started", "60140003"]])("a phone that %s neither tells nor takes back what another device read, blocked, reported, left out or answered in the meantime", async (how, numbers) => {
+  const [local, cloud] = [new Map(), createMemoryCloud()];
   const syncRelays = signal<readonly SyncRelay[]>([]);
   const setSynced = (state: SyncRelay["state"]) => {
     syncRelays.value = servers.config.syncRelays.map((address) => ({ address, state }));
   };
+  const overrides = { ...phone.overrides, openDatabase: async () => ({ ...cloud.open(local), syncRelays, useSyncRelays() {} }) };
   setSynced("synced");
-  const ana = createPerson(servers.config, {
-    cloud,
-    overrides: { ...phone.overrides, openDatabase: async () => ({ ...cloud.open(), syncRelays, useSyncRelays() {} }) },
-  });
-  const ben = await newPhone();
+  const ana = createPerson(servers.config, { cloud, overrides });
+  const [ben, dana, newDana, eva] = [await newPhone(), await newPhone(), await newPhone(), await newPhone()];
   await lookAround(ana);
   expect((await ana.account.setNotifications(true)).ok).toBe(true);
   await meet(ana, ben);
-  const [blocked, open] = [await openChat(ana, ben, "Kolo"), await openChat(ana, ben, "Stůl")];
+  const [blocked, open, read] = [await openChat(ana, ben, "Kolo"), await openChat(ana, ben, "Stůl"), await openChat(ana, ben, "Židle")];
+  await bringPhone(ana, `${numbers}1`, `${numbers}2, Dana\n${numbers}3, Eva`);
+  await bringPhone(dana, `${numbers}2`, `${numbers}1, Ana`);
+  await eventually(() => ana.people.usePeople().friends === 2, "Dana");
   await Bun.sleep(500);
   ana.setActive(false);
+  // Until the phone looks for its contacts again. The clock goes on.
+  const now = Date.now;
+  spyOn(Date, "now").mockImplementation(() => now() + (DAY / 2) * 1000);
 
-  for (const chat of [blocked, open]) expect(ben.chats.sendText(chat, "Kdy?", null).ok).toBe(true);
+  for (const chat of [blocked, read]) expect(ben.chats.sendText(chat, "Kdy?", null).ok).toBe(true);
+  // In several wraps, as from two devices of Ben.
+  await forge(ben, servers, open, [{ type: "text", text: "Kdy?", re: null }]);
   for (const title of ["Lampa", "Stan"]) publish(ben, title, { to: "friends" });
   await eventually(() => isSent(ben), "both offers");
   const other = copyOf(cloud);
   const tablet = await reopen(ana, servers.config, { ...phone, cloud: other });
   tablet.chats.block(blocked);
+  await eventually(() => chatOf(tablet, read)?.unread === 2, "the message after the request");
+  tablet.chats.markRead(read);
   const lamp = await eventually(() => offersFor(tablet).find(({ title }) => title === "Lampa"), "the offer");
   tablet.market.report(lamp.id);
+  tablet.people.leaveOut(tablet.people.useConnecting("")[0]?.id ?? "", true);
+  await bringPhone(eva, `${numbers}3`, "601400099, Taxi");
+  await bringPhone(newDana, `${numbers}2`, `${numbers}1, Ana`);
+  const question = await eventually(() => tablet.people.usePeople().questions[0], "the question about the new key");
+  expect(question).toMatchObject({ type: "new key", friend: { name: "Dana" } });
+  tablet.people.answer(question.id, false);
   await Bun.sleep(500);
   tablet.setActive(false);
 
   setSynced("syncing");
-  const run = ana.wake();
+  const woken = how === "is woken" ? ana : createPerson(servers.config, { cloud, overrides, secrets: ana.secrets, isActive: false });
+  const run = woken.wake();
   await Bun.sleep(2000);
   sync(other, cloud);
   setSynced("synced");
   await run;
-  expect(ana.shown).toEqual([{ type: "message", chatId: open }, { type: "offers", count: 1 }]);
+  expect(woken.shown).toEqual([{ type: "message", chatId: open }, { type: "offers", count: 1 }]);
+  expect(woken.people.usePeople().questions).toEqual([]);
+  expect((await insideOf(ana, servers.config)).friends.value).toHaveLength(2);
 }, 60_000);
+
+test.each(["is woken", "is started"])("while no sync server answers, a phone that %s goes on after a while, and at once when it is opened", async (how) => {
+  const [local, cloud] = [new Map(), createMemoryCloud()];
+  const unreachable = signal<readonly SyncRelay[]>([]);
+  const overrides = { ...phone.overrides, openDatabase: async () => ({ ...cloud.open(local), syncRelays: unreachable, useSyncRelays() {} }) };
+  const ana = createPerson(servers.config, { cloud, overrides });
+  const ben = await newPhone();
+  await lookAround(ana);
+  expect((await ana.account.setNotifications(true)).ok).toBe(true);
+  await meet(ana, ben);
+  const chat = await openChat(ana, ben);
+  await Bun.sleep(500);
+  ana.setActive(false);
+  const sleeping = () => (how === "is woken" ? ana : createPerson(servers.config, { cloud, overrides, secrets: ana.secrets, isActive: false }));
+
+  expect(ben.chats.sendText(chat, "Kdy?", null).ok).toBe(true);
+  await Bun.sleep(500);
+  const woken = sleeping();
+  await woken.wake();
+  expect(woken.shown).toEqual([{ type: "message", chatId: chat }]);
+
+  expect(ben.chats.sendText(chat, "Haló?", null).ok).toBe(true);
+  await Bun.sleep(500);
+  const opened = sleeping();
+  const run = opened.wake();
+  await Bun.sleep(1000);
+  const isHere = () => opened.chats.useMessages(chat).some(({ content }) => content.type === "text" && content.text === "Haló?");
+  expect(isHere()).toBe(false);
+  opened.setActive(true);
+  await eventually(isHere, "the message", 3000);
+  opened.setActive(false);
+  await run;
+}, 90_000);
 
 test("a phone whose app was updated goes on in the background before anybody agreed to the rules", async () => {
   const local = new Map();

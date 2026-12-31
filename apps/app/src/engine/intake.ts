@@ -252,7 +252,9 @@ export function createIntake(
     return () => {
       const id = rowId(message.id);
       const chat = tables.chat.get(chatId);
-      if (tables.message.get(id) || chat?.blocked) return;
+      if (chat?.blocked) return;
+      // Another device of mine was faster. What nobody has read there is still news here.
+      if (tables.message.get(id)) return message.at > (chat?.readUpTo ?? 0) ? onMessage(chatId, message) : undefined;
       // Until a valid request came from the same key, it is a stranger.
       if (own && !chat && !isRequest) return "too early";
       const known = messagesOf.value.get(chatId) ?? [];

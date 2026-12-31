@@ -66,8 +66,13 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       await open(hexToBytes(root));
       // Or what arrives at once would come without a notice.
       if (!device.isActive()) await parts.notices.readAccess();
-      if (settings.local.get("mayBeSent")) run();
-      else await search();
+      if (!settings.local.get("mayBeSent")) return await search();
+      if (device.sleepsInBackground && !device.isActive()) {
+        state.requiredDatabase().useSyncRelays(syncRelays.value);
+        const visit = new Promise<void>((resolve) => device.onActive((isActive) => isActive && resolve()));
+        await Promise.race([learnFromOthers(), visit]);
+      }
+      run();
     } catch (error) {
       block(isTooOld(error) ? "app too old" : "storage failed");
     }
@@ -285,8 +290,8 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       mayRead.value = false;
     }, READ_TIMEOUT);
     const isReading = () => mayRead.value && !intake.isCaughtUp.value;
-    // Paused when the user opened the app in the meantime and left again.
-    const isBusy = () => !relays.isPaused.value && (isReading() || relays.isBusy.value || wakes.isBusy.value);
+    // Closed when the user opened the app in the meantime and left again.
+    const isBusy = () => relays.isOpen.value && (isReading() || relays.isBusy.value || wakes.isBusy.value);
     do await until(() => !isBusy(), end - Date.now());
     while ((await until(isBusy, QUIET)) && Date.now() < end);
     clearTimeout(timer);
@@ -300,12 +305,10 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     await until(() => stage.value.state !== "opening" || blocked.value !== null, BACKGROUND_TIME);
     if (stage.peek().state !== "ready" || blocked.peek()) return;
     await parts.notices.readAccess();
+    // Unless the system started the app for this.
+    if (!relays.isOpen.peek() && !(await learnFromOthers())) return;
     minute.value = unixNow();
-    // After a cold start it is reading already.
-    if (relays.isPaused.peek()) intake.expect();
     relays.resume();
-    await learnFromOthers();
-    relays.startSending();
     await finishWork(end);
     posting.save();
     if (!device.isActive()) relays.pause();

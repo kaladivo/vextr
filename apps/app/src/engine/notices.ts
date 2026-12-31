@@ -28,10 +28,11 @@ const NOTICE_OF: Partial<Record<ChatMessage["type"], { readonly notice: ChatNoti
 };
 
 /** Notifications of the system. They show only while nobody looks at the app. */
-export function createNotices({ settings, tables }: State, device: Device) {
+export function createNotices({ settings }: State, device: Device) {
   const access = signal<Access>("not asked");
+  /** Messages can arrive twice, for example from two devices of their author. */
+  const told = new Set<Hex>();
   const opened = signal<Notice | null>(null);
-  const arrived = signal<readonly { readonly chatId: string; readonly message: ChatMessage }[]>([]);
   const describe = signal<((notice: Notice, language: Preferences["language"]) => NoticeText) | null>(null);
 
   function chosen(): Pick<Notifications, "isOn" | "types"> {
@@ -47,12 +48,6 @@ export function createNotices({ settings, tables }: State, device: Device) {
   function show(id: string, type: NoticeType, notice: Notice) {
     const text = !device.isActive() && untracked(() => isWanted(type) && textOf(notice));
     if (text) device.notifications.show(id, text, notice);
-  }
-
-  function announce(chatId: string, message: ChatMessage) {
-    const known = NOTICE_OF[message.type];
-    const isBlocked = untracked(() => tables.chat.get(chatId)?.blocked);
-    if (known && !isBlocked && message.at > unixNow() - NEWS_FOR) show(chatId, known.type, { type: known.notice, chatId });
   }
 
   /** A day before offers of mine end. The phone shows it by itself, so it also works when nothing wakes the app. */
@@ -91,15 +86,17 @@ export function createNotices({ settings, tables }: State, device: Device) {
     setType: (type: NoticeType, isOn: boolean) =>
       settings.local.set("notifications", { ...chosen(), types: { ...chosen().types, [type]: isOn } }),
     onMessage(chatId: string, message: ChatMessage) {
-      arrived.value = [...arrived.peek(), { chatId, message }];
+      const known = NOTICE_OF[message.type];
+      if (!known || told.has(message.id) || message.at <= unixNow() - NEWS_FOR) return;
+      told.add(message.id);
+      show(chatId, known.type, { type: known.notice, chatId });
     },
     /** Heard from for the first time. */
     onFriend() {
       show("friends", "friends", { type: "new friend" });
     },
-    /** Another device of mine may have blocked or hidden what arrives, so nothing is shown before `isUpToDate`. */
+    /** Watches what is not a message. */
     start(
-      isUpToDate: () => boolean,
       newOffers: { readonly value: number },
       questions: { readonly value: readonly FriendQuestion[] },
       mine: { readonly value: ReadonlyMap<Hex, OwnOffer> },
@@ -108,14 +105,8 @@ export function createNotices({ settings, tables }: State, device: Device) {
       const stopEnding = effect(() => {
         if (access.value !== "not asked") device.notifications.plan("ending", ending.value);
       });
-      const stopMessages = effect(() => {
-        if (!isUpToDate() || arrived.value.length === 0) return;
-        for (const { chatId, message } of arrived.value) announce(chatId, message);
-        arrived.value = [];
-      });
       let lastCount = 0;
       const stopOffers = effect(() => {
-        if (!isUpToDate()) return;
         const count = newOffers.value;
         if (count > lastCount) show("offers", "offers", { type: "offers", count });
         lastCount = count;
@@ -127,7 +118,6 @@ export function createNotices({ settings, tables }: State, device: Device) {
       });
       return () => {
         stopEnding();
-        stopMessages();
         stopOffers();
         stopQuestions();
       };

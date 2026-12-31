@@ -132,11 +132,12 @@ try {
   expect(await cyril.page.getByText("Nahlášeno tebou").count()).toBe(2);
   await press(cyril, /Znovu ukázat, Kolo/);
   await cyril.page.getByRole("button", { name: /Znovu ukázat, Kolo/ }).waitFor({ state: "detached" });
+  // WebKit loses what is written at the moment when the page is left.
+  await Bun.sleep(1000);
   await visit(cyril, "/people");
   await press(cyril, "Blokovaní lidé");
   await press(cyril, /Odblokovat, .*Lampa/);
   await cyril.page.getByRole("button", { name: /Odblokovat, .*Lampa/ }).waitFor({ state: "detached" });
-  // WebKit loses what is written at the moment when the page is left.
   await Bun.sleep(1000);
   await visit(cyril, "/market");
   await see(cyril, "Kolo");

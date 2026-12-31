@@ -222,7 +222,7 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
       });
       const stop = effect(() => {
         // An empty list has nothing that could jump.
-        if (!isLoading.value && relays.isUpToDate() && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) showNew();
+        if (!isLoading.value && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) showNew();
       });
       return () => {
         hasStopped = true;

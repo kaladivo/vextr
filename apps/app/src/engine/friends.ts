@@ -211,8 +211,7 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
   }
 
   const loop = createLoop(async () => {
-    // Another device of mine may have removed or blocked whoever says hello.
-    if (!relays.pool() || !relays.isUpToDate()) return true;
+    if (!relays.pool()) return true;
     batch(readHellos);
     const current = epoch.value;
     if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();

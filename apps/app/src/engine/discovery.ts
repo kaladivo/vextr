@@ -164,8 +164,8 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     return true;
   }
 
-  const publishing = createLoop(async () => !relays.pool() || !relays.maySend() || publish(), { delay: 500 });
-  const withdrawing = createLoop(async () => !relays.pool() || !relays.maySend() || withdraw());
+  const publishing = createLoop(async () => !relays.maySend() || publish(), { delay: 500 });
+  const withdrawing = createLoop(async () => !relays.maySend() || withdraw());
   const looking = createLoop(async () => !relays.pool() || look(), { delay: 1000 });
 
   return {
