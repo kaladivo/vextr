@@ -86,6 +86,7 @@ export async function openEvolu(
   let reading: Promise<void> | null = null;
   let readAgain = false;
   let stopSync: (() => void) | undefined;
+  let askedAt = 0;
 
   function mutate(kind: Write["kind"], table: string, id: string, values: Write["values"]) {
     const row = `${table} ${id}`;
@@ -166,7 +167,7 @@ export async function openEvolu(
   function readSyncState() {
     syncRelays.value = syncStateToRelaySyncStates(syncState.get(), evolu.name, appOwner.id).map((relay) => ({
       address: relay.transport.label.replace(/\/$/, ""),
-      state: stateOf(relay),
+      state: stateOf(relay, askedAt),
     }));
   }
 
@@ -196,6 +197,11 @@ export async function openEvolu(
       const previous = stopSync;
       stopSync = first && evolu.useOwner(appOwner, { transports: [first, ...others] });
       previous?.();
+      readSyncState();
+    },
+    syncAgain() {
+      askedAt = Date.now();
+      evolu.requestSync(appOwner.id);
       readSyncState();
     },
     syncRelays,
@@ -229,9 +235,9 @@ export class StorageRefused extends Error {
   }
 }
 
-function stateOf(relay: Parameters<typeof relaySyncStateToStatus>[0]): SyncRelay["state"] {
+function stateOf(relay: Parameters<typeof relaySyncStateToStatus>[0], askedAt: number): SyncRelay["state"] {
   const { type } = relaySyncStateToStatus(relay);
-  if (type === "Synced") return "synced";
+  if (type === "Synced") return (relay.route.lastSentAt ?? 0) >= askedAt ? "synced" : "syncing";
   if (type === "Error") return "error";
   if (type === "Disconnected") return "unreachable";
   return relay.transport.connection.type === "Connecting" ? "connecting" : "syncing";

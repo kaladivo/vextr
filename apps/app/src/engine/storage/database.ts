@@ -23,6 +23,8 @@ export type Database = {
   /** Reports everything that has arrived so far. */
   catchUp(): Promise<void>;
   useSyncRelays(addresses: readonly string[]): void;
+  /** None counts as `synced` until it has answered this. After a sleep the state is still the one from before. */
+  syncAgain(): void;
   readonly syncRelays: ReadonlySignal<readonly SyncRelay[]>;
   readonly health: ReadonlySignal<StorageHealth>;
   /** Removes it from this device. */

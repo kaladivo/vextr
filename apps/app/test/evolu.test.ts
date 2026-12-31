@@ -4,8 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTables, loadTables, rowId } from "@/engine/storage/tables";
 import type { Database } from "@/engine/storage/database";
-import { createEvoluDevice, startSyncRelay } from "./support/evolu";
-import { eventually } from "./support/person";
+import { createEvoluDevice, startHoldableConnection, startSyncRelay } from "./support/evolu";
+import { readInvite } from "./support/invites";
+import { createClub, publish, titles } from "./support/offers";
+import { createPerson, eventually, lookAround, reopen } from "./support/person";
+import { startServers } from "./support/servers";
 
 const before = process.cwd();
 let folder: string;
@@ -101,3 +104,51 @@ test("what a full disk refused is saved later, with the newest values", async ()
   expect([...rows.values()]).toEqual([{ id: kept, offer: "a", saved: true, hidden: true }]);
   await again.close();
 });
+
+test("a phone that slept sends nothing to somebody whom another device left out in the meantime", async () => {
+  const [servers, { url }] = [await startServers(), await startSyncRelay()];
+  const connection = await startHoldableConnection(url);
+  const newDevice = (address: string) => {
+    const device = createEvoluDevice();
+    const opened: Database[] = [];
+    const openDatabase = async (secret: Uint8Array) => {
+      const database = await device.open(secret);
+      opened.push(database);
+      return database;
+    };
+    return { config: { ...servers.config, syncRelays: [address] }, overrides: { sleepsInBackground: true, openDatabase }, isSynced: () => opened.every((database) => isSynced(database)()) };
+  };
+  const [phone, tablet] = [newDevice(connection.url), newDevice(url)];
+  const [ana, nova] = [createPerson(phone.config, phone), createPerson(servers.config)];
+  await Promise.all([ana, nova].map(lookAround));
+  const club = createClub(ana);
+  const bike = publish(ana, "Kolo", { to: "friends" });
+  publish(ana, "Stůl", { to: "friends" });
+  ana.invites.setMyName("Ana");
+  const invite = readInvite(ana);
+  const onTablet = await reopen(ana, tablet.config, tablet);
+  ana.setActive(false);
+  await Bun.sleep(1000);
+  await eventually(() => phone.isSynced() && tablet.isSynced(), "both are synced");
+
+  connection.hold(true);
+  onTablet.drafts.change(bike, { audience: { to: null, clubs: [club] } });
+  expect(onTablet.drafts.publish(bike).ok).toBe(true);
+  await Bun.sleep(1000);
+  await eventually(tablet.isSynced, "the tablet has shared it");
+  onTablet.setActive(false);
+  expect((await nova.invites.addFriend(invite, { nickname: "Ana", myName: "Nova" })).ok).toBe(true);
+  await Bun.sleep(500);
+
+  expect(phone.isSynced()).toBe(true);
+  const run = ana.wake();
+  await Bun.sleep(3000);
+  expect(titles(nova)).toEqual([]);
+  connection.hold(false);
+  await run;
+  await eventually(() => titles(nova).length > 0, "the offer that is still for friends");
+  await Bun.sleep(1000);
+  expect(titles(nova)).toEqual(["Stůl"]);
+  connection.stop();
+  await servers.stop();
+}, 60_000);

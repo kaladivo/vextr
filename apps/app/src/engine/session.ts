@@ -132,6 +132,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   /** After what my other devices did, or an offer that one of them ended would come back. */
   async function learnFromOthers() {
     const opened = state.requiredDatabase();
+    opened.syncAgain();
     const hasAll = await until(() => isSynced(syncRelays.value), SYNC_PATIENCE);
     if (!hasAll) await until(() => syncRelays.value.some((address) => isSynced([address])), SYNC_TIMEOUT - SYNC_PATIENCE);
     await opened.catchUp();

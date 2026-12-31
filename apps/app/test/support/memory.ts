@@ -48,6 +48,7 @@ export function createMemoryCloud() {
         useSyncRelays(addresses) {
           syncRelays.value = addresses.map((address) => ({ address, state: "synced" }));
         },
+        syncAgain() {},
         syncRelays,
         health: signal("fine" as const),
         destroy: async () => {

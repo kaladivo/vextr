@@ -1,4 +1,5 @@
 import { existsSync, rmSync } from "node:fs";
+import { connect, createServer, type AddressInfo, type Socket } from "node:net";
 import {
   createBroadcastChannel,
   createConsole,
@@ -32,6 +33,38 @@ export async function startSyncRelay(port = 0) {
     createRelay({ port: Port.orThrow(port), name: Name.orThrow(`relay-${crypto.randomUUID()}`), isOwnerWithinQuota: () => true }),
   );
   return { url: `ws://localhost:${relay.port}`, relay };
+}
+
+/** Another address of a sync relay. While it is held, nothing gets through, and nobody is told. */
+export async function startHoldableConnection(url: string) {
+  const sockets = new Set<Socket>();
+  let isHeld = false;
+  const server = createServer((near) => {
+    const far = connect(Number(new URL(url).port), "localhost");
+    for (const [from, to] of [[near, far], [far, near]] as const) {
+      sockets.add(from);
+      from.on("data", (bytes) => to.write(bytes));
+      from.on("error", () => {});
+      from.on("close", () => {
+        sockets.delete(from);
+        to.destroy();
+      });
+      if (isHeld) from.pause();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
+  return {
+    url: `ws://localhost:${(server.address() as AddressInfo).port}`,
+    hold(next: boolean) {
+      isHeld = next;
+      for (const socket of sockets) if (next) socket.pause();
+      else socket.resume();
+    },
+    stop() {
+      server.close();
+      for (const socket of sockets) socket.destroy();
+    },
+  };
 }
 
 /** SQLite whose disk can be full. */
