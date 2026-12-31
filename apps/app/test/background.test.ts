@@ -6,7 +6,7 @@ import { rowId } from "@/engine/storage/tables";
 import { readInvite } from "./support/invites";
 import { copyOf, createMemoryCloud, sync } from "./support/memory";
 import { chatOf, createClub, forge, insideOf, isSent, meet, offersFor, openChat, publish, titles } from "./support/offers";
-import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
+import { bringPhone, confirmPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -31,8 +31,8 @@ type MemoryLocal = Parameters<Person["cloud"]["open"]>[0];
 /** The system starts the app, and nobody looks at it. */
 const coldStart = (person: Person, local: MemoryLocal) => reopen(person, servers.config, { ...phone, local, isActive: false });
 const goTo = (time: number) => setSystemTime(time * 1000);
-const wrapsTo = (key?: string) =>
-  servers.relays.flatMap(({ stored }) => [...stored.values()].filter(({ kind, tags }) => kind === KIND.wrap && (!key || tags.some(([, to]) => to === key))));
+const wrapsTo = (key?: string, { relays } = servers) =>
+  relays.flatMap(({ stored }) => [...stored.values()].filter(({ kind, tags }) => kind === KIND.wrap && (!key || tags.some(([, to]) => to === key))));
 const wraps = () => wrapsTo().length;
 
 test("whoever opens an invite sees all offers after the other phone woke up once, and is announced once", async () => {
@@ -127,6 +127,66 @@ test.each(["is woken", "is started"])("a phone that %s sends nothing before it k
   await eventually(() => titles(nova).length > 0, "the offer that is still for friends");
   expect(titles(nova)).toEqual(["Stůl"]);
   expect(wrapsTo(bens)).toHaveLength(toBen);
+}, 60_000);
+
+test.each(["while the phone sleeps", "while the app is open"])("nothing that waits for its turn goes to a friend whom another device blocks %s", async (when) => {
+  let isBusy = false;
+  const slow = await startServers({ isBusy: () => isBusy });
+  const [ana, ben, cara] = [createPerson(slow.config, phone), createPerson(slow.config), createPerson(slow.config)];
+  await Promise.all([ana, ben, cara].map(lookAround));
+  for (const friend of [ben, cara]) await meet(ana, friend);
+  const table = publish(ana, "Stůl", { to: "friends" });
+  await eventually(() => isSent(ana) && [ben, cara].every((friend) => titles(friend).includes("Stůl")), "the first offer");
+  await Bun.sleep(500);
+
+  const { keys, epoch } = await insideOf(ben, slow.config);
+  const peer = keys.discovery("qr").pk;
+  const toBen = () => [peer, keys.epoch(epoch.value?.id ?? "").mailbox.pk].map((key) => wrapsTo(key, slow).length);
+  const before = toBen();
+  const seen = new Set<string>();
+  const looking = setInterval(() => titles(ben).forEach((title) => seen.add(title)), 5);
+
+  isBusy = true;
+  ana.people.resetCircle();
+  publish(ana, "Kolo", { to: "friends" });
+  ana.drafts.change(table, { title: "Stůl s adresou" });
+  expect(ana.drafts.publish(table).ok).toBe(true);
+  await Bun.sleep(300);
+  if (when === "while the phone sleeps") {
+    ana.setActive(false);
+    // Longer than the relays asked for, so that everything could go out at once.
+    await Bun.sleep(2000);
+  }
+  const { tables } = await insideOf(ana, slow.config);
+  tables.friend.change(rowId(peer), { blocked: true, removed: true });
+  isBusy = false;
+  if (when === "while the phone sleeps") void ana.wake();
+
+  await eventually(() => ["Kolo", "Stůl s adresou"].every((title) => titles(cara).includes(title)), "both offers", 20_000);
+  await eventually(() => isSent(ana), "everything", 20_000);
+  await Bun.sleep(500);
+  clearInterval(looking);
+  expect({ toBen: toBen(), seen: [...seen] }).toEqual({ toBen: before, seen: ["Stůl"] });
+  await slow.stop();
+}, 60_000);
+
+test("a number that another device gave up while the phone slept is not announced any more", async () => {
+  let isBusy = true;
+  const slow = await startServers({ isBusy: () => isBusy });
+  const ana = createPerson(slow.config, phone);
+  await lookAround(ana);
+  await confirmPhone(ana, "601400051");
+  const { tables } = await insideOf(ana, slow.config);
+  const number = await eventually(() => [...tables.identity.rows().values()].find(({ announced }) => announced), "the first try");
+  await Bun.sleep(300);
+  ana.setActive(false);
+  await Bun.sleep(2000);
+  // The other device did not know of this try, so nobody would take the number away again.
+  tables.identity.change(number.id, { removed: true, announced: { at: (number.announced?.at ?? 0) - 1, relays: [] } });
+  isBusy = false;
+  await ana.wake();
+  expect(slow.relays.some(({ stored }) => [...stored.values()].some(({ kind }) => kind === KIND.discovery))).toBe(false);
+  await slow.stop();
 }, 60_000);
 
 test("only somebody who opens the app renews offers", async () => {

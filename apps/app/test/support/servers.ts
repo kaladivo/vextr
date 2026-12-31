@@ -31,12 +31,19 @@ type Options = {
   readonly stubborn?: readonly number[];
   /** Numbers of relays that show nothing to anybody. */
   readonly closed?: readonly number[];
+  /** While it says yes, every relay wants to get less at a time, so messages wait on the device. */
+  readonly isBusy?: () => boolean;
 };
 
 function refuse(socket: Socket, { id }: { readonly id: string }) {
   socket.send(JSON.stringify(["OK", id, false, "error: try again later"]));
   return true;
 }
+
+const slowDown = (isBusy: () => boolean) => (socket: Socket, { id }: { readonly id: string }) => {
+  if (isBusy()) socket.send(JSON.stringify(["OK", id, false, "rate-limited: slow down"]));
+  return isBusy();
+};
 
 function hide(socket: Socket, id: string) {
   socket.send(JSON.stringify(["CLOSED", id, "restricted: members only"]));
@@ -47,13 +54,13 @@ function hide(socket: Socket, id: string) {
 const MANY = "1000000";
 
 /** Relays, a verifier that sends no SMS, two directories, a photo server, and a push service, all in this process. */
-export async function startServers({ port, host = "127.0.0.1", folder: kept, eventInterval = 1, syncRelays = ["wss://sync.test"], pushRelay, lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [] }: Options = {}) {
+export async function startServers({ port, host = "127.0.0.1", folder: kept, eventInterval = 1, syncRelays = ["wss://sync.test"], pushRelay, lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [], isBusy }: Options = {}) {
   const folder = kept ?? mkdtempSync(join(tmpdir(), "vextr-app-"));
   mkdirSync(folder, { recursive: true });
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
   // In the stack for development the first relay carries only inboxes and hands messages out only after a login.
   const likeReal = (offset: number) => ({ gated: offset === 0, file: join(folder, `relay-${offset}.jsonl`) });
-  const inTrouble = (offset: number) => ({ ...(stubborn.includes(offset) && { onEvent: refuse }), ...(closed.includes(offset) && { onReq: hide }) });
+  const inTrouble = (offset: number) => ({ ...(isBusy && { onEvent: slowDown(isBusy) }), ...(stubborn.includes(offset) && { onEvent: refuse }), ...(closed.includes(offset) && { onReq: hide }) });
   const startRelay = (offset: number) => startFakeRelay({ port: portOf(offset), host, ...(kept ? likeReal(offset) : { maxLimit: 5000 }), ...inTrouble(offset) });
   const relays = [0, 1, 2].map(startRelay);
   const urls = relays.map(({ url }) => url);
