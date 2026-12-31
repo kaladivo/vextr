@@ -84,10 +84,10 @@ const step = (t: Texts, { number, words, view, more = "", exact }: Step) =>
 
 const when = (text: string, look = "") => `<p class="when ${look}">${text}</p>`;
 
-const NUMBER = "+420 ••• ••• 111";
+const NUMBER = "+420 000 000 111";
 /**
- * Calculated once with @noble/curves, two made-up directory keys and the number +420 000 000 111: a random mask, the
- * number under it, and K_Eva, which came out the same every time.
+ * Calculated once with @noble/curves and two made-up directory keys: a random mask, the number under it, and K_Eva,
+ * which came out the same every time.
  */
 const LOOKUPS = [
   ["cbbd…6b02", "bcac…dd37"],
@@ -116,7 +116,7 @@ const steps = (t: Texts) => {
   const { friends: words, people } = t;
   const you = { text: people.you, x: 74, y: 28 };
   const relay = { text: t.network.relay, x: 130, y: 286 };
-  const offer = card(t, { who: cast.muffs, connection: t.connections.evasNumber, side: "sells", kind: "bitcoin" });
+  const offer = card(t, { who: cast.beanie, connection: t.connections.evasNumber, side: "sells", kind: "bitcoin" });
   const list: readonly Omit<Step, "number">[] = [
     {
       words: words.post,
@@ -126,7 +126,7 @@ const steps = (t: Texts) => {
         formulas: [
           ["O", 'sk("offer/" + offer id)'],
           ["B", 'sk("body/" + offer id + "/" + generation id)'],
-          ["box", "wrap 1059 to B (seal 13 by O (offer 30402))"],
+          ["box", "wrap 1059 to B.pk (seal 13 by O.sk (offer 30402))"],
         ],
         protocol: [spec.keys, spec.offers],
         code: [core("offer"), core("body"), core("wrap"), core("keys"), sourceFile("apps/app/src/engine/posting.ts")],
@@ -139,13 +139,13 @@ const steps = (t: Texts) => {
         art: story.hide,
         paper: POSTING_DAY,
         about: words.hide.picture,
-        labels: [{ ...you, x: 72 }, { text: people.evaNotHere, x: 296, y: 26 }, relay],
+        labels: [{ ...you, x: 84 }, { text: people.evaNotHere, x: 318, y: 26 }, relay],
       }),
       exact: {
         words: words.hide,
         formulas: [
-          ["note", "wrap 1059 to circle (seal 13 by O (pointer 1597))"],
-          ["mac", "HMAC-SHA256(circle MAC key, O || B || circle || type)"],
+          ["note", "wrap 1059 to circle.pk (seal 13 by O.sk (pointer 1597))"],
+          ["mac", "HMAC-SHA256(circle MAC key, O.pk || B.pk || circle.pk || type)"],
         ],
         protocol: [spec.reach, spec.offers, spec.formats],
         code: [core("pointer"), core("reach"), core("posting"), core("circle")],
@@ -163,8 +163,8 @@ const steps = (t: Texts) => {
       exact: {
         words: words.confirm,
         formulas: [
-          ["output", 'VOPRF(discovery key, "tel:+&lt;digits&gt;")'],
-          ["hash", 'SHA-256("featherbook/v2\\n" + domain + "\\n" || output)'],
+          ["output", 'VOPRF(verifier_oprf_sk, "tel:+&lt;digits&gt;")'],
+          ["hash", 'SHA256("featherbook/v2\\n" + domain + "\\n" || output)'],
         ],
         protocol: [spec.servers, spec.formats, spec.api],
         code: [
@@ -219,13 +219,13 @@ const steps = (t: Texts) => {
         art: story.open,
         paper: WEEK_LATER,
         about: words.open.picture,
-        labels: [you, { text: people.tom, x: 218, y: 28 }, relay],
+        labels: [you, { text: people.tom, x: 206, y: 28 }, relay],
       })}${offer}</div>`,
       exact: {
         words: words.open,
         formulas: [
-          ["read", 'HMAC-SHA256(bytes("request") from B, R || O)'],
-          ["circle", "HMAC-SHA256(circle MAC key, O || R || circle)"],
+          ["read", 'HMAC-SHA256(bytes("request") from B.sk, R.pk || O.pk)'],
+          ["circle", "HMAC-SHA256(circle MAC key, O.pk || R.pk || circle.pk)"],
         ],
         protocol: [spec.offers, spec.chat, spec.relays],
         code: [core("net/wraps"), core("pointer"), core("body"), core("request")],
@@ -252,7 +252,7 @@ const ways = (t: Texts) => {
     );
   return `<section>${title(words.title, words.text)}<div class="frames two">${way(words.number, story.byNumber, t.people.evaNotHere)}${way(words.friend, story.byFriend, t.people.eva)}</div>${underTheHood(t, {
     words,
-    formulas: [["K_C", 'HKDF-SHA256(ikm = seed, salt = "vextr/v1", info = "circle/" + hex(M), len = 32)']],
+    formulas: [["K_C", 'HKDF-SHA256(ikm = seed, salt = "vextr/v1", info = "circle/" + hex(M.pk), len = 32)']],
     protocol: [spec.friends, spec.offers],
     code: [core("friend"), core("friend-message"), core("epoch"), core("circle")],
     standards: [nip(59), rfc(5869)],
@@ -294,8 +294,8 @@ const opening = (t: Texts) => {
     [story.alone.note, words.things.note],
     [story.alone.contactKey, words.things.contactKey],
   ] as const;
-  return `<div class="opening"><div><h1>${headline(words.title)}</h1><p class="asked-first">${words.question}</p><p class="lead">${words.answer}</p><a class="further" href="#weak-points">${words.exceptions}</a></div>${journeyPicture(t)}</div>
-<section class="legend"><h2>${words.things.title}</h2><ul>${each(things, ([view, text]) => `<li>${view}<span>${text}</span></li>`)}</ul><p class="quiet">${words.guide}</p></section>`;
+  return `<div class="opening"><div><h1>${headline(words.title)}</h1><p class="asked-first">${words.question}</p><p class="lead">${words.answer}</p><p class="lead">${words.exceptions}</p><a class="further" href="#weak-points">${words.weakPoints}</a></div>${journeyPicture(t)}</div>
+<section class="legend"><h2>${words.things.title}</h2><ul>${each(things, ([view, text]) => `<li>${view}<span>${text}</span></li>`)}</ul></section>`;
 };
 
 export const friendsPage = (language: Language, t: Texts, assets: Assets) => {

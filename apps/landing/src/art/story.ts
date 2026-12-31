@@ -95,11 +95,12 @@ export const post =
   counter(boxThere(box));
 
 export const hide =
-  eva(296) +
-  you(72) +
-  at(180, 238, openNote, 1.25) +
-  dots("M212 180Q240 156 276 172") +
-  at(296, 178, key(CONTACT), 1.3) +
+  eva(322) +
+  stand(cast.you, 84, 50, 192) +
+  at(56, PHONE, phone) +
+  at(102, 176, key(CONTACT), 1.1) +
+  dots("M122 206Q144 226 166 220") +
+  at(204, COUNTER, openNote, 1.2) +
   counter(comes(-38, -76, noteThere(note)) + boxThere(box));
 
 export const confirm =
@@ -128,10 +129,12 @@ export const lookUp =
 
 export const open =
   youAsleep +
-  tom(218) +
-  at(218, 176, key(CONTACT), 0.9) +
-  dots("M244 236Q274 206 300 250") +
-  counter(noteThere(openNote) + boxThere(openBox));
+  tom(206) +
+  at(180, PHONE, phone) +
+  at(224, 176, key(CONTACT), 1.1) +
+  comes(-20, 78, at(290, COUNTER, openNote)) +
+  comes(-4, 78, at(358, COUNTER, openBox)) +
+  counter(waiting);
 
 export const byNumber =
   ghost(stand(cast.eva, 74, 46, 180)) +
