@@ -158,9 +158,11 @@ export function createNostr(state: State, relays: Relays, friends: Friends, dire
   /** One attempt at a time, because an extension may ask the user. */
   async function reachSigner(): Promise<Signer | null> {
     if (signer.peek()) return signer.peek();
-    reaching ??= reach().finally(() => {
-      reaching = null;
-    });
+    reaching ??= reach()
+      .catch(() => {})
+      .finally(() => {
+        reaching = null;
+      });
     await reaching;
     return signer.peek();
   }
@@ -193,8 +195,8 @@ export function createNostr(state: State, relays: Relays, friends: Friends, dire
 
   /** The app may have been closed before the verifier answered. */
   async function lookUpRest() {
-    const added = [...tables.contact.rows().values()].filter(({ identifier, leftOut }) => identifier.startsWith("nostr:") && !leftOut);
-    await lookUp(added.map(({ identifier }) => identifier)).then(discovery.lookSoon, () => {});
+    const left = [...tables.contact.rows().values()].filter(({ identifier, leftOut, hashes }) => identifier.startsWith("nostr:") && !leftOut && hashes === null);
+    if (left.length > 0) await lookUp(left.map(({ identifier }) => identifier)).then(discovery.lookSoon, () => {});
   }
 
   return {
