@@ -11,6 +11,7 @@ import {
   type TextInputInstance,
   useWindowDimensions,
   View,
+  type ViewInstance,
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
@@ -25,9 +26,11 @@ import { ComposerArea } from "./ComposerArea";
 import { useDraft } from "./draft";
 import { type MessageActions, MessageLine } from "./MessageLine";
 import { type Chosen, MessageMenu } from "./MessageMenu";
+import { NewMessage } from "./NewMessage";
 import { PhotoViewer } from "./PhotoViewer";
 import { ClosedStatus } from "./RequestPage";
 import { RevealLine } from "./RevealLine";
+import { useMessageKeys } from "./useMessageKeys";
 import type { TradeActions } from "./useTradeActions";
 
 /** Messages closer together than this share one time. */
@@ -127,10 +130,13 @@ export function Conversation({
     scroller?.scrollToEnd({ animated: false });
   };
 
+  const page = useRef<ViewInstance>(null);
+  useMessageKeys(page);
+
   const isOpen = phase.type === "open";
   return (
     <>
-      <View style={[styles.column, styles.fill]}>
+      <View ref={page} style={[styles.column, styles.fill]}>
         <Dock chat={chat} trade={trade} hasAside={hasAside} folded={isTyping || distance !== "end"}>
           {(paddingTop) => (
             <Messages
@@ -158,6 +164,7 @@ export function Conversation({
           </View>
         )}
       </OnKeyboard>
+      <NewMessage chat={chat} messages={messages} />
       <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />}
     </>

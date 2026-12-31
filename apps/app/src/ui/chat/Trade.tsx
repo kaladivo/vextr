@@ -7,7 +7,7 @@ import { Button } from "../Button";
 import { Icon, type IconName } from "../Icon";
 import { Joined, useCorners } from "../Joined";
 import { TodoDot } from "../Notes";
-import { Row } from "../Row";
+import { arrow, Row } from "../Row";
 import { Text } from "../Text";
 import { radius, useColours, useTextScale } from "../theme";
 import { Tile } from "../Tile";
@@ -293,7 +293,10 @@ export function TradeSummary({
       <Touch onPress={onOpen} aria-label={spoken.join(", ")} style={styles.summary}>
         <View style={styles.head}>
           <Title />
-          {!isEmpty && <StateLine state={state} />}
+          <View style={styles.opens}>
+            {!isEmpty && <StateLine state={state} />}
+            {arrow}
+          </View>
         </View>
         {isEmpty ? (
           <Text variant="meta" colour="ink2">
@@ -416,6 +419,7 @@ const styles = StyleSheet.create({
     columnGap: 8,
   },
   state: { flexDirection: "row", alignItems: "center", gap: 4 },
+  opens: { flexDirection: "row", alignItems: "center", gap: 6 },
   terms: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 10 },
   term: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   termLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
@@ -435,7 +439,8 @@ const styles = StyleSheet.create({
     paddingRight: 4,
   },
   // The text takes the free room, but a button that falls to its own line fills that line.
-  stripText: { flexGrow: 1000, flexShrink: 1, minWidth: 0 },
-  stripButton: { flexGrow: 1 },
+  // The room before the button is a part of the text, so on its own line the button has the same margin on both sides.
+  stripText: { flexGrow: 1000, flexShrink: 1, minWidth: 0, paddingRight: 10 },
+  stripButton: { flexGrow: 1, marginLeft: -10 },
   shrink: { flexShrink: 1 },
 });

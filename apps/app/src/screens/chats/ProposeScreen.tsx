@@ -13,10 +13,7 @@ import {
   type Payment,
   PAYMENTS,
   premiumOf,
-  readAmount,
   safetyTips,
-  satsFor,
-  type Seconds,
   type TradeTerms,
   useRate,
   withPremium,
@@ -33,6 +30,7 @@ import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { OpenChat } from "./OpenChat";
 import { SafetyLines } from "./Safety";
+import { readTyped, type TermsProblem, typedFrom, type TypedTerms } from "./typedTerms";
 import { currencyOf } from "./useTrade";
 import { WhenSheet } from "./WhenSheet";
 
@@ -55,88 +53,53 @@ const startOf = ({ trade, offer }: Chat): TradeTerms => {
   return { ...NO_TERMS, price: fixed, payments };
 };
 
-/** Null when it is no amount, or zero. */
-const toAmount = (typed: string) => {
-  const amount = readAmount(typed);
-  return Number(amount) > 0 ? amount : null;
-};
-
-/** What was typed, as terms. An amount that makes no sense comes back as "invalid". */
 const useTermsForm = (chat: Chat) => {
-  const [start] = useState(() => startOf(chat));
-  const { offer } = chat;
   const isNew = chat.trade.state === "none";
+  const [start] = useState(() => ({ terms: startOf(chat), isProposed: !isNew }));
+  const [typed, setTyped] = useState(() => typedFrom(start));
+  const change = (part: Partial<TypedTerms>) => setTyped((before) => ({ ...before, ...part }));
+  const { offer } = chat;
   const currency = currencyOf(chat);
   const market = useRate(currency);
   const isBitcoin = offer.type === "bitcoin";
   const premium = "premium" in offer.price ? offer.price.premium : 0;
-  const [amount, setAmount] = useState(start.price?.amount ?? "");
-  const [typedRate, setRate] = useState<string | null>(null);
-  const [place, setPlace] = useState(start.place ?? "");
-  const [time, setTime] = useState<Seconds | null>(start.time);
-  const [payments, setPayments] = useState<readonly Payment[]>(start.payments);
-
-  const offered = market.state === "known" ? String(Math.round(withPremium(market.perBitcoin, premium))) : "";
-  const rate = typedRate ?? start.rate?.amount ?? offered;
-  const price = toAmount(amount);
-  const perBitcoin = toAmount(rate);
-  const hasPrice = amount.trim() !== "";
-  const isBadAmount = hasPrice && price === null;
-  const isBadRate = isBitcoin && hasPrice && rate.trim() !== "" && perBitcoin === null;
-  const hasRate = isBitcoin && price !== null && perBitcoin !== null;
-  const typedPrice = {
-    price: price === null ? null : { amount: price, currency },
-    sats: hasRate ? satsFor(Number(price), Number(perBitcoin)) : null,
-    rate: hasRate ? { amount: perBitcoin, currency } : null,
-  };
-  // The other side may have rounded the bitcoin in another way, which is no change of the price.
-  const isSamePrice = !isNew && typedRate === null && price === start.price?.amount;
-  const terms: TradeTerms = {
-    ...(isSamePrice ? { price: start.price, sats: start.sats, rate: start.rate } : typedPrice),
-    place: place.trim() || null,
-    time,
-    payments,
-  };
+  const suggestedRate =
+    isBitcoin && market.state === "known" ? String(Math.round(withPremium(market.perBitcoin, premium))) : "";
+  const { terms, problem } = readTyped(typed, { start, currency, suggestedRate });
   return {
     isBitcoin,
     currency,
-    fields: { amount, rate, place, time, payments },
-    setAmount,
-    setRate,
-    setPlace,
-    setTime,
+    typed,
+    change,
+    suggestedRate,
     togglePayment: (payment: Payment) =>
-      setPayments(
-        payments.includes(payment)
-          ? payments.filter((other) => other !== payment)
-          : PAYMENTS.filter((other) => other === payment || payments.includes(other)),
-      ),
-    isBadAmount,
-    isBadRate,
+      change({
+        payments: PAYMENTS.filter((other) => typed.payments.includes(other) !== (other === payment)),
+      }),
     terms,
+    problem,
     /** Percent over the market. */
-    premium: hasRate && market.state === "known" ? premiumOf(Number(perBitcoin), market.perBitcoin) : null,
-    isChanged: changedTerms(start, terms).length > 0 || isBadAmount || isBadRate,
-    isNew,
+    premium: terms.rate && market.state === "known" ? premiumOf(Number(terms.rate.amount), market.perBitcoin) : null,
+    canSend: isNew || problem !== null || changedTerms(start.terms, terms).length > 0,
   };
 };
 
 type TermsForm = ReturnType<typeof useTermsForm>;
-type Problem = "empty" | "invalid" | null;
 
 function Propose({ chat }: { readonly chat: Chat }) {
   const { t } = useI18n();
   const form = useTermsForm(chat);
-  const [problem, setProblem] = useState<Problem>(null);
+  const [hasTried, setHasTried] = useState(false);
+  const problem = hasTried ? form.problem : null;
   return (
     <SheetScreen
       fallback={{ pathname: "/chat/[id]", params: { id: chat.id } }}
       title={t("chats.trade.sheet.title")}
       intro={t("chats.trade.sheet.subtitle")}
       width={560}
-      footer={<Send chatId={chat.id} form={form} problem={problem} onProblem={setProblem} />}
+      footer={<Send chatId={chat.id} form={form} problem={problem} onTry={() => setHasTried(true)} />}
     >
-      <Terms form={form} pays={(chat.offer.side === "sell") !== chat.offer.mine} showsProblem={problem === "invalid"} />
+      <Terms form={form} pays={(chat.offer.side === "sell") !== chat.offer.mine} problem={problem} />
       <SafetyLines tips={safetyTips(chat.offer, chat.offer.mine, form.terms)} />
     </SheetScreen>
   );
@@ -145,20 +108,20 @@ function Propose({ chat }: { readonly chat: Chat }) {
 function Terms({
   form,
   pays,
-  showsProblem,
+  problem,
 }: {
   readonly form: TermsForm;
   /** Pays money, and in a bitcoin trade gets the bitcoin. */
   readonly pays: boolean;
-  readonly showsProblem: boolean;
+  readonly problem: TermsProblem | null;
 }) {
   const i18n = useI18n();
   const { t, format } = i18n;
   const [isPickingTime, setIsPickingTime] = useState(false);
   const rateField = useRef<TextInputInstance>(null);
   const placeField = useRef<TextInputInstance>(null);
-  const { isBitcoin, currency, fields } = form;
-  const { amount, rate, place, time, payments } = fields;
+  const { isBitcoin, currency, change } = form;
+  const { amount, rate, place, time, payments } = form.typed;
   const questions = isBitcoin && bitcoinQuestions(i18n, { pays, currency });
   const type = isBitcoin ? "bitcoin" : "item";
   const paymentChips = (question: string, choices: readonly Payment[]) => (
@@ -182,8 +145,8 @@ function Terms({
       placeholder={t("chats.trade.sheet.amountPlaceholder")}
       value={amount}
       next={isBitcoin ? rateField : placeField}
-      onChange={form.setAmount}
-      invalid={showsProblem && form.isBadAmount}
+      onChange={(text) => change({ amount: text })}
+      invalid={problem === "bad amount" || problem === "rate without amount"}
     />
   );
   return (
@@ -196,9 +159,10 @@ function Terms({
               label={t("chats.trade.sheet.pricePerBitcoin")}
               ref={rateField}
               next={placeField}
-              value={rate}
-              onChange={form.setRate}
-              invalid={showsProblem && form.isBadRate}
+              value={rate ?? ""}
+              placeholder={rate === null ? form.suggestedRate : t("chats.trade.notSet")}
+              onChange={(text) => change({ rate: text })}
+              invalid={problem === "bad rate"}
             />
           </Joined>
         ) : (
@@ -209,7 +173,7 @@ function Terms({
           label={t("chats.trade.fields.place")}
           placeholder={t("chats.trade.sheet.placePlaceholder")}
           value={place}
-          onChange={form.setPlace}
+          onChange={(text) => change({ place: text })}
           maxLength={MAX_PLACE}
           enterKeyHint="done"
         />
@@ -241,7 +205,7 @@ function Terms({
         moneyOf({ type, payments: PAYMENTS }),
       )}
       {questions && paymentChips(questions.network, networksOf({ type, payments: PAYMENTS }))}
-      <WhenSheet open={isPickingTime} onClose={() => setIsPickingTime(false)} time={time} onChoose={form.setTime} />
+      <WhenSheet open={isPickingTime} onClose={() => setIsPickingTime(false)} time={time} onChoose={(chosen) => change({ time: chosen })} />
     </>
   );
 }
@@ -250,39 +214,37 @@ function Send({
   chatId,
   form,
   problem,
-  onProblem,
+  onTry,
 }: {
   readonly chatId: string;
   readonly form: TermsForm;
-  readonly problem: Problem;
-  readonly onProblem: (problem: Problem) => void;
+  readonly problem: TermsProblem | null;
+  /** From then on the form says what is wrong. */
+  readonly onTry: () => void;
 }) {
   const { t } = useI18n();
   const { hasRail } = useRoom();
   const close = useCloseSheet();
+  const problems = {
+    empty: "chats.trade.sheet.emptyError",
+    "bad amount": "chats.trade.sheet.invalidAmount",
+    "bad rate": "chats.trade.sheet.invalidAmount",
+    "rate without amount": "chats.trade.sheet.rateNeedsAmount",
+  } as const;
   const send = () => {
-    if (form.isBadAmount || form.isBadRate) return onProblem("invalid");
-    const sent = model.chats.propose(chatId, form.terms);
-    if (sent.ok) close();
-    else onProblem(sent.reason === "empty" ? "empty" : "invalid");
+    onTry();
+    if (form.problem === null && model.chats.propose(chatId, form.terms).ok) close();
   };
   return (
     <>
       {problem && (
         <View style={styles.problem}>
-          <ErrorLine>
-            {problem === "empty" ? t("chats.trade.sheet.emptyError") : t("chats.trade.sheet.invalidAmount")}
-          </ErrorLine>
+          <ErrorLine>{t(problems[problem])}</ErrorLine>
         </View>
       )}
       <View style={styles.buttons}>
         {hasRail && <Button kind="quiet" label={t("common.actions.cancel")} onPress={() => close()} />}
-        <Button
-          grow
-          label={t("chats.trade.sheet.proposeButton")}
-          disabled={!form.isNew && !form.isChanged}
-          onPress={send}
-        />
+        <Button grow label={t("chats.trade.sheet.proposeButton")} disabled={!form.canSend} onPress={send} />
       </View>
     </>
   );

@@ -1269,6 +1269,7 @@ export const sk: Copy = {
           "Každá úprava vytvorí nový návrh. Obe strany musia potvrdiť rovnaký.",
         amountPlaceholder: "Zadaj sumu",
         invalidAmount: "Zadaj sumu ako číslo, napríklad 10000.",
+        rateNeedsAmount: "Doplň k tejto cene sumu, alebo cenu vymaž.",
         pricePerBitcoin: "Cena za 1 BTC",
         placePlaceholder: "Verejné miesto, alebo na diaľku",
         timePlaceholder: "Vyber dátum a čas",

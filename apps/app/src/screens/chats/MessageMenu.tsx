@@ -71,6 +71,7 @@ export function MessageMenu({
         anchor={anchor}
         onClose={onClose}
         title={text ?? t("chats.reveal.fields.photo")}
+        quoted
         items={items.filter((item) => item !== false)}
       >
         {isSent && <Reactions mine={myEmoji} onChoose={react} />}

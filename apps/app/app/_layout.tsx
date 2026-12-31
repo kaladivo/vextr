@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
 import { BlockedScreen } from "@/shell/BlockedScreen";
+import { useLoadPages } from "@/shell/loadPages";
 import { useNotices } from "@/shell/notices";
 import { Opening } from "@/shell/Opening";
 import { Shell } from "@/shell/Shell";
@@ -112,6 +113,7 @@ function Navigator() {
   const paneRoute = isWide ? {} : sheetRoute;
   usePageStyle(language);
   useNotices();
+  useLoadPages();
   const base = mode === "dark" ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,

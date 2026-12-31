@@ -1,9 +1,9 @@
 import { notificationAsync, NotificationFeedbackType } from "expo-haptics";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { useI18n } from "@/i18n";
 import { agreeWords, termLines, tradeState } from "@/i18n/tradeWords";
-import { type Chat, model, useRate } from "@/model";
+import { type Chat, model, type Seconds, useRate } from "@/model";
 
 const DEFAULT_CURRENCY = "CZK";
 
@@ -16,6 +16,21 @@ export const celebrate = () => {
   if (Platform.OS !== "web") void notificationAsync(NotificationFeedbackType.Success);
 };
 
+/** The longest a timer can wait. */
+const LONGEST = 2 ** 31 - 1;
+
+/** Turns true at that moment, also while the page stays open. */
+const useHasPassed = (time: Seconds | null) => {
+  const [now, setNow] = useState(Date.now);
+  const left = time === null ? 0 : time * 1000 - now;
+  useEffect(() => {
+    if (left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(left, LONGEST));
+    return () => clearTimeout(timer);
+  }, [left]);
+  return left <= 0;
+};
+
 /** The trade of a chat in words, for the block, the strip, the column beside the messages and the sheet. */
 export const useTrade = (chat: Chat) => {
   const i18n = useI18n();
@@ -23,9 +38,9 @@ export const useTrade = (chat: Chat) => {
   const { trade } = chat;
   const rate = useRate(currencyOf(chat));
   const [problem, setProblem] = useState<string | null>(null);
-  const [openedAt] = useState(Date.now);
   const terms = trade.state === "none" ? null : trade.terms;
   const time = terms?.time ?? null;
+  const isOver = useHasPassed(time);
   const agreedBefore = trade.state === "changed" && trade.changed.length > 0 ? trade.previous : null;
   const lines = termLines(i18n, chat, rate.state === "known" ? rate.perBitcoin : null);
   return {
@@ -34,7 +49,7 @@ export const useTrade = (chat: Chat) => {
     changed: lines.filter(({ changed }) => changed).map(({ label }) => label),
     agreeLabel: agreeWords(i18n, terms ?? { price: null, time: null }),
     hasTime: time !== null,
-    canBeDone: time === null || time * 1000 < openedAt,
+    canBeDone: time === null || isOver,
     /** Somebody else's change came at the same moment. */
     problem,
     forgetProblem: () => setProblem(null),

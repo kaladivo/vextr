@@ -37,6 +37,7 @@ export const useAnchor = () => {
 /** A sheet on a phone. With a mouse it is a small menu at its button, where the pointer already is. */
 export function Menu({
   title,
+  quoted,
   items,
   anchor,
   open,
@@ -44,6 +45,8 @@ export function Menu({
   children,
 }: {
   readonly title: string;
+  /** The title is what a person wrote. */
+  readonly quoted?: boolean;
   readonly items: readonly MenuItem[];
   readonly anchor: Anchor | null;
   readonly open: boolean;
@@ -58,7 +61,7 @@ export function Menu({
       </Popover>
     ) : null;
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <Sheet open={open} onClose={onClose} title={title} {...(quoted && { quoted })}>
       {children}
       <SheetItems items={items} />
     </Sheet>

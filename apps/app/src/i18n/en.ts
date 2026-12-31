@@ -1229,6 +1229,7 @@ export const en = {
           "Every change sends a new proposal. Both of you must agree to the same one.",
         amountPlaceholder: "Enter amount",
         invalidAmount: "Enter the amount as a number, such as 10000.",
+        rateNeedsAmount: "Add an amount for this price, or clear the price.",
         pricePerBitcoin: "Price of 1 BTC",
         placePlaceholder: "Public place, or remote",
         timePlaceholder: "Pick date and time",

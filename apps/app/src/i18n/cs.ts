@@ -1269,6 +1269,7 @@ export const cs: Copy = {
           "Každá úprava vytvoří nový návrh. Obě strany musí potvrdit stejný.",
         amountPlaceholder: "Zadej částku",
         invalidAmount: "Zadej částku jako číslo, třeba 10000.",
+        rateNeedsAmount: "Doplň k téhle ceně částku, nebo cenu smaž.",
         pricePerBitcoin: "Cena za 1 BTC",
         placePlaceholder: "Veřejné místo, nebo na dálku",
         timePlaceholder: "Vyber datum a čas",

@@ -32,6 +32,8 @@ import { useRemoval } from "./removal";
 
 export type SheetContent = {
   readonly title: string;
+  /** The title is what a person wrote, so it gets the letters of a text and two lines at most. */
+  readonly quoted?: boolean;
   /** A paragraph below the title. */
   readonly intro?: string;
   readonly children?: ReactNode;
@@ -189,6 +191,7 @@ const hasTyped = () =>
 
 function SheetBody({
   title,
+  quoted = false,
   intro,
   children,
   footer,
@@ -285,7 +288,13 @@ function SheetBody({
               )}
               <View style={[styles.head, isLow && styles.lowHead]}>
                 <View style={styles.title}>
-                  <Text variant={isLow ? "page" : "heading"}>{title}</Text>
+                  {quoted ? (
+                    <Text variant="large" strong level={1} numberOfLines={2}>
+                      {title}
+                    </Text>
+                  ) : (
+                    <Text variant={isLow ? "page" : "heading"}>{title}</Text>
+                  )}
                 </View>
                 {tool}
                 {inHead === undefined && cross}
