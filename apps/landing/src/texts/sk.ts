@@ -148,8 +148,8 @@ export const sk: Texts = {
       },
       nostr: {
         title: "Sledovaní z Nostr",
-        text: "Potvrdíš svoj npub, teda verejnú adresu na Nostr, podpisovacou aplikáciou alebo kľúčom. Načítaš si sledovaných a vyberieš, s kým sa prepojiť. Prepojíte sa, len čo si ťa vyberie aj druhá strana.",
-        leaves: "Tvoj npub ide na overovač, ktorý potvrdí, že je tvoj, a podľa zakódovaného ID ťa nájdu ľudia, ktorí tvoj npub už majú. Zoznam sledovaných sa načítava z oddelených relayov, ktoré vidia tvoj npub a internetovú adresu. Vybraní ľudia sa dohľadávajú zašifrovane, takže servery nevidia, na koho sa pýtaš.",
+        text: "Potvrdíš svoj npub, teda verejnú adresu na Nostr, podpisovacou aplikáciou alebo kľúčom. Načítaš si sledovaných aj súkromné zoznamy, napríklad z aplikácie Linky. Sú to len návrhy: s kým sa prepojiť, vyberáš ty. Prepojíte sa, len čo si ťa vyberie aj druhá strana.",
+        leaves: "Tvoj npub ide na overovač, ktorý potvrdí, že je tvoj, a podľa zakódovaného ID ťa nájdu ľudia, ktorí tvoj npub už majú. Zoznamy sa načítavajú z oddelených relayov, ktoré vidia tvoj npub, internetovú adresu aj to, čie mená načítavaš. Vybraní ľudia sa dohľadávajú zašifrovane, takže servery nevidia, koho vyberieš.",
         picture: "Od teba vedú nite k dvom z troch ľudí, ktorých sleduješ. Tretí ostáva sivý.",
       },
       phone: {

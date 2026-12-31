@@ -146,8 +146,8 @@ export const en = {
       },
       nostr: {
         title: "Nostr follows",
-        text: "Confirm your npub, your public Nostr address, with a signer app or a key. Load the people you follow and pick who to connect with. You connect once they pick you too.",
-        leaves: "Your npub goes to the verifier to prove it is yours, and a scrambled ID lets contacts who already have your npub find you. Your follow list loads from separate relays, which see your npub and internet address. The people you pick are looked up scrambled, so no server sees who you ask about.",
+        text: "Confirm your npub, your public Nostr address, with a signer app or a key. Load the people you follow and your private lists, such as Linky’s. They are only suggestions: you pick who to connect with. You connect once they pick you too.",
+        leaves: "Your npub goes to the verifier to prove it is yours, and a scrambled ID lets contacts who already have your npub find you. Your lists load from separate relays, which see your npub, your internet address, and whose names you load. The people you pick are looked up scrambled, so no server sees who you pick.",
         picture: "Threads run from you to two of the three people you follow. The third one stays grey.",
       },
       phone: {
