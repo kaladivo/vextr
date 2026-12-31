@@ -14,6 +14,10 @@ const load = (name: string | undefined) => {
 
 /** `/dev-scenario?name=offline&to=/chats` changes the demo and opens a page in it. */
 export default function DevScenarioRoute() {
+  return demo ? <ScenarioLoader /> : <Redirect href="/" />;
+}
+
+function ScenarioLoader() {
   const { name, to } = useLocalSearchParams<{ name?: string; to?: string }>();
   const { state } = useSession();
   const [loaded, showLoaded] = useReducer((_: string | undefined, next: string) => next, undefined);
