@@ -4,7 +4,7 @@ Three small servers. Each one runs alone, has its own seed and database, and can
 
 | Service | What it does | What it never has |
 |---|---|---|
-| `services/verifier` | Checks a phone number with one SMS code, or an npub with a signature, and signs an attestation for an app key. Renews attestations. Answers blind discovery lookups | A contact circle key |
+| `services/verifier` | Checks a phone number with one SMS code, or an npub with a signature, and signs an attestation for an app key. Renews attestations. Answers blind discovery lookups. Signs one report pass a month for each number, without seeing it | A contact circle key |
 | `services/directory` | Holds one contact circle key and answers blind circle lookups for people attested by a verifier it accepts. The app needs two or more and combines their answers. Different people should run them, which is not yet so for the two defaults | A phone number, an npub, an SMS provider, a way to attest |
 | `services/media` | Blossom server for encrypted photos | A key to open them |
 
@@ -72,6 +72,8 @@ All keys come from the seed with HKDF-SHA256 and distinct labels. VOPRF keys use
 - `tel/discovery/1` and `nostr/discovery/1`, verifier only: the public discovery hash.
 - `tel/circle/1`, directory only: one part of the secret of a contact circle.
 
+The RSA keys of the report passes are the exception. The verifier makes one the first time somebody asks it something in a month (UTC), and keeps it in the database. When the database is lost, the reports of the last months stop counting and nothing else happens.
+
 Each service has its own nostr key as its identity. Clients pin it together with the VOPRF keys. The verifier signs attestations with it. Key ids exist so that a key can be replaced later. There is no scheduled rotation.
 
 Never use one seed for two services. A directory with the seed of the verifier would hold the discovery keys and could attest, so it refuses to start. Two directories with one seed count as one.
@@ -93,7 +95,7 @@ Discovery hash = hex(SHA-256(utf8("featherbook/v2\n" + verifier domain + "\n") |
 
 ## API of the verifier and the directory
 
-`GET /.well-known/featherbook.json` has the same format for both: version 3, domain, pubkey, api, attests, accepts, identifiers, sms countries (empty means all when `identifiers` has `tel`), oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime and maximum age, max batch. A verifier has `attests: true` and only discovery keys. A directory has `attests: false`, no identifiers, only `tel/circle/1`, and the `relays` its operator suggests. The app never reads relays from a server it already uses, because whoever chooses the relays sees who reads what.
+`GET /.well-known/featherbook.json` has the same format for both: version 3, domain, pubkey, api, attests, accepts, identifiers, sms countries (empty means all when `identifiers` has `tel`), oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime and maximum age, max batch. A verifier has `attests: true`, only discovery keys, and `pass_keys`: `{"2027-01": "<modulus in base64>"}` for this month and up to two before. A directory has `attests: false`, no identifiers, only `tel/circle/1`, and the `relays` its operator suggests. The app never reads relays from a server it already uses, because whoever chooses the relays sees who reads what.
 
 Everything else is `POST` with JSON under `/v1`, CORS `*`.
 
@@ -104,6 +106,7 @@ Everything else is `POST` with JSON under `/v1`, CORS `*`.
 | `/verify` | verifier | `tel:` the key, `nostr:` the npub | `{identifier, key}` | `tel:` `{session, expires_at}`, `nostr:` `{attestation}` |
 | `/confirm` | verifier | | `{session, code}` | `{attestation}` |
 | `/renew` | verifier | the attested key | `{identifier, attestation}` | `{attestation}` |
+| `/pass` | verifier | the attested key, `tel` only | `{month, blinded, attestation}` | `{signed}` |
 
 **Signed requests** follow [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md): the header `Authorization: Nostr <base64>` holds an event of kind 27235 with empty content and these tags:
 
@@ -123,8 +126,9 @@ The client sets `created_at` to the time of the server, which is `expires_at` of
 - **The newest verification wins.** Each server remembers the newest `verified_at` of every identifier it sees and refuses older attestations with `invalid_attestation`. So a former holder of a phone number can neither renew nor look up once the next one has verified it. The verifier knows at once, a directory from the first lookup of the new holder, even when that is refused with `quota_exceeded`.
 - Refused as well: a `verified_at` in the future or over two years old, and an `expiration` over a year ahead. The clocks of two servers may differ by an hour.
 - `/evaluate` takes up to 100 elements. Phone lookups need an attestation with the scheme `tel`. A verifier accepts its own attestations only, a directory those of the verifiers in `ACCEPTS`. Each server has at most one key per scheme, so a request does not name it. The verifier answers with a discovery key, the directory with its circle key, and for a scheme without a key with `invalid_request`.
+- `/pass` is the blind signature of RFC 9474, RSABSSA-SHA384-PSSZERO-Deterministic, 2048 bits, exponent 65537. `blinded` and `signed` are 256 bytes. `month` must be the current one, otherwise the answer is `invalid_request`. A number gets one signature a month: the same request gets the same answer again, for another device or after a lost answer, and another request gets `quota_exceeded` until the next month. Apps from before `/pass` still work. With a verifier that does not have it, reports count for nobody else.
 - The answer holds the evaluated elements and one batch proof. One element costs one unit. The same body again within an hour, signed again, is free, so a lost answer costs nothing.
-- Group elements, proofs and public keys are standard base64 with padding.
+- Group elements, proofs, public keys and passes are standard base64 with padding.
 - Errors are `{error, message}`. Messages are for developers, the app writes its own. `quota_exceeded` adds `remaining`. Every 429 has `Retry-After`, except `too_many_attempts`, which needs a new code.
 
 | Error | Status | Meaning |
@@ -140,7 +144,7 @@ The client sets `created_at` to the time of the server, which is `expires_at` of
 | `rate_limited` | 429 | This IP asks too often, or the server is busy |
 | `sms_daily_limit` | 429 | The verifier sent all its messages for today, or all for this calling code |
 | `sms_unavailable` | 503 | The SMS provider does not work |
-| `quota_exceeded` | 429 | No lookups left |
+| `quota_exceeded` | 429 | No lookups left. From `/pass`: this number got its pass in another account this month |
 | `verifier_daily_limit` | 429 | The verifier brought too many new numbers today |
 | `invalid_request`, `not_found`, `method_not_allowed`, `too_large` | 400, 404, 405, 413 | A bug in the client |
 | `too_slow` | 408 | The body did not arrive in time |
@@ -151,6 +155,14 @@ The client sets `created_at` to the time of the server, which is `expires_at` of
 BUD-01, BUD-11 authorization, BUD-12 delete, BUD-13 `PUT /<sha256>`. The older `PUT /upload` is not offered. Only `application/octet-stream` with a `Content-Length`, because clients upload ciphertext and this should not become a public image host. Uploads are hashed while they stream to disk and then renamed, so no partial file stays. Only the first uploader can delete a blob. There are no list, mirror or media endpoints, and no range requests, because an encrypted photo is only useful as a whole. `HEAD` tells the size, `GET` does not.
 
 Tokens must not come from the future, not even by a second, as BUD-11 says. For those and for expired ones the answer is `wrong_clock`. There is no challenge that tells the time, so the app uses the time of the verifier, which it asks at every start. The client dates tokens one minute back, because other servers take nothing older than two minutes, and lets them expire 10 minutes ahead.
+
+**Delete a photo as the operator**, when somebody sends you its address `https://<DOMAIN>/<sha256>.bin`:
+
+```sh
+sudo truncate -c -s 0 /var/lib/vextr-media/blobs/<sha256>
+```
+
+The photo is gone at once, without a restart. Its empty file stays on purpose: the app of the author finds the address in use, and another upload of the same file only moves the expiry. The address is free again when nobody has uploaded the file for 90 days, or earlier when the disk is full. The same photo encrypted again is another file with another address. Copies on other servers are not touched.
 
 ## Limits
 
@@ -188,7 +200,7 @@ Closing this for good would need a second party that checks numbers, which means
 
 ## What may be stored
 
-Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and the day of the last verification under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
+Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and the day of the last verification under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, for each month a number asked for its pass the hash of that request under a keyed hash of the attestation's hash, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. What belongs to the passes of a month goes when the third month after it begins. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
 
 There is nothing to back up except the seeds.
 

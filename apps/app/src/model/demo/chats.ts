@@ -2,7 +2,7 @@ import { MAX_TEXT, OFFER_LIMITS } from "@vextr/core";
 import { chatNote, nextStep, searchTextsOf, type Chat, type ChatEvent, type ChatList, type ChatRow, type ChatsModel, type Delivery, type MessageRow } from "../chats";
 import { readAmount } from "../drafts";
 import { reversed, sorted } from "../list";
-import type { Page } from "../market";
+import type { HiddenBy, Page } from "../market";
 import { done, fail } from "../outcome";
 import { matches } from "../search";
 import type { Id } from "../shared";
@@ -149,22 +149,22 @@ const BLOCKED = { phase: { type: "blocked" }, unread: 0 } as const;
 const CLOSED = { phase: { type: "left", by: "me" } } as const;
 
 /** The chat about an offer goes with it. */
-export const blockOffer = (offerId: Id, reported: boolean) =>
+export const blockOffer = (offerId: Id, hiddenBy: HiddenBy) =>
   update(({ offers, chats: all }) => ({
-    offers: offers.map((offer) => (offer.id === offerId ? { ...offer, hidden: true, reported, chatId: null } : offer)),
+    offers: offers.map((offer) => (offer.id === offerId ? { ...offer, hiddenBy, chatId: null } : offer)),
     chats: all.map((chat) => (chat.offer.id === offerId ? { ...chat, ...BLOCKED } : chat)),
   }));
 
 export const showOffer = (offerId: Id) =>
   update(({ offers, chats: all }) => ({
-    offers: offers.map((offer) => (offer.id === offerId ? { ...offer, hidden: false, reported: false } : offer)),
+    offers: offers.map((offer) => (offer.id === offerId ? { ...offer, hiddenBy: null } : offer)),
     chats: all.map((chat) => (chat.offer.id === offerId && chat.phase.type === "blocked" ? { ...chat, ...CLOSED } : chat)),
   }));
 
-function blockChat(chatId: Id, reported: boolean) {
+function blockChat(chatId: Id, hiddenBy: HiddenBy) {
   const offer = findChat(chatId)?.offer;
   if (offer?.mine) changeChat(chatId, () => BLOCKED);
-  else if (offer) blockOffer(offer.id, reported);
+  else if (offer) blockOffer(offer.id, hiddenBy);
 }
 
 export const chats: ChatsModel = {
@@ -184,13 +184,13 @@ export const chats: ChatsModel = {
     changeChat(chatId, () => ({ phase: { type: "declined", by: "me", reason: reason?.trim() || null, askAgainAt: null }, unread: 0 })),
   cancelRequest: (chatId) => changeChat(chatId, () => ({ phase: { type: "cancelled", by: "me" } })),
   leave: (chatId) => changeChat(chatId, () => ({ phase: { type: "left", by: "me" }, unread: 0 })),
-  block: (chatId) => blockChat(chatId, false),
+  block: (chatId) => blockChat(chatId, "me"),
   unblock(chatId) {
     const offer = findChat(chatId)?.offer;
     if (offer?.mine) changeChat(chatId, () => CLOSED);
     else if (offer) showOffer(offer.id);
   },
-  report: (chatId) => blockChat(chatId, true),
+  report: (chatId) => blockChat(chatId, "my report"),
 
   sendText(chatId, text, replyTo) {
     const trimmed = text.trim();

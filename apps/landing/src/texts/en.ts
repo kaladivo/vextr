@@ -395,7 +395,7 @@ export const en = {
     report: {
       title: "How to report and block",
       where: "Open the menu of an offer or a chat and choose to report or block, or hold a message in a chat to report it.",
-      what: "Both hide the offer from you and end the chat about it. The other person sees that the chat ended, but not why. A report stays on your devices unless you also send us the email that the app prepares.",
+      what: "Both hide the offer from you and end the chat about it. The other person sees that the chat ended, but not why. When 3 people with confirmed numbers report an offer, the market also stops showing it to others who do not know its author. They see the reason, but not who reported it. We receive nothing unless you also send us the email that the app prepares.",
       undo: "You find what you hid under Market > Filters > Hidden, and blocked people and chats under People > Blocked people.",
       limits: "Offers and chats are encrypted on Nostr relays run by others. We cannot read them, delete them there, or identify their authors. If you write to us about illegal content, we delete its photos from our own photo server.",
     },
@@ -424,7 +424,7 @@ export const en = {
     },
     verifier: {
       title: "Verifier and directories",
-      text: "Used only if you confirm a phone number or npub. The verifier sees it while checking and never writes it to disk. The two directories never receive it. Each of these servers sees your IP address and how many contacts you check, but not which ones. For quotas and limits they store only hashes: those of IP addresses for a day, those of numbers and npubs for up to 2 years after you last confirmed them.",
+      text: "Used only if you confirm a phone number or npub. The verifier sees it while checking and never writes it to disk. The two directories never receive it. Each of these servers sees your IP address and how many contacts you check, but not which ones. For quotas and limits they store only hashes: those of IP addresses for a day, those of numbers and npubs for up to 2 years after you last confirmed them. Once a month the verifier signs a pass that makes your reports of offers count. It cannot see what it signs, and for up to 3 months it stores that the number got one, also as a hash.",
     },
     sms: {
       title: "SMS provider: Prelude",
@@ -432,8 +432,8 @@ export const en = {
     },
     relays: {
       title: "Nostr relays",
-      text: "Carry encrypted offers, chats, and messages between friends, plus public hashes of confirmed numbers and npubs. They cannot read offers or chats, but they see IP addresses, times and sizes of messages, and which keys a connection asks for or sends to.",
-      time: "An offer runs out after 14 days unless its author’s app renews it. Vextr asks relays to drop their encrypted copies of offers after 35 days, chats after 90 days, and the public hashes after 1 year at most. Messages between friends have no end date. Relays are independent, and nobody can force them to delete anything.",
+      text: "Carry encrypted offers, reports of offers, chats, and messages between friends, plus public hashes of confirmed numbers and npubs. They cannot read offers, reports, or chats, but they see IP addresses, times and sizes of messages, and which keys a connection asks for or sends to. From that they can tell when a connection reports an offer.",
+      time: "An offer runs out after 14 days unless its author’s app renews it. Vextr asks relays to drop their encrypted copies of offers and reports after 35 days, chats after 90 days, and the public hashes after 1 year at most. Messages between friends have no end date. Relays are independent, and nobody can force them to delete anything.",
     },
     sync: {
       title: "Sync servers",

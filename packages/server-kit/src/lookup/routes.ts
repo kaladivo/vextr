@@ -5,6 +5,7 @@ import {
   publicKeyOf,
   toBase64,
   type DirectoryDocument,
+  type PassKeys,
 } from "@vextr/service-client/wire";
 import type { LookupConfig } from "../config";
 import { parseJsonObject, readBody } from "../http/body";
@@ -29,6 +30,8 @@ export interface LookupOptions {
   admitNew?: Admission;
   /** What the document says about this kind of server. */
   offers: Pick<DirectoryDocument, "attests" | "identifiers" | "sms_countries" | "relays">;
+  /** Only a verifier signs report passes. */
+  passKeys?: () => PassKeys;
 }
 
 type Body = Record<string, unknown>;
@@ -47,7 +50,7 @@ export interface Lookups {
 
 /** The part that verifiers and directories have in common: who they are, signed requests and `/evaluate`. */
 export function createLookups(options: LookupOptions): Lookups {
-  const { config, context, oprfKeys, verifiers, admitNew = () => {} } = options;
+  const { config, context, oprfKeys, verifiers, admitNew = () => {}, passKeys } = options;
   const { db, clock } = context;
   const usedIds = new UsedIds(db);
   const identifiers = new Identifiers(db, deriveKey(config.seed, "lookup-holder"));
@@ -80,7 +83,11 @@ export function createLookups(options: LookupOptions): Lookups {
       {
         name: "featherbook.json",
         methods: {
-          GET: () => Response.json(document, { headers: { "Cache-Control": "max-age=300" } }),
+          GET: () =>
+            Response.json(
+              { ...document, pass_keys: passKeys?.() },
+              { headers: { "Cache-Control": "max-age=300" } },
+            ),
         },
       },
     ],

@@ -33,7 +33,7 @@ A scenario stays as it is until the user does something, then the network and th
 | `market` | An account in use: offers of every kind, a crowded circle, new offers behind the pill, my offers in every state, a chat in every phase, two friend questions |
 | `welcome`, `opening` | No account; storage still opening |
 | `rules` | A new account, or an old one after the update, before the rules are agreed to |
-| `hidden` | The market with hidden and reported offers, a blocked chat and a hidden circle |
+| `hidden` | The market with offers that I hid or reported, one that others reported, a blocked chat and a hidden circle |
 | `restore`, `restore-found`, `restore-nothing`, `restore-unreachable`, `restore-contacts` | Each step after the recovery key |
 | `new` | Just looked around, nobody added. The whole phone flow works from here and fills the market |
 | `web` | The same without an address book and with a browser extension |
@@ -77,7 +77,7 @@ What to type to get a certain answer:
 | Market | `useMarket`, `useFilters`, `useSetup` | `market`: `setFilters`, `refresh`, `showNew`, `save`, `hide`, `dismissSetup` |
 | Filters | `useFilters`, `useMatches`, `usePlaces`, `useClubs` | `market.setFilters` |
 | Crowd | `useCrowd` | `phone.leaveOut`, `market.hideCircle` |
-| Offer detail, request | `useOffer`, `usePhoto`, `useRate` | `market`: `request`, `save`, `hide`, `block`, `report`, `hideCircle`; `chats.block`; `photos`: `allow`, `retry` |
+| Offer detail, request | `useOffer`, `usePhoto`, `useRate`, `useReportReach` | `market`: `request`, `save`, `hide`, `block`, `report`, `hideCircle`; `chats.block`; `photos`: `allow`, `retry` |
 | Hidden | `useHiddenOffers`, `useHiddenCircles` | `market`: `hide`, `hideCircle` |
 | New offer, edit | `useDraft`, `useAudience`, `useRate`, `usePlaces` | `drafts`: `change`, `addPhotos`, `removePhoto`, `movePhoto`, `retryPhoto`, `discard`, `publish` |
 | My offers, my offer | `useMyOffers`, `useMyOffer` | `offers`: `pause`, `resume`, `end`, `renew` |

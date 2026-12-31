@@ -139,6 +139,20 @@ export {
 export { bodiesToFollow, parseBody, storeBody, visibleOffer, type BodyEvent, type StoredOffer } from "./body";
 export { decryptFile, encryptFile, MAX_FILE_BYTES, type FileKey, type MediaFile } from "./media";
 
+// Reports
+export {
+  hasPass,
+  parseReport,
+  REPORT_REASONS,
+  REPORTS_TO_HIDE,
+  reportWrap,
+  requestPass,
+  type Month,
+  type Pass,
+  type Report,
+  type ReportReason,
+} from "./report";
+
 // Chat
 export { checkRequest, proveRequest, requestText, type RequestProof, type RequestRoute } from "./request";
 export { kindOf, MAX_TEXT, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";

@@ -5,7 +5,7 @@ import type { Club } from "../clubs";
 import type { AudienceChoice, OfferDraft } from "../drafts";
 import type { Filters } from "../filters";
 import type { MyCode } from "../invites";
-import type { HiddenCircle, OfferCard, SetupCard } from "../market";
+import type { HiddenBy, HiddenCircle, OfferCard, SetupCard } from "../market";
 import type { Network } from "../network";
 import type { Follow, Follows, NostrLogin, PrivateLists } from "../nostr";
 import type { MyOfferCard, Publishing } from "../offers";
@@ -19,8 +19,7 @@ import type { Id, NamedPerson, Photo, Seconds } from "../shared";
 export type StoredOffer = OfferCard & {
   readonly photos: readonly Photo[];
   readonly endsAt: Seconds;
-  readonly hidden: boolean;
-  readonly reported?: boolean;
+  readonly hiddenBy: HiddenBy | null;
   readonly coolingDownUntil: Seconds | null;
 };
 

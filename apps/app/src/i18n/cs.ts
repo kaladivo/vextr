@@ -618,6 +618,12 @@ export const cs: Copy = {
       empty: "Nic skrytého tu není.",
       youHid: "Skryto tebou",
       youReported: "Nahlášeno tebou",
+      reportedBy: {
+        one: "Nahlásil {count} člověk: {reason}",
+        few: "Nahlásili {count} lidé: {reason}",
+        many: "Nahlásilo {count} člověka: {reason}",
+        other: "Nahlásilo {count} lidí: {reason}",
+      },
       showAgain: "Znovu ukázat",
     },
     refreshA11y: "Obnovit nabídky",
@@ -1490,7 +1496,12 @@ export const cs: Copy = {
       child: "ubližování dětem",
       other: "proti pravidlům",
     },
-    whatHappens: "Nabídka zmizí z tvého trhu a případný chat k ní se zablokuje. Nikomu dalšímu se nic neposílá automaticky. V dalším kroku nám můžeš napsat.",
+    whatHappens: {
+      others: "Zmizí z tvého trhu. Když ji nahlásí 3 lidé, přestane se ukazovat i ostatním. Uvidí důvod, ne kdo ji nahlásil. Pokud nabídku vidí jen málo lidí, autor to může i tak uhodnout.",
+      nobody: "Zmizí z tvého trhu. Přidal ji někdo z tvých kamarádů, takže nikomu dalšímu nic neposíláme. Mohlo by ho napadnout, že je to od tebe.",
+      noNumber: "Zmizí z tvého trhu. Pro ostatní se tvoje nahlášení započítá, jen když do 7 dní potvrdíš telefonní číslo.",
+      numberUsed: "Zmizí z tvého trhu. Tohle číslo se tenhle měsíc už počítá pro jiný účet, takže se tvoje nahlášení pro ostatní nezapočítá.",
+    },
     whatHappensToPerson: "Zablokuje toho člověka v tomhle chatu. Vextr ho v jiných chatech nepozná, takže nikomu dalšímu nic neposíláme.",
     done: {
       title: "Nahlášeno",
@@ -1946,7 +1957,7 @@ export const cs: Copy = {
     safety: {
       title: "Pravidla a bezpečnost",
       reportsTitle: "Jak funguje nahlašování",
-      reportsBody: "Když nabídku nahlásíš, zmizí z tvého trhu a případný chat k ní se zablokuje. Nikdo v aplikaci Vextr o nabídkách nerozhoduje a neumíme je smazat z relayů, které provozují jiní. Pokud jde o něco nezákonného, napiš nám: nelegální fotky smažeme z našeho serveru a zneužívání dětí hlásíme policii.",
+      reportsBody: "Když nabídku nahlásí 3 lidé, přestane se na trhu ukazovat lidem, kteří neznají jejího autora. Najdeš ji ve Skrytých a můžeš si ji znovu ukázat. Nikdo v aplikaci Vextr o nabídkách nerozhoduje a neumíme je smazat z relayů, které provozují jiní. Autorovi to aplikace neřekne.",
       childrenTitle: "Bezpečnost dětí",
       childrenBody: "Vextr netoleruje žádné zneužívání ani vykořisťování dětí. Nahlas to v aplikaci, nebo napiš na {email} bez fotek. Pokud je dítě v ohrožení, zavolej nejdřív policii. Nelegální fotky mažeme z našeho serveru a zneužívání dětí hlásíme policii.",
     },

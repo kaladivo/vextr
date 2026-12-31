@@ -43,6 +43,7 @@ carries the key of the body. An edit replaces the body only.
 | `OwnOffer` | My offer with its audience and all its body keys (`Generation`, each with its relays) |
 | `Arrival` → `ReceivedOffer` | One valid pointer → one offer with all the ways it reached me |
 | `StoredOffer` | The winning version of somebody's offer |
+| `Pass`, `Report` | What the verifier signed blindly for one month → one vote against an offer. `requestPass`, `reportWrap`, `parseReport`, `hasPass` |
 | `ChatPair`, `ChatState` | The two keys of a chat → phase, trade, reveal and timeline |
 | `Pool` | All relay connections |
 

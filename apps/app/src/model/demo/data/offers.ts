@@ -21,7 +21,7 @@ function offer(written: Written): StoredOffer {
     chatId: null,
     mine: false,
     endsAt: now() + 10 * DAY,
-    hidden: false,
+    hiddenBy: null,
     coolingDownUntil: null,
     ...written,
     photos,
@@ -307,7 +307,7 @@ const languages: readonly Language[] = ["cs", "sk"];
 const cash: readonly Payment[] = ["cash"];
 
 const mine = (written: Written & Partial<StoredMyOffer>): StoredMyOffer => {
-  const { hidden: _, coolingDownUntil: __, ...rest } = offer({ languages, ...written, mine: true });
+  const { hiddenBy: _, coolingDownUntil: __, ...rest } = offer({ languages, ...written, mine: true });
   return {
     audience: { to: "friends of friends", clubs: [] },
     publishing: { state: "sent", at: now() - 2 * HOUR },

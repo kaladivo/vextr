@@ -112,9 +112,9 @@ test("a report hides an offer with its chat until it is shown again", () => {
   const { chats, market } = demo;
   const { offer } = chatOf("open");
   const footer = () => ready(read(() => market.useOffer(offer.id))).offer.footer.state;
-  const hidden = () => read(market.useHiddenOffers).map(({ offer: { id }, reported }) => [id, reported]);
-  chats.report("open");
-  assert.deepEqual([chatOf("open").phase.type, footer(), hidden()], ["blocked", "hidden", [[offer.id, true]]]);
+  const hidden = () => read(market.useHiddenOffers).map(({ offer: { id }, by }) => [id, by]);
+  chats.report("open", "scam");
+  assert.deepEqual([chatOf("open").phase.type, footer(), hidden()], ["blocked", "hidden", [[offer.id, "my report"]]]);
   market.hide(offer.id, false);
   assert.deepEqual([chatOf("open").phase.type, footer(), hidden()], ["left", "can request", []]);
 });

@@ -1,4 +1,4 @@
-import type { Page } from "./market";
+import type { Page, ReportReason } from "./market";
 import type { Outcome, Reason } from "./outcome";
 import type { Reveal } from "./reveal";
 import type { AvatarSeed, Connection, Id, OfferSummary, Photo, PhotoProblem, PickedPhoto, Seconds } from "./shared";
@@ -154,8 +154,8 @@ export type ChatsModel = {
   block(chatId: Id): void;
   /** It stays closed. Their offer is shown again. */
   unblock(chatId: Id): void;
-  /** Blocks this chat and reports their offer. Nobody is told. `unblock` takes it back. */
-  report(chatId: Id): void;
+  /** Blocks this chat and reports their offer like `market.report`. `unblock` takes it back. */
+  report(chatId: Id, reason: ReportReason): void;
 
   sendText(chatId: Id, text: string, replyTo: Id | null): Outcome<Reason<"empty" | "too long">>;
   sendPhoto(chatId: Id, photo: PickedPhoto): Promise<Outcome<Reason<PhotoProblem>>>;

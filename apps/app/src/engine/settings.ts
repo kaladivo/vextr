@@ -1,4 +1,5 @@
-import type { Hex, Identifier, NostrEvent, RelayLimits, RelayUrl } from "@vextr/core";
+import type { Hex, Identifier, Month, NostrEvent, RelayLimits, RelayUrl } from "@vextr/core";
+import type { PassKeys } from "@vextr/service-client";
 import type { Notifications, Preferences } from "@/model/account";
 import type { Filters } from "@/model/filters";
 import type { SetupCard } from "@/model/market";
@@ -71,6 +72,10 @@ export type LocalSettings = {
   readonly revealed: Readonly<Record<string, Hex>>;
   readonly notifications: Pick<Notifications, "isOn" | "types">;
   readonly rates: { readonly perBitcoin: Readonly<Record<string, number>>; readonly at: number };
+  /** The keys of the verifier that report passes are checked with. */
+  readonly passKeys: PassKeys;
+  /** My report pass of one month. Without a signature when my number got its pass in another account. */
+  readonly pass: { readonly month: Month; readonly signature: string | null };
   readonly cleanedAt: number;
   readonly isLookupSeen: boolean;
 };

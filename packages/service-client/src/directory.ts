@@ -20,6 +20,7 @@ import {
   type ChallengeResponse,
   type DirectoryDocument,
   type EvaluateResponse,
+  type PassResponse,
   type SessionResponse,
 } from "./wire/protocol";
 import { resolveAddress, type ServerAddress } from "./address";
@@ -116,6 +117,17 @@ export class DirectoryClient {
     if (singleTag(renewed, "hash") !== singleTag(attestation, "hash"))
       throw new UntrustedAnswerError(this.domain, "renewed another identifier");
     return renewed;
+  }
+
+  /** One for each phone number and month. The verifier cannot see what it signs. */
+  async signPass(
+    month: string,
+    blinded: string,
+    attestation: NostrEvent,
+    key: Signer,
+  ): Promise<string> {
+    const body = { month, blinded, attestation };
+    return (await this.postSigned<PassResponse>("pass", body, key)).signed;
   }
 
   /** One raw batch. `lookUpContacts` does the blinding and checks the proofs. */

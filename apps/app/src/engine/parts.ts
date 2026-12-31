@@ -15,6 +15,7 @@ import { createPhotos } from "./photos";
 import { createPosting } from "./posting";
 import { createPrices } from "./prices";
 import { createRelays } from "./relays";
+import { createReports } from "./reports";
 import { createReveal } from "./reveal";
 import { createState } from "./state";
 
@@ -32,11 +33,12 @@ export function createParts(config: Config, device: Device) {
   const directories = createDirectories(state, discovery);
   const photos = createPhotos(state, offers, device, directories.clockError);
   const posting = createPosting(state, offers, relays, photos);
+  const reports = createReports(state, offers, intake, relays, directories, device);
   const nostr = createNostr(state, relays, friends, directories, discovery, device);
   const reveal = createReveal(state, chatsState, directories, nostr, photos);
   const chats = createChats(state, chatsState, relays, photos, reveal.source);
   const prices = createPrices(state);
   const addressBook = createAddressBook(state, device);
-  return { device, state, offers, chatsState, notices, intake, relays, friends, checks, discovery, directories, posting, photos, nostr, reveal, chats, prices, addressBook };
+  return { device, state, offers, chatsState, notices, intake, relays, friends, checks, discovery, directories, posting, photos, reports, nostr, reveal, chats, prices, addressBook };
 }
 export type Parts = ReturnType<typeof createParts>;

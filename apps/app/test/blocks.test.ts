@@ -18,7 +18,7 @@ async function newPeople(): Promise<[Person, Person]> {
 }
 
 const see = (person: Person, title: string) => eventually(() => offersFor(person).find((offer) => offer.title === title), title);
-const hiddenIn = ({ market }: Person) => market.useHiddenOffers().map(({ offer, reported }) => [offer.title, reported]);
+const hiddenIn = ({ market }: Person) => market.useHiddenOffers().map(({ offer, by }) => [offer.title, by]);
 const phaseIn = (person: Person, chat: string) => chatOf(person, chat)?.phase.type;
 const footerIn = ({ market }: Person, id: string) => {
   const page = market.useOffer(id);
@@ -31,7 +31,7 @@ test("a hidden offer takes no request until it is shown again", async () => {
   const { id } = await see(guest, "Kolo");
   guest.market.hide(id, true);
   expect(titles(guest)).toEqual([]);
-  expect(hiddenIn(guest)).toEqual([["Kolo", false]]);
+  expect(hiddenIn(guest)).toEqual([["Kolo", "me"]]);
   expect(footerIn(guest, id)).toBe("hidden");
   expect(guest.market.request(id, "Ahoj")).toEqual({ ok: false, reason: "hidden" });
   guest.market.hide(id, false);
@@ -44,13 +44,13 @@ test("a report hides the offer and blocks its chat on all my devices, and can be
   const [host, guest] = await newPeople();
   const chat = await openChat(host, guest);
   const { id } = await see(guest, "Kolo");
-  guest.market.report(id);
-  expect(hiddenIn(guest)).toEqual([["Kolo", true]]);
+  guest.market.report(id, "scam");
+  expect(hiddenIn(guest)).toEqual([["Kolo", "my report"]]);
   expect(phaseIn(guest, chat)).toBe("blocked");
   await eventually(() => phaseIn(host, chat) === "left", "an ended chat, and not a blocked one");
 
   const second = await reopen(guest, servers.config);
-  await eventually(() => hiddenIn(second)[0]?.[1], "the report on another device");
+  await eventually(() => hiddenIn(second)[0]?.[1] === "my report", "the report on another device");
   expect(phaseIn(second, chat)).toBe("blocked");
 
   guest.market.hide(id, false);
@@ -69,7 +69,7 @@ test("blocking a chat hides its offer, also while my request waits and after the
   await eventually(() => phaseIn(guest, left) === "left", "the end of the chat");
   guest.market.block((await see(guest, "Lampa")).id);
   expect(titles(guest)).toEqual([]);
-  expect(hiddenIn(guest).toSorted()).toEqual([["Kolo", false], ["Lampa", false]]);
+  expect(hiddenIn(guest).toSorted()).toEqual([["Kolo", "me"], ["Lampa", "me"]]);
   // Nobody proved who they are here, so the friend stays.
   expect(guest.people.usePeople().friends).toBe(1);
   guest.chats.unblock(left);
@@ -80,7 +80,7 @@ test("blocking a chat hides its offer, also while my request waits and after the
 test("a report about somebody who asked me blocks only that chat", async () => {
   const [host, guest] = await newPeople();
   const chat = await ask(host, guest);
-  host.chats.report(chat);
+  host.chats.report(chat, "hate");
   expect(phaseIn(host, chat)).toBe("blocked");
   expect(hiddenIn(host)).toEqual([]);
   expect(host.offers.useMyOffers().active).toHaveLength(1);
@@ -136,7 +136,7 @@ async function revealed() {
 
 test("blocking in a chat blocks the friend who proved the number there with all their chats, a report does not", async () => {
   const { host, guest, chat, other } = await revealed();
-  host.chats.report(chat);
+  host.chats.report(chat, "hate");
   expect(host.people.usePeople().friends).toBe(1);
   host.chats.block(chat);
   expect(phaseIn(host, other)).toBe("blocked");

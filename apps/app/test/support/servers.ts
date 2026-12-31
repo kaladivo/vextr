@@ -80,6 +80,7 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     webApp: "https://vextr.test",
     eventInterval,
     circleSpread: 0,
+    reportDelay: 0,
     isTest: true,
   };
   return {

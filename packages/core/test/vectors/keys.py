@@ -31,7 +31,7 @@ def bech32(prefix,data):
   return prefix+"1"+"".join(c[w] for w in words+[(r^1)>>i&31 for i in range(25,-1,-5)])
 root=bytes(range(16));e="00112233445566778899aabbccddeeff";o="ffeeddccbbaa99887766554433221100";g="0123456789abcdef0123456789abcdef"
 offer=key(root,"offer/"+o)
-labels=["discovery/tel:+420777123456","discovery/nostr:"+"ab"*32,"discovery/qr","mailbox/"+e,"offer/"+o,"body/"+o+"/"+g,"request/"+offer["publicKey"]]
+labels=["discovery/tel:+420777123456","discovery/nostr:"+"ab"*32,"discovery/qr","mailbox/"+e,"offer/"+o,"body/"+o+"/"+g,"request/"+offer["publicKey"],"report/2027-01"]
 o1,o2=bytes([1])*64,bytes([2])*64
 kx=H(H(b"vextr/v1",o1+o2),b"contact-circle\x01")
 ck=key(kx,"key");mk=hkdf(kx,"mac");body=key(root,"body/"+o+"/"+g);req=key(root,"request/"+offer["publicKey"])

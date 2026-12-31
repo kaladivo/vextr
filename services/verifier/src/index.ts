@@ -11,6 +11,7 @@ import {
 import { publicKeyOf } from "@vextr/service-client/wire";
 import { Attester } from "./attester";
 import { loadConfig, type VerifierConfig } from "./config";
+import { Passes } from "./passes";
 import { PhoneCodes } from "./phoneCodes";
 import { Sessions } from "./sessions";
 import { createSmsProvider } from "./sms";
@@ -40,7 +41,9 @@ function create(config: VerifierConfig, context: ServiceContext): Service {
       identifiers: sms ? ["tel", "nostr"] : ["nostr"],
       sms_countries: sms?.countries ?? [],
     },
+    passKeys: () => passes.keys(),
   });
+  const passes = new Passes({ attestations, identifiers, db, clock });
   const verification = new Verification({
     config,
     sessions: new Sessions(deriveKey(seed, "session-encryption"), rateLimits, usedIds, clock),
@@ -65,6 +68,7 @@ function create(config: VerifierConfig, context: ServiceContext): Service {
   routes
     .set("/v1/verify", postSigned("verify", (body, by, ip) => verification.verify(body, by, ip)))
     .set("/v1/confirm", postJson("confirm", (body) => verification.confirm(body)))
-    .set("/v1/renew", postSigned("renew", (body, by) => verification.renew(body, by)));
+    .set("/v1/renew", postSigned("renew", (body, by) => verification.renew(body, by)))
+    .set("/v1/pass", postSigned("pass", (body, by) => passes.sign(body, by)));
   return { route: (path) => routes.get(path) };
 }

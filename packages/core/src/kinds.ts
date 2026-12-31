@@ -10,6 +10,8 @@ export const KIND = {
   pointer: 1597,
   control: 1598,
   attestation: 1599,
+  /** Of NIP-56, but only inside wraps. */
+  report: 1984,
   auth: 22242,
   remoteSigning: 24133,
   /** NIP-98. */

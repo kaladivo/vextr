@@ -1,4 +1,5 @@
 import { noFilters } from "../filters";
+import type { HiddenBy } from "../market";
 import type { Id, Photo } from "../shared";
 import { chats, longConversation } from "./data/chats";
 import { FOLLOWS } from "./data/follows";
@@ -161,18 +162,22 @@ function trouble(): DemoState {
   };
 }
 
-/** Offers and chats that somebody hid, reported and blocked. */
+/** Offers and chats that somebody hid, reported and blocked, and an offer that others reported. */
 function hidden(): DemoState {
   const state = full();
   const [first, second, third] = state.offers.filter(({ chatId, status }) => !chatId && status === "active");
   const talk = state.chats.find(({ id }) => id === "open");
   const isBlocked = (offerId: Id) => offerId === talk?.offer.id;
+  const hiddenBy = (offer: StoredOffer): HiddenBy | null => {
+    if (offer === second) return "my report";
+    if (offer === third) return { count: 3, reason: "scam" };
+    return offer === first || isBlocked(offer.id) ? "me" : null;
+  };
   return {
     ...state,
     offers: state.offers.map((offer) => ({
       ...offer,
-      hidden: offer === first || offer === second || offer === third || isBlocked(offer.id),
-      reported: offer === second,
+      hiddenBy: hiddenBy(offer),
       chatId: isBlocked(offer.id) ? null : offer.chatId,
     })),
     chats: state.chats.map((chat) => (chat === talk ? { ...chat, phase: { type: "blocked" }, unread: 0 } : chat)),

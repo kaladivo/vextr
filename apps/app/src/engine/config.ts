@@ -38,6 +38,8 @@ export type Config = {
   readonly eventInterval?: number;
   /** Milliseconds over which a new circle goes out to my friends. A test does not wait. */
   readonly circleSpread?: number;
+  /** Seconds before a report goes out. A test does not wait. */
+  readonly reportDelay?: number;
   /** After so many discovery events only those of my contacts are asked for. A test takes fewer. */
   readonly maxDiscoveries?: number;
   /** Milliseconds for a browser extension to answer. A test waits less. */

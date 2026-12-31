@@ -24,6 +24,9 @@ export interface RecommendedRelays {
   offers: string[];
 }
 
+/** Modulus by month such as `2027-01`, base64. RSA with 2048 bits and the exponent 65537. */
+export type PassKeys = Readonly<Record<string, string>>;
+
 /** The same for verifiers and directories. A directory does not attest and has only a circle key. */
 export interface DirectoryDocument {
   version: number;
@@ -40,6 +43,8 @@ export interface DirectoryDocument {
   lifetime: number;
   max_verified_age: number;
   max_batch: number;
+  /** Only from a verifier: who signed the report passes of this month and the two before. */
+  pass_keys?: PassKeys;
   /** Only from a directory. Show them once when somebody adds it by hand, then never read them again. */
   relays?: RecommendedRelays;
 }
@@ -73,6 +78,11 @@ export interface EvaluateResponse {
   evaluated: string[];
   proof: string;
   remaining: number;
+}
+
+export interface PassResponse {
+  /** 256 bytes, base64. */
+  signed: string;
 }
 
 export type ErrorCode =

@@ -5,9 +5,9 @@ import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { DAY, type Environment } from "@vextr/server-kit";
 import { codeOf, errorOf, newKey, outcomes, refusal, TestServer } from "@vextr/server-kit/testing";
 import { BlossomClient, type BlobDescriptor, type EventTemplate, type Signer } from "@vextr/service-client";
-import { readdirSync, statfsSync, writeFileSync } from "node:fs";
+import { readdirSync, statfsSync, truncateSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { media as service } from "../src";
 
 const createMedia = (env: Environment = {}) =>
@@ -65,6 +65,18 @@ test("upload, has, download, delete", async () => {
   expect(await media.find(hash)).toBeNull();
   expect(await codeOf(media.delete(hash, key))).toBe("not_found");
   expect(files()).not.toContain(hash);
+});
+
+test("a blob that the operator emptied by its address does not come back with another upload", async () => {
+  const data = randomBytes(1000);
+  await media.upload(data, newKey());
+  const { url } = await media.upload(data, newKey());
+  truncateSync(join(node.state, "blobs", basename(url, ".bin")));
+  for (const upload of [null, data]) {
+    if (upload) await media.upload(upload, newKey());
+    const response = await fetch(url);
+    expect([response.status, (await response.bytes()).length]).toEqual([200, 0]);
+  }
 });
 
 test("GET and HEAD", async () => {

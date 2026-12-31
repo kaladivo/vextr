@@ -20,7 +20,7 @@ const isHiddenBy = (circles: DemoState["hiddenCircles"], { connections }: OfferC
 const circleOf = (connection: Connection) => (connection.via === "unproven" ? null : connection.circle);
 
 function visible({ offers, myOffers, hiddenCircles }: DemoState): readonly OfferCard[] {
-  const others = offers.filter((offer) => !offer.hidden && !isHiddenBy(hiddenCircles, offer));
+  const others = offers.filter((offer) => !offer.hiddenBy && !isHiddenBy(hiddenCircles, offer));
   return sorted<OfferCard>([...myOffers, ...others], (a, b) => ageOf(a) - ageOf(b));
 }
 
@@ -60,8 +60,8 @@ function crowd(state: DemoState, personId: Id): Crowd | null {
   };
 }
 
-function footer({ chatId, status, coolingDownUntil, hidden }: StoredOffer): OfferFooter {
-  if (hidden && !chatId) return { state: "hidden" };
+function footer({ chatId, status, coolingDownUntil, hiddenBy }: StoredOffer): OfferFooter {
+  if (hiddenBy && !chatId) return { state: "hidden", by: hiddenBy };
   if (status !== "active") return { state: status };
   if (coolingDownUntil) return { state: "cooling down", until: coolingDownUntil };
   return chatId ? { state: "talking", chatId } : { state: "can request" };
@@ -76,7 +76,7 @@ function offerPage(state: DemoState, id: Id): Page<"offer", OfferDetail> {
 }
 
 const hiddenOffers = ({ offers }: DemoState): readonly HiddenOffer[] =>
-  offers.flatMap((offer) => (offer.hidden && offer.status === "active" ? [{ offer, reported: offer.reported ?? false }] : []));
+  offers.flatMap((offer) => (offer.hiddenBy && offer.status === "active" ? [{ offer, by: offer.hiddenBy }] : []));
 
 const hiddenCircles = ({ hiddenCircles: circles, offers }: DemoState): readonly HiddenCircle[] =>
   circles.map((connection) => ({
@@ -110,11 +110,12 @@ export const market: MarketModel = {
   useOffer: (id) => useDemo(offerPage, id),
   save: (id, saved) => changeOffer(id, { saved }),
   hide(id, hidden) {
-    if (hidden) changeOffer(id, { hidden });
+    if (hidden) changeOffer(id, { hiddenBy: "me" });
     else showOffer(id);
   },
-  block: (id) => blockOffer(id, false),
-  report: (id) => blockOffer(id, true),
+  block: (id) => blockOffer(id, "me"),
+  report: (id) => blockOffer(id, "my report"),
+  useReportReach: () => "others",
   useHiddenOffers: () => useDemo(hiddenOffers),
   useHiddenCircles: () => useDemo(hiddenCircles),
   hideCircle(circle, hidden) {
@@ -133,7 +134,7 @@ export const market: MarketModel = {
     if (!offer || offer.status !== "active") return fail("offer ended");
     if (offer.coolingDownUntil && offer.coolingDownUntil > now()) return fail("cooling down");
     if (offer.chatId) return fail("already talking");
-    if (offer.hidden) return fail("hidden");
+    if (offer.hiddenBy) return fail("hidden");
     const id = newId("chat");
     const delivery = status.offline ? "waiting" : "sending";
     update(({ chats }) => ({

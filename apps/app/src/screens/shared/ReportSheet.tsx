@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { type I18n, useI18n } from "@/i18n";
 import { priceWords } from "@/i18n/words";
-import { model, type OfferSummary, type Photo } from "@/model";
+import { type Id, model, type OfferSummary, type Photo, REPORT_REASONS, type ReportReason, useReportReach } from "@/model";
 import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
 import { InfoRow } from "@/ui/Notes";
@@ -10,7 +10,7 @@ import { RadioRow } from "@/ui/Row";
 import { Sheet, useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
 import { ContactRow, writeMail } from "./Contact";
-import { type Reason, REASONS, type Reported, reportMail } from "./reportMail";
+import { type Reported, reportMail } from "./reportMail";
 
 export const reportedOffer = (i18n: I18n, { title, price, text }: OfferSummary, photos: readonly Photo[]): Reported => ({
   type: "offer",
@@ -20,7 +20,7 @@ export const reportedOffer = (i18n: I18n, { title, price, text }: OfferSummary, 
 });
 
 type Actions = {
-  readonly onReport: () => void;
+  readonly onReport: (reason: ReportReason) => void;
   readonly onUndo: () => void;
   /** After "Done", when the sheet is away. */
   readonly onDone?: () => void;
@@ -31,19 +31,19 @@ export function ReportSheet({
   open,
   onClose,
   title,
-  isPerson = false,
+  offerId,
   reported,
   ...actions
 }: Actions & {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly title: string;
-  /** Somebody who asked about an offer of mine, so there is no offer to hide. */
-  readonly isPerson?: boolean;
+  /** Null for somebody who asked about an offer of mine, so there is no offer to hide. */
+  readonly offerId: Id | null;
   readonly reported: Reported;
 }) {
   const { t } = useI18n();
-  const [reason, setReason] = useState<Reason | null>(null);
+  const [reason, setReason] = useState<ReportReason | null>(null);
   const [isDone, setIsDone] = useState(false);
   const shared = {
     open,
@@ -60,7 +60,7 @@ export function ReportSheet({
       <Sheet
         {...shared}
         title={t("report.done.title")}
-        intro={t(isPerson ? "report.done.bodyPerson" : "report.done.bodyOffer")}
+        intro={t(offerId ? "report.done.bodyOffer" : "report.done.bodyPerson")}
         footer={<DoneButtons {...actions} onWrite={() => writeMail(reportMail(t, reason, reported))} />}
       >
         {reason === "child" && (
@@ -83,7 +83,7 @@ export function ReportSheet({
         <ReportButtons
           canReport={reason !== null}
           onReport={() => {
-            actions.onReport();
+            if (reason) actions.onReport(reason);
             setIsDone(true);
           }}
         />
@@ -91,7 +91,7 @@ export function ReportSheet({
     >
       <View role="radiogroup" aria-label={title}>
         <Joined>
-          {REASONS.map((name) => (
+          {REPORT_REASONS.map((name) => (
             <RadioRow
               key={name}
               title={t(`report.reasons.${name}`)}
@@ -102,10 +102,16 @@ export function ReportSheet({
         </Joined>
       </View>
       <Text variant="meta" colour="ink2" style={styles.note}>
-        {t(isPerson ? "report.whatHappensToPerson" : "report.whatHappens")}
+        {offerId ? <WhatHappens offerId={offerId} /> : t("report.whatHappensToPerson")}
       </Text>
     </Sheet>
   );
+}
+
+const reaches = { others: "others", nobody: "nobody", "no number": "noNumber", "number used": "numberUsed" } as const;
+
+function WhatHappens({ offerId }: { readonly offerId: Id }) {
+  return useI18n().t(`report.whatHappens.${reaches[useReportReach(offerId)]}`);
 }
 
 function ReportButtons({ canReport, onReport }: { readonly canReport: boolean; readonly onReport: () => void }) {
@@ -119,7 +125,7 @@ function ReportButtons({ canReport, onReport }: { readonly canReport: boolean; r
   );
 }
 
-function DoneButtons({ onWrite, onUndo, onDone }: Actions & { readonly onWrite: () => void }) {
+function DoneButtons({ onWrite, onUndo, onDone }: Omit<Actions, "onReport"> & { readonly onWrite: () => void }) {
   const { t } = useI18n();
   const close = useCloseSheet();
   return (

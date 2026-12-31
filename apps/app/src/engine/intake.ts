@@ -3,12 +3,14 @@ import {
   bytesToHex,
   checkRequest,
   DAY,
+  hasPass,
   HOUR,
   openWrap,
   parseBody,
   parseChatMessage,
   parseFriendMessage,
   parsePointer,
+  parseReport,
   storeBody,
   unixNow,
   type ChatMessage,
@@ -18,6 +20,7 @@ import {
   type KeyPair,
   type NostrEvent,
   type OwnKey,
+  type Report,
   type Rumor,
   type SyncPosition,
   type WrapHandlers,
@@ -49,6 +52,8 @@ const MAX_WAITING = 100;
 const MAX_MESSAGES = 20;
 /** Messages to one key that arrived before the one they belong to. */
 const MAX_EARLY = 100;
+/** Of one offer. */
+const MAX_REPORTS = 10;
 /** Of strangers to one key. Kept, because they may be in my contacts later. */
 const MAX_HELLOS = 2000;
 const CHAT_LIFETIME = 100 * DAY;
@@ -62,7 +67,7 @@ export function createIntake(
   { chats, messagesOf }: ChatsState,
   onMessage: (chatId: string, message: ChatMessage) => void,
 ) {
-  const { tables, keys, readers, identities, minute, trusted, network } = state;
+  const { tables, settings, keys, readers, identities, minute, trusted, network } = state;
 
   const inboxes = computed((): readonly { readonly own: OwnKey; readonly key: KeyPair }[] =>
     (["qr", ...identities.value.map(({ identifier }) => identifier)] as const).map((own) => ({ own, key: keys.discovery(own) })),
@@ -206,6 +211,8 @@ export function createIntake(
         return () => storeArrival(offerPubkey, key.pk, stored, sentAt);
       }
       case "body": {
+        const report = parseReport(rumor, now);
+        if (report) return purpose.offers.has(report.offer) ? () => storeReport(report) : null;
         const event = purpose.offers.has(rumor.pubkey) ? parseBody(rumor, rumor.pubkey, key.pk, now) : null;
         if (!event) return null;
         return () => {
@@ -218,6 +225,19 @@ export function createIntake(
       case "my request":
         return prepareMessage({ offer: purpose.offer, request: key.pk }, rumor);
     }
+  }
+
+  function storeReport(report: Report): void | "too early" {
+    const id = rowId(report.offer);
+    const stored = tables._version.get(id);
+    const { month } = report.pass;
+    const passKeys = settings.local.get("passKeys") ?? {};
+    const modulus = passKeys[month];
+    const isNewMonth = Object.keys(passKeys).every((known) => known < month);
+    if (!stored || (!modulus && isNewMonth)) return "too early";
+    const reports = stored.reports ?? [];
+    if (!modulus || reports.length >= MAX_REPORTS || reports.some(({ key }) => key === report.key) || !hasPass(report, modulus)) return;
+    tables._version.change(id, { reports: [...reports, { key: report.key, month, reason: report.reason, at: report.at }] });
   }
 
   function storeHello(inbox: OwnKey, message: FriendMessage, rumor: Rumor): void | "too early" {

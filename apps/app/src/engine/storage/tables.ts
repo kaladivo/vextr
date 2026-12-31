@@ -5,11 +5,13 @@ import type {
   Hex,
   Identifier,
   MediaFile,
+  Month,
   NostrEvent,
   Offer,
   OfferVersion,
   OwnKey,
   RelayUrl,
+  ReportReason,
   RequestRoute,
   Rumor,
   TargetType,
@@ -33,6 +35,9 @@ export type StoredTarget = readonly [type: TargetType, pubkey: Hex, owner?: Hex]
 /** The time of my last discovery event for an identifier, the relays that may hold it, and which confirmation a relay took. */
 export type Announced = { readonly at: number; readonly relays: readonly RelayUrl[]; readonly verifiedAt?: number | undefined };
 export type StoredBody = { readonly sk: Hex; readonly pk: Hex; readonly relays: readonly RelayUrl[]; readonly expiresAt: number };
+
+/** `key` is the one of the reporter for that month. */
+export type StoredReport = { readonly key: Hex; readonly month: Month; readonly reason: ReportReason; readonly at: number };
 
 /**
  * Tables that sync between the devices of an account. Evolu keeps the whole history of them on its relays, so what grows
@@ -123,14 +128,17 @@ const LOCAL = {
   _value: { key: text(), value: json<unknown>() },
   /** One valid pointer. `circle` is the key it came to. */
   _arrival: { offer: text(), circle: text(), body: json<StoredBody>(), sentAt: number() },
-  /** `StoredOffer` of the core library. `seenAt` is when this device got it. */
+  /** `StoredOffer` of the core library. `seenAt` is when this device got it. `reports` have a valid pass. */
   _version: {
     offer: text(),
     version: maybe(json<OfferVersion>()),
     replaced: json<readonly Hex[]>(),
     forgetAt: number(),
     seenAt: number(),
+    reports: maybe(json<readonly StoredReport[]>()),
   },
+  /** Reports of mine that no relay has yet. They go out after `at`. */
+  _report: { offer: text(), reason: text<ReportReason>(), at: number() },
   /** The newest message of each kind from each person. Kept, because a stranger can become a contact. */
   _hello: { inbox: text<OwnKey>(), rumor: json<Rumor>() },
   _wrap: { at: number() },

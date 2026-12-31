@@ -30,11 +30,11 @@ export function ReportChatSheet({
       open={open}
       onClose={onClose}
       title={i18n.t(message ? "report.titleMessage" : "report.titlePerson")}
-      isPerson={offer.mine}
+      offerId={offer.mine ? null : offer.id}
       reported={
         about ? reportedMessage(about) : reportedOffer(i18n, offer, page.state === "ready" ? page.offer.photos : [])
       }
-      onReport={() => model.chats.report(id)}
+      onReport={(reason) => model.chats.report(id, reason)}
       onUndo={() => model.chats.unblock(id)}
     />
   );

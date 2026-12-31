@@ -1,3 +1,4 @@
+import type { ReportReason } from "@vextr/core";
 import type { Outcome, Reason } from "./outcome";
 import type { ActiveFilter, Filters } from "./filters";
 import type { Age, AvatarSeed, Connection, Id, NamedPerson, OfferSummary, Photo, Seconds } from "./shared";
@@ -61,8 +62,7 @@ export type OfferDetail = OfferCard & {
 export type OfferFooter =
   | { readonly state: "can request" }
   | { readonly state: "talking"; readonly chatId: Id }
-  /** By me, or the chat about it is blocked. */
-  | { readonly state: "hidden" }
+  | { readonly state: "hidden"; readonly by: HiddenBy }
   /** They declined. */
   | { readonly state: "cooling down"; readonly until: Seconds }
   | { readonly state: "ended" }
@@ -79,7 +79,15 @@ export type SetupCard =
   | { readonly type: "lookup"; readonly done: number; readonly total: number; readonly isWaiting: boolean };
 
 export type HiddenCircle = { readonly connection: Connection; readonly offers: number };
-export type HiddenOffer = { readonly offer: OfferCard; readonly reported: boolean };
+export { REPORT_REASONS, type ReportReason } from "@vextr/core";
+/** By me, also when I blocked the chat about it, or by the reports of so many others. */
+export type HiddenBy = "me" | "my report" | { readonly count: number; readonly reason: ReportReason };
+export type HiddenOffer = { readonly offer: OfferCard; readonly by: HiddenBy };
+/**
+ * Who gets my report of an offer. `nobody`: a friend wrote it and could guess that it was me. `no number`: the others, if
+ * I confirm my number within a week. `number used`: it reports from another account of mine this month.
+ */
+export type ReportReach = "others" | "nobody" | "no number" | "number used";
 
 export type MarketModel = {
   useMarket(): Market;
@@ -97,8 +105,9 @@ export type MarketModel = {
   hide(id: Id, hidden: boolean): void;
   /** Hides it and blocks the chat about it, also one that ended. */
   block(id: Id): void;
-  /** Like `block`. Nobody is told. */
-  report(id: Id): void;
+  /** Like `block`. The other readers are told without my name, but not in the first ten minutes, so `hide` can take it back. */
+  report(id: Id, reason: ReportReason): void;
+  useReportReach(id: Id): ReportReach;
   /** Without those that ended. */
   useHiddenOffers(): readonly HiddenOffer[];
   useHiddenCircles(): readonly HiddenCircle[];

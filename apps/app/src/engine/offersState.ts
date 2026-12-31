@@ -79,6 +79,9 @@ export function createOffersState({ tables, keys, readers, minute, trusted }: St
 }
 export type OffersState = ReturnType<typeof createOffersState>;
 
+/** Only friends have my circle and my mailbox. */
+export const isFromFriend = ({ readers }: ReceivedOffer) => readers.some(({ route }) => route.via === "own");
+
 /** All my devices pick the same one, as readers do. */
 function isNewer(a: RowOf<"offer">, b: RowOf<"offer">): boolean {
   const difference = compareOffers(a.offer, b.offer);

@@ -109,13 +109,14 @@ bun run lint
 
 The tests start their own relays and servers on your computer. They need no account and send no text messages.
 
-Two more build the web app and use it in a real browser. One plays a whole trade between three people, the other agrees to the rules, reports, blocks and takes it back:
+Three more build the web app and use it in a real browser. One plays a whole trade between three people, one agrees to the rules, reports, blocks and takes it back, and in the last one three people report an offer and a fourth stops seeing it:
 
 ```sh
 cd apps/app
 bunx playwright-core install chromium
 bun test/browser/story.ts
 bun test/browser/blocks.ts
+bun test/browser/reports.ts
 ```
 
 ## Licence

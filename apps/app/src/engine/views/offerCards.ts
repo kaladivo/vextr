@@ -13,8 +13,9 @@ import {
   type ReceivedOffer,
 } from "@vextr/core";
 import { sorted } from "@/model/list";
-import type { OfferCard } from "@/model/market";
+import type { HiddenBy, OfferCard } from "@/model/market";
 import type { Age, Connection, Language, OfferStatus, OfferSummary, Photo } from "@/model/shared";
+import { isFromFriend } from "../offersState";
 import type { Parts } from "../parts";
 import { formatNumber } from "@/model/phoneNumbers";
 import { remember } from "../reactive";
@@ -26,8 +27,7 @@ export type TheirOffer = {
   readonly card: OfferCard;
   readonly photos: readonly Photo[];
   readonly endsAt: number;
-  readonly hidden: boolean;
-  readonly reported: boolean;
+  readonly hiddenBy: HiddenBy | null;
   /** Milliseconds. */
   readonly seenAt: number;
   readonly received: ReceivedOffer;
@@ -65,7 +65,7 @@ export function ageOf(publishedAt: number, now: number): Age {
 }
 
 /** Turns what the engine knows about offers into what the screens show. */
-export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
+export function createOfferCards({ state, offers, chatsState, photos, reports }: Parts) {
   const { tables, minute, peopleByIdentifier, peopleByPeer, clubs, clubCircle } = state;
 
   // Connections
@@ -138,8 +138,7 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
         card,
         photos: offer.images.map(photos.photoOf),
         endsAt: offer.expiresAt,
-        hidden: mark?.hidden || isBlocked(offerPubkey),
-        reported: mark?.reported ?? false,
+        hiddenBy: hiddenBy(received),
         seenAt: stored.seenAt,
         received,
         version: stored.version,
@@ -147,7 +146,14 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
     ];
   }
 
-  const isBlocked = (offerPubkey: Hex) => chatsState.byOffer.value.get(offerPubkey)?.row.blocked ?? false;
+  function hiddenBy(received: ReceivedOffer): HiddenBy | null {
+    const { offerPubkey } = received;
+    const mark = tables.mark.get(rowId(offerPubkey));
+    if (mark?.hidden || chatsState.byOffer.value.get(offerPubkey)?.row.blocked) return mark?.reported ? "my report" : "me";
+    const isShownAgain = mark?.hidden === false;
+    const stays = isShownAgain || mark?.saved || talkAbout(offerPubkey).chatId !== null || isFromFriend(received);
+    return stays ? null : (reports.reported.value.get(offerPubkey) ?? null);
+  }
 
   /** The chat about an offer that is still open, or when I may ask again. */
   function talkAbout(offerPubkey: Hex): { readonly chatId: string | null; readonly askAgainAt: number | null } {
@@ -196,18 +202,18 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
   const visible = computed((): readonly { readonly card: OfferCard; readonly seenAt: number }[] => {
     const all = [
       ...mine.value.map(({ own, card }) => ({ card, seenAt: 0, publishedAt: own.offer.publishedAt })),
-      ...[...theirs.value.values()].flatMap(({ card, seenAt, hidden, version }) =>
-        hidden || isHidden(card) ? [] : [{ card, seenAt, publishedAt: version.offer.publishedAt }],
+      ...[...theirs.value.values()].flatMap(({ card, seenAt, hiddenBy: by, version }) =>
+        by || isHidden(card) ? [] : [{ card, seenAt, publishedAt: version.offer.publishedAt }],
       ),
     ];
     return sorted(all, (a, b) => b.publishedAt - a.publishedAt || (a.card.id < b.card.id ? -1 : 1));
   });
 
-  /** Takes back everything that hides it: my mark, my report, and the block of the chat about it. */
+  /** Takes back my mark, my report, and the block of the chat about it. From then on reports of others do not hide it. */
   function showAgain(offerPubkey: Hex) {
     const chat = chatsState.byOffer.peek().get(offerPubkey);
     batch(() => {
-      tables.mark.change(rowId(offerPubkey), { hidden: false, reported: false });
+      tables.mark.put(rowId(offerPubkey), { offer: offerPubkey, hidden: false, reported: false });
       if (chat) tables.chat.change(chat.id, { blocked: false });
     });
   }

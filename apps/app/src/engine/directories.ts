@@ -65,7 +65,8 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     const answers = await Promise.all(
       [verifier, ...wantedDirectories.peek()].map(async (config) => {
         try {
-          await clientOf(config).info();
+          const { pass_keys: passKeys } = await clientOf(config).info();
+          if (config === verifier && passKeys) settings.local.set("passKeys", passKeys);
           setState(config.domain, "connected");
           return true;
         } catch (error) {
@@ -411,7 +412,7 @@ export type Directories = ReturnType<typeof createDirectories>;
 export class NotVerified extends Error {}
 
 /** The client of the directories does not promise to leave an event as it is. */
-const copyOf = (event: NostrEvent) => ({ ...event, tags: event.tags.map((tag) => [...tag]) });
+export const copyOf = (event: NostrEvent) => ({ ...event, tags: event.tags.map((tag) => [...tag]) });
 
 const numberOf = (identifier: TelIdentifier) => identifier.slice("tel:".length);
 

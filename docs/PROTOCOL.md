@@ -1,4 +1,4 @@
-# Vextr protocol, draft 7
+# Vextr protocol, draft 9
 
 A marketplace between friends and friends of friends on ordinary nostr relays. No server is given a list of who knows whom. Section 8 says what servers can still work out.
 
@@ -20,6 +20,7 @@ The account root is 16 random bytes. People save it as their **recovery key**: t
 | Offer `O` | `offer/<offer id>` | Seals one offer; owner's side of its chats |
 | Body `B` | `body/<offer id>/<generation id>` | Address of the offer body; its secret travels in pointers |
 | Request `R` | `request/<offer pubkey>` | One per offer I answer |
+| Report `P` | `report/<month>` | Signs what I report in one month, such as `2027-01` in UTC |
 | Wrap | random | One per wrap. Never kept |
 | Photo | `photo/<hash of the encrypted file>` | Uploads and deletes one file. Another one for each, so a server cannot group them |
 | Evolu owner | `evolu` (raw bytes) | Storage and sync. Never appears in an event |
@@ -55,6 +56,7 @@ See SERVICES.md. A **verifier** checks an identifier once, a phone number with o
 - **Renewal**: an attestation is renewed when it has under 60 days left. One at a time with 1 to 6 days in between, so the verifier cannot tell which identifiers belong to one person.
 - **Former holders**: a phone number can get a new owner. Once they have verified it, the verifier and the directories refuse the attestation of the former one. A directory learns of it from the first lookup of the new owner.
 - Outputs are cached in Evolu. Only new contacts cost quota.
+- **Report passes**: the verifier signs one `P` for each phone number and month without seeing it, with the blind signatures of RFC 9474, RSABSSA-SHA384-PSSZERO-Deterministic, 2048 bits, exponent 65537. The message is the 32 bytes of `P`. The blinding factor is `bytes("pass/<month>/<identifier>")` with length 272, as a number modulo n. So all devices of a person send the same request and get the same answer, and the verifier can neither recognize the signature later nor tell that two numbers belong to one person. An app with a confirmed number asks the first time somebody opens it in a month, also when nobody reports anything, so asking shows nothing. An npub gets no pass, because it costs nothing to make one.
 
 ## 3. Who can be reached
 
@@ -74,7 +76,13 @@ What the app says when a post arrives through:
 
 The details of every connection say that it shows how the offer reached you and that nobody vouches for the person. This holds for users and non-users alike.
 
-**Popular numbers.** Offers from a contact circle with more than 30 distinct offers in 14 days are collapsed into one row ("41 more through Taxi AAA"), never muted, because offer keys are free and anyone with a number could otherwise silence its circle. My own number's circle is never collapsed. Short codes and toll-free numbers are never looked up. A collapsed circle suggests excluding that contact from my own posts, but never does it by itself. Users can exclude any contact. Excluding someone stops posts through their number, but they can still see an offer through another contact we share. The app says so.
+**Popular numbers.** Offers from a contact circle with more than 30 distinct offers in 14 days are collapsed into one row ("41 more through Taxi AAA"), never muted, because offer keys are free and anyone with a number could otherwise silence its circle. Reported offers are the one exception. My own number's circle is never collapsed. Short codes and toll-free numbers are never looked up. A collapsed circle suggests excluding that contact from my own posts, but never does it by itself. Users can exclude any contact. Excluding someone stops posts through their number, but they can still see an offer through another contact we share. The app says so.
+
+**Reported offers.** Whoever can read an offer can report it to its other readers. The report goes to each `B` that the reader follows, signed by `P`, 10 to 60 minutes later by chance, and only while somebody has the app open. Taking it back before that means that nobody was told. It is given up after 7 days without a pass or a relay.
+
+An offer leaves the market when 3 different `P` with passes of the same month reported it. It moves to a list where the reader can show it again. It stays in the market of a friend of the author, which is everybody who got it through their own `C` or `M`, and of everybody who saved it, has an open request or chat about it, or showed it again. Of each `P` only the first 10 reports count that a reader can see, so nobody can empty a market. Months are counted apart, or one number would have two votes.
+
+When I report an offer that came through my own `C` or `M`, it is only hidden for me. The author is my friend and could guess that it was me. The app does not tell the author of an offer that it was reported.
 
 ## 4. Mutual friends
 
@@ -177,6 +185,9 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 - After a restore with the recovery key and no Evolu data, offers, chats, clubs, exclusions and the lists of removed and blocked people are gone. Old offers stay visible until they expire, at most 14 days, and nobody answers requests to them.
 - The text of a deleted message is removed from the app's tables. The encrypted history that Evolu keeps on the user's devices and sync servers still has it, and whoever has the recovery key can read it.
 - Anybody can flood a relay with false discovery events. The app reads up to 20,000 events per relay, so somebody who floods all discovery relays can keep new contacts from finding each other. People who are friends already are not affected.
+- **Three phone numbers can hide an offer** from everybody who does not know its author, and they can belong to one person. Each can do that to 10 offers a month for each reader. An author who posts the same again starts without reports.
+- **Reports carry no name, but they are not invisible.** All reports of one person in a month have the same `P`, so whoever reads several of these offers sees that one person reported them. Everybody who has `B` can read them, also the author with a changed app. With few readers that can be enough to guess who it was. A relay sees which connection sends something to a `B` without being its author, and that is a report. The time inside is a random one of the last day, but the relay and everybody who watches it see when it arrives.
+- **The verifier** can make as many passes as it likes, and so hide offers from whoever can read them. It could show one person a key of their own to recognize their reports, but these count for nobody else. It sees which numbers were in use in a month, because each asks for its pass.
 - A friend can leak `C`. Resetting the circle ends it.
 - Two of my friends who know different identifiers of mine can link them.
 - With fewer than five friends, "Your friend" is easy to guess. The app says so.
@@ -188,13 +199,13 @@ Phones check relays in the background when the system allows it. On iOS that can
 
 ## 10. Client limits
 
-Wraps over 65,536 bytes are dropped before decryption and rumors over 16,384 bytes before parsing. At most 32 million characters wait for decryption per relay; past that the client drops the connection and continues later from its read position. At most 50 new offers per circle per day are stored. Past that a line under that connection says that more were not loaded, also for my own number. At most the 3 newest bodies per offer key are followed, and at most 24 relays named by other people at once; own and recommended relays always have room. Addresses from other people must be `wss://` or `https://`. Before a request is accepted only 20 messages per sender are stored. Hellos of strangers have a limit, too (section 4). Media over 5 MB is not downloaded, and nothing downloads before the offer or chat is on screen.
+Wraps over 65,536 bytes are dropped before decryption and rumors over 16,384 bytes before parsing. At most 32 million characters wait for decryption per relay; past that the client drops the connection and continues later from its read position. At most 50 new offers per circle per day are stored. Past that a line under that connection says that more were not loaded, also for my own number. At most the 3 newest bodies per offer key are followed, and at most 24 relays named by other people at once; own and recommended relays always have room. Addresses from other people must be `wss://` or `https://`. Before a request is accepted only 20 messages per sender are stored. Hellos of strangers have a limit, too (section 4). At most 10 reports with a valid pass are stored for each offer, one from each `P`. Media over 5 MB is not downloaded, and nothing downloads before the offer or chat is on screen.
 
 The servers have limits, too, listed in SERVICES.md. For clients these matter: at most 10 photos of one server download at once per IP address and 3 upload, a request to a verifier or directory ends after 20 seconds, and one lookup batch has up to 100 contacts. After a 429 the client waits as long as `Retry-After` says. Requests to a verifier or directory are signed with the time of the server, so they work with a wrong clock, too. When the clock is wrong by more than 10 minutes, the app asks the user to set it.
 
 ## 11. Wire formats
 
-Kinds, all provisional: discovery 31599 and attestation 1599 are public. Friend 1596, pointer 1597 and control 1598 exist only inside wraps, next to the kinds of NIP-17 and NIP-99.
+Kinds, all provisional: discovery 31599 and attestation 1599 are public. Friend 1596, pointer 1597 and control 1598 exist only inside wraps, next to the kinds of NIP-17 and NIP-99 and the report 1984 of NIP-56.
 
 `[relay, …]` below means up to 5 tags `["relay", url]`. At least one must be usable, or the message is dropped. "HMAC" is HMAC-SHA256 over the raw bytes of the keys in the order given, then the text in UTF-8. Attestations travel as the JSON of the signed event.
 
@@ -239,6 +250,16 @@ The proof is HMAC with the NIP-44 conversation key of `M` and the receiver's `D`
 
 The rumor's `created_at` is the time of the edit. A replaced body is a kind 30402 event with the single tag `["status", "replaced"]`.
 
+**Report** (kind 1984, only inside a wrap, empty content), author `P`, wrapped to `B`, on the relays of the pointer:
+
+| Tag | Value |
+|---|---|
+| `p` | `["p", O, reason]` with `scam`, `goods`, `sexual`, `hate`, `child` or `other` |
+| `pass` | `["pass", month, signature]`. The signature is 256 bytes in base64 with padding |
+| `expiration` | 35 days after `created_at`, which is a random time within the last day |
+
+A reader drops it when `O` has no body at this `B`, when the reason is unknown, or when the signature is not one of the key that the verifier had for this month. While the reader does not know the key of a new month, or has not read the body yet, the report waits in memory. Clients that do not know this kind ignore it.
+
 **Photos** use the tag names of NIP-17 kind 15: `file-type`, `encryption-algorithm` (`aes-gcm`), `decryption-key`, `decryption-nonce` (12 bytes), `x`, `ox`, `size`, `dim`, `blurhash`, `fallback`. In a chat message the first URL is the content. In offers and reveals everything sits in one `imeta` tag that begins with `url`, and `file-type` is called `m` as in NIP-94.
 
 **Control messages** (kind 1598, with `["type", …]` and `["p", receiver]`). `e` names the message that this one answers:
@@ -260,4 +281,4 @@ The rumor's `created_at` is the time of the edit. A replaced body is a kind 3040
 - Texts have up to 5,000 characters. Relays are asked to keep chat messages for 90 days.
 - A message never gets an earlier time than the newest one its sender has seen, up to a day ahead of the sender's clock.
 
-`packages/core/test/vectors/keys.json` has test vectors for keys and MACs.
+`packages/core/test/vectors/keys.json` has test vectors for keys and MACs, `rfc9474.json` next to it the one of the blind signature.

@@ -1,5 +1,6 @@
 import { StyleSheet } from "react-native";
 import { useI18n } from "@/i18n";
+import { hiddenWords } from "@/i18n/words";
 import { type HiddenCircle, type HiddenOffer, model, useHiddenCircles, useHiddenOffers } from "@/model";
 import { offerWords } from "@/screens/shared/ModelOfferCard";
 import { useGoBack } from "@/shell/navigation";
@@ -73,7 +74,7 @@ function Circle({ hidden: { connection, offers } }: { readonly hidden: HiddenCir
   );
 }
 
-function Offer({ hidden: { offer, reported } }: { readonly hidden: HiddenOffer }) {
+function Offer({ hidden: { offer, by } }: { readonly hidden: HiddenOffer }) {
   const i18n = useI18n();
   const { look, title, sideLabel, price } = offerWords(i18n, offer);
   const name = `${title || sideLabel} · ${price}`;
@@ -82,7 +83,7 @@ function Offer({ hidden: { offer, reported } }: { readonly hidden: HiddenOffer }
       leading={<HiddenAvatar look={look} size={40} />}
       trailing={<ShowAgain name={name} onPress={() => model.market.hide(offer.id, false)} />}
     >
-      <RowText title={name} note={i18n.t(reported ? "market.hidden.youReported" : "market.hidden.youHid")} />
+      <RowText title={name} note={hiddenWords(i18n, by)} />
     </Row>
   );
 }

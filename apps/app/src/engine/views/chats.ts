@@ -1,5 +1,5 @@
 import { batch, computed } from "@preact/signals-core";
-import { KIND, kindOf, MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type TimelineItem, type Trade as CoreTrade } from "@vextr/core";
+import { KIND, kindOf, MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type ReportReason, type TimelineItem, type Trade as CoreTrade } from "@vextr/core";
 import { chatNote, nextStep, searchTextsOf, type Chat, type ChatList, type ChatOffer, type ChatPhase, type ChatRow, type ChatsModel, type Delivery, type MessageContent, type MessageRow, type Preview } from "@/model/chats";
 import { readAmount } from "@/model/drafts";
 import { sorted } from "@/model/list";
@@ -17,7 +17,7 @@ import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./
 
 type Shown = Pick<MessageRow, "id" | "mine" | "content" | "reactions"> & { readonly message: ChatMessage };
 
-export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device, friends }: Parts, cards: OfferCards) {
+export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, reports, device, friends }: Parts, cards: OfferCards) {
   const { tables, minute } = state;
   const started = computed(() => [...chatsState.chats.value.values()].filter(({ state: { request } }) => request !== null));
 
@@ -219,10 +219,11 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     });
   }
 
-  function blockOffer(offer: string, reported: boolean) {
+  function blockOffer(offer: string, reason: ReportReason | null) {
     const chat = chatsState.byOffer.peek().get(offer);
     batch(() => {
-      tables.mark.put(rowId(offer), { offer, hidden: true, reported });
+      tables.mark.put(rowId(offer), { offer, hidden: true, reported: reason !== null });
+      if (reason) reports.report(offer, reason);
       if (chat) close(chat.id);
     });
   }
@@ -271,10 +272,10 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       if (chat?.isAuthor) tables.chat.change(chatId, { blocked: false });
       else if (chat) cards.showAgain(chat.pair.offer);
     },
-    report(chatId) {
+    report(chatId, reason) {
       const chat = find(chatId);
       if (chat?.isAuthor) close(chatId);
-      else if (chat) blockOffer(chat.pair.offer, true);
+      else if (chat) blockOffer(chat.pair.offer, reason);
     },
 
     sendText(chatId, text, replyTo) {

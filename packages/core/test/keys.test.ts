@@ -22,7 +22,7 @@ import {
   rootToRecoveryKey,
 } from "../src/index";
 import { macOf } from "../src/circle";
-import { deriveKey, mailboxKey } from "../src/keys";
+import { deriveKey, mailboxKey, reportKey } from "../src/keys";
 import { required } from "./fixtures";
 import vectors from "./vectors/keys.json";
 
@@ -49,6 +49,7 @@ test("each key uses its own label", () => {
     offerKey(nobleSecp, root, offer),
     bodyKey(nobleSecp, root, offer, "0123456789abcdef0123456789abcdef"),
     requestKey(nobleSecp, root, offerKey(nobleSecp, root, offer).pk),
+    reportKey(nobleSecp, root, "2027-01"),
   ];
   expect(keys.map(({ pk }) => pk)).toEqual(vectors.keys.map(({ publicKey }) => publicKey));
 });

@@ -21,7 +21,7 @@ const END_TIMEOUT = 10_000;
 
 /** Opens an account, and starts sending only when this device knows enough about it. */
 export function createSession(parts: Parts, startViews: () => () => void) {
-  const { device, state, intake, relays, friends, discovery, directories, posting, photos, nostr, reveal, chats, prices } = parts;
+  const { device, state, intake, relays, friends, discovery, directories, posting, photos, reports, nostr, reveal, chats, prices } = parts;
   const { config, tables, settings, database, minute } = state;
   const stage = signal<Stage>({ state: "opening" });
   const blocked = signal<Blocked | null>(null);
@@ -96,6 +96,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       directories.start(),
       posting.start(),
       photos.start(),
+      reports.start(),
       reveal.start(),
       chats.start(),
       prices.start(),
@@ -137,7 +138,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     searches++;
     for (const stop of stops) stop();
     stops = [];
-    for (const part of [posting, chats, reveal, nostr, friends, discovery, directories, photos, prices]) part.stop();
+    for (const part of [posting, chats, reveal, nostr, friends, discovery, directories, photos, reports, prices]) part.stop();
     intake.flush();
     relays.close();
     intake.forget();

@@ -37,6 +37,11 @@
       "label": "request/340df30fd6b410c5a8599a21296818a0dbea52a24531e0b864c09ba4dfab6303",
       "secretKey": "4d8bc9cb4c0d99e0f4425b21fb4153681bf1a7ba32cd02a3348fb5c39d72be8d",
       "publicKey": "f739f77686e227caaae017c9f9958251807c20643c3eb16107993118b8e10550"
+    },
+    {
+      "label": "report/2027-01",
+      "secretKey": "29c237561583595d92023bb3ae6e4740d337c9d82d8513e93779450252affaf9",
+      "publicKey": "0a9257a51113bd1b1e5b5cd31c97dbd58bd26d9478223054cd8196434ae30462"
     }
   ],
   "contactCircle": {

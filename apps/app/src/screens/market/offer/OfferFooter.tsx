@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { useI18n } from "@/i18n";
+import { hiddenWords } from "@/i18n/words";
 import { model, type OfferDetail } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
@@ -10,7 +11,8 @@ const daysUntil = (at: number) => Math.max(1, Math.ceil((at - Date.now() / 1000)
 
 /** What can be done with this offer now, with one line that explains it. */
 export function OfferFooter({ offer, onWrite }: { readonly offer: OfferDetail; readonly onWrite: () => void }) {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const router = useRouter();
   const back = useDetailBack("/market");
   const { footer, id } = offer;
@@ -36,7 +38,7 @@ export function OfferFooter({ offer, onWrite }: { readonly offer: OfferDetail; r
       return (
         <>
           <Button kind="quiet" label={t("market.hidden.showAgain")} onPress={() => model.market.hide(id, false)} />
-          <Note>{t("offerDetail.footer.hiddenByYouNote")}</Note>
+          <Note>{typeof footer.by === "string" ? t("offerDetail.footer.hiddenByYouNote") : hiddenWords(i18n, footer.by)}</Note>
         </>
       );
     case "cooling down": {

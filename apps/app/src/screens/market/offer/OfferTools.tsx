@@ -101,8 +101,9 @@ export function OfferTools({
         open={asking === "report"}
         onClose={stopAsking}
         title={t("report.titleOffer")}
+        offerId={id}
         reported={reportedOffer(i18n, offer, photos)}
-        onReport={() => model.market.report(id)}
+        onReport={(reason) => model.market.report(id, reason)}
         onUndo={() => model.market.hide(id, false)}
         onDone={goBack}
       />

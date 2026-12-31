@@ -1,7 +1,5 @@
 import type { Translate } from "@/i18n";
-
-export const REASONS = ["scam", "goods", "sexual", "hate", "child", "other"] as const;
-export type Reason = (typeof REASONS)[number];
+import type { ReportReason } from "@/model";
 
 export type Reported =
   | { readonly type: "offer"; readonly title: string; readonly text: string; readonly photos: readonly string[] }
@@ -17,7 +15,7 @@ const HALF = /\p{Cs}/gu;
 const excerptOf = (text: string) => text.replace(KEY, "…").slice(0, LONGEST).replace(HALF, "");
 
 /** Only what was reported. It never says through whom an offer came. */
-export function reportMail(t: Translate, reason: Reason, reported: Reported): Mail {
+export function reportMail(t: Translate, reason: ReportReason, reported: Reported): Mail {
   const excerpt = excerptOf(reported.text);
   const { photos } = reported;
   return {

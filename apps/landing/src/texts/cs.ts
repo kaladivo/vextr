@@ -396,7 +396,7 @@ export const cs: Texts = {
     report: {
       title: "Jak nahlašovat a blokovat",
       where: "Otevři menu u nabídky nebo v chatu a vyber nahlášení nebo blokování. Zprávu v chatu nahlásíš, když ji podržíš.",
-      what: "Obojí ti nabídku skryje a ukončí chat o ní. Druhá strana vidí, že chat skončil, ale ne proč. Nahlášení zůstává na tvých zařízeních, dokud nám nepošleš i e-mail, který aplikace připraví.",
+      what: "Obojí ti nabídku skryje a ukončí chat o ní. Druhá strana vidí, že chat skončil, ale ne proč. Když nabídku nahlásí 3 lidé s potvrzeným číslem, přestane se na trhu ukazovat i ostatním, kteří neznají jejího autora. Uvidí důvod, ale ne kdo ji nahlásil. K nám se nic nedostane, dokud nám nepošleš i e-mail, který aplikace připraví.",
       undo: "Co máš skryté, najdeš přes Trh > Filtry > Skryté, blokované lidi a chaty v Lidé > Blokovaní lidé.",
       limits: "Nabídky a chaty jsou zašifrované na Nostr relayích, které provozují jiní. Neumíme je číst, mazat je tam ani zjistit jejich autory. Když nám napíšeš o nelegálním obsahu, smažeme jeho fotky z našeho serveru pro fotky.",
     },
@@ -425,7 +425,7 @@ export const cs: Texts = {
     },
     verifier: {
       title: "Ověřovací server a adresáře",
-      text: "Používají se jen tehdy, když potvrdíš telefonní číslo nebo npub. Ověřovací server ho při kontrole vidí a na disk ho neukládá. Oba adresáře ho nikdy nedostanou. Každý z těchto serverů vidí tvoji IP adresu a kolik kontaktů kontroluješ, ale ne které. Kvůli kvótám a limitům ukládají jen hashe: u IP adres na jeden den, u čísel a npubů nejvýše na 2 roky od posledního potvrzení.",
+      text: "Používají se jen tehdy, když potvrdíš telefonní číslo nebo npub. Ověřovací server ho při kontrole vidí a na disk ho neukládá. Oba adresáře ho nikdy nedostanou. Každý z těchto serverů vidí tvoji IP adresu a kolik kontaktů kontroluješ, ale ne které. Kvůli kvótám a limitům ukládají jen hashe: u IP adres na jeden den, u čísel a npubů nejvýše na 2 roky od posledního potvrzení. Jednou za měsíc ověřovací server podepíše průkaz, díky kterému se tvoje nahlášení nabídek počítají. Nevidí, co podepisuje, a nejvýše 3 měsíce si pamatuje, že číslo průkaz dostalo, také jen jako hash.",
     },
     sms: {
       title: "Poskytovatel SMS: Prelude",
@@ -433,8 +433,8 @@ export const cs: Texts = {
     },
     relays: {
       title: "Nostr relaye",
-      text: "Přenášejí zašifrované nabídky, chaty a zprávy mezi kamarády a veřejné hashe potvrzených čísel a npubů. Nabídky ani chaty nepřečtou, ale vidí IP adresy, časy a velikosti zpráv a na jaké klíče se připojení ptá nebo jim něco posílá.",
-      time: "Nabídka vyprší po 14 dnech, pokud ji aplikace autora neobnoví. Vextr žádá relaye, ať zašifrované kopie nabídek smažou po 35 dnech, chaty po 90 dnech a veřejné hashe nejpozději po 1 roce. Zprávy mezi kamarády žádný konec nemají. Relaye jsou nezávislé a nikdo je nedonutí cokoliv smazat.",
+      text: "Přenášejí zašifrované nabídky, jejich nahlášení, chaty a zprávy mezi kamarády a veřejné hashe potvrzených čísel a npubů. Nabídky, nahlášení ani chaty nepřečtou, ale vidí IP adresy, časy a velikosti zpráv a na jaké klíče se připojení ptá nebo jim něco posílá. Podle toho poznají, že někdo z toho připojení nahlásil nabídku.",
+      time: "Nabídka vyprší po 14 dnech, pokud ji aplikace autora neobnoví. Vextr žádá relaye, ať zašifrované kopie nabídek a nahlášení smažou po 35 dnech, chaty po 90 dnech a veřejné hashe nejpozději po 1 roce. Zprávy mezi kamarády žádný konec nemají. Relaye jsou nezávislé a nikdo je nedonutí cokoliv smazat.",
     },
     sync: {
       title: "Synchronizační servery",

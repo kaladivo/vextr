@@ -1,5 +1,6 @@
 import { moneyOf, networksOf } from "@/model/drafts";
 import type { Area, Connection, Language as OfferLanguage, OfferPrice, OfferSummary, Payment } from "@/model/shared";
+import type { HiddenBy } from "@/model/market";
 import type { I18n } from ".";
 
 /** How the model is said in words. Screens use these, so that an offer reads the same on every one of them. */
@@ -139,3 +140,9 @@ export const requestConnectionWords = ({ t }: I18n, connection: Connection) => {
 
 /** For a sentence: "This is Ondřej". */
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
+export const hiddenWords = ({ t }: I18n, by: HiddenBy) => {
+  if (by === "me") return t("market.hidden.youHid");
+  if (by === "my report") return t("market.hidden.youReported");
+  return t("market.hidden.reportedBy", { count: by.count, reason: t(`report.shortReasons.${by.reason}`) });
+};

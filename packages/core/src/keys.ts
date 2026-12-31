@@ -32,8 +32,8 @@ export function newId(): Hex {
 }
 
 /** `bytes(label)` of the spec. `secret` is the account root or the secret of a circle. */
-export function deriveBytes(secret: Uint8Array, label: string): Uint8Array {
-  return hkdf(sha256, secret, SALT, utf8ToBytes(label), 32);
+export function deriveBytes(secret: Uint8Array, label: string, length = 32): Uint8Array {
+  return hkdf(sha256, secret, SALT, utf8ToBytes(label), length);
 }
 
 /** `sk(label)` of the spec, with its public key. */
@@ -55,6 +55,9 @@ export const requestKey = (secp: Secp, root: Uint8Array, offerPubkey: Hex) =>
 
 export const bodyKey = (secp: Secp, root: Uint8Array, offerId: Hex, generationId: Hex) =>
   deriveKey(secp, root, `body/${offerId}/${generationId}`);
+
+/** Signs what I report in one month. */
+export const reportKey = (secp: Secp, root: Uint8Array, month: string) => deriveKey(secp, root, `report/${month}`);
 
 /** Signs the upload and the deletion of one photo. The servers cannot tell which photos belong together. */
 export const photoKey = (secp: Secp, root: Uint8Array, encryptedHash: Hex) =>

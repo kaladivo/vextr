@@ -601,6 +601,10 @@ export const en = {
       empty: "Nothing is hidden.",
       youHid: "You hid it",
       youReported: "You reported it",
+      reportedBy: {
+        one: "Reported by {count} person: {reason}",
+        other: "Reported by {count} people: {reason}",
+      },
       showAgain: "Show again",
     },
     refreshA11y: "Refresh offers",
@@ -1444,7 +1448,12 @@ export const en = {
       child: "harm to a child",
       other: "against the rules",
     },
-    whatHappens: "This hides the offer from your market and blocks any chat about it. Nobody else is told automatically. On the next step you can write to us.",
+    whatHappens: {
+      others: "It disappears from your market. When 3 people report it, others stop seeing it, too. They see the reason, not who reported it. If only a few people can see the offer, its author may still guess.",
+      nobody: "It disappears from your market. One of your friends wrote it, so nobody else is told. They could guess it was you.",
+      noNumber: "It disappears from your market. For others, your report counts only if you confirm your phone number within 7 days.",
+      numberUsed: "It disappears from your market. This number already counts for another account this month, so your report does not count for others.",
+    },
     whatHappensToPerson: "This blocks them in this chat. Vextr cannot recognise them in other chats, so nobody else is told.",
     done: {
       title: "Reported",
@@ -1892,7 +1901,7 @@ export const en = {
     safety: {
       title: "Rules and safety",
       reportsTitle: "How reports work",
-      reportsBody: "When you report an offer, it disappears from your market and any chat about it is blocked. Nobody at Vextr decides about offers, and we cannot delete them from relays run by others. If something breaks the law, write to us: we delete illegal photos from our own server and report child abuse to the police.",
+      reportsBody: "When 3 people report an offer, the market stops showing it to people who do not know its author. You can find it under Hidden and show it again. Nobody at Vextr decides about offers, and we cannot delete them from relays run by others. The author is not told.",
       childrenTitle: "Child safety",
       childrenBody: "Vextr has zero tolerance for child abuse or exploitation. Report it in the app or write to {email} without sending pictures. If a child is in danger, call the police first. We delete illegal photos from our server and report child abuse to the police.",
     },
