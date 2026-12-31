@@ -7,14 +7,18 @@ import {
   type Environment,
   type LookupConfig,
 } from "@vextr/server-kit";
+import { countries as allCountries } from "@vextr/phone-numbers";
 
 export interface SmsConfig {
   provider: { type: "fake" } | { type: "prelude"; token: string; baseUrl: string };
+  /** Calling codes. Empty means all countries. */
   countries: string[];
   perNumberHour: number;
   perNumberDay: number;
   perIpHour: number;
   perIpDay: number;
+  /** Who gets paid for messages to expensive numbers cannot use up the whole day. */
+  perCountryDay: number;
   perDay: number;
 }
 
@@ -24,15 +28,6 @@ export interface VerifierConfig extends LookupConfig {
   /** npubs that one IP may verify for the first time in 24 hours. Each comes with its own lookups. */
   npubsPerIpDay: number;
 }
-
-/**
- * Digits after the calling code. Without the exact format, +420 0601... could reach the same phone as
- * +420 601... and get its own limits and its own attestation. So a new country needs an entry here.
- */
-export const NATIONAL_NUMBERS: Record<string, RegExp> = {
-  "+420": /^[1-9]\d{8}$/,
-  "+421": /^[1-9]\d{8}$/,
-};
 
 export const loadConfig = (env: Environment): VerifierConfig => ({
   ...readLookupConfig(env),
@@ -46,11 +41,10 @@ function smsConfig(env: Environment): SmsConfig | undefined {
       throw new ConfigError("PRELUDE_API_TOKEN needs OTP_PROVIDER=prelude");
     return undefined;
   }
-  const countries = list(env, "SMS_COUNTRIES", "+420,+421");
-  if (countries.length === 0 || countries.some((country) => !(country in NATIONAL_NUMBERS)))
-    throw new ConfigError(
-      `SMS_COUNTRIES can only hold ${Object.keys(NATIONAL_NUMBERS).join(", ")}, see NATIONAL_NUMBERS`,
-    );
+  const countries = list(env, "SMS_COUNTRIES");
+  const unknown = countries.find((code) => !allCountries.some(({ callingCode }) => callingCode === code));
+  if (unknown) throw new ConfigError(`SMS_COUNTRIES holds ${unknown}, which is no calling code`);
+  const perDay = integer(env, "SMS_PER_DAY", 40);
   return {
     provider: smsProvider(env),
     countries,
@@ -58,7 +52,8 @@ function smsConfig(env: Environment): SmsConfig | undefined {
     perNumberDay: integer(env, "SMS_PER_NUMBER_DAY", 5),
     perIpHour: integer(env, "SMS_PER_IP_HOUR", 5),
     perIpDay: integer(env, "SMS_PER_IP_DAY", 10),
-    perDay: integer(env, "SMS_PER_DAY", 40),
+    perCountryDay: integer(env, "SMS_PER_COUNTRY_DAY", countries.length > 0 ? perDay : Math.ceil(perDay / 2)),
+    perDay,
   };
 }
 

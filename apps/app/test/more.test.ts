@@ -52,6 +52,18 @@ test("friends by QR code see offers, pauses, edits and ends", async () => {
   expect(titles(guest)).toEqual([]);
 });
 
+test("friends in two countries find each other, however they saved the numbers", async () => {
+  const region = (code: string) => ({ overrides: { region: code } });
+  const [ana, ben, eva] = [await newPerson(region("US")), await newPerson(region("AR")), await newPerson(region("DE"))];
+  await bringPhone(eva, "0151 23456789", "00 54 9 11 2345-6789, Ben\n+420601500001, Ana", "DE");
+  await bringPhone(ben, "011 15-2345-6789", "+420 601 500 001, Ana\n+49 (0)151 23456789, Eva", "AR");
+  // Her browser is American, and her number is Czech.
+  await bringPhone(ana, "601500001", "+54 11 2345 6789, Ben\n0049 151 23456789, Eva\n601 500 002, Petr", "CZ");
+  for (const person of [ana, ben, eva]) await eventually(() => friendsOf(person) === 2, "both friends");
+  const contacts = ana.phone.useContacts("petr");
+  expect(contacts.state === "ready" && contacts.rows[0]?.number).toBe("+420 601 500 002");
+});
+
 test("an offer that nobody could get goes out with the first friend", async () => {
   const [host, guest] = [await newPerson(), await newPerson()];
   publish(host, "Doučování", { to: "friends" });

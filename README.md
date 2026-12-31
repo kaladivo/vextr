@@ -36,7 +36,7 @@ The real app:
 bun run web
 ```
 
-It opens on <http://localhost:8081>. It uses the live relays and servers, so what you post there is real. A phone number is optional. You can add friends with a QR code, a link or nostr instead. Text codes work only for Czech and Slovak numbers for now.
+It opens on <http://localhost:8081>. It uses the live relays and servers, so what you post there is real. A phone number is optional. You can add friends with a QR code, a link or nostr instead. Text codes go to mobile numbers of all countries, but we cannot promise that a text message arrives everywhere.
 
 On a phone or a simulator you need Xcode or the Android SDK. The first run creates the native project and takes a while.
 
@@ -59,6 +59,7 @@ bun run preview:web
 | [`apps/app`](apps/app) | The Expo app. Screens read from [`src/model`](apps/app/src/model/README.md). Behind it is either the demo or the real [`src/engine`](apps/app/src/engine/README.md) |
 | [`packages/core`](packages/core/README.md) | The protocol: keys, friends, offers, chats, relay connections. No UI and no storage |
 | [`packages/native-crypto`](packages/native-crypto/README.md) | secp256k1, AES and SHA-256. Native code on phones, `@noble` on the web |
+| [`packages/phone-numbers`](packages/phone-numbers/README.md) | Turns a phone number, however it is written, into its one spelling |
 | [`packages/service-client`](packages/service-client/README.md) | The client for the verifier and the directories, and their wire format |
 | [`packages/server-kit`](packages/server-kit/README.md) | What the three services share |
 | [`services/verifier`](services/verifier/README.md) | Checks a phone number or an npub once and signs that it did |
@@ -123,5 +124,6 @@ Vextr is under the [MIT licence](LICENSE). Some things in this repository come f
 - The fonts Schibsted Grotesk and Unbounded are under the SIL Open Font License 1.1. The texts are next to the fonts, for [Schibsted Grotesk](apps/app/assets/fonts/OFL-SchibstedGrotesk.txt) and [Unbounded](apps/app/assets/fonts/OFL-Unbounded.txt).
 - [libsecp256k1](packages/native-crypto/vendor/secp256k1/COPYING) is under the MIT licence of its own authors.
 - The list of places in Czechia and Slovakia comes from [GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We shortened it.
+- The names of countries in the phone apps come from [Unicode CLDR](https://cldr.unicode.org), under the [Unicode licence](https://www.unicode.org/license.txt).
 
 [THIRD_PARTY_LICENCES.md](THIRD_PARTY_LICENCES.md) lists the packages in the app with their licences.

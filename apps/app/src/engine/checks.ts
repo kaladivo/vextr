@@ -2,7 +2,7 @@ import { computed } from "@preact/signals-core";
 import { DAY, foreignStatements, MAX_VERIFIED_AGE, parseAttestation, toNpub, unixNow, type Attestation, type Identifier } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import type { FriendQuestion } from "@/model/people";
-import { formatNumber } from "./phoneNumbers";
+import { formatNumber } from "@/model/phoneNumbers";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
 

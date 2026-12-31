@@ -340,7 +340,8 @@ Every usable one is read like `roles.inbox`, and one that `fitsMarket` may also 
 - **Limits**: store at most 50 new offers per circle and day, and few chat messages from a sender whose request is not
   accepted. Download no photo before it is on screen.
 - **Clean up**: delete a `StoredOffer` when `forgetAt` has passed and none of its pointers is left.
-- **Phone numbers**: `telIdentifier` handles a leading 0 only. Skip numbers for which `isPersonalNumber` is false.
+- **Phone numbers**: `packages/phone-numbers` turns what people type into the one spelling that identifiers are made from.
+  The verifier uses the same code.
 
 ## Platforms
 

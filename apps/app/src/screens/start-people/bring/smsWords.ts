@@ -6,6 +6,7 @@ export const useSmsProblemWords = () => {
   const { t } = useI18n();
   return (problem: CodeProblem) =>
     ({
+      "invalid number": t("bringPeople.phone.errors.invalidNumber"),
       "country not supported": t("bringPeople.phone.errors.countryNotSupported"),
       "sms unavailable": t("bringPeople.smsCode.errors.smsUnavailable"),
       "daily limit": t("bringPeople.smsCode.errors.dailyLimit"),

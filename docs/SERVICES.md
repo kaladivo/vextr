@@ -12,7 +12,7 @@ A person confirms their number **once, with one code**. Every directory trusts t
 
 The verifier also answers discovery lookups because the hash in an attestation and the discovery hash come from the same key, and it sees the numbers of users anyway. Two services would have to share that key.
 
-Shared code: `packages/service-client` is the wire protocol and the client that the app uses. `packages/server-kit` is what the services have in common: HTTP, SQLite, limits, metrics, clock, config, start and stop, and blind lookups. Bun 1.4.5, no framework. Dependencies are @noble/curves, @noble/hashes and @noble/ciphers.
+Shared code: `packages/service-client` is the wire protocol and the client that the app uses. `packages/server-kit` is what the services have in common: HTTP, SQLite, limits, metrics, clock, config, start and stop, and blind lookups. `packages/phone-numbers` reads phone numbers, for the app and the verifier. Bun 1.4.5, no framework. Dependencies are @noble/curves, @noble/hashes, @noble/ciphers and, for the verifier, libphonenumber-js.
 
 ## Config (environment)
 
@@ -39,9 +39,10 @@ Verifier:
 |---|---|---|
 | `OTP_PROVIDER` | none | `prelude`, `fake`, or empty to verify npubs only (refused when a token is set). `fake` accepts the code 000000 and refuses to start with `NODE_ENV=production` |
 | `PRELUDE_API_TOKEN` | | Required with `prelude` |
-| `SMS_COUNTRIES` | `+420,+421` | Calling codes. Each needs an exact number format in `NATIONAL_NUMBERS` in `services/verifier/src/config.ts`, or one phone could have several spellings with limits of their own. Others are refused at the start |
+| `SMS_COUNTRIES` | all | Calling codes such as `+420,+421`, to send codes only there. Whether a message arrives in a country depends on the SMS provider, your account there and the network of the phone |
 | `SMS_PER_NUMBER_HOUR`, `SMS_PER_NUMBER_DAY` | `3`, `5` | Past them the answer is `too_many_codes`. Anyone can do this to any number, see below |
 | `SMS_PER_IP_HOUR`, `SMS_PER_IP_DAY` | `5`, `10` | Many phones of one mobile network share an IPv4 address |
+| `SMS_PER_COUNTRY_DAY` | half of `SMS_PER_DAY`, or all of it with `SMS_COUNTRIES` | For each calling code, see "SMS pumping" below. Raise it when most of your people are in one country |
 | `SMS_PER_DAY` | `40` | For everybody together. It caps the bill, but four networks can use it up, and a home with IPv4 and IPv6 counts as two. Raise it together with `SMS_PER_IP_DAY` |
 | `NPUBS_PER_IP_DAY` | `20` | npubs that one IP may confirm for the first time in 24 hours |
 
@@ -78,11 +79,21 @@ Never use one seed for two services. A directory with the seed of the verifier w
 ## Identifiers
 
 `tel:+<digits>` (E.164) and `nostr:<64 lowercase hex>`. Anything that is not canonical is refused.
+
+A phone must have exactly one spelling, or it gets several limits and several attestations, and a saved contact does not match the confirmed number. `packages/phone-numbers` decides which one, in the app and in the verifier, with the number plans of all countries from libphonenumber-js:
+
+- A zero stays only where the plan has it, as in Italy. An extension is cut off.
+- Argentine numbers always have the 9 of calls from abroad, Mexican ones never have the old 1. Palestinian mobile numbers always have +970, although +972 reaches them, too.
+- A number that the plan does not know is refused. So is every number that is not mobile: landlines, toll-free, premium and shared cost numbers, and those without a country, such as satellite phones. Some countries, such as the United States, use the same numbers for landlines and mobile phones. These are accepted, and a landline gets no code.
+- Contacts may also be landlines. A number without a calling code is read as one of the country of the confirmed number, or else of the device.
+
+The app and the verifier should use the same version of the plans. A newer one can know more numbers. While a country moves to longer numbers, the plan can take the old and the new ones, and then a phone has two spellings for that time.
+
 Discovery hash = hex(SHA-256(utf8("featherbook/v2\n" + verifier domain + "\n") || VOPRF(discovery key, utf8(identifier)))).
 
 ## API of the verifier and the directory
 
-`GET /.well-known/featherbook.json` has the same format for both: version 3, domain, pubkey, api, attests, accepts, identifiers, sms countries, oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime and maximum age, max batch. A verifier has `attests: true` and only discovery keys. A directory has `attests: false`, no identifiers, only `tel/circle/1`, and the `relays` its operator suggests. The app never reads relays from a server it already uses, because whoever chooses the relays sees who reads what.
+`GET /.well-known/featherbook.json` has the same format for both: version 3, domain, pubkey, api, attests, accepts, identifiers, sms countries (empty means all when `identifiers` has `tel`), oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime and maximum age, max batch. A verifier has `attests: true` and only discovery keys. A directory has `attests: false`, no identifiers, only `tel/circle/1`, and the `relays` its operator suggests. The app never reads relays from a server it already uses, because whoever chooses the relays sees who reads what.
 
 Everything else is `POST` with JSON under `/v1`, CORS `*`.
 
@@ -122,12 +133,12 @@ The client sets `created_at` to the time of the server, which is `expires_at` of
 | `wrong_clock` | 401 | The signature is dated wrong, because the clock of the client is |
 | `invalid_challenge` | 401 | The challenge is unknown, expired or used. Sign again |
 | `invalid_attestation` | 403 | Expired, not from an accepted verifier, or the identifier was verified again since. Verify again |
-| `invalid_identifier`, `unsupported_identifier`, `country_not_supported` | 400 | This identifier cannot be verified here |
+| `invalid_identifier`, `unsupported_identifier`, `country_not_supported` | 400 | This identifier cannot be verified here. For a phone number `invalid_identifier` means that it is not mobile, does not exist or has another spelling |
 | `invalid_code`, `session_expired` | 400 | Try another code, or ask for a new one |
 | `too_many_attempts` | 429 | Five wrong codes. Ask for a new one |
 | `too_many_codes` | 429 | This number got its codes for now. Somebody else may have asked for them |
 | `rate_limited` | 429 | This IP asks too often, or the server is busy |
-| `sms_daily_limit` | 429 | The verifier sent all its messages for today |
+| `sms_daily_limit` | 429 | The verifier sent all its messages for today, or all for this calling code |
 | `sms_unavailable` | 503 | The SMS provider does not work |
 | `quota_exceeded` | 429 | No lookups left |
 | `verifier_daily_limit` | 429 | The verifier brought too many new numbers today |
@@ -144,6 +155,7 @@ Tokens must not come from the future, not even by a second, as BUD-11 says. For 
 ## Limits
 
 - **SMS**: counted before the provider is called, in SQLite and in one transaction, so restarts and parallel requests cannot get around it. A failed call counts as well.
+- **SMS pumping**: some people request codes for expensive numbers, because they get a part of the price. Numbers that cost extra by their plan are refused, but a mobile network can be expensive, too. `SMS_PER_DAY` caps the bill, and `SMS_PER_COUNTRY_DAY` keeps one calling code from using up the day of everybody else. When it is reached, the log says `{"alert":"sms_country_limit +<code>"}`. It does not stop somebody who asks for numbers in several countries. Limits per country at the SMS provider help as well.
 - **Anyone can block a chosen number for a while**: three requests stop its codes for an hour, five for a day. A limit per number has this price, and without one anybody could flood a phone with messages. `too_many_codes` has its own name, so that the app can say it. Nobody loses a verified number this way.
 - **npubs**: making one costs nothing, and each comes with its own lookups. So one IP brings 20 new ones per day. That slows down somebody who wants to know which npubs use Vextr, and does not stop them.
 - **Lookups** per verified identifier: 1000 to start, then 250 more each week, never more than 1000 unused. Verifying the same number again fills it up, at most once in 30 days. The quota belongs to the number, so a new holder can find it used by the former one, but not for longer than that.

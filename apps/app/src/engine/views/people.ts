@@ -5,7 +5,7 @@ import type { Page } from "@/model/market";
 import type { ConnectingRow, Friend, FriendRow, FriendSource, People, PeopleModel } from "@/model/people";
 import { matches } from "@/model/search";
 import type { Parts } from "../parts";
-import { formatNumber } from "../phoneNumbers";
+import { formatNumber } from "@/model/phoneNumbers";
 import { useValue, view, viewOf } from "../reactive";
 import type { Person } from "../state";
 import { rowId } from "../storage/tables";

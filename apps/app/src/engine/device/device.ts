@@ -35,8 +35,8 @@ export type Device = {
   restart(): void;
   openSettings(): void;
   openLink(url: string): void;
-  /** Of the owner of the device, such as "420". For numbers that were saved without one. */
-  readonly callingCode: string;
+  /** From its settings, such as "CZ". For numbers that were saved without a calling code. */
+  readonly region: string | null;
   readonly languages: readonly string[];
   /** Of the page that led here, such as the Czech landing page. It counts until the person picks one. */
   readonly linkLanguage: Preferences["language"];

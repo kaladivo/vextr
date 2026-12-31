@@ -61,6 +61,7 @@ const others: readonly Entry[] = [
     licence: "CC-BY-4.0",
     texts: ["Names and positions of places in Czechia and Slovakia, shortened.\nhttps://www.geonames.org\nhttps://creativecommons.org/licenses/by/4.0/"],
   },
+  { name: "Unicode CLDR", licence: "Unicode-3.0", texts: ["Names of countries.\nhttps://cldr.unicode.org\nhttps://www.unicode.org/license.txt"] },
 ];
 
 const nameOf = ({ name, version }: Entry) => (version ? `${name} ${version}` : name);

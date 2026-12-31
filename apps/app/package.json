@@ -27,6 +27,7 @@
     "@shopify/flash-list": "~2.3.2",
     "@vextr/core": "workspace:*",
     "@vextr/native-crypto": "workspace:*",
+    "@vextr/phone-numbers": "workspace:*",
     "@vextr/service-client": "workspace:*",
     "barcode-detector": "3.2.6",
     "blurhash": "2.0.5",

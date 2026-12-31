@@ -66,7 +66,7 @@ What to type to get a certain answer:
 | --- | --- | --- |
 | Around everything | `useStatus`, `useSession`, `useBadges`, `useOpenedNotice` | `app`: `retryConnection`, `takeOver`, `restart`, `setNoticeText`, `forgetOpenedNotice`, `openSystemSettings` |
 | Welcome, restore | `useSession` | `session`: `lookAround`, `restore`, `keepWaiting`, `startFresh`, `finishRestore`, `cancelRestore` |
-| Phone number and code | `useVerification` | `phone`: `checkNumber`, `sendCode`, `sendCodeAgain`, `confirmCode`, `changeNumber` |
+| Phone number and code | `useVerification`, `useCountries` | `phone`: `checkNumber`, `sendCode`, `sendCodeAgain`, `confirmCode`, `changeNumber` |
 | Choose contacts, review after a restore | `useContacts`, `useReview` | `phone`: `finishReview`, `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
 | Looking up, result | `useLookup` | `phone`: `retryLookup` |
 | Nostr | `useLogin`, `useFollows` | `nostr`: `startSigner`, `connectSignerLink`, `startExtension`, `signInWithKey`, `cancelLogin`, `signOut`, `retryFollows`, `choose`, `addChosen` |

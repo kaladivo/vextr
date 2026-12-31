@@ -1,13 +1,19 @@
+import type { Country } from "@vextr/phone-numbers";
 import type { Outcome, Reason } from "./outcome";
 import type { Id, NamedPerson, Seconds } from "./shared";
 
-export type Country = "CZ" | "SK";
-export const COUNTRIES: readonly { readonly id: Country; readonly callingCode: string }[] = [
-  { id: "CZ", callingCode: "+420" },
-  { id: "SK", callingCode: "+421" },
-];
+export type { Country };
+export type Countries = {
+  /** Of my confirmed number, or else of this device. */
+  readonly own: Country;
+  readonly all: readonly { readonly id: Country; readonly callingCode: string }[];
+  /** Of a number with a calling code, also while it is typed. */
+  readonly of: (typed: string) => Country | null;
+};
 
 export type SendProblem =
+  /** The verifier or its SMS provider does not take it. */
+  | "invalid number"
   | "country not supported"
   | "sms unavailable"
   /** The verifier sent all its messages for today. */
@@ -104,8 +110,10 @@ export type Lookup =
 
 export type PhoneModel = {
   useVerification(): Verification;
-  /** The value is the number to confirm and to pass to `sendCode`. */
-  checkNumber(country: Country, typed: string): Outcome<Reason<"invalid number" | "country not supported">, string>;
+  /** Null while they load. */
+  useCountries(): Countries | null;
+  /** `country` is for a number without a calling code. The value is the number to confirm and to pass to `sendCode`. */
+  checkNumber(country: Country | null, typed: string): Promise<Outcome<Reason<"invalid number" | "offline">, string>>;
   sendCode(number: string): void;
   sendCodeAgain(): void;
   confirmCode(code: string): void;
@@ -117,9 +125,9 @@ export type PhoneModel = {
   /** iPhone: the system list for limited access. */
   chooseContacts(): void;
   /** The text of a .vcf file. */
-  importContacts(vcf: string): Outcome<Reason<"unreadable file" | "no numbers">>;
+  importContacts(vcf: string): Promise<Outcome<Reason<"unreadable file" | "no numbers" | "offline">>>;
   /** One number per line, with an optional name after a comma. */
-  typeContacts(lines: string): Outcome<{ readonly reason: "invalid numbers"; readonly numbers: readonly string[] }>;
+  typeContacts(lines: string): Promise<Outcome<{ readonly reason: "invalid numbers"; readonly numbers: readonly string[] } | Reason<"offline">>>;
   /** Remembered. Before the lookup it also keeps the number from being looked up. */
   leaveOut(contacts: readonly Id[], leftOut: boolean): void;
   /**

@@ -21,6 +21,6 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 - `bun test/browser/story.ts [folder]` builds the app and plays the story in one browser, with a separate storage for each person. The build stays in `folder` for the next run and must be deleted after a change.
 - `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.
 
-## Data file
+## Data files
 
-`data/places.json` comes from `scripts/places.ts`.
+`data/places.json` comes from `scripts/places.ts`. `src/i18n/countryNames.json` comes from `scripts/countryNames.ts` and is only for phones. Browsers know the names of countries.

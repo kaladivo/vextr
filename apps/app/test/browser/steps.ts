@@ -8,15 +8,15 @@ export async function start(person: BrowserPerson) {
 }
 
 export async function bringPhone(person: BrowserPerson, number: string, contacts: string) {
-  await person.act((model, value) => {
-    const checked = model.phone.checkNumber("CZ", value);
+  await person.act(async (model, value) => {
+    const checked = await model.phone.checkNumber("CZ", value);
     if (checked.ok) model.phone.sendCode(checked.value);
   }, number);
   await person.until("a code", (model) => model.phone.useVerification().step === "code");
   await person.act((model) => model.phone.confirmCode("000000"));
   await person.until("a verified number", (model) => model.phone.useVerification().step === "verified");
-  await person.act((model, value) => {
-    model.phone.typeContacts(value);
+  await person.act(async (model, value) => {
+    await model.phone.typeContacts(value);
     model.phone.startLookup();
   }, contacts);
   await person.until("a lookup", (model) => model.phone.useLookup().state === "finished");

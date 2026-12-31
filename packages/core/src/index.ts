@@ -8,11 +8,9 @@ export { Invalid } from "./parse";
 
 // Identifiers and directories
 export {
-  isPersonalNumber,
   nostrIdentifier,
   parseIdentifier,
   pubkeyOf,
-  telIdentifier,
   toNpub,
   type Identifier,
   type NostrIdentifier,

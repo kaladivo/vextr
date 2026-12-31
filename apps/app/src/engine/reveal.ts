@@ -16,7 +16,7 @@ import type { RevealSource } from "./chats";
 import type { ChatsState, OpenChat } from "./chatsState";
 import { hashNameOf, type Directories } from "./directories";
 import type { Nostr } from "./nostr";
-import { formatNumber } from "./phoneNumbers";
+import { formatNumber } from "@/model/phoneNumbers";
 import { fromDataUri, type Photos } from "./photos";
 import { createLoop, remember } from "./reactive";
 import type { State } from "./state";

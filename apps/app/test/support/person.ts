@@ -4,6 +4,7 @@ import type { AddressBook, Device } from "@/engine/device/device";
 import { createMemoryCloud, type MemoryCloud } from "./memory";
 import type { Notice } from "@/model/app";
 import type { Model } from "@/model/model";
+import type { Country } from "@/model/phone";
 
 // Hooks become plain functions that return the current value.
 mock.module("react", () => ({
@@ -52,7 +53,7 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
     restart() {},
     openSettings() {},
     openLink() {},
-    callingCode: "420",
+    region: "CZ",
     languages: ["cs"],
     linkLanguage: "system",
     isActive: () => isActive,
@@ -127,8 +128,8 @@ export async function reopen(person: Person, config: Config, { local = new Map()
   return again;
 }
 
-export async function confirmPhone({ phone }: Person, number: string): Promise<void> {
-  const checked = phone.checkNumber("CZ", number);
+export async function confirmPhone({ phone }: Person, number: string, country: Country = "CZ"): Promise<void> {
+  const checked = await phone.checkNumber(country, number);
   if (!checked.ok) throw new Error(checked.reason);
   phone.sendCode(checked.value);
   await eventually(() => phone.useVerification().step === "code", "a code");
@@ -137,10 +138,10 @@ export async function confirmPhone({ phone }: Person, number: string): Promise<v
 }
 
 /** Confirms the number, takes over all contacts and looks them up. */
-export async function bringPhone(person: Person, number: string, contacts: string): Promise<void> {
+export async function bringPhone(person: Person, number: string, contacts: string, country?: Country): Promise<void> {
   const { phone } = person;
-  await confirmPhone(person, number);
-  const typed = phone.typeContacts(contacts);
+  await confirmPhone(person, number, country);
+  const typed = await phone.typeContacts(contacts);
   if (!typed.ok) throw new Error(typed.reason);
   phone.startLookup();
   await eventually(() => phone.useLookup().state === "finished", "a lookup");

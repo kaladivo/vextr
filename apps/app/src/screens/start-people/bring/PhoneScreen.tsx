@@ -2,23 +2,26 @@ import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { COUNTRIES, type Country, model, useVerification } from "@/model";
+import { countryNames } from "@/i18n/countryNames";
+import { type Country, model, useCountries, useVerification } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
 import { BackHeader } from "@/ui/Header";
 import { Joined } from "@/ui/Joined";
 import { ErrorLine, InfoRow, Intro, Note, SectionHeading } from "@/ui/Notes";
-import { arrow, RadioRow, Row, RowText } from "@/ui/Row";
+import { arrow, Row, RowText } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Sheet, useCloseSheet } from "@/ui/sheet";
 import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
 import { Columns, TWO_COLUMNS } from "../parts/Columns";
 import { useSecondsLeft } from "../parts/useSecondsLeft";
+import { CountryList } from "./CountryList";
 import { needsAnotherDoor, needsPatience, useSmsProblemWords } from "./smsWords";
 
-const countryNames = { CZ: "bringPeople.phone.countries.cz", SK: "bringPeople.phone.countries.sk" } as const;
+/** Of a mobile number, on some islands. */
+const SHORTEST = 4;
 
 /** In threes, but only while typing at the end, or the caret would jump. */
 const grouped = (next: string, before: string) => {
@@ -27,26 +30,6 @@ const grouped = (next: string, before: string) => {
     ? digits.replace(/(\d{3})(?=\d)/g, "$1 ")
     : next;
 };
-
-function Countries({ chosen, onChoose }: { readonly chosen: Country; readonly onChoose: (country: Country) => void }) {
-  const { t } = useI18n();
-  const close = useCloseSheet();
-  return (
-    <Joined>
-      {COUNTRIES.map(({ id }) => (
-        <RadioRow
-          key={id}
-          title={t(countryNames[id])}
-          chosen={id === chosen}
-          onChoose={() => {
-            onChoose(id);
-            close();
-          }}
-        />
-      ))}
-    </Joined>
-  );
-}
 
 function ConfirmButtons({ onSend }: { readonly onSend: () => void }) {
   const { t } = useI18n();
@@ -84,12 +67,17 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
   const goBack = useGoBack(from === "account" ? "/account/me" : "/bring");
   const verification = useVerification();
   const problemWords = useSmsProblemWords();
-  const [country, setCountry] = useState<Country>(language === "sk" ? "SK" : "CZ");
+  const countries = useCountries();
+  const [chosen, setChosen] = useState<Country | null>(null);
   const [typed, setTyped] = useState("");
-  const [numberProblem, setNumberProblem] = useState<"invalidNumber" | "countryNotSupported" | null>(null);
+  const [numberProblem, setNumberProblem] = useState<"invalid number" | "offline" | null>(null);
   const [toConfirm, setToConfirm] = useState("");
   const [open, setOpen] = useState<"country" | "confirm" | null>(null);
   const wasSent = useRef(false);
+
+  const country = countries?.of(typed) ?? chosen ?? countries?.own ?? null;
+  const callingCode = countries?.all.find(({ id }) => id === country)?.callingCode ?? "";
+  const countryTitle = country ? `${countryNames(language)(country)} (${callingCode})` : "";
 
   const { step } = verification;
   const sending = step === "number" && verification.sending;
@@ -103,12 +91,18 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
     router.push({ pathname: "/bring/code", params: from ? { from } : {} });
   }, [from, router, step]);
 
-  const check = () => {
-    const outcome = model.phone.checkNumber(country, typed);
+  const choose = (next: Country) => {
+    setChosen(next);
+    // A code that was typed with the number would win over the choice.
+    if (countries?.of(typed)) setTyped(grouped(typed.replace(/\D/g, "").replace(/^00/, "").slice(callingCode.length - 1), ""));
+    setNumberProblem(null);
+  };
+  const check = async () => {
+    const outcome = await model.phone.checkNumber(country, typed);
     if (outcome.ok) {
       setToConfirm(outcome.value);
       setOpen("confirm");
-    } else setNumberProblem(outcome.reason === "invalid number" ? "invalidNumber" : "countryNotSupported");
+    } else setNumberProblem(outcome.reason);
   };
   const send = () => {
     wasSent.current = true;
@@ -126,7 +120,7 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
       <Button
         label={t("bringPeople.phone.submit")}
         busy={sending}
-        disabled={typed.replace(/\D/g, "").length < 9 || isBlocked}
+        disabled={typed.replace(/\P{Nd}/gu, "").length < SHORTEST || isBlocked}
         onPress={check}
       />
       {isBlocked && (
@@ -143,17 +137,17 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
           <Joined>
             <Row
               onPress={() => setOpen("country")}
-              aria-label={`${t("bringPeople.phone.countryLabel")}, ${t(countryNames[country])}`}
+              disabled={!countries}
+              aria-label={`${t("bringPeople.phone.countryLabel")}, ${countryTitle}`}
               trailing={arrow}
             >
-              <RowText label={t("bringPeople.phone.countryLabel")} title={t(countryNames[country])} />
+              <RowText label={t("bringPeople.phone.countryLabel")} title={countryTitle} />
             </Row>
             <Field
               label={t("bringPeople.phone.numberLabel")}
               value={typed}
-              placeholder={t("bringPeople.phone.numberPlaceholder")}
               inputMode="tel"
-              autoComplete="tel-national"
+              autoComplete="tel"
               textContentType="telephoneNumber"
               autoFocus={isWide}
               editable={!sending}
@@ -165,7 +159,7 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
               onSubmitEditing={check}
             />
           </Joined>
-          {numberProblem && <ErrorLine>{t(`bringPeople.phone.errors.${numberProblem}`)}</ErrorLine>}
+          {numberProblem && <ErrorLine>{problemWords(numberProblem)}</ErrorLine>}
           {problem && !numberProblem && <ErrorLine>{problemWords(problem)}</ErrorLine>}
           {isWide && <View style={styles.button}>{button}</View>}
         </View>
@@ -174,7 +168,7 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
         </View>
       </Columns>
       <Sheet open={open === "country"} onClose={() => setOpen(null)} title={t("bringPeople.phone.countryLabel")}>
-        <Countries chosen={country} onChoose={setCountry} />
+        {countries && <CountryList countries={countries} chosen={country} onChoose={choose} />}
       </Sheet>
       <Sheet
         open={open === "confirm"}

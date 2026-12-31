@@ -250,13 +250,10 @@ export const sk: Copy = {
       directoryNotice:
         "Overovač tvoje číslo vidí pri kontrole, neukladá ho a drží si len zakódované počítadlo limitov. Vie zistiť, ktoré čísla používajú Vextr, a overí tvoje kontakty bez toho, aby videl, na koho sa pýtaš. Oba adresáre tvoje číslo nikdy nedostanú.",
       countryLabel: "Krajina",
-      countryHelper: "Zatiaľ funguje pre Česko a Slovensko.",
-      countries: {
-        cz: "Česko (+420)",
-        sk: "Slovensko (+421)",
-      },
+      countryHelper: "Vyber krajinu, alebo číslo začni znakom +.",
+      countrySearch: "Názov alebo predvoľba",
+      noCountry: "Nezodpovedá žiadna krajina. Skús predvoľbu, napríklad +49.",
       numberLabel: "Telefónne číslo",
-      numberPlaceholder: "905 123 456",
       submit: "Poslať kód",
       confirmSend: {
         title: "Poslať kód na {number}?",
@@ -266,9 +263,9 @@ export const sk: Copy = {
       },
       errors: {
         invalidNumber:
-          "Toto nevyzerá ako platné telefónne číslo. Skontroluj číslice a skús to znova.",
+          "Toto nie je mobilné číslo tejto krajiny. Skontroluj číslice aj krajinu.",
         countryNotSupported:
-          "Overenie čísla zatiaľ funguje len pre Česko a Slovensko. Kamarátov však môžeš pridať cez QR kód alebo Nostr.",
+          "Do tejto krajiny zatiaľ kódy neposielame. Kamarátov môžeš pridať cez QR kód alebo Nostr.",
       },
     },
     smsCode: {
@@ -292,8 +289,6 @@ export const sk: Copy = {
           "Na toto číslo sa poslalo priveľa kódov, možno o ne žiada niekto iný. Chvíľu počkaj, alebo pridaj kamarátov cez QR kód.",
         dailyLimit:
           "Denný limit SMS správ bol vyčerpaný. Skús to zajtra, alebo pridaj kamarátov cez QR kód.",
-        countryNotSupported:
-          "Túto krajinu zatiaľ nepodporujeme. Funguje len Česko a Slovensko. Kamarátov môžeš pridať cez QR kód alebo Nostr.",
         network:
           "Kód sa nepodarilo overiť pre problém s pripojením. Skontroluj internet a skús to znova.",
       },

@@ -44,24 +44,30 @@ export function AddContacts({ onBack, onAdded }: { readonly onBack: () => void; 
   const [numbersProblem, setNumbersProblem] = useState<string | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
-  const read = (vcf: string) => {
-    const outcome = model.phone.importContacts(vcf);
+  const read = async (vcf: string) => {
+    const outcome = await model.phone.importContacts(vcf);
     if (outcome.ok) return onAdded();
     setFileProblem(
-      outcome.reason === "no numbers"
-        ? t("bringPeople.contacts.noneFound.title")
-        : t("bringPeople.contacts.web.invalidFile"),
+      {
+        "no numbers": t("bringPeople.contacts.noneFound.title"),
+        "unreadable file": t("bringPeople.contacts.web.invalidFile"),
+        offline: t("everywhere.errors.network"),
+      }[outcome.reason],
     );
   };
   const isOver = useDroppedFile(read);
   const pick = async () => {
     const vcf = await pickContactsFile();
-    if (vcf !== null) read(vcf);
+    if (vcf !== null) await read(vcf);
   };
-  const submit = () => {
-    const outcome = model.phone.typeContacts(numbers);
+  const submit = async () => {
+    const outcome = await model.phone.typeContacts(numbers);
     if (outcome.ok) return onAdded();
-    setNumbersProblem(t("bringPeople.contacts.web.invalidNumbers", { numbers: outcome.numbers.join(", ") }));
+    setNumbersProblem(
+      outcome.reason === "offline"
+        ? t("everywhere.errors.network")
+        : t("bringPeople.contacts.web.invalidNumbers", { numbers: outcome.numbers.join(", ") }),
+    );
   };
 
   return (

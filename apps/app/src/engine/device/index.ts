@@ -7,7 +7,6 @@ import type { Access } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
 import { linkLanguage } from "./linkLanguage";
-import { callingCodeOf } from "./region";
 import { versionOf } from "./version";
 
 const LOCK = "vextr";
@@ -39,7 +38,8 @@ export const device: Device = {
   restart: () => location.reload(),
   openSettings() {},
   openLink: (url) => void window.open(url, "_blank", "noopener"),
-  callingCode: callingCodeOf(getLocales()[0]?.regionCode),
+  // Firefox often says only the language, such as "sk".
+  region: getLocales()[0]?.regionCode ?? new Intl.Locale(getLocales()[0]?.languageCode ?? "cs").maximize().region ?? null,
   languages: getLocales().map(({ languageCode }) => languageCode ?? ""),
   linkLanguage,
   isActive: () => document.visibilityState === "visible",
