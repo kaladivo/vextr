@@ -6,9 +6,9 @@ import { createTables, loadTables, rowId } from "@/engine/storage/tables";
 import type { Database } from "@/engine/storage/database";
 import { createEvoluDevice, startHoldableConnection, startSyncRelay } from "./support/evolu";
 import { readInvite } from "./support/invites";
-import { createClub, publish, titles } from "./support/offers";
+import { createClub, isSent, meet, publish, titles } from "./support/offers";
 import { createPerson, eventually, lookAround, reopen } from "./support/person";
-import { startServers } from "./support/servers";
+import { startServers, type Servers } from "./support/servers";
 
 const before = process.cwd();
 let folder: string;
@@ -105,20 +105,22 @@ test("what a full disk refused is saved later, with the newest values", async ()
   await again.close();
 });
 
+/** A phone or a tablet with the real database that syncs over this address. */
+function newDevice({ config }: Servers, address: string) {
+  const device = createEvoluDevice();
+  const opened: Database[] = [];
+  const openDatabase = async (secret: Uint8Array) => {
+    const database = await device.open(secret);
+    opened.push(database);
+    return database;
+  };
+  return { config: { ...config, syncRelays: [address] }, overrides: { sleepsInBackground: true, openDatabase }, isSynced: () => opened.every((database) => isSynced(database)()) };
+}
+
 test("a phone that slept, and whose clock was set back, sends nothing to somebody whom another device left out in the meantime", async () => {
   const [servers, { url }] = [await startServers(), await startSyncRelay()];
   const connection = await startHoldableConnection(url);
-  const newDevice = (address: string) => {
-    const device = createEvoluDevice();
-    const opened: Database[] = [];
-    const openDatabase = async (secret: Uint8Array) => {
-      const database = await device.open(secret);
-      opened.push(database);
-      return database;
-    };
-    return { config: { ...servers.config, syncRelays: [address] }, overrides: { sleepsInBackground: true, openDatabase }, isSynced: () => opened.every((database) => isSynced(database)()) };
-  };
-  const [phone, tablet] = [newDevice(connection.url), newDevice(url)];
+  const [phone, tablet] = [newDevice(servers, connection.url), newDevice(servers, url)];
   const [ana, nova] = [createPerson(phone.config, phone), createPerson(servers.config)];
   await Promise.all([ana, nova].map(lookAround));
   const club = createClub(ana);
@@ -152,6 +154,51 @@ test("a phone that slept, and whose clock was set back, sends nothing to somebod
   await Bun.sleep(1000);
   expect(titles(nova)).toEqual(["Stůl"]);
   clock.mockRestore();
+  connection.stop();
+  await servers.stop();
+}, 60_000);
+
+test.each(["is woken", "is opened"])("a phone that %s before it knows of a block does not undo it", async (how) => {
+  const [servers, { url }] = [await startServers(), await startSyncRelay()];
+  const connection = await startHoldableConnection(url);
+  const [phone, tablet] = [newDevice(servers, connection.url), newDevice(servers, url)];
+  const ana = createPerson(phone.config, phone);
+  const [ben, cyril, nova] = [createPerson(servers.config), createPerson(servers.config), createPerson(servers.config)];
+  await Promise.all([ana, ben, cyril, nova].map(lookAround));
+  expect((await ana.account.setNotifications(true)).ok).toBe(true);
+  await meet(ana, cyril);
+  ana.people.remove(ana.people.useFriends("")[0]?.id ?? "");
+  const invites = [ben, cyril].map((guest) => {
+    ana.invites.newCode();
+    return { guest, invite: readInvite(ana) };
+  });
+  const onTablet = await reopen(ana, tablet.config, tablet);
+  ana.setActive(false);
+  await Bun.sleep(1000);
+  await eventually(() => phone.isSynced() && tablet.isSynced(), "both are synced");
+
+  connection.hold(true);
+  for (const { guest, invite } of invites) expect((await guest.invites.addFriend(invite, { nickname: "Ana", myName: "Guest" })).ok).toBe(true);
+  await eventually(() => onTablet.people.usePeople().friends === 2, "two friends on the tablet");
+  for (const { id } of onTablet.people.useFriends("")) onTablet.people.block(id);
+  await Bun.sleep(1000);
+  await eventually(tablet.isSynced, "the tablet has shared it");
+
+  const run = how === "is woken" ? ana.wake() : ana.setActive(true);
+  await Bun.sleep(3000);
+  connection.hold(false);
+  await run;
+  await eventually(() => ana.people.useBlocked().length === 2, "both blocks on the phone");
+  expect(ana.shown).toEqual([]);
+  ana.setActive(true);
+  await meet(ana, nova);
+  publish(ana, "Kolo", { to: "friends" });
+  await eventually(() => isSent(ana) && titles(nova).includes("Kolo"), "the offer");
+  for (const device of [ana, onTablet]) {
+    expect(device.people.useBlocked()).toHaveLength(2);
+    expect(device.people.usePeople().friends).toBe(1);
+  }
+  expect([ben, cyril].map(titles)).toEqual([[], []]);
   connection.stop();
   await servers.stop();
 }, 60_000);

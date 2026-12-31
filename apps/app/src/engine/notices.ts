@@ -113,8 +113,12 @@ export function createNotices({ settings, tables }: State, device: Device) {
         for (const { chatId, message } of arrived.value) announce(chatId, message);
         arrived.value = [];
       });
+      let lastCount = 0;
       const stopOffers = effect(() => {
-        if (isUpToDate() && newOffers.value > 0) show("offers", "offers", { type: "offers", count: newOffers.value });
+        if (!isUpToDate()) return;
+        const count = newOffers.value;
+        if (count > lastCount) show("offers", "offers", { type: "offers", count });
+        lastCount = count;
       });
       const stopQuestions = effect(() => {
         for (const question of questions.value) {

@@ -85,16 +85,17 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
 
   // Storing
 
-  /** Writes only what is different, so that it does not undo what another device changed. */
+  /** Writes only what is different, so that it does not undo what another device changed, also in a row that is new only here. */
   function save(friend: Friend, name?: string) {
-    const id = rowId(friend.peer);
-    const stored = { ...friend, grant: friend.grant && { ...friend.grant, seed: bytesToHex(friend.grant.seed) } };
+    const { peer, own, relays: named, grant } = friend;
+    const id = rowId(peer);
+    const stored = { ...friend, grant: grant && { ...grant, seed: bytesToHex(grant.seed) }, ...(name !== undefined && { name }) };
     const before = tables.friend.get(id);
-    if (!before) return tables.friend.put(id, { ...stored, name });
-    const changes = Object.entries({ ...stored, ...(name !== undefined && { name }) }).filter(
-      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof typeof before] ?? (typeof value === "boolean" ? false : null)),
+    const changes = Object.entries(stored).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before?.[key as keyof typeof before] ?? (typeof value === "boolean" ? false : null)),
     );
-    if (changes.length > 0) tables.friend.change(id, Object.fromEntries(changes));
+    if (!before) tables.friend.put(id, { ...Object.fromEntries(changes), peer, own, relays: named });
+    else if (changes.length > 0) tables.friend.change(id, Object.fromEntries(changes));
   }
 
   function accept(hello: HelloItem, verdict: Verdict) {
@@ -210,7 +211,8 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
   }
 
   const loop = createLoop(async () => {
-    if (!relays.pool()) return true;
+    // Another device of mine may have removed or blocked whoever says hello.
+    if (!relays.pool() || !relays.isUpToDate()) return true;
     batch(readHellos);
     const current = epoch.value;
     if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();

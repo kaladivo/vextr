@@ -213,7 +213,7 @@ test("the phone plans a notice for the day before offers end", async () => {
   expect(ana.planned.size).toBe(0);
 }, 60_000);
 
-test("a new offer is announced also when the system starts the app for every look, and only once", async () => {
+test("a new offer is announced once, whether the app was asleep or the system starts it for every look", async () => {
   const local = new Map();
   const [ana, ben] = [await newPhone(local), await newPhone()];
   await meet(ana, ben);
@@ -221,6 +221,22 @@ test("a new offer is announced also when the system starts the app for every loo
   await eventually(() => titles(ana).includes("Kolo"), "the first offer");
   await Bun.sleep(500);
   ana.setActive(false);
+  const wake = async () => {
+    await eventually(() => isSent(ben), "the change");
+    await Bun.sleep(500);
+    await ana.wake();
+    return ana.shown;
+  };
+  publish(ben, "Lampa", { to: "friends" });
+  expect(await wake()).toEqual([{ type: "offers", count: 1 }]);
+  expect(await wake()).toHaveLength(1);
+  const tent = publish(ben, "Stan", { to: "friends" });
+  expect((await wake()).slice(1)).toEqual([{ type: "offers", count: 2 }]);
+  ben.offers.end(tent);
+  expect(await wake()).toHaveLength(2);
+  publish(ben, "Vařič", { to: "friends" });
+  expect((await wake()).slice(2)).toEqual([{ type: "offers", count: 2 }]);
+
   const look = async () => {
     const again = await coldStart(ana, local);
     await again.wake();
