@@ -1,3 +1,4 @@
+import { cs as app } from "../../../app/src/i18n/cs";
 import type { Texts } from "./index";
 
 export const cs: Texts = {
@@ -383,10 +384,96 @@ export const cs: Texts = {
       nip98: "Jak aplikace podepisuje svoje dotazy.",
     },
   },
+  rules: {
+    title: "Pravidla a bezpečnost",
+    description: "Co do aplikace Vextr nepatří, jak funguje blokování a nahlašování a jak chráníme děti.",
+    lead: "Vextr je trh mezi kamarády a lidmi, které znají. Používat ho můžou lidé od 18 let.",
+    list: {
+      title: "Co do aplikace Vextr nepatří",
+      items: app.start.rules.items,
+      note: "Nabídky ani lidi, kteří tahle pravidla porušují, netolerujeme. Nikdo nabídky předem nekontroluje.",
+    },
+    report: {
+      title: "Jak nahlašovat a blokovat",
+      where: "Otevři menu u nabídky nebo v chatu a vyber nahlášení nebo blokování. Zprávu v chatu nahlásíš, když ji podržíš.",
+      what: "Obojí ti nabídku skryje a ukončí chat o ní. Druhá strana vidí, že chat skončil, ale ne proč. Nahlášení zůstává na tvých zařízeních, dokud nám nepošleš i e-mail, který aplikace připraví.",
+      undo: "Co máš skryté, najdeš přes Trh > Filtry > Skryté, blokované lidi a chaty v Lidé > Blokovaní lidé.",
+      limits: "Nabídky a chaty jsou zašifrované na Nostr relayích, které provozují jiní. Neumíme je číst, mazat je tam ani zjistit jejich autory. Když nám napíšeš o nelegálním obsahu, smažeme jeho fotky z našeho serveru pro fotky.",
+    },
+    children: {
+      title: "Bezpečnost dětí",
+      zero: "Vextr netoleruje žádné sexuální zneužívání, vykořisťování ani jakýkoliv obsah ubližující dětem.",
+      report: "Nahlásit to můžeš přímo v aplikaci u každé nabídky, chatu nebo zprávy s důvodem „Ubližování dětem“, nebo napiš na {email}. Neposílej nám fotky. Pokud je dítě v bezprostředním ohrožení, zavolej nejdřív policii.",
+      police: "Sexuální zneužívání a vykořisťování dětí hlásíme policii a nelegální fotky odstraňujeme z našeho serveru pro fotky.",
+    },
+    contact: {
+      title: "Kontakt",
+      text: "Otázky, hlášení nelegálního obsahu nebo podněty k bezpečnosti: {email}.",
+    },
+  },
+  policy: {
+    title: "Zásady soukromí",
+    description: "Jaká data Vextr používá, kam putují, jak dlouho tam zůstávají, které služby část z nich vidí a jak smazat účet.",
+    lead: "Vextr nepotřebuje registraci ani telefonní číslo. Tahle stránka popisuje, s jakými daty aplikace pracuje, kam putují, jak dlouho tam zůstávají a jak smazat účet.",
+    data: {
+      title: "S jakými daty Vextr pracuje",
+      text: "Tvůj účet vznikne přímo v zařízení z náhodného obnovovacího klíče. Vybereš si, jestli přidáš jméno, profilovou fotku, telefonní číslo, kontakty z telefonu, Nostr npub, nabídky, fotky nebo zprávy v chatu. Jména kontaktů zůstávají v zařízení a v jeho šifrované synchronizaci. Při kontrole, která čísla používají Vextr, se nikdy neposílají.",
+    },
+    device: {
+      title: "Tvoje zařízení",
+      text: "Drží tvůj obnovovací klíč, kontakty, kamarády, nabídky, chaty a nastavení, dokud účet nesmažeš. iPhone si může obnovovací klíč nechat i po odinstalování aplikace. Pokud ho tam nechceš, smaž nejdřív účet.",
+    },
+    verifier: {
+      title: "Ověřovací server a adresáře",
+      text: "Používají se jen tehdy, když potvrdíš telefonní číslo nebo npub. Ověřovací server ho při kontrole vidí a na disk ho neukládá. Oba adresáře ho nikdy nedostanou. Každý z těchto serverů vidí tvoji IP adresu a kolik kontaktů kontroluješ, ale ne které. Kvůli kvótám a limitům ukládají jen hashe: u IP adres na jeden den, u čísel a npubů nejvýše na 2 roky od posledního potvrzení.",
+    },
+    sms: {
+      title: "Poskytovatel SMS: Prelude",
+      text: "Používá se jen při potvrzení telefonního čísla. Ověřovací server pošle tvoje číslo službě Prelude, která doručí a zkontroluje SMS kód. Prelude vidí tvoje číslo a čas odeslání i kontroly kódu, nikdy tvoji IP adresu, kontakty, nabídky ani chaty. Pevnou dobu smazání Prelude neuvádí.",
+    },
+    relays: {
+      title: "Nostr relaye",
+      text: "Přenášejí zašifrované nabídky, chaty a zprávy mezi kamarády a veřejné hashe potvrzených čísel a npubů. Nabídky ani chaty nepřečtou, ale vidí IP adresy, časy a velikosti zpráv a na jaké klíče se připojení ptá nebo jim něco posílá.",
+      time: "Nabídka vyprší 2 až 4 týdny od chvíle, kdy její autor naposledy otevřel Vextr. Vextr žádá relaye, ať zašifrované kopie nabídek smažou po 35 dnech, chaty po 90 dnech a veřejné hashe nejpozději po 1 roce. Zprávy mezi kamarády žádný konec nemají. Relaye jsou nezávislé a nikdo je nedonutí cokoliv smazat.",
+    },
+    sync: {
+      title: "Synchronizační servery",
+      text: "Ukládají end-to-end šifrované kopie tvých kontaktů, nabídek, chatů a nastavení, aby se tvoje zařízení synchronizovala. Otevře je jen tvůj obnovovací klíč. Tyhle servery vidí tvoji IP adresu, kdy se zařízení synchronizuje a přibližnou velikost dat. O žádné pevné době smazání nevíme. Vlastní servery si můžeš vybrat přes Účet > Síť.",
+    },
+    photos: {
+      title: "Servery pro fotky",
+      text: "Z fotek se smaže poloha a zašifrují se v zařízení ještě před nahráním. Když nic nezměníš, každá jde na náš server media.vextr.app a na nostr.download, který provozuje někdo jiný podle vlastních pravidel. Oba vidí velikost souboru, časy nahrání i stažení a IP adresy.",
+      time: "Náš server soubor smaže 90 dní po posledním nahrání, nebo dřív, když dojde místo. Dokud nabídka běží, aplikace její fotky v případě potřeby nahraje znovu. Když fotku odebereš, ukončíš nabídku nebo smažeš účet, Vextr servery požádá o její smazání.",
+    },
+    push: {
+      title: "Push servery",
+      text: "Používají se jen tehdy, když necháš Vextr budit jinou aplikací, nebo když ti prohlížeč smí dát vědět, i když je Vextr zavřený. Když něco přijde, náš push server push.vextr.app pošle zašifrovaný signál přes server té aplikace nebo prohlížeče, třeba od Googlu, Mozilly, Applu nebo ntfy. Ten vidí tvoji IP adresu, že používáš Vextr a kdy něco přijde. Náš server vidí tvoji IP adresu, které klíče patří k tvému zařízení, a když push používají obě strany, i to, které klíče si spolu píšou. Jména, čísla ani zprávy nevidí ani jeden.",
+      time: "Náš server si seznam klíčů a adresu, na kterou signál posílá, nechává nejvýše 15 dní od chvíle, kdy je aplikace naposledy obnovila. Když to vypneš nebo v tom zařízení smažeš účet, aplikace požádá o smazání hned. IP adresy ukládá jen jako hashe, na jeden den. Ostatní servery mají vlastní pravidla. Ověřovací server dnes běží u stejného provozovatele, který by si klíče mohl spojit s tvým číslem.",
+    },
+    others: {
+      title: "Další služby",
+      text: "Kurz bitcoinu bere aplikace ze tří veřejných zdrojů a web.vextr.app se načítá z webhostingu. Vidí tvoji IP adresu a čas. Pokud připojíš Nostr, uvidí tvůj npub a IP adresu relaye s nostrovými profily a seznamy kontaktů, a když zvolíš „Najít kontakty z Linky“, tak i dva relaye Linky.",
+    },
+    limits: {
+      title: "Dnešní omezení",
+      text: "Ověřovací server i oba adresáře dnes běží u jednoho provozovatele. Dohromady by mohly odvodit klíče k okruhům kontaktů, číst nabídky sdílené přes telefonní kontakty a zjistit, jaká čísla má autor uložená. Nabídek jen pro kamarády ani soukromých chatů se to netýká. Kdo má tvoje číslo, může zjistit, že je v aplikaci Vextr potvrzené. Vextr je zatím v rané verzi a jeho kód ani protokol ještě nikdo neauditoval.",
+      more: "Všechny podrobnosti",
+    },
+    delete: {
+      title: "Smazání účtu",
+      text: "Účet můžeš kdykoliv smazat v aplikaci přes Účet > Smazat účet, nebo obnovovacím klíčem na {delete}. Tím skončí tvoje nabídky, zruší se potvrzení čísla i npubu, servery dostanou žádost o smazání tvých fotek a zmizí data v tomhle zařízení. Nikdo ale nedonutí relaye a synchronizační servery smazat kopie, které už mají. Nabídky, chaty a synchronizovaná data tam zůstávají zašifrované.",
+    },
+    contact: {
+      title: "Kontakt",
+      text: "S otázkami nebo žádostmi ohledně soukromí napiš na {email}.",
+    },
+  },
   footer: {
     tagline: "Otevřený trh mezi kamarády a lidmi, které znají.",
     network: "Jak funguje síť",
     friends: "Jak fungují kamarádi kamarádů",
+    rules: "Pravidla a bezpečnost",
+    privacy: "Zásady soukromí",
     code: "Zdrojový kód",
     protocol: "Protokol",
     ownServer: "Spustit vlastní server",

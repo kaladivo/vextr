@@ -39,6 +39,15 @@ export function SearchHeader({
 }
 
 const styles = StyleSheet.create({
-  header: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 4, paddingLeft: 8, paddingRight: 16 },
+  header: {
+    minHeight: 60,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingLeft: 8,
+    paddingRight: 16,
+    paddingTop: 4,
+    paddingBottom: 8,
+  },
   field: { flex: 1 },
 });

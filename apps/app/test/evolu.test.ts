@@ -45,7 +45,7 @@ test("rows sync between two devices, also when removed and written again", async
   const theirs = await openTables(second);
   await eventually(isSynced(second), "the second device is synced");
   await second.catchUp();
-  expect(theirs.mark.get(id)).toEqual({ id, offer: "a", saved: true, hidden: null });
+  expect(theirs.mark.get(id)).toEqual({ id, offer: "a", saved: true, hidden: null, reported: null });
   // Tables with an underscore stay on the device.
   expect(theirs._wrap.rows().size).toBe(0);
 
@@ -101,7 +101,7 @@ test("what a full disk refused is saved later, with the newest values", async ()
   await first.close();
   const again = await device.open(secret);
   const rows = (await openTables(again)).mark.rows();
-  expect([...rows.values()]).toEqual([{ id: kept, offer: "a", saved: true, hidden: true }]);
+  expect([...rows.values()]).toEqual([{ id: kept, offer: "a", saved: true, hidden: true, reported: null }]);
   await again.close();
 });
 

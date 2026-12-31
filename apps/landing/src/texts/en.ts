@@ -1,3 +1,5 @@
+import { en as app } from "../../../app/src/i18n/en";
+
 export const en = {
   meta: {
     title: "Vextr: bitcoin for cash, things, and services among friends",
@@ -381,10 +383,96 @@ export const en = {
       nip98: "How the app signs its lookups.",
     },
   },
+  rules: {
+    title: "Rules and safety",
+    description: "What has no place on Vextr, how blocking and reporting work, and our standards on child safety.",
+    lead: "Vextr is a market among friends and the people they know. You must be 18 or older to use it.",
+    list: {
+      title: "What has no place on Vextr",
+      items: app.start.rules.items,
+      note: "We do not tolerate offers or people that break these rules. Nobody checks offers before they appear.",
+    },
+    report: {
+      title: "How to report and block",
+      where: "Open the menu of an offer or a chat and choose to report or block, or hold a message in a chat to report it.",
+      what: "Both hide the offer from you and end the chat about it. The other person sees that the chat ended, but not why. A report stays on your devices unless you also send us the email that the app prepares.",
+      undo: "You find what you hid under Market > Filters > Hidden, and blocked people and chats under People > Blocked people.",
+      limits: "Offers and chats are encrypted on Nostr relays run by others. We cannot read them, delete them there, or identify their authors. If you write to us about illegal content, we delete its photos from our own photo server.",
+    },
+    children: {
+      title: "Child safety",
+      zero: "Vextr has zero tolerance for child sexual abuse, exploitation, or any content that harms children.",
+      report: "You can report it in the app on any offer, chat, or message with the reason “Harm to a child”, or write to {email}. Do not send us pictures. If a child is in immediate danger, call your local police first.",
+      police: "We report child sexual abuse and exploitation to the police and remove illegal photos from our photo server.",
+    },
+    contact: {
+      title: "Contact",
+      text: "Questions, reports of illegal content, or safety concerns: {email}.",
+    },
+  },
+  policy: {
+    title: "Privacy policy",
+    description: "What data Vextr uses, where it goes, how long it stays, which services see parts of it, and how to delete your account.",
+    lead: "Vextr needs no sign-up form and no phone number. This page explains what data the app handles, where it goes, how long it stays, and how to delete your account.",
+    data: {
+      title: "What data Vextr handles",
+      text: "Your account is created on your device from a random recovery key. You choose whether to add a name, profile photo, phone number, phone contacts, Nostr npub, offers, photos, or chat messages. Names of your contacts stay on your device and in its encrypted sync. They are never sent when Vextr checks which numbers use it.",
+    },
+    device: {
+      title: "Your device",
+      text: "Holds your recovery key, contacts, friends, offers, chats, and settings until you delete the account. An iPhone can keep the recovery key even after you uninstall the app, so delete the account first if you want it gone.",
+    },
+    verifier: {
+      title: "Verifier and directories",
+      text: "Used only if you confirm a phone number or npub. The verifier sees it while checking and never writes it to disk. The two directories never receive it. Each of these servers sees your IP address and how many contacts you check, but not which ones. For quotas and limits they store only hashes: those of IP addresses for a day, those of numbers and npubs for up to 2 years after you last confirmed them.",
+    },
+    sms: {
+      title: "SMS provider: Prelude",
+      text: "Used only if you confirm a phone number. The verifier sends your number to Prelude, which delivers and checks the SMS code. Prelude sees your number and when the code was sent and checked, never your IP address, contacts, offers, or chats. Prelude does not state a fixed deletion period.",
+    },
+    relays: {
+      title: "Nostr relays",
+      text: "Carry encrypted offers, chats, and messages between friends, plus public hashes of confirmed numbers and npubs. They cannot read offers or chats, but they see IP addresses, times and sizes of messages, and which keys a connection asks for or sends to.",
+      time: "An offer runs out 2 to 4 weeks after its author last opened Vextr. Vextr asks relays to drop their encrypted copies of offers after 35 days, chats after 90 days, and the public hashes after 1 year at most. Messages between friends have no end date. Relays are independent, and nobody can force them to delete anything.",
+    },
+    sync: {
+      title: "Sync servers",
+      text: "Store end-to-end encrypted copies of your contacts, offers, chats, and settings, so that your devices stay in sync. Only your recovery key opens them. These servers see your IP address, when your device syncs, and the rough size of the data. We know of no fixed deletion period. You can choose your own servers under Account > Network.",
+    },
+    photos: {
+      title: "Photo servers",
+      text: "Location data is removed from photos, and they are encrypted on your device before upload. By default each one goes to our server, media.vextr.app, and to nostr.download, which somebody else runs by their own rules. Both see the size of the file, the times of upload and download, and IP addresses.",
+      time: "Our server deletes a file 90 days after its last upload, or sooner when the disk is full. While an offer runs, the app uploads its photos again when needed. Vextr asks the servers to delete a photo when you remove it, end the offer, or delete your account.",
+    },
+    push: {
+      title: "Push servers",
+      text: "Used only if you let another app wake Vextr, or let your browser tell you about news while Vextr is closed. When something arrives, our push server, push.vextr.app, sends an encrypted signal through the server of that app or browser, for example from Google, Mozilla, Apple, or ntfy. That server sees your IP address, that you use Vextr, and when something arrives. Ours sees your IP address, which keys belong to your device, and which of them chat with each other when both sides use push. Neither sees names, numbers, or messages.",
+      time: "Our server keeps the list of keys, with the address that the signal goes to, for up to 15 days after the app last renewed it. When you turn this off or delete your account on that device, the app asks for it to be deleted right away. IP addresses are stored only as hashes, for a day. The other servers follow their own rules. The same operator runs the verifier today, and could connect the keys with your number.",
+    },
+    others: {
+      title: "Other services",
+      text: "Three public price sources give the app the bitcoin rate, and the web host serves the app at web.vextr.app. They see your IP address and the time. If you connect Nostr, the relays that hold Nostr profiles and contact lists see your npub and IP address, and so do two Linky relays if you choose “Find Linky contacts”.",
+    },
+    limits: {
+      title: "Limits today",
+      text: "One operator runs the verifier and both directories today. Together they could work out the keys to contact circles, read offers shared through phone contacts, and see which numbers an author saved. Offers for friends only and private chats are not affected. Anyone who has your number can find out that it is confirmed in Vextr. Vextr is early software, and nobody has audited its code or protocol yet.",
+      more: "All the details",
+    },
+    delete: {
+      title: "Deleting your account",
+      text: "Delete your account anytime in the app under Account > Delete account, or with your recovery key at {delete}. This ends your offers, withdraws your confirmed number and npub, asks the photo servers to delete your photos, and removes the data on that device. Nobody can force relays and sync servers to delete the copies they already have. Offers, chats, and synced data stay encrypted there.",
+    },
+    contact: {
+      title: "Contact",
+      text: "For questions or requests about privacy, write to {email}.",
+    },
+  },
   footer: {
     tagline: "An open marketplace among friends and the people they know.",
     network: "How the network works",
     friends: "How friends of friends works",
+    rules: "Rules and safety",
+    privacy: "Privacy policy",
     code: "Source code",
     protocol: "Protocol",
     ownServer: "Run your own server",

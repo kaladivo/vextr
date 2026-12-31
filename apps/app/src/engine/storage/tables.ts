@@ -113,7 +113,7 @@ const SYNCED = {
     left: maybe(flag()),
   },
   /** What I did with offers of others, by offer key. */
-  mark: { offer: text(), saved: maybe(flag()), hidden: maybe(flag()) },
+  mark: { offer: text(), saved: maybe(flag()), hidden: maybe(flag()), reported: maybe(flag()) },
   hiddenCircle: { route: json<StoredRoute>(), hidden: flag() },
 } as const satisfies Record<string, Columns>;
 

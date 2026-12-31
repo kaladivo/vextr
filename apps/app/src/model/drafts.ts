@@ -1,4 +1,5 @@
 import { type BitcoinNetwork, OFFER_LIMITS, PAYMENTS, readPayments } from "@vextr/core";
+import { forbiddenWord } from "./forbidden";
 import type { OfferCard, OfferDetail } from "./market";
 import type { AudienceFacts } from "./offers";
 import type { Outcome } from "./outcome";
@@ -68,6 +69,7 @@ export type DraftProblem =
   | { readonly step: "side"; readonly reason: "nothing chosen" }
   | { readonly step: "price"; readonly reason: "invalid amount" | "min above max" }
   | { readonly step: "words"; readonly reason: "no text" | "title too long" | "text too long" | "photo failed" }
+  | { readonly step: "words"; readonly reason: "forbidden"; readonly word: string }
   | { readonly step: "where"; readonly reason: "no mode" | "no area" | "no payment" | "no network" }
   | { readonly step: "audience"; readonly reason: "nobody chosen" };
 
@@ -234,11 +236,13 @@ export function previewOf(
 
 export function draftProblems(draft: OfferDraft): readonly DraftProblem[] {
   const { type, side, title, text, photos, inPerson, remote, areas, audience } = draft;
+  const word = forbiddenWord(`${title} ${text}`);
   const problems: (DraftProblem | false)[] = [
     type === null && { step: "type", reason: "nothing chosen" },
     side === null && { step: "side", reason: "nothing chosen" },
     priceProblem(draft),
     type !== "bitcoin" && !title.trim() && !text.trim() && { step: "words", reason: "no text" },
+    word !== null && { step: "words", reason: "forbidden", word },
     title.length > MAX_TITLE && { step: "words", reason: "title too long" },
     text.length > MAX_DESCRIPTION && { step: "words", reason: "text too long" },
     photos.some(({ state }) => state === "failed") && { step: "words", reason: "photo failed" },

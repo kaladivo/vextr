@@ -151,6 +151,22 @@ export const en = {
       alreadyUse: "I already use Vextr",
       haveAccount: "I have an account",
     },
+    rules: {
+      title: "Before you start",
+      intro: "Vextr is a market among friends and the people they know. Some things have no place here:",
+      items: {
+        illegal: "Anything illegal or stolen",
+        weaponsDrugs: "Weapons, ammunition, drugs, prescription medicines, tobacco, and vapes",
+        sexual: "Sexual content and services",
+        children: "Anything that harms or exploits children",
+        harassment: "Threats, hate, and harassment",
+        scams: "Scams and false descriptions",
+      },
+      noTolerance: "We do not tolerate offers or people that break these rules. Report them, and block anyone who bothers you. Nobody checks offers before you see them.",
+      age: "Vextr is for people aged 18 or older.",
+      agree: "I agree",
+      privacyLink: "Privacy policy",
+    },
     restore: {
       title: "Restore your account",
       body:
@@ -301,7 +317,6 @@ export const en = {
       explainer: {
         title: "Find people you know",
         body: "Vextr checks which saved numbers use Vextr and connects you through shared contacts. Names are never sent in the lookup, and numbers are coded before lookup.",
-        allow: "Allow contacts",
         skip: "Skip for now",
       },
       picker: {
@@ -578,11 +593,15 @@ export const en = {
     pick: "Open an offer to see it here",
     pickMyOffer: "Open one of your offers to see it here",
     circleHiddenToast: "Circle hidden.",
-    hiddenCircles: {
-      title: "Hidden circles",
-      body: "Offers that arrive only through these circles stay off your market.",
-      empty: "No hidden circles.",
-      show: "Show again",
+    hidden: {
+      title: "Hidden",
+      circlesHeading: "Hidden circles",
+      circlesBody: "Offers that arrive only through these circles stay off your market.",
+      offersHeading: "Hidden offers",
+      empty: "Nothing is hidden.",
+      youHid: "You hid it",
+      youReported: "You reported it",
+      showAgain: "Show again",
     },
     refreshA11y: "Refresh offers",
     newOffersPill: {
@@ -792,6 +811,12 @@ export const en = {
       save: "Save offer",
       unsave: "Remove saved",
       hideOffer: "Hide offer",
+      reportOffer: "Report offer",
+      blockAuthor: "Block author",
+      blockAuthorConfirm: {
+        title: "Block the author of this offer?",
+        body: "You will not see this offer again, and they cannot write to you about it. Vextr cannot tell which other offers are theirs, because offers do not say who wrote them. They only see that a chat about it has ended.",
+      },
       hideCircle: "Hide everything from this circle",
       hideCircleConfirm: {
         title: "Hide everything from this circle?",
@@ -849,6 +874,7 @@ export const en = {
       },
       endedNote: "This offer has ended.",
       pausedNote: "This offer is paused. It may come back.",
+      hiddenByYouNote: "You hid this offer.",
       yoursNote: "This is your offer.",
       manageOffer: "Manage offer",
     },
@@ -961,6 +987,8 @@ export const en = {
       photoTooLarge: "This photo is over 5 MB. Choose a smaller one.",
       photoUploadFailed:
         "Could not upload this photo. Check your connection and try again.",
+      forbiddenWordError:
+        "This offer contains \"{word}\", which is not allowed by Vextr's rules. Change the text to continue.",
       missingTextError:
         "Add a title or short description so people know what this is.",
     },
@@ -1193,10 +1221,13 @@ export const en = {
         body: "You will stop getting messages here. Messages already sent remain on the other person's device.",
         confirm: "Leave",
       },
+      report: "Report",
       blockPerson: "Block",
       blockConfirm: {
         title: "Block this person?",
-        body: "They will not be able to message you in this chat. If you share a contact, offers can still pass through that contact's circle.",
+        body: "They cannot write to you in this chat any more, and their offer disappears from your market. You may still see other offers of theirs, because Vextr cannot tell that they belong together.",
+        bodyMine: "They cannot write to you in this chat any more. Vextr cannot recognise them if they ask about another offer of yours.",
+        friendToo: "They are also removed from your friends and blocked in other chats where they proved who they are, and your offers stop going through their contact. Offers can still pass through another contact you share.",
         confirm: "Block",
       },
       youLeft: "You left this chat.",
@@ -1392,6 +1423,44 @@ export const en = {
     },
   },
 
+  report: {
+    titleOffer: "Report this offer",
+    titlePerson: "Report this person",
+    titleMessage: "Report this message",
+    submit: "Report",
+    reasons: {
+      scam: "Scam or false description",
+      goods: "Weapons, drugs, or other forbidden goods",
+      sexual: "Sexual content or services",
+      hate: "Threats, hate, or harassment",
+      child: "Harm to a child",
+      other: "Something else against the rules",
+    },
+    shortReasons: {
+      scam: "scam",
+      goods: "forbidden goods",
+      sexual: "sexual content",
+      hate: "harassment",
+      child: "harm to a child",
+      other: "against the rules",
+    },
+    whatHappens: "This hides the offer from your market and blocks any chat about it. Nobody else is told automatically. On the next step you can write to us.",
+    whatHappensToPerson: "This blocks them in this chat. Vextr cannot recognise them in other chats, so nobody else is told.",
+    done: {
+      title: "Reported",
+      bodyOffer: "The offer is gone from your market. The people who run Vextr do not receive reports automatically. If something breaks the law or you want a reply, write to us. We will see your email address, and email is not end-to-end encrypted.",
+      bodyPerson: "This chat is closed and blocked. The people who run Vextr do not receive reports automatically. If something breaks the law or you want a reply, write to us. We will see your email address, and email is not end-to-end encrypted.",
+      childDanger: "If a child is in danger, call the police first. Do not send us pictures.",
+      writeUs: "Write to us",
+    },
+    mail: {
+      subject: "Report: {reason}",
+      bodyOffer: "What happened:\n\n\nOffer: {title}\n{excerpt}",
+      bodyMessage: "What happened:\n\n\nMessage:\n{excerpt}",
+      photos: "Photos: {urls}",
+    },
+  },
+
   people: {
     title: "People",
     pick: "Pick a friend or a club",
@@ -1525,13 +1594,15 @@ export const en = {
       block: "Block",
       blockConfirm: {
         title: "Block {name}?",
-        body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Offers can still pass through a shared contact.",
+        body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Chats in which they proved who they are end, too. Offers can still pass through a shared contact.",
         confirm: "Block",
       },
     },
     blocked: {
       heading: "Blocked people",
-      note: "Blocked people get no offers from you directly, and blocking here does not close existing chats. Unblocking someone does not reconnect you. Use a new QR code or link to become friends again.",
+      note: "Blocked people cannot message you in blocked chats and get no offers from you directly. Unblocking a chat shows the offer again, but does not reopen the chat. Unblocking a friend does not reconnect you, and leaves \"Leave out\" on for their number.",
+      friendsHeading: "Blocked friends",
+      chatsHeading: "Blocked chats",
       empty: "Nobody is blocked.",
       unblock: "Unblock",
     },
@@ -1871,6 +1942,18 @@ export const en = {
       diagnosticsSuccess: "Diagnostics ready to share.",
       diagnosticsError: "Could not export diagnostics. Try again.",
     },
+    safety: {
+      title: "Rules and safety",
+      reportsTitle: "How reports work",
+      reportsBody: "When you report an offer, it disappears from your market and any chat about it is blocked. Nobody at Vextr decides about offers, and we cannot delete them from relays run by others. If something breaks the law, write to us: we delete illegal photos from our own server and report child abuse to the police.",
+      childrenTitle: "Child safety",
+      childrenBody: "Vextr has zero tolerance for child abuse or exploitation. Report it in the app or write to {email} without sending pictures. If a child is in danger, call the police first. We delete illegal photos from our server and report child abuse to the police.",
+    },
+    contact: {
+      title: "Contact us",
+      body: "Write to us if you need help, want to report something illegal, or have a question about Vextr. Email is not end-to-end encrypted, and we will see your email address.",
+      openMail: "Write email",
+    },
     deleteAccount: {
       action: "Delete account",
       confirmTitle: "Delete your account?",
@@ -1891,7 +1974,7 @@ export const en = {
       limits:
         "Relays, sync servers, and other devices cannot be forced to delete copies they already hold. What servers keep of your offers, chats, and photos stays encrypted. On a phone, delete the Vextr app too.",
       lostKey:
-        "Lost your recovery key? Nobody can delete the account for you, and your offers end by themselves within 28 days after you last opened Vextr. Write to mail@davenov.com if you have questions.",
+        "Lost your recovery key? Nobody can delete the account for you, and your offers end by themselves within 28 days after you last opened Vextr. Write to {email} if you have questions.",
       unreachable: "No server answered, so nothing was deleted. Check your internet connection and try again.",
       nothingFound: "Servers have nothing stored for this key, so there was nothing to delete. Check that it is the right key.",
       incomplete: "Some servers did not answer, so not everything could be deleted. Try again in a moment.",

@@ -151,6 +151,6 @@ const styles = StyleSheet.create({
   tab: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "auto", paddingHorizontal: 8 },
   label: { flexShrink: 1 },
   strip: { flexGrow: 0, flexShrink: 0 },
-  stripContent: { gap: space.tight, paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 12 },
+  stripContent: { gap: space.tight, paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 8 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: space.tight },
 });

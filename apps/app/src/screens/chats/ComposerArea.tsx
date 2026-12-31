@@ -193,7 +193,7 @@ function Waiting({
           </View>
         ))}
       </ScrollView>
-      <Text variant="meta" colour="ink2">
+      <Text variant="meta" colour="ink2" style={styles.helper}>
         {t("chats.chat.photoHelper")}
       </Text>
     </View>
@@ -216,12 +216,21 @@ function DropHere() {
 
 const styles = StyleSheet.create({
   composer: { paddingBottom: 4 },
-  problem: { paddingHorizontal: space.margin, paddingBottom: 4 },
+  problem: { paddingHorizontal: space.margin, paddingBottom: 10 },
   settings: { alignSelf: "flex-start", marginTop: 8 },
-  reply: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 24, paddingRight: 8, paddingTop: 4 },
+  reply: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingLeft: 24,
+    paddingRight: 8,
+    paddingTop: space.seam,
+    paddingBottom: 6,
+  },
   quote: { flex: 1, minWidth: 0, borderLeftWidth: 2, paddingLeft: 10 },
-  waiting: { gap: 6, paddingTop: 8 - OUTSIDE, paddingHorizontal: space.margin },
-  photos: { gap: 8, paddingTop: OUTSIDE, paddingRight: OUTSIDE },
+  waiting: { gap: 6, paddingBottom: 6 },
+  photos: { gap: 8, paddingTop: OUTSIDE, paddingHorizontal: space.margin },
+  helper: { paddingHorizontal: space.margin },
   photo: { width: 84, height: 84, borderRadius: radius.small },
   remove: {
     position: "absolute",

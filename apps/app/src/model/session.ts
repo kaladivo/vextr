@@ -6,7 +6,12 @@ export type Session =
   /** No account on this device: Welcome. */
   | { readonly state: "none" }
   | { readonly state: "restoring"; readonly step: RestoreStep }
+  /** An account that has not agreed to the rules yet, or only to older ones. Nothing else opens before `agreeToRules`. */
+  | { readonly state: "rules" }
   | { readonly state: "ready" };
+
+/** Raise it when the rules change, and everybody is asked again. */
+export const RULES = 1;
 
 /** Nothing is sent to anyone during these steps. */
 export type RestoreStep =
@@ -30,6 +35,7 @@ export type SessionModel = {
   useSession(): Session;
   /** Makes an account without asking for anything. */
   lookAround(): void;
+  agreeToRules(): void;
   /** Accepts any spacing and letter case. */
   restore(recoveryKey: string): Promise<Outcome<Reason<"invalid">>>;
   keepWaiting(): void;

@@ -1,11 +1,22 @@
 import { Activity, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import { I18nProvider, useI18n } from "@/i18n";
 import { Icon } from "./Icon";
 import { Logo, LogoMark } from "./Logo";
 import { Badge, type Destination, Tab } from "./TabBar";
 import { Text } from "./Text";
-import { type ListName, PaneContext, radius, useColours, useFrame, useRoom } from "./theme";
+import {
+  type ListName,
+  type Pane,
+  PaneContext,
+  radius,
+  ThemeProvider,
+  useColours,
+  useFrame,
+  useMode,
+  useRoom,
+} from "./theme";
 import { Touch } from "./Touch";
 
 type RailProps = {
@@ -130,6 +141,37 @@ function NewOffer({ label, href, chosen, onPress }: NonNullable<RailProps["newOf
   );
 }
 
+/**
+ * Without Activity a hidden list measures no height and renders all of its rows. But React 19.3 loses a context that
+ * changes while the Activity is hidden, so everything that can change behind an open page is provided again inside of it.
+ */
+function List({
+  isShown,
+  pane,
+  children,
+}: {
+  readonly isShown: boolean;
+  readonly pane: Pane;
+  readonly children: ReactNode;
+}) {
+  const mode = useMode();
+  const { language } = useI18n();
+  const insets = useSafeAreaInsets();
+  return (
+    <Activity mode={isShown ? "visible" : "hidden"}>
+      <ThemeProvider mode={mode}>
+        <I18nProvider language={language}>
+          <SafeAreaInsetsContext value={insets}>
+            <PaneContext value={pane}>
+              <View style={[styles.list, { width: pane.width }]}>{children}</View>
+            </PaneContext>
+          </SafeAreaInsetsContext>
+        </I18nProvider>
+      </ThemeProvider>
+    </Activity>
+  );
+}
+
 /** `wide list` is a list with nothing to open, which gets all the room. */
 export type Shown = "both" | "list" | "wide list" | "detail";
 
@@ -169,16 +211,13 @@ export function DesktopFrame({
             style={[shown === "both" ? { width: left } : styles.alone, shown === "detail" && styles.hidden]}
           >
             {lists.map(({ name, screen }) => (
-              // Without Activity a hidden list measures no height and renders all of its rows.
-              <Activity key={name} mode={name === open && shown !== "detail" ? "visible" : "hidden"}>
-                <View style={[styles.list, { width: widthOf(name) }]}>
-                  <PaneContext
-                    value={{ width: widthOf(name), left: 16, right: 16, isAlone: shown !== "both", isList: true }}
-                  >
-                    {screen}
-                  </PaneContext>
-                </View>
-              </Activity>
+              <List
+                key={name}
+                isShown={name === open && shown !== "detail"}
+                pane={{ width: widthOf(name), left: 16, right: 16, isAlone: shown !== "both", isList: true }}
+              >
+                {screen}
+              </List>
             ))}
             {tabBar}
           </View>

@@ -10,7 +10,9 @@ import { type Anchor, Menu, type MenuItem } from "@/ui/Menu";
 import { Sheet } from "@/ui/sheet";
 import { lookOf } from "@/ui/people/look";
 import { AskFriendSheet, type FriendToAsk } from "@/screens/shared/AskFriendSheet";
+import { BlockSheet } from "@/screens/shared/BlockSheet";
 import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
+import { ReportChatSheet } from "./ReportChatSheet";
 import { friendToAsk } from "@/screens/shared/Connections";
 import { ChatConnections } from "./Connections";
 import { SafetySheet, safetyTitle } from "./Safety";
@@ -21,7 +23,7 @@ export const useOpenOffer = ({ mine, id }: Chat["offer"]) => {
   return () => router.push({ pathname: mine ? "/my-offer/[id]" : "/offer/[id]", params: { id } });
 };
 
-type Page = "connection" | "safety" | "leave" | "block";
+type Page = "connection" | "safety" | "leave" | "report" | "block";
 
 /** The header with everything that belongs to its menu. */
 export function ChatTop({ chat }: { readonly chat: Chat }) {
@@ -58,8 +60,9 @@ export function ChatTop({ chat }: { readonly chat: Chat }) {
       danger: true,
       onPress: () => setPage("leave"),
     },
-    (phase.type === "open" || isRequest) && {
-      icon: "alert",
+    { icon: "alert", label: t("chats.chat.report"), danger: true, onPress: () => setPage("report") },
+    phase.type !== "blocked" && {
+      icon: "hidden",
       label: t("chats.chat.blockPerson"),
       danger: true,
       onPress: () => setPage("block"),
@@ -102,15 +105,8 @@ export function ChatTop({ chat }: { readonly chat: Chat }) {
         danger
         onConfirm={() => model.chats.leave(id)}
       />
-      <ConfirmSheet
-        open={page === "block"}
-        onClose={close}
-        title={t("chats.chat.blockConfirm.title")}
-        body={t("chats.chat.blockConfirm.body")}
-        confirm={t("chats.chat.blockConfirm.confirm")}
-        danger
-        onConfirm={() => model.chats.block(id)}
-      />
+      <ReportChatSheet chat={chat} open={page === "report"} onClose={close} />
+      <BlockSheet chat={chat} open={page === "block"} onClose={close} />
       <AskFriendSheet friend={asked} about={name} onClose={() => setAsked(null)} />
     </>
   );

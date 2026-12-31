@@ -1,14 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
-import { useColours } from "../theme";
+import { space, useColours } from "../theme";
 
 /** Below this the messages have too little room, and the strip takes the place of the block. */
 const ROOM_FOR_MESSAGES = 240;
-/** The messages end a little below the trade, so that a bubble never sticks to it. */
-const EDGE = 6;
-const GAP = 6;
+const GAP = 10;
 const DURATION = 200;
+const isWeb = Platform.OS === "web";
 
 const useHeight = () => {
   const [height, setHeight] = useState(0);
@@ -28,8 +27,8 @@ export function TradeDock({
   readonly block: ReactNode;
   readonly strip: ReactNode;
   readonly folded: boolean;
-  /** The list of messages. It keeps this much free at the top. */
-  readonly children: (paddingTop: number) => ReactNode;
+  /** The list of messages. It keeps this much free at the top, and what is pinned comes first in what it scrolls. */
+  readonly children: (paddingTop: number, pinned: ReactNode) => ReactNode;
 }) {
   const [room, onRoom] = useHeight();
   const [blockHeight, onBlock] = useHeight();
@@ -48,16 +47,27 @@ export function TradeDock({
   }, [isMeasured]);
   const duration = moves ? DURATION : 0;
   const shift = isStill ? 0 : -24;
-
-  return (
-    <View style={styles.fill} onLayout={onRoom}>
-      {children((fits ? blockHeight : stripHeight) + GAP)}
+  const paddingTop = (fits ? blockHeight : stripHeight) + GAP;
+  const layers = (
+    <>
       <Layer shown={isMeasured && !showsStrip} shift={shift} duration={duration} onLayout={onBlock}>
         {block}
       </Layer>
       <Layer shown={showsStrip} shift={shift} duration={duration} onLayout={onStrip} keepsFocus>
         {strip}
       </Layer>
+    </>
+  );
+
+  return (
+    <View style={styles.fill} onLayout={onRoom}>
+      {children(
+        paddingTop,
+        isWeb && (
+          <View style={[pinned, { height: room, marginTop: -paddingTop, marginBottom: paddingTop - room }]}>{layers}</View>
+        ),
+      )}
+      {!isWeb && layers}
     </View>
   );
 }
@@ -81,15 +91,15 @@ function Layer({
   return (
     <View
       onLayout={onLayout}
-      {...(keepsFocus && Platform.OS === "web" && keepFocus)}
+      {...(keepsFocus && isWeb && keepFocus)}
       pointerEvents={shown ? "box-none" : "none"}
       aria-hidden={!shown}
       importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
-      style={[styles.layer, Platform.OS === "web" && webVisibility(shown, duration)]}
+      style={[styles.layer, isWeb && webVisibility(shown, duration)]}
     >
       <Animated.View
         style={{
-          paddingBottom: children ? EDGE : 0,
+          paddingBottom: space.seam,
           backgroundColor: colours.page,
           opacity: shown ? 1 : 0,
           transform: [{ translateY: shown ? 0 : shift }],
@@ -113,6 +123,17 @@ const webVisibility = (shown: boolean, duration: number) =>
     transitionProperty: "visibility",
     transitionDuration: `${duration}ms`,
   }) as object;
+
+// A finger or a wheel over the trade scrolls the messages only when the trade is inside of what scrolls. This box covers
+// all messages, so only the layers in it can be touched.
+const pinned = {
+  position: "sticky",
+  top: 0,
+  zIndex: 1,
+  marginHorizontal: -space.margin,
+  overflow: "hidden",
+  pointerEvents: "none",
+} as object;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: "hidden" },

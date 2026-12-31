@@ -163,6 +163,25 @@ function trouble(): DemoState {
   };
 }
 
+/** Offers and chats that somebody hid, reported and blocked. */
+function hidden(): DemoState {
+  const state = full();
+  const [first, second, third] = state.offers.filter(({ chatId, status }) => !chatId && status === "active");
+  const talk = state.chats.find(({ id }) => id === "open");
+  const isBlocked = (offerId: Id) => offerId === talk?.offer.id;
+  return {
+    ...state,
+    offers: state.offers.map((offer) => ({
+      ...offer,
+      hidden: offer === first || offer === second || offer === third || isBlocked(offer.id),
+      reported: offer === second,
+      chatId: isBlocked(offer.id) ? null : offer.chatId,
+    })),
+    chats: state.chats.map((chat) => (chat === talk ? { ...chat, phase: { type: "blocked" }, unread: 0 } : chat)),
+    hiddenCircles: [through.contact("taxi")],
+  };
+}
+
 const servers = (secondAnswers: boolean) => [
   { name: "one.directory.example", answers: true },
   { name: "two.directory.example", answers: secondAnswers },
@@ -275,6 +294,8 @@ export const SCENARIOS = {
     people: FEW_PEOPLE,
   }),
   trouble,
+  rules: () => ({ ...full(), session: { state: "rules" } }),
+  hidden,
   notice: () => ({ ...full(), openedNotice: { type: "message", chatId: "open" } }),
   "other-tab": () => ({ ...full(), status: { ...FINE, blocked: "other tab" } }),
   "app-too-old": () => ({ ...full(), status: { ...FINE, blocked: "app too old" } }),

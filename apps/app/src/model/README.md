@@ -32,6 +32,8 @@ A scenario stays as it is until the user does something, then the network and th
 | --- | --- |
 | `market` | An account in use: offers of every kind, a crowded circle, new offers behind the pill, my offers in every state, a chat in every phase, two friend questions |
 | `welcome`, `opening` | No account; storage still opening |
+| `rules` | A new account, or an old one after the update, before the rules are agreed to |
+| `hidden` | The market with hidden and reported offers, a blocked chat and a hidden circle |
 | `restore`, `restore-found`, `restore-nothing`, `restore-unreachable`, `restore-contacts` | Each step after the recovery key |
 | `new` | Just looked around, nobody added. The whole phone flow works from here and fills the market |
 | `web` | The same without an address book and with a browser extension |
@@ -66,7 +68,7 @@ What to type to get a certain answer:
 | Screen | Hooks | Actions |
 | --- | --- | --- |
 | Around everything | `useStatus`, `useSession`, `useBadges`, `useOpenedNotice` | `app`: `retryConnection`, `takeOver`, `restart`, `setNoticeText`, `forgetOpenedNotice`, `openSystemSettings` |
-| Welcome, restore | `useSession` | `session`: `lookAround`, `restore`, `keepWaiting`, `startFresh`, `finishRestore`, `cancelRestore` |
+| Welcome, rules, restore | `useSession` | `session`: `lookAround`, `agreeToRules`, `restore`, `keepWaiting`, `startFresh`, `finishRestore`, `cancelRestore` |
 | Phone number and code | `useVerification`, `useCountries` | `phone`: `checkNumber`, `sendCode`, `sendCodeAgain`, `confirmCode`, `changeNumber` |
 | Choose contacts, review after a restore | `useContacts`, `useReview` | `phone`: `finishReview`, `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
 | Looking up, result | `useLookup` | `phone`: `retryLookup` |
@@ -75,15 +77,16 @@ What to type to get a certain answer:
 | Market | `useMarket`, `useFilters`, `useSetup` | `market`: `setFilters`, `refresh`, `showNew`, `save`, `hide`, `dismissSetup` |
 | Filters | `useFilters`, `useMatches`, `usePlaces`, `useClubs` | `market.setFilters` |
 | Crowd | `useCrowd` | `phone.leaveOut`, `market.hideCircle` |
-| Offer detail, request | `useOffer`, `usePhoto`, `useRate` | `market`: `request`, `save`, `hide`, `hideCircle`; `photos`: `allow`, `retry` |
-| Hidden circles | `useHiddenCircles` | `market.hideCircle` |
+| Offer detail, request | `useOffer`, `usePhoto`, `useRate` | `market`: `request`, `save`, `hide`, `block`, `report`, `hideCircle`; `chats.block`; `photos`: `allow`, `retry` |
+| Hidden | `useHiddenOffers`, `useHiddenCircles` | `market`: `hide`, `hideCircle` |
 | New offer, edit | `useDraft`, `useAudience`, `useRate`, `usePlaces` | `drafts`: `change`, `addPhotos`, `removePhoto`, `movePhoto`, `retryPhoto`, `discard`, `publish` |
 | My offers, my offer | `useMyOffers`, `useMyOffer` | `offers`: `pause`, `resume`, `end`, `renew` |
 | Chats | `useChats` | |
-| Chat | `useChat`, `useMessages` | `chats`: `markRead`, `accept`, `decline`, `cancelRequest`, `leave`, `block`, `sendText`, `sendPhoto`, `retry`, `react`, `deleteMessage` |
+| Chat | `useChat`, `useMessages` | `chats`: `markRead`, `accept`, `decline`, `cancelRequest`, `leave`, `block`, `report`, `sendText`, `sendPhoto`, `retry`, `react`, `deleteMessage` |
 | Trade | `useChat` | `chats`: `propose`, `agree`, `markDone`, `addToCalendar`; `offers.end` |
 | Reveal | `useChat`, `useMyDetails` | `reveal`: `ask`, `accept`, `askInstead`, `decline`, `addAsFriend` |
 | People | `usePeople`, `useFriends`, `useConnecting`, `useBlocked`, `useClubs` | `people`: `answer`, `leaveOut`, `unblock`, `resetCircle` |
+| Blocked | `useBlocked`, `useChats` | `people.unblock`, `chats.unblock` |
 | Friend | `useFriend` | `people`: `rename`, `leaveOut`, `remove`, `block`, `answer` |
 | Clubs, join, share | `useClubs`, `useClub` | `clubs`: `create`, `join`, `leave`; `invites.read`; `market.setFilters`; `drafts.change` |
 | Left out | `useAudience` | `people.leaveOut` |

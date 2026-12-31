@@ -3,7 +3,7 @@ import { DAY, friendWrap, KIND, unixNow } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import type { Config } from "@/engine/config";
 import { readInvite } from "./support/invites";
-import { chatOf, insideOf, meet, offersFor, openChat, publish, titles } from "./support/offers";
+import { chatOf, forge, insideOf, meet, offersFor, openChat, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { DISTRIBUTOR, type Phone } from "./support/push";
 import { startServers, type Servers } from "./support/servers";
@@ -114,6 +114,26 @@ test("the push service knows only what is of use, and forgets it", async () => {
   ben.person.chats.sendText(chat, "Jsi tam?", null);
   await Bun.sleep(1000);
   expect(servers.pushServer.posted.length).toBe(before);
+}, 60_000);
+
+test("a chat that is blocked wakes only its author, whose offer stays, and nobody is told about it", async () => {
+  const [ana, ben] = [await newPhone(), await newPhone()];
+  await meet(ana.person, ben.person);
+  await openChat(ana.person, ben.person, "Kolo");
+  const lamp = await openChat(ana.person, ben.person, "Lampa");
+  await isRegistered(ana, 3);
+  await isRegistered(ben, 3);
+  ben.person.market.report(offersFor(ben.person).find(({ title }) => title === "Kolo")?.id ?? "");
+  await isRegistered(ben, 2);
+
+  ana.person.chats.block(lamp);
+  await Bun.sleep(1000);
+  await isRegistered(ana, 3);
+  ana.person.setActive(false);
+  await forge(ben.person, servers, lamp, [{ type: "text", text: "Ozvi se!", re: null }]);
+  await eventually(() => ana.phone.lastWake(), "a push");
+  await Bun.sleep(3000);
+  expect(ana.person.shown).toEqual([]);
 }, 60_000);
 
 test("a browser that shows the letters itself is woken only for chats, and by nothing while notifications are off", async () => {

@@ -3,7 +3,7 @@ import { Platform, StyleSheet, TextInput, type TextInputInstance, View } from "r
 import { useI18n } from "@/i18n";
 import { IconButton } from "../IconButton";
 import { useTypeStyle } from "../Text";
-import { useColours, useTextScale } from "../theme";
+import { space, useColours, useTextScale } from "../theme";
 import { scalesItself } from "../theme/textScale";
 import { type } from "../theme/type";
 import { TARGET } from "../Touch";
@@ -89,7 +89,7 @@ export function Composer({
 const webField = Platform.select({ web: { fieldSizing: "content", outlineStyle: "none", resize: "none" } as object });
 
 const styles = StyleSheet.create({
-  composer: { flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 8 },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: 4, padding: 8, paddingTop: space.seam },
   field: {
     flex: 1,
     minWidth: 0,

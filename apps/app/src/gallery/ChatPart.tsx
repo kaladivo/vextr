@@ -51,8 +51,9 @@ export function ChatPart() {
               block={<Block state="theyProposed" />}
               strip={<TradeStrip state="theyProposed" changed={["Time"]} onReview={nothing} />}
             >
-              {(paddingTop) => (
+              {(paddingTop, pinned) => (
                 <View style={[styles.messages, { paddingTop }]}>
+                  {pinned}
                   <Bubble mine text="Ahoj, chtěla bych koupit za 10 000 Kč. Můžu přijet za tebou." />
                   <SystemLine done>Request accepted</SystemLine>
                   <Bubble mine={false} text="Ahoj, jasně. Bývám kolem Lužánek." />

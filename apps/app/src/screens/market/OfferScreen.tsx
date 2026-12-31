@@ -11,7 +11,7 @@ import { BackHeader } from "@/ui/Header";
 import { Icon } from "@/ui/Icon";
 import { Intro } from "@/ui/Notes";
 import { OfferCardPlaceholder, WhoRow } from "@/ui/OfferCard";
-import { Screen } from "@/ui/Screen";
+import { Screen, usePageTop } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { IconButton } from "@/ui/IconButton";
 import { usePane, useRoom } from "@/ui/theme";
@@ -99,6 +99,7 @@ function InColumns({
   const { width, left, right } = usePane();
   const { height } = useWindowDimensions();
   const { isShort } = useRoom();
+  const pageTop = usePageTop();
   const { id, footer, connections } = offer;
   return (
     <Screen wide>
@@ -118,7 +119,7 @@ function InColumns({
             <OfferFactsBlock offer={offer} />
           </View>
         </View>
-        <View role="complementary" style={[styles.aside, { width: width >= ROOMY ? 300 : 252 }]}>
+        <View role="complementary" style={[styles.aside, { top: pageTop, width: width >= ROOMY ? 300 : 252 }]}>
           {connections.length > 0 && (
             <OfferConnections connections={connections} limit={2} hasPictures={width >= ROOMY} />
           )}
@@ -198,7 +199,7 @@ function OfferPrice({ offer: { price, side, status } }: { readonly offer: OfferD
   );
 }
 
-const sticky = Platform.select({ web: { position: "sticky", top: 0 } as object });
+const sticky = Platform.select({ web: { position: "sticky" } as object });
 
 const styles = StyleSheet.create({
   gone: { gap: 16, paddingTop: 4 },

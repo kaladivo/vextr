@@ -94,6 +94,8 @@ export function OfferForm({
   const pane = usePane();
   const { width } = pane;
   const { isLow } = useRoom();
+  // The keyboard of a tablet makes the window of a browser low, too, and the field would lose the focus.
+  const [startedLow] = useState(isLow);
   const colours = useColours();
   const { draft, preview } = page;
   const [isRestored, setIsRestored] = useState(page.restored || (id === "new" && (draft.type !== null || draft.side !== null)));
@@ -149,7 +151,7 @@ export function OfferForm({
     else onClose();
   }, useIsInFront());
 
-  const isBeside = width >= BESIDE_FROM && !isLow;
+  const isBeside = width >= BESIDE_FROM && !startedLow;
   const form = (
     <Screen
       wide={isBeside}

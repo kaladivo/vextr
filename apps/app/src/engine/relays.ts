@@ -134,6 +134,8 @@ export function createRelays(state: State, intake: Intake, device: Device) {
      */
     maySend: (channel?: string) =>
       !isOnlyReading.value && (wokenFor.value === null || (channel !== undefined && wokenFor.value.has(channel))),
+    /** This device knows what my other devices changed. */
+    isUpToDate: () => !isOnlyReading.value,
     open,
     follow,
     pool: () => pool,

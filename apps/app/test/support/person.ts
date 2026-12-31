@@ -136,6 +136,8 @@ export async function eventually<T>(read: () => T | null | undefined | false, wh
 export async function lookAround(person: Person): Promise<void> {
   await eventually(() => person.session.useSession().state === "none", "no account");
   person.session.lookAround();
+  await eventually(() => person.session.useSession().state === "rules", "the rules");
+  person.session.agreeToRules();
   await eventually(() => person.session.useSession().state === "ready", "an account");
 }
 

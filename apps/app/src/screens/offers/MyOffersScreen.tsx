@@ -17,7 +17,7 @@ import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
 import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { SectionHeading } from "@/ui/Notes";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { space, useRoom } from "@/ui/theme";
 import { StatusRow, useOfferStatus } from "./SendingRow";
@@ -110,6 +110,7 @@ export function MyOffersScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: listMargin(columns),
+            paddingTop: UNDER_HEADER,
             paddingBottom: hasRail ? 24 : NEW_OFFER_ROOM,
           }}
         />
@@ -161,8 +162,8 @@ function NoOffers({ onNewOffer }: { readonly onNewOffer: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  empty: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
+  empty: { paddingHorizontal: space.margin, paddingTop: UNDER_HEADER + 4, paddingBottom: 30, gap: 10 },
   words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
   button: { width: "100%", maxWidth: 440 },
-  nothing: { padding: 20, gap: 12, alignItems: "flex-start" },
+  nothing: { padding: 20, paddingTop: UNDER_HEADER + 20, gap: 12, alignItems: "flex-start" },
 });

@@ -53,7 +53,7 @@ test("every hook answers in every scenario", () => {
         app.useStatus(), app.useBadges(), app.useCamera(), app.useOpenedNotice(), session.useSession(),
         phone.useVerification(), phone.useContacts("a"), phone.useLookup(), nostr.useLogin(), nostr.useFollows(""), nostr.usePrivateLists(),
         invites.useMyCode(), market.useMarket(), market.useFilters(), market.useMatches(filters), market.useCrowd("taxi"),
-        market.useOffer(offers[0]?.id ?? "x"), market.useHiddenCircles(), market.useSetup(),
+        market.useOffer(offers[0]?.id ?? "x"), market.useHiddenCircles(), market.useHiddenOffers(), market.useSetup(),
         demo.offers.useMyOffers(), demo.offers.useMyOffer(myOffers[0]?.id ?? "x"), demo.offers.useAudience(),
         demo.drafts.useDraft("new"), demo.drafts.useDraft(myOffers[0]?.id ?? "x"),
         demo.chats.useChats(""), demo.chats.useChat(chats[0]?.id ?? "x"), demo.chats.useMessages(chats[0]?.id ?? "x"),
@@ -105,6 +105,18 @@ test("every footer, next step and note is in the market scenario", () => {
       "answer trade", "trade sent", "agreed", "done", "answer reveal", "revealed",
     ]),
   );
+});
+
+test("a report hides an offer with its chat until it is shown again", () => {
+  load("market");
+  const { chats, market } = demo;
+  const { offer } = chatOf("open");
+  const footer = () => ready(read(() => market.useOffer(offer.id))).offer.footer.state;
+  const hidden = () => read(market.useHiddenOffers).map(({ offer: { id }, reported }) => [id, reported]);
+  chats.report("open");
+  assert.deepEqual([chatOf("open").phase.type, footer(), hidden()], ["blocked", "hidden", [[offer.id, true]]]);
+  market.hide(offer.id, false);
+  assert.deepEqual([chatOf("open").phase.type, footer(), hidden()], ["left", "can request", []]);
 });
 
 test("a chat is found by everybody we have in common", () => {

@@ -5,6 +5,7 @@ import type { Chat } from "@/model";
 import { TradeSummary, TradeTerms } from "@/ui/chat/Trade";
 import { Joined } from "@/ui/Joined";
 import { SectionHeading } from "@/ui/Notes";
+import { usePageTop } from "@/ui/Screen";
 import { AskFriendSheet, type FriendToAsk } from "@/screens/shared/AskFriendSheet";
 import { useOpenOffer } from "./ChatTop";
 import { ChatConnections } from "./Connections";
@@ -27,8 +28,12 @@ export function ChatAside({
   const openOffer = useOpenOffer(chat.offer);
   const [asked, setAsked] = useState<FriendToAsk | null>(null);
   const isOpen = chat.phase.type === "open";
+  const pageTop = usePageTop();
   return (
-    <ScrollView style={[styles.aside, { width }]} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.aside, { width, marginTop: -pageTop }]}
+      contentContainerStyle={[styles.content, { paddingTop: pageTop + 4 }]}
+    >
       <Joined>
         <OfferTile offer={chat.offer} onPress={openOffer} narrow />
         {isOpen && <TradeSummary {...trade.summary} beside />}
@@ -54,5 +59,5 @@ export function ChatAside({
 
 const styles = StyleSheet.create({
   aside: { flexGrow: 0, flexShrink: 0 },
-  content: { paddingLeft: 8, paddingRight: 16, paddingTop: 4, paddingBottom: 24 },
+  content: { paddingLeft: 8, paddingRight: 16, paddingBottom: 24 },
 });

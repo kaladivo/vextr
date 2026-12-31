@@ -2,9 +2,10 @@ import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from "bun
 import { signal } from "@preact/signals-core";
 import { DAY, KIND, unixNow } from "@vextr/core";
 import type { SyncRelay } from "@/engine/storage/database";
+import { rowId } from "@/engine/storage/tables";
 import { readInvite } from "./support/invites";
 import { copyOf, createMemoryCloud, sync } from "./support/memory";
-import { createClub, insideOf, isSent, meet, offersFor, publish, titles } from "./support/offers";
+import { createClub, insideOf, isSent, meet, offersFor, openChat, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -53,7 +54,8 @@ test("whoever opens an invite sees all offers after the other phone woke up once
   /** The system says only after the request has arrived that it allows them. */
   const notifications = { ...ana.device.notifications, access: () => Bun.sleep(1000).then(() => "allowed" as const) };
   const again = await reopen(ana, servers.config, { overrides: { ...phone.overrides, notifications }, local, isActive: false });
-  await eventually(() => ana.shown.length > 1, "the request");
+  await again.wake();
+  expect(ana.shown.length).toBe(2);
   await Bun.sleep(3000);
   // Everything has been read already, so there is nothing to wait for.
   const startedAt = Date.now();
@@ -229,6 +231,62 @@ test("a new offer is announced also when the system starts the app for every loo
   await eventually(() => isSent(ben), "the second offer");
   expect(await look()).toEqual([{ type: "offers", count: 1 }]);
   expect(await look()).toEqual([]);
+}, 60_000);
+
+test("a phone that wakes up tells nothing about what another device blocked or reported in the meantime", async () => {
+  const cloud = createMemoryCloud();
+  const syncRelays = signal<readonly SyncRelay[]>([]);
+  const setSynced = (state: SyncRelay["state"]) => {
+    syncRelays.value = servers.config.syncRelays.map((address) => ({ address, state }));
+  };
+  setSynced("synced");
+  const ana = createPerson(servers.config, {
+    cloud,
+    overrides: { ...phone.overrides, openDatabase: async () => ({ ...cloud.open(), syncRelays, useSyncRelays() {} }) },
+  });
+  const ben = await newPhone();
+  await lookAround(ana);
+  expect((await ana.account.setNotifications(true)).ok).toBe(true);
+  await meet(ana, ben);
+  const [blocked, open] = [await openChat(ana, ben, "Kolo"), await openChat(ana, ben, "Stůl")];
+  await Bun.sleep(500);
+  ana.setActive(false);
+
+  for (const chat of [blocked, open]) expect(ben.chats.sendText(chat, "Kdy?", null).ok).toBe(true);
+  for (const title of ["Lampa", "Stan"]) publish(ben, title, { to: "friends" });
+  await eventually(() => isSent(ben), "both offers");
+  const other = copyOf(cloud);
+  const tablet = await reopen(ana, servers.config, { ...phone, cloud: other });
+  tablet.chats.block(blocked);
+  const lamp = await eventually(() => offersFor(tablet).find(({ title }) => title === "Lampa"), "the offer");
+  tablet.market.report(lamp.id);
+  await Bun.sleep(500);
+  tablet.setActive(false);
+
+  setSynced("syncing");
+  const run = ana.wake();
+  await Bun.sleep(2000);
+  sync(other, cloud);
+  setSynced("synced");
+  await run;
+  expect(ana.shown).toEqual([{ type: "message", chatId: open }, { type: "offers", count: 1 }]);
+}, 60_000);
+
+test("a phone whose app was updated goes on in the background before anybody agreed to the rules", async () => {
+  const local = new Map();
+  const [ana, ben] = [await newPhone(local), await newPhone()];
+  await meet(ana, ben);
+  publish(ana, "Kolo", { to: "friends" });
+  const offer = await eventually(() => offersFor(ben)[0], "the offer");
+  ana.setActive(false);
+  ana.cloud.shared.get("setting")?.delete(rowId("rules"));
+  const asked = ben.market.request(offer.id, "Ahoj");
+  if (!asked.ok) throw new Error(asked.reason);
+  await Bun.sleep(1000);
+  const updated = createPerson(servers.config, { ...phone, cloud: ana.cloud, secrets: ana.secrets, local, isActive: false });
+  await updated.wake();
+  expect(updated.shown).toEqual([{ type: "request", chatId: asked.value }]);
+  expect(updated.session.useSession()).toEqual({ state: "rules" });
 }, 60_000);
 
 test("a request is announced also when the phone was off for days", async () => {

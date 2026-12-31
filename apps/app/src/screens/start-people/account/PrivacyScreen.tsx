@@ -1,15 +1,18 @@
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { useDetailBack } from "@/shell/navigation";
+import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { InfoRow } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
+import { usePrivacyPolicy } from "../parts/privacyPolicy";
 import { Article } from "./Article";
 
 export function PrivacyScreen() {
   const { t } = useI18n();
   const goBack = useDetailBack("/account");
+  const openPolicy = usePrivacyPolicy();
   const words = "account.about.privacyParties";
   return (
     <Screen header={<BackHeader title={t("account.about.privacyTitle")} onBack={goBack} />}>
@@ -33,6 +36,7 @@ export function PrivacyScreen() {
       <Article title={t(`${words}.photoServers.title`)} paragraphs={[t(`${words}.photoServers.body`)]} />
       <Article title={t(`${words}.push.title`)} paragraphs={[t(`${words}.push.body`)]} />
       <Article title={t(`${words}.sync.title`)} paragraphs={[t(`${words}.sync.body`)]} />
+      <Button kind="quiet" label={t("start.rules.privacyLink")} onPress={openPolicy} />
     </Screen>
   );
 }

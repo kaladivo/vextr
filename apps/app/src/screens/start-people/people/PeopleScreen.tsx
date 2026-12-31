@@ -8,7 +8,6 @@ import {
   type ConnectingRow,
   type FriendRow as Friend,
   type People,
-  useBlocked,
   useClubs,
   useConnecting,
   useFriends,
@@ -27,7 +26,7 @@ import { Joined } from "@/ui/Joined";
 import { Snack } from "@/ui/Messages";
 import { SectionHeading } from "@/ui/Notes";
 import { arrow, Row, SettingsRow } from "@/ui/Row";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { SearchHeader } from "@/ui/SearchHeader";
 import { Text } from "@/ui/Text";
 import { radius, useColours, usePane, useRoom, useTextScale } from "@/ui/theme";
@@ -139,7 +138,6 @@ function Overview({
   const { isWide } = useRoom();
   const rows = useFriends("");
   const clubs = useClubs();
-  const hasBlocked = useBlocked().length > 0;
   const { openId } = useDetail("friend");
   const hasFriends = rows.length > 0;
   return (
@@ -196,26 +194,18 @@ function Overview({
         </Joined>
       </View>
       <Clubs clubs={clubs} />
-      {(hasFriends || hasBlocked) && (
-        <View style={styles.reset}>
-          <Joined>
-            {hasBlocked && (
-              <SettingsRow
-                icon="hidden"
-                label={t("people.blocked.heading")}
-                onPress={() => router.push("/blocked")}
-              />
-            )}
-            {hasFriends && (
-              <SettingsRow
-                icon="retry"
-                label={t("people.resetCircle.action")}
-                onPress={() => router.push("/reset-circle")}
-              />
-            )}
-          </Joined>
-        </View>
-      )}
+      <View style={styles.last}>
+        <Joined>
+          <SettingsRow icon="hidden" label={t("people.blocked.heading")} onPress={() => router.push("/blocked")} />
+          {hasFriends && (
+            <SettingsRow
+              icon="retry"
+              label={t("people.resetCircle.action")}
+              onPress={() => router.push("/reset-circle")}
+            />
+          )}
+        </Joined>
+      </View>
     </>
   );
 }
@@ -343,6 +333,7 @@ export function PeopleScreen() {
     <View style={styles.grow}>
       <Screen
         scrolls={!isSearching}
+        contentStyle={styles.overview}
         header={
           <>
             {header}
@@ -365,7 +356,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   wideHeader: { flexDirection: "row", alignItems: "center", paddingRight: 8 },
   search: { paddingHorizontal: 16, paddingBottom: 8 },
-  results: { paddingHorizontal: 16, paddingBottom: 16 },
+  overview: { paddingBottom: 22 },
+  results: { paddingHorizontal: 16, paddingTop: UNDER_HEADER, paddingBottom: 22 },
   tile: { borderRadius: radius.art, overflow: "hidden", padding: 16, minHeight: 150 },
   art: { position: "absolute", right: -14, bottom: 0 },
   besideArt: { paddingRight: 118, alignItems: "flex-start" },
@@ -378,6 +370,6 @@ const styles = StyleSheet.create({
   noClubs: { paddingHorizontal: 4, paddingBottom: 10 },
   members: { paddingHorizontal: 4, paddingVertical: 6 },
   clubButtons: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
-  reset: { paddingTop: 18 },
+  last: { paddingTop: 18 },
   nothing: { paddingHorizontal: 4, paddingTop: 16 },
 });

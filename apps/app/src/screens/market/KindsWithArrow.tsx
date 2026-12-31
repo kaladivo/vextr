@@ -33,6 +33,6 @@ export function KindsWithArrow({ children }: { readonly children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: "row", alignItems: "center", gap: 8, paddingRight: space.margin, paddingBottom: 4 },
-  chips: { gap: 8, paddingLeft: space.margin, paddingVertical: 4 },
+  line: { flexDirection: "row", alignItems: "center", gap: space.seam, paddingRight: space.margin, paddingBottom: 4 },
+  chips: { gap: 8, paddingLeft: space.margin, paddingRight: 8 - space.seam, paddingVertical: 4 },
 });

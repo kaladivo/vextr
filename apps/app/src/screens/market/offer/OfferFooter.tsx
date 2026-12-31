@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useI18n } from "@/i18n";
-import type { OfferDetail } from "@/model";
+import { model, type OfferDetail } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { Note } from "@/ui/Notes";
@@ -30,6 +30,13 @@ export function OfferFooter({ offer, onWrite }: { readonly offer: OfferDetail; r
             onPress={() => router.push({ pathname: "/chat/[id]", params: { id: footer.chatId } })}
           />
           <Note>{t("offerDetail.footer.alreadyTalkingNote")}</Note>
+        </>
+      );
+    case "hidden":
+      return (
+        <>
+          <Button kind="quiet" label={t("market.hidden.showAgain")} onPress={() => model.market.hide(id, false)} />
+          <Note>{t("offerDetail.footer.hiddenByYouNote")}</Note>
         </>
       );
     case "cooling down": {

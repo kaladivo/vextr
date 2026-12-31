@@ -17,6 +17,8 @@ export type Settings = {
   readonly photo: StoredPicture;
   readonly mainPhone: string;
   readonly isRecoveryKeySaved: boolean;
+  /** The version of the rules I agreed to. */
+  readonly rules: number;
   /** How I signed in to nostr, for devices without the signer. */
   readonly nostrVia: NostrVia;
   readonly preferences: Partial<Preferences>;

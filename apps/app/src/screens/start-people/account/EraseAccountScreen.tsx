@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import { model } from "@/model";
 import type { EraseProblem } from "@/model/session";
 import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
+import { CONTACT } from "@/screens/shared/Contact";
 import { Button } from "@/ui/Button";
 import { Logo } from "@/ui/Logo";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
@@ -81,7 +82,7 @@ export function EraseAccountScreen() {
       <RecoveryKeyField value={key} onChange={change} isInvalid={problem === "invalid"} onSubmit={ask} />
       {problem !== null && problem !== "invalid" && <ErrorLine>{t(PROBLEMS[problem])}</ErrorLine>}
       {limits}
-      <InfoRow icon="key">{t("account.eraseAccount.lostKey")}</InfoRow>
+      <InfoRow icon="key">{t("account.eraseAccount.lostKey", { email: CONTACT })}</InfoRow>
       <ConfirmSheet
         open={isAsking}
         onClose={() => setIsAsking(false)}

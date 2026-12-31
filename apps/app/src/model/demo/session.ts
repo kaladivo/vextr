@@ -15,7 +15,8 @@ function search() {
 
 export const session: SessionModel = {
   useSession: () => useDemo(({ session: current }) => current),
-  lookAround: () => update({ session: { state: "ready" } }),
+  lookAround: () => update({ session: { state: "rules" } }),
+  agreeToRules: () => update({ session: { state: "ready" } }),
   async restore(recoveryKey) {
     if (!/^\s*vextr1/i.test(recoveryKey)) return fail("invalid");
     await wait(300);
@@ -26,7 +27,7 @@ export const session: SessionModel = {
   startFresh: () => step({ type: "review contacts" }),
   finishRestore: () =>
     update(({ setup }) => ({
-      session: { state: "ready" },
+      session: { state: "rules" },
       isBackedUp: true,
       setup: setup.filter(({ type }) => type !== "recovery key"),
     })),
