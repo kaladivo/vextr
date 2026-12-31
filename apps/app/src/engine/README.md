@@ -13,7 +13,9 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 
 ## Another configuration
 
-`EXPO_PUBLIC_VEXTR` holds JSON that replaces parts of the defaults in `config.ts`. `isTest: true` allows servers on this machine. With the variable set, `/dev-engine` offers the model as `window.vextr`; without it that code is not in the build.
+`EXPO_PUBLIC_VEXTR` holds JSON that replaces parts of the defaults in `config.ts`. `isTest: true` allows servers on this machine without encryption, and `localHost` on one more address. With the variable set, `/dev-engine` offers the model as `window.vextr`; without it that code is not in the build.
+
+`bun run dev` in the root starts all servers with such a configuration, see the [README](../../../../README.md#everything-on-your-computer). The code is in `test/dev`.
 
 ## Tests
 

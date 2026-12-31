@@ -29,6 +29,9 @@ export interface VerifierConfig extends LookupConfig {
   npubsPerIpDay: number;
 }
 
+/** Nobody can have a certificate for the names, and the app takes only servers with one. */
+const LOCAL_DOMAIN = /^((.+\.)?(localhost|test)|\d+(\.\d+){3})$/;
+
 export const loadConfig = (env: Environment): VerifierConfig => ({
   ...readLookupConfig(env),
   sms: smsConfig(env),
@@ -68,6 +71,8 @@ function smsProvider(env: Environment): SmsConfig["provider"] {
     case "fake":
       if (env.NODE_ENV === "production")
         throw new ConfigError("OTP_PROVIDER=fake is not allowed with NODE_ENV=production");
+      if (!LOCAL_DOMAIN.test(env.DOMAIN ?? ""))
+        throw new ConfigError("OTP_PROVIDER=fake is only for a DOMAIN such as localhost or an IP address");
       return { type: "fake" };
     default:
       throw new ConfigError("OTP_PROVIDER must be prelude or fake");

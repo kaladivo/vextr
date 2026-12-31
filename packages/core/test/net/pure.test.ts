@@ -12,10 +12,14 @@ import { memoryCursor, newKey, wrapTo } from "./helpers";
 test("servers on this machine are out of reach for strangers, except in tests", () => {
   const local = ["ws://localhost:80", "ws://127.0.0.1:9222/devtools"];
   const page = "http://127.0.0.1:8080/api/shutdown?confirm=1";
-  allowLocalServers(false);
+  allowLocalServers(null);
   expect(local.map(parseRelayUrl)).toEqual([null, null]);
   expect(() => readWebUrl(page)).toThrow("url");
+  allowLocalServers("192.168.1.5");
+  expect(parseRelayUrl("ws://192.168.1.5:4700")).toBe("ws://192.168.1.5:4700");
+  expect(parseRelayUrl("ws://192.168.1.6:4700")).toBeNull();
   allowLocalServers();
+  expect(parseRelayUrl("ws://192.168.1.5:4700")).toBeNull();
   expect(local.map(parseRelayUrl)).toEqual(["ws://localhost", "ws://127.0.0.1:9222/devtools"]);
   expect(readWebUrl(page)).toBe(page);
   for (const bad of ["http://photos.example/a", "ftp://localhost/a", "https://", "https://a.example/b c"]) {

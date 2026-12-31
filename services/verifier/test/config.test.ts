@@ -26,6 +26,8 @@ test.each<[string, Environment]>([
   ["PRELUDE_API_TOKEN", { OTP_PROVIDER: "prelude" }],
   ["OTP_PROVIDER=prelude", { OTP_PROVIDER: "", PRELUDE_API_TOKEN: "sk_test" }],
   ["NODE_ENV=production", { NODE_ENV: "production" }],
+  ["OTP_PROVIDER=fake is only for", { DOMAIN: "verify.example.org" }],
+  ["OTP_PROVIDER=fake is only for", { DOMAIN: "localhost.example.org" }],
   ["SMS_COUNTRIES holds 420", { SMS_COUNTRIES: "+421,420" }],
   ["SMS_COUNTRIES holds +881", { SMS_COUNTRIES: "+881" }],
   ["NPUBS_PER_IP_DAY", { NPUBS_PER_IP_DAY: "0" }],

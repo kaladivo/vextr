@@ -1,12 +1,17 @@
 import type { ServerWebSocket } from "bun";
 import { allowLocalServers, nobleSecp, parseEvent, parseRelayUrl, type Filter, type NostrEvent } from "../../src/index";
 import { tagValue, verifyEvent } from "../../src/event";
+import { isExpired, matcher, StoredEvents, Subscriptions } from "./stored-events";
 
 allowLocalServers();
 
 export type FakeRelayOptions = {
   /** Default: any free one. */
   port?: number;
+  /** How others reach it. Default: only this machine does. */
+  host?: string;
+  /** Keeps the events for the next start, and no log of the messages. */
+  file?: string | undefined;
   /** Like strfry with NIP-59 rules: one login per connection, wraps only for their recipient. */
   gated?: boolean;
   maxLimit?: number;
@@ -22,34 +27,19 @@ export type FakeRelayOptions = {
 /** Pages of any site may read it, like on real relays. */
 const headers = { "access-control-allow-origin": "*" };
 
-type Session = { id: number; authed?: string; challenge: string; subs: Map<string, Filter> };
+type Session = { id: number; authed?: string; challenge: string; subs: Map<string, Subscription> };
 export type Socket = ServerWebSocket<Session>;
-
-const inList = (list: readonly (string | number)[] | undefined, value: string | number) => !list || list.includes(value);
-
-function matches(filter: Filter, event: NostrEvent): boolean {
-  const tags = Object.entries(filter).filter(([key]) => key.startsWith("#"));
-  return (
-    inList(filter.kinds, event.kind) &&
-    inList(filter.ids, event.id) &&
-    inList(filter.authors, event.pubkey) &&
-    event.created_at >= (filter.since ?? 0) &&
-    event.created_at <= (filter.until ?? Infinity) &&
-    tags.every(([key, list]) => Array.isArray(list) && event.tags.some((tag) => tag[0] === key[1] && list.includes(tag[1])))
-  );
-}
-
-const isExpired = (event: NostrEvent) => Number(tagValue(event, "expiration") ?? Infinity) <= Date.now() / 1000;
-const isSameAddress = (a: NostrEvent, b: NostrEvent) =>
-  a.kind >= 30_000 && a.kind < 40_000 && a.kind === b.kind && a.pubkey === b.pubkey && tagValue(a, "d") === tagValue(b, "d");
+type Subscription = { readonly id: string; readonly socket: Socket; readonly filter: Filter; matches(event: NostrEvent): boolean };
 
 /** A small relay in this process. `log` holds every message with the number of the connection it came through. */
 export function startFakeRelay(options: FakeRelayOptions = {}) {
+  const { host = "127.0.0.1" } = options;
   let port = options.port ?? 0;
   let sessions = 0;
   const sockets = new Set<Socket>();
   const log: { socket: number; message: unknown[] }[] = [];
-  const stored = new Map<string, NostrEvent>();
+  const stored = new StoredEvents(options.file);
+  const open = new Subscriptions<Subscription>();
   const send = (socket: Socket, ...message: unknown[]) => void socket.send(JSON.stringify(message));
 
   function mayRead(socket: Socket, event: NostrEvent) {
@@ -63,22 +53,27 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
       return send(socket, "CLOSED", id, "ERROR: auth-required: only the recipient may read");
     }
     const limit = Math.min(filter.limit ?? Infinity, options.maxLimit ?? 500);
-    [...stored.values()]
-      .filter((event) => matches(filter, event) && mayRead(socket, event) && !isExpired(event))
-      .toSorted((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))
+    stored
+      .matching(filter)
+      .filter((event) => mayRead(socket, event))
       .slice(0, limit)
       .forEach((event) => send(socket, "EVENT", id, event));
     send(socket, "EOSE", id);
-    socket.data.subs.set(id, filter);
+    close(socket, id);
+    const subscription = { id, socket, filter, matches: matcher(filter) };
+    socket.data.subs.set(id, subscription);
+    open.add(subscription);
+  }
+
+  function close(socket: Socket, id: string) {
+    const subscription = socket.data.subs.get(id);
+    if (subscription) open.delete(subscription);
+    socket.data.subs.delete(id);
   }
 
   function store(event: NostrEvent) {
     if (relay.keepEphemeral || event.kind < 20000 || event.kind >= 30000) stored.set(event.id, event);
-    for (const socket of sockets) {
-      for (const [id, filter] of socket.data.subs) {
-        if (matches(filter, event) && mayRead(socket, event)) send(socket, "EVENT", id, event);
-      }
-    }
+    for (const { id, socket } of open.matching(event)) if (mayRead(socket, event)) send(socket, "EVENT", id, event);
   }
 
   function onEvent(socket: Socket, event: NostrEvent) {
@@ -86,7 +81,7 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
     if (!verifyEvent(nobleSecp, event)) return send(socket, "OK", event.id, false, "invalid: signature");
     if (stored.has(event.id)) return send(socket, "OK", event.id, true, "duplicate: have it");
     if (isExpired(event)) return send(socket, "OK", event.id, false, "invalid: event expired");
-    const previous = [...stored.values()].find((other) => isSameAddress(other, event));
+    const previous = stored.versionBefore(event);
     if (previous && previous.created_at >= event.created_at) return send(socket, "OK", event.id, false, "replaced: have newer event");
     if (previous) stored.delete(previous.id);
     if (event.kind === 5) {
@@ -100,7 +95,7 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
   function start() {
     const server = Bun.serve<Session>({
       port,
-      hostname: "127.0.0.1",
+      hostname: host === "127.0.0.1" ? host : "0.0.0.0",
       fetch(request, self) {
         const data: Session = { id: sessions, challenge: `challenge-${sessions}`, subs: new Map() };
         if (self.upgrade(request, { data })) {
@@ -116,13 +111,16 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
           sockets.add(socket);
           options.onOpen?.(socket);
         },
-        close: (socket) => void sockets.delete(socket),
+        close(socket) {
+          sockets.delete(socket);
+          for (const id of socket.data.subs.keys()) close(socket, id);
+        },
         message(socket, text) {
           const message: unknown[] = JSON.parse(String(text));
-          log.push({ socket: socket.data.id, message });
+          if (!options.file) log.push({ socket: socket.data.id, message });
           const [verb, first, second] = message;
           if (verb === "REQ") return onReq(socket, String(first), second as Filter);
-          if (verb === "CLOSE") return void socket.data.subs.delete(String(first));
+          if (verb === "CLOSE") return close(socket, String(first));
           const event = parseEvent(first);
           if (!event) return send(socket, "NOTICE", "bad event");
           if (verb === "EVENT") return onEvent(socket, event);
@@ -139,7 +137,7 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
   }
 
   let server = start();
-  const url = parseRelayUrl(`ws://127.0.0.1:${port}`) ?? "";
+  const url = parseRelayUrl(`ws://${host}:${port}`) ?? "";
 
   const relay = {
     /** strfry keeps ephemeral events for some minutes. */
