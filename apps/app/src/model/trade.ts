@@ -76,7 +76,7 @@ export function safetyTips(
 ): readonly SafetyTip[] {
   const iSell = (side === "sell") === isMine;
   const tips: (SafetyTip | false)[] = [
-    areas.length > 0 ? "meeting" : "remote",
+    type === "bitcoin" || areas.length > 0 ? "meeting" : "remote",
     type === "bitcoin" && payments.includes("cash") && (iSell ? "gets cash" : "pays cash"),
     payments.includes("onchain") && "onchain",
   ];

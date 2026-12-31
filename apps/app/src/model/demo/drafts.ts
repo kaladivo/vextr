@@ -1,4 +1,4 @@
-import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, previewOf, type DraftPage, type DraftPhoto, type DraftsModel, type OfferDraft } from "../drafts";
+import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, possibleDraft, previewOf, type DraftPage, type DraftPhoto, type DraftsModel, type OfferDraft } from "../drafts";
 import { succeed } from "../outcome";
 import type { Id, PickedPhoto } from "../shared";
 import { avatar, DAY, newId, now } from "./data/make";
@@ -9,12 +9,12 @@ import { getState, later, update, useDemo } from "./store";
 
 function currentDraft(state: DemoState, id: Id): OfferDraft | null {
   const stored = state.drafts[id];
-  if (stored) return stored.draft;
+  if (stored) return possibleDraft(stored.draft);
   const { currency, language } = state.preferences;
   if (id === "new") return emptyDraft(currency, language === "system" ? "cs" : language);
   const offer = state.myOffers.find((mine) => mine.id === id);
   if (!offer || offer.status === "ended") return null;
-  return draftOf(offer, offer.audience, (photoId) => uriOf(state, photoId), currency);
+  return possibleDraft(draftOf(offer, offer.audience, (photoId) => uriOf(state, photoId), currency));
 }
 
 function draftPage(state: DemoState, id: Id): DraftPage | null {

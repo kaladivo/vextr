@@ -1,4 +1,4 @@
-import { type BitcoinNetwork, OFFER_LIMITS, PAYMENTS } from "@vextr/core";
+import { type BitcoinNetwork, OFFER_LIMITS, PAYMENTS, readPayments } from "@vextr/core";
 import type { OfferCard, OfferDetail } from "./market";
 import type { AudienceFacts } from "./offers";
 import type { Outcome } from "./outcome";
@@ -25,7 +25,7 @@ export const MAX_TITLE = OFFER_LIMITS.title;
 export const MAX_DESCRIPTION = OFFER_LIMITS.text;
 export { PAYMENTS };
 
-/** Everything is what the user typed or chose, so half an answer is fine. */
+/** Everything is what the user typed or chose, so half an answer is fine. Read it through `possibleDraft`. */
 export type OfferDraft = {
   readonly type: OfferType | null;
   readonly side: Side | null;
@@ -116,6 +116,16 @@ export function emptyDraft(currency: Currency, language: Language): OfferDraft {
     audience: { to: null, clubs: [] },
   };
 }
+
+/** Bitcoin is paid for in cash, and cash needs a meeting. An older draft or another type may have said something else. */
+export function possibleDraft(draft: OfferDraft): OfferDraft {
+  const payments = possiblePayments(draft);
+  return draft.type === "bitcoin" ? { ...draft, inPerson: true, remote: false, payments } : { ...draft, payments };
+}
+
+/** Of a bitcoin offer only the network is a choice. */
+export const possiblePayments = ({ type, payments }: Pick<OfferDraft, "type" | "payments">): readonly Payment[] =>
+  type === "bitcoin" ? ["cash", ...payments.filter(isNetwork)] : readPayments(payments);
 
 /** For editing. The photos keep their ids. */
 export function draftOf(
@@ -243,11 +253,13 @@ export function draftProblems(draft: OfferDraft): readonly DraftProblem[] {
 
 const isNetwork = (payment: Payment): payment is BitcoinNetwork => payment === "onchain" || payment === "lightning";
 
-/** How the bitcoin itself is sent is another question than how it is paid for. */
+/** How the bitcoin itself is sent is another question than how it is paid for. Next to cash nothing else counts there. */
 export const networksOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) =>
   type === "bitcoin" ? payments.filter(isNetwork) : [];
-export const moneyOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) =>
-  type === "bitcoin" ? payments.filter((payment) => !isNetwork(payment)) : payments;
+export const moneyOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) => {
+  if (type !== "bitcoin") return payments;
+  return payments.filter((payment) => (payments.includes("cash") ? payment === "cash" : !isNetwork(payment)));
+};
 
 function isFree({ type, price }: OfferDraft): boolean {
   return type !== "bitcoin" && price.mode === "free";

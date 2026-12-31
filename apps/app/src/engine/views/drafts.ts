@@ -1,7 +1,7 @@
 import { batch, effect } from "@preact/signals-core";
 import { useEffect } from "react";
 import { isMutual, isValidOffer, newId, newOffer, reviseOffer, unixNow, type MediaFile, type Offer, type OfferDraft as CoreDraft } from "@vextr/core";
-import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, moneyOf, networksOf, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
+import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, moneyOf, networksOf, possibleDraft, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
 import { succeed } from "@/model/outcome";
 import type { Connection, PhotoProblem } from "@/model/shared";
 import type { Parts } from "../parts";
@@ -28,15 +28,15 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
   function draftWith(id: string): OfferDraft | null {
     const stored = tables._draft.get(rowId(id))?.draft;
     const preferences = preferencesOf(settings.shared.get("preferences"), device.linkLanguage);
-    if (id === "new") return stored ? { ...stored, photos: stored.photos.map((photo) => photoWith(photo.id)) } : emptyDraft(preferences.currency, languageOf(preferences, device.languages));
+    if (id === "new") return stored ? { ...possibleDraft(stored), photos: stored.photos.map((photo) => photoWith(photo.id)) } : emptyDraft(preferences.currency, languageOf(preferences, device.languages));
     const own = cards.mine.value.find(({ card }) => card.id === id);
     if (!own || own.card.status === "ended") return null;
     const { images, expiresAt } = own.own.offer;
     // Another device of mine may have taken a photo out of the offer since this edit began, and then no server has it.
     const isThere = (photo: string) => isAmong(images, photo) || photos.pictureOf(photo);
-    if (stored) return { ...stored, photos: stored.photos.flatMap((photo) => (isThere(photo.id) ? [photoWith(photo.id)] : [])) };
+    if (stored) return { ...possibleDraft(stored), photos: stored.photos.flatMap((photo) => (isThere(photo.id) ? [photoWith(photo.id)] : [])) };
     const offer = { ...own.card, photos: images.map(photos.photoOf), endsAt: expiresAt };
-    const draft = draftOf(offer, own.own.audience, () => "", preferences.currency);
+    const draft = possibleDraft(draftOf(offer, own.own.audience, () => "", preferences.currency));
     return { ...draft, photos: draft.photos.map((photo) => photoWith(photo.id)) };
   }
 

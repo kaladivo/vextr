@@ -100,7 +100,6 @@ export const cs: Copy = {
     },
     payment: {
       cash: "Hotovost",
-      bankTransfer: "Převod",
       lightning: "Lightning",
       onChain: "On-chain",
       other: "Jiné",
@@ -128,7 +127,7 @@ export const cs: Copy = {
       title: "Vextr",
       headline: "Bitcoin soukromě,\npodle tvých pravidel.",
       promise:
-        "Kupuj a\u00a0prodávej bitcoin za hotovost nebo převod, k\u00a0tomu věci a\u00a0služby s\u00a0lidmi, které znáš.",
+        "Kupuj a\u00a0prodávej bitcoin za hotovost, k\u00a0tomu věci a\u00a0služby s\u00a0lidmi, které znáš.",
       note: "Žádná registrace, nepotřebuješ ani telefonní číslo. Vextr si vše připraví sám v tvém zařízení.",
       getStarted: "Začít",
       alreadyUse: "Vextr už používám",
@@ -815,7 +814,7 @@ export const cs: Copy = {
       heading: "Kudy se k tobě dostala",
       commonContacts: "Společné kontakty",
       noCommonContacts:
-        "Nejsou vidět žádné společné kontakty. Než pošleš peníze nebo se potkáte, dej si zvlášť pozor.",
+        "Nejsou vidět žádné společné kontakty. Než zaplatíš nebo se potkáte, dej si zvlášť pozor.",
       friendStaysHidden:
         "Je to někdo z tvých kamarádů. Jména zůstanou skrytá, dokud si neukážete, kdo jste.",
       clubCaution:
@@ -998,7 +997,7 @@ export const cs: Copy = {
         rule1:
           "Na dálku obchoduj jen s lidmi, které znáš nebo si je ověříš přes společného kamaráda.",
         rule2:
-          "Počkej, až peníze opravdu dorazí, než pošleš bitcoin nebo balík.",
+          "Než pošleš balík nebo začneš pracovat, počkej, až platba opravdu dorazí.",
         rule3: "Když na tebe někdo tlačí nebo ti cokoliv nesedí, hned skonči.",
       },
       errors: {
@@ -1292,6 +1291,7 @@ export const cs: Copy = {
         rateNeedsAmount: "Doplň k téhle ceně částku, nebo cenu smaž.",
         pricePerBitcoin: "Cena za 1 BTC",
         placePlaceholder: "Veřejné místo, nebo na dálku",
+        publicPlacePlaceholder: "Veřejné místo",
         timePlaceholder: "Vyber datum a čas",
         proposeButton: "Poslat návrh",
         agreeButton: "Souhlasím",

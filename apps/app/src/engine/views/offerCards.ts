@@ -4,6 +4,7 @@ import {
   closestFirst,
   DAY,
   PAYMENTS,
+  readPayments,
   type Hex,
   type Identifier,
   type Offer,
@@ -39,10 +40,11 @@ export const avatarOf = (pubkey: Hex) => pubkey.slice(0, 14);
 export const summaryOf = remember((offer: Offer): Omit<OfferSummary, "status"> => {
   const { type, side, text, areas, remote, languages } = offer;
   const common = { type, side, text, areas, remote, languages: [...new Set(languages.map(languageOf))] };
-  if (offer.type !== "bitcoin") return { ...common, title: offer.title, price: offer.price, payments: offer.payments };
+  const payments = readPayments(offer.payments);
+  if (offer.type !== "bitcoin") return { ...common, title: offer.title, price: offer.price, payments };
   const { networks, ...terms } = offer.terms;
-  const payments = PAYMENTS.filter((payment) => offer.payments.includes(payment) || networks.some((network) => network === payment));
-  return { ...common, title: "", price: { type: "bitcoin", ...terms }, payments };
+  const all = PAYMENTS.filter((payment) => payments.includes(payment) || networks.some((network) => network === payment));
+  return { ...common, title: "", price: { type: "bitcoin", ...terms }, payments: all };
 });
 
 const languageOf = (code: string): Language => KNOWN_LANGUAGES.find((known) => known === code) ?? "other";

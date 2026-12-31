@@ -1,6 +1,6 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
 import { MAX_TEXT, proveRequest } from "@vextr/core";
-import { activeFilters, applyFilters, noFilters, type Filters } from "@/model/filters";
+import { activeFilters, applyFilters, knownFilters, noFilters, type Filters } from "@/model/filters";
 import { crowdOf, toRows, type Crowd, type HiddenCircle, type Market, type MarketEmpty, type MarketModel, type OfferCard, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "@/model/market";
 import { fail, succeed } from "@/model/outcome";
 import type { Parts } from "../parts";
@@ -17,7 +17,10 @@ export function createMarket(parts: Parts, cards: OfferCards) {
   const { tables, settings, people, peopleByIdentifier } = state;
   const { visible, theirs, mine } = cards;
 
-  const filters = computed((): Filters => settings.local.get("filters") ?? noFilters(preferencesOf(settings.shared.get("preferences")).currency));
+  const filters = computed((): Filters => {
+    const saved = settings.local.get("filters");
+    return saved ? knownFilters(saved) : noFilters(preferencesOf(settings.shared.get("preferences")).currency);
+  });
 
   /** Offers that came later wait until the user asks for them, so that the list does not jump. */
   const shownUntil = signal(Number.POSITIVE_INFINITY);

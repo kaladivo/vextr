@@ -1,7 +1,7 @@
 import type { I18n } from "@/i18n";
 import {
   offerConnectionWords,
-  paymentWords,
+  offerPaymentWords,
   placeWords,
   priceWords,
   requestConnectionWords,
@@ -39,7 +39,7 @@ export const offerLine = (i18n: I18n, offer: ChatOffer) =>
     : joined(offerName(i18n, offer), placeWords(i18n, offer));
 
 export const placeLine = (i18n: I18n, offer: ChatOffer) =>
-  joined(placeWords(i18n, offer), paymentWords(i18n, offer.payments));
+  joined(placeWords(i18n, offer), offerPaymentWords(i18n, offer));
 
 /** The link of an invite is a long row of random characters, so a message shows its title and the `rest` of the text. */
 export const inviteIn = ({ t }: I18n, text: string) => {

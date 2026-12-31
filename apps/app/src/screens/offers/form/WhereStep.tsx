@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { bitcoinQuestions, languageWords, paymentWords } from "@/i18n/words";
-import { type Area, DISTANCES, type DraftProblem, type Language, MAX_AREAS, moneyOf, networksOf, type Payment, PAYMENTS } from "@/model";
+import { type Area, DISTANCES, type DraftProblem, type Language, MAX_AREAS, networksOf, type Payment, PAYMENTS } from "@/model";
 import { ChoiceRows } from "@/screens/shared/ChoiceRows";
 import { PlaceField } from "@/screens/shared/PlaceField";
 import { Button } from "@/ui/Button";
@@ -52,10 +52,12 @@ export function WhereStep({ draft, change, problems }: StepProps) {
   );
   return (
     <>
-      <ChipWrap label={t("newOffer.whereHow.question")}>
-        <Chip label={t("common.delivery.inPerson")} chosen={inPerson} onPress={() => change({ inPerson: !inPerson })} />
-        <Chip label={t("common.delivery.remote")} chosen={remote} onPress={() => change({ remote: !remote })} />
-      </ChipWrap>
+      {!questions && (
+        <ChipWrap label={t("newOffer.whereHow.question")}>
+          <Chip label={t("common.delivery.inPerson")} chosen={inPerson} onPress={() => change({ inPerson: !inPerson })} />
+          <Chip label={t("common.delivery.remote")} chosen={remote} onPress={() => change({ remote: !remote })} />
+        </ChipWrap>
+      )}
       <Problem problems={problems} reason="no mode" />
       {remote && <RemoteRules />}
       {inPerson && (
@@ -66,12 +68,10 @@ export function WhereStep({ draft, change, problems }: StepProps) {
       )}
       {!isFree && (
         <>
-          {paymentChips(
-            questions ? questions.money : t("newOffer.whereHow.paymentHeading"),
-            moneyOf({ type, payments: PAYMENTS }),
-          )}
+          {questions
+            ? paymentChips(questions.network, networksOf({ type, payments: PAYMENTS }))
+            : paymentChips(t("newOffer.whereHow.paymentHeading"), PAYMENTS)}
           <Problem problems={problems} reason="no payment" />
-          {questions && paymentChips(questions.network, networksOf({ type, payments: PAYMENTS }))}
           <Problem problems={problems} reason="no network" />
         </>
       )}

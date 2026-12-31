@@ -108,7 +108,7 @@ export const createFormat = (language: Language, t: Translate) => {
     },
     /** name, photo and phone */
     list,
-    /** Cash and bank transfer. Labels after the first one lose their capital letter. */
+    /** Cash and on-chain. Labels after the first one lose their capital letter. */
     terms: (labels: readonly string[], joint?: "and" | "or") =>
       list(
         labels.map((label, index) =>

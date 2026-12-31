@@ -1,4 +1,4 @@
-import { geohashCenter } from "@vextr/core";
+import { geohashCenter, PAYMENTS } from "@vextr/core";
 import { reversed, sorted } from "./list";
 import type { OfferCard } from "./market";
 import { namesOf, type Place } from "./places";
@@ -26,6 +26,9 @@ export const SORTS = [
   "closest connection",
 ] as const;
 export type Sort = (typeof SORTS)[number];
+
+/** `other` says too little to look for it. */
+export const FILTER_PAYMENTS = PAYMENTS.filter((payment) => payment !== "other");
 
 /** Empty lists mean "any". */
 export type Filters = {
@@ -63,6 +66,12 @@ export function noFilters(currency: Currency): Filters {
     sort: "newest",
   };
 }
+
+/** Saved filters may name a payment that is gone, and nothing on the page could take it off. */
+export const knownFilters = (saved: Filters): Filters => ({
+  ...saved,
+  payments: FILTER_PAYMENTS.filter((payment) => saved.payments.includes(payment)),
+});
 
 /** One filter that is on. Pass `without` to `setFilters` to take it off. */
 export type ActiveFilter = { readonly without: Filters } & (

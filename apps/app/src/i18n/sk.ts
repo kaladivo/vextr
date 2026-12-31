@@ -100,7 +100,6 @@ export const sk: Copy = {
     },
     payment: {
       cash: "Hotovosť",
-      bankTransfer: "Prevod",
       lightning: "Lightning",
       onChain: "On-chain",
       other: "Iné",
@@ -128,7 +127,7 @@ export const sk: Copy = {
       title: "Vextr",
       headline: "Bitcoin súkromne,\npodľa tvojich pravidiel.",
       promise:
-        "Kupuj a\u00a0predávaj bitcoin za hotovosť alebo prevod, k\u00a0tomu veci a\u00a0služby s\u00a0ľuďmi, ktorých poznáš.",
+        "Kupuj a\u00a0predávaj bitcoin za hotovosť, k\u00a0tomu veci a\u00a0služby s\u00a0ľuďmi, ktorých poznáš.",
       note: "Žiadna registrácia, nepotrebuješ ani telefónne číslo. Vextr si všetko pripraví sám v tvojom zariadení.",
       getStarted: "Začať",
       alreadyUse: "Vextr už používam",
@@ -815,7 +814,7 @@ export const sk: Copy = {
       heading: "Kadiaľ sa k tebe dostala",
       commonContacts: "Spoločné kontakty",
       noCommonContacts:
-        "Nie sú vidieť žiadne spoločné kontakty. Skôr než pošleš peniaze alebo sa stretnete, daj si zvlášť pozor.",
+        "Nie sú vidieť žiadne spoločné kontakty. Skôr než zaplatíš alebo sa stretnete, daj si zvlášť pozor.",
       friendStaysHidden:
         "Je to niekto z tvojich kamarátov. Mená zostanú skryté, kým si neukážete, kto ste.",
       clubCaution:
@@ -998,7 +997,7 @@ export const sk: Copy = {
         rule1:
           "Na diaľku obchoduj len s ľuďmi, ktorých poznáš alebo si ich overíš cez spoločného kamaráta.",
         rule2:
-          "Počkaj, kým peniaze naozaj prídu, skôr než pošleš bitcoin alebo balík.",
+          "Skôr než pošleš balík alebo začneš pracovať, počkaj, kým platba naozaj príde.",
         rule3: "Keď na teba niekto tlačí alebo ti čokoľvek nesedí, hneď skonči.",
       },
       errors: {
@@ -1292,6 +1291,7 @@ export const sk: Copy = {
         rateNeedsAmount: "Doplň k tejto cene sumu, alebo cenu vymaž.",
         pricePerBitcoin: "Cena za 1 BTC",
         placePlaceholder: "Verejné miesto, alebo na diaľku",
+        publicPlacePlaceholder: "Verejné miesto",
         timePlaceholder: "Vyber dátum a čas",
         proposeButton: "Poslať návrh",
         agreeButton: "Súhlasím",

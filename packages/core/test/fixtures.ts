@@ -57,9 +57,7 @@ export const sats: BitcoinOffer = {
   type: "bitcoin",
   side: "buy",
   images: [],
-  remote: true,
-  areas: [],
-  payments: ["cash", "bank"],
+  payments: ["cash"],
   terms: {
     currency: "CZK",
     min: "1000",

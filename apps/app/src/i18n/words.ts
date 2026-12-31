@@ -6,7 +6,6 @@ import type { I18n } from ".";
 
 const payments = {
   cash: "common.payment.cash",
-  bank: "common.payment.bankTransfer",
   lightning: "common.payment.lightning",
   onchain: "common.payment.onChain",
   other: "common.payment.other",
@@ -27,7 +26,7 @@ export const paymentWords = ({ t, format }: I18n, items: readonly Payment[], joi
 
 type Paid = Pick<OfferSummary, "type" | "payments">;
 
-/** "Cash and bank transfer · Lightning" for bitcoin: how the money moves, and how the bitcoin does. */
+/** "Cash · Lightning and on-chain" for bitcoin: how the money moves, and how the bitcoin does. */
 export const offerPaymentWords = (i18n: I18n, offer: Paid, joint?: "or") =>
   [moneyOf(offer), networksOf(offer)]
     .map((some) => paymentWords(i18n, some, joint))

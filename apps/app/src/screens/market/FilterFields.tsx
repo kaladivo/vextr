@@ -5,9 +5,9 @@ import { useI18n } from "@/i18n";
 import { languageWords, paymentWords } from "@/i18n/words";
 import {
   DISTANCES,
+  FILTER_PAYMENTS,
   type Filters,
   type Language,
-  type Payment,
   readAmount,
   SORTS,
   type Sort,
@@ -25,7 +25,6 @@ import { SettingsRow } from "@/ui/Row";
 import { connectionKeys, howKeys, sortKeys } from "./filterWords";
 
 const USUAL_DISTANCE = 25;
-const payments: readonly Payment[] = ["cash", "bank", "lightning", "onchain"];
 const languages: readonly Language[] = ["cs", "sk", "en", "other"];
 const connections = ["all", "friends", "friends of friends", "clubs"] as const;
 const ways = ["in person", "remote"] as const;
@@ -130,7 +129,7 @@ export function FilterFields({ filters, onChange, twoColumns = false, onLeave }:
     <>
       <Several
         title={t("market.filters.payment.label")}
-        items={payments}
+        items={FILTER_PAYMENTS}
         chosen={filters.payments}
         labelOf={(payment) => paymentWords(i18n, [payment])}
         onChange={(next) => set({ payments: next })}

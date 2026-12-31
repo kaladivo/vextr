@@ -190,6 +190,6 @@ function readTrade(rumor: Rumor): Trade {
     rate: money("rate"),
     place: optionalTag(rumor, "location", (value) => readText(value, "place", OFFER_LIMITS.place)),
     time: optionalTag(rumor, "time", (value) => readIntText(value, "time")),
-    payments: readPayments(rumor),
+    payments: readPayments(findTag(rumor, "pm")?.slice(1) ?? []),
   };
 }
