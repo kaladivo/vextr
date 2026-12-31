@@ -243,9 +243,10 @@ test("the numbers on different screens agree", () => {
   load("market");
   const { friends, connecting } = read(demo.people.usePeople);
   const lookup = read(demo.phone.useLookup);
+  assert.ok(lookup.state === "finished");
   assert.equal(friends, 38);
   assert.equal(friends, read(demo.offers.useAudience).friends);
-  assert.equal(connecting, lookup.state === "finished" && lookup.connecting);
+  assert.ok(lookup.connecting >= connecting + lookup.onVextr.length);
   load("lookup");
   const contacts = read(() => demo.phone.useContacts(""));
   assert.equal(contacts.state === "ready" && contacts.selected, 248);

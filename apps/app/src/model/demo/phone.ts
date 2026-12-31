@@ -63,7 +63,7 @@ export function goOnLooking() {
       lookup: {
         state: "finished",
         onVextr: people.filter(({ friend }) => friend?.sources.includes("phone")),
-        connecting: people.filter(({ connects, friend }) => connects && !friend).length,
+        connecting: people.filter(({ connects }) => connects).length,
       },
       ...(isFirst && { offers: [...offers(), ...taxiOffers()], crowded: new Set(["contact-taxi"]) }),
     };

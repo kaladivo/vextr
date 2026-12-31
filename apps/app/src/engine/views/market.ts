@@ -119,7 +119,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
   const setup = view((): SetupCard | null => {
     const lookup = directories.lookup.value;
     if (lookup.state === "running" || lookup.state === "waiting") {
-      return { type: "lookup", done: lookup.done, total: lookup.total, isWaiting: lookup.state === "waiting" };
+      return { type: "lookup", state: lookup.state, done: lookup.done, total: lookup.total, moreAt: null };
     }
     const hasPeople = people.value.some(({ friend, connects }) => friend || connects);
     const [hasOffers, hasChats] = [mine.value.length > 0, tables.chat.rows().size > 0];
@@ -136,6 +136,9 @@ export function createMarket(parts: Parts, cards: OfferCards) {
 
   const model: MarketModel = {
     useMarket: () => useValue(market),
+    if (lookup.state === "limit reached" && (!due || due === "first offer")) {
+      return { type: "lookup", state: lookup.state, done: lookup.done, total: lookup.total, moreAt: lookup.moreAt };
+    }
     useFilters: () => useValue(filters),
     setFilters: (next) => settings.local.set("filters", next),
     useMatches: (wanted) => useValue(matchesOf(wanted)),

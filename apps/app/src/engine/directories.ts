@@ -330,7 +330,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return {
       state: "finished",
       onVextr: looked.filter(({ friend }) => friend !== null).map(({ id, name }) => ({ id, name })),
-      connecting: looked.filter(({ friend }) => friend === null).length,
+      connecting: looked.length,
     };
   });
 

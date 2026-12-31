@@ -74,7 +74,14 @@ export type Page<Name extends string, Value> =
 
 export type SetupCard =
   | { readonly type: "bring people" | "recovery key" | "notifications" | "first offer" }
-  | { readonly type: "lookup"; readonly done: number; readonly total: number; readonly isWaiting: boolean };
+  /** At the limit it goes on by itself. */
+  | {
+      readonly type: "lookup";
+      readonly state: "running" | "waiting" | "limit reached";
+      readonly done: number;
+      readonly total: number;
+      readonly moreAt: Seconds | null;
+    };
 
 export type HiddenCircle = { readonly connection: Connection; readonly offers: number };
 

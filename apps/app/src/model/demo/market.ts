@@ -82,9 +82,11 @@ const hiddenCircles = ({ hiddenCircles: circles, offers }: DemoState): readonly 
 
 function setup({ lookup, setup: cards, isBackedUp }: DemoState): SetupCard | null {
   if (lookup.state === "running" || lookup.state === "waiting") {
-    return { type: "lookup", done: lookup.done, total: lookup.total, isWaiting: lookup.state === "waiting" };
+    return { type: "lookup", state: lookup.state, done: lookup.done, total: lookup.total, moreAt: null };
   }
-  return cards.find(({ type }) => type !== "recovery key" || !isBackedUp) ?? null;
+  const due = cards.find(({ type }) => type !== "recovery key" || !isBackedUp) ?? null;
+  if (lookup.state !== "limit reached" || (due && due.type !== "first offer")) return due;
+  return { type: "lookup", state: lookup.state, done: lookup.done, total: lookup.total, moreAt: lookup.moreAt };
 }
 
 export const changeOffer = (id: Id, change: Partial<StoredOffer>) =>

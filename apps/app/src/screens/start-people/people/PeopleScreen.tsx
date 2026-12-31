@@ -7,11 +7,13 @@ import {
   type ClubRow as Club,
   type ConnectingRow,
   type FriendRow as Friend,
+  type Lookup,
   type People,
   useBlocked,
   useClubs,
   useConnecting,
   useFriends,
+  useLookup,
   usePeople,
 } from "@/model";
 import { matches } from "@/model/search";
@@ -24,9 +26,9 @@ import { SearchField } from "@/ui/Field";
 import { MainHeader } from "@/ui/Header";
 import { IconButton } from "@/ui/IconButton";
 import { Joined } from "@/ui/Joined";
+import { listKeyboard } from "@/ui/keyboard";
 import { Snack } from "@/ui/Messages";
 import { SectionHeading } from "@/ui/Notes";
-import { listKeyboard } from "@/ui/keyboard";
 import { arrow, Row, SettingsRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { SearchHeader } from "@/ui/SearchHeader";
@@ -128,6 +130,24 @@ function Clubs({ clubs }: { readonly clubs: readonly Club[] }) {
   );
 }
 
+/** At the limit of lookups. The rest goes on by itself. */
+function UncheckedContacts({ done, total, moreAt }: Extract<Lookup, { state: "limit reached" }>) {
+  const { t, format } = useI18n();
+  const router = useRouter();
+  return (
+    <Row onPress={() => router.push("/bring/lookup")} trailing={arrow}>
+      <Text variant="large" strong>
+        {t("bringPeople.lookup.progress", { done, total })}
+      </Text>
+      {moreAt !== null && (
+        <Text variant="meta" colour="ink2">
+          {t("bringPeople.lookup.quotaReached.moreAt", { when: format.dayTime(moreAt) })}
+        </Text>
+      )}
+    </Row>
+  );
+}
+
 function Overview({
   people: { friends, connecting, questions },
   onKeptOld,
@@ -140,6 +160,7 @@ function Overview({
   const { isWide } = useRoom();
   const rows = useFriends("");
   const clubs = useClubs();
+  const lookup = useLookup();
   const hasBlocked = useBlocked().length > 0;
   const { openId } = useDetail("friend");
   const hasFriends = rows.length > 0;
@@ -189,6 +210,7 @@ function Overview({
               </Text>
             </Row>
           )}
+          {lookup.state === "limit reached" && <UncheckedContacts {...lookup} />}
           <SettingsRow
             icon="plus"
             label={t("people.moreWays")}

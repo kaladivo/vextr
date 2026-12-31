@@ -30,7 +30,7 @@ Verifier and directory:
 
 | Variable | Default | |
 |---|---|---|
-| `LOOKUP_QUOTA`, `LOOKUPS_PER_WEEK` | `1000`, `250` | Per verified identifier: starting amount and cap, weekly refill |
+| `LOOKUP_QUOTA`, `LOOKUPS_PER_WEEK` | `1001`, `250` | Per verified identifier: starting amount and cap, weekly refill. 1000 contacts and the person's own number |
 | `CONCURRENT_BATCHES` | `2` | Lookup batches computed at once. 20 more wait in line |
 
 Verifier:
@@ -158,7 +158,7 @@ Tokens must not come from the future, not even by a second, as BUD-11 says. For 
 - **SMS pumping**: some people request codes for expensive numbers, because they get a part of the price. Numbers that cost extra by their plan are refused, but a mobile network can be expensive, too. `SMS_PER_DAY` caps the bill, and `SMS_PER_COUNTRY_DAY` keeps one calling code from using up the day of everybody else. When it is reached, the log says `{"alert":"sms_country_limit +<code>"}`. It does not stop somebody who asks for numbers in several countries. Limits per country at the SMS provider help as well.
 - **Anyone can block a chosen number for a while**: three requests stop its codes for an hour, five for a day. A limit per number has this price, and without one anybody could flood a phone with messages. `too_many_codes` has its own name, so that the app can say it. Nobody loses a verified number this way.
 - **npubs**: making one costs nothing, and each comes with its own lookups. So one IP brings 20 new ones per day. That slows down somebody who wants to know which npubs use Vextr, and does not stop them.
-- **Lookups** per verified identifier: 1000 to start, then 250 more each week, never more than 1000 unused. Verifying the same number again fills it up, at most once in 30 days. The quota belongs to the number, so a new holder can find it used by the former one, but not for longer than that.
+- **Lookups** per verified identifier: 1001 to start, for the own number and 1000 contacts, then 250 more each week, never more than 1001 unused. Verifying the same number again fills it up, at most once in 30 days. The quota belongs to the number, so a new holder can find it used by the former one, but not for longer than that.
 - **New numbers** per verifier and directory: see below.
 - At most 2 batches are computed at once and up to 20 wait. Batches yield, so that one cannot block the process.
 - **Open connections**: a JSON body has 10 seconds to arrive, an upload 10 seconds and one more for every 25 kB. 12 uploads run at once, 3 per IP, and 100 downloads, 10 per IP. The rest get 429. Bodies of JSON have at most 16 kB.

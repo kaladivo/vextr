@@ -21,7 +21,7 @@ test("defaults follow the spec", () => {
     hostname: "127.0.0.1",
     port: 3000,
     requestsPerMinute: 60,
-    lookupQuota: 1000,
+    lookupQuota: 1001,
     lookupsPerWeek: 250,
     concurrentBatches: 2,
   });
