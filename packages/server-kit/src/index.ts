@@ -1,14 +1,14 @@
 export * from "./clock";
 export * from "./config";
 export * from "./http/authorization";
-export { receive } from "./http/body";
+export { parseJsonObject, readBody, receive } from "./http/body";
 export * from "./http/concurrency";
 export * from "./http/errors";
 export type { Handler, Route } from "./http/router";
 export * from "./keys";
 export * from "./lookup/attestations";
 export * from "./lookup/routes";
-export type { Signature } from "./lookup/signedRequests";
+export { SignedRequests, type Signature } from "./lookup/signedRequests";
 export type { Metrics } from "./metrics";
 export * from "./run";
 export * from "./server";

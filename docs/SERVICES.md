@@ -1,12 +1,13 @@
 # Vextr services
 
-Three small servers. Each one runs alone, has its own seed and database, and can be hosted by anyone.
+Four small servers. Each one runs alone, has its own seed and database, and can be hosted by anyone.
 
 | Service | What it does | What it never has |
 |---|---|---|
 | `services/verifier` | Checks a phone number with one SMS code, or an npub with a signature, and signs an attestation for an app key. Renews attestations. Answers blind discovery lookups | A contact circle key |
 | `services/directory` | Holds one contact circle key and answers blind circle lookups for people attested by a verifier it accepts. The app needs two or more and combines their answers. Different people should run them, which is not yet so for the two defaults | A phone number, an npub, an SMS provider, a way to attest |
 | `services/media` | Blossom server for encrypted photos | A key to open them |
+| `services/push` | Wakes a phone or a browser when something arrives for one of its keys | A message, a sender, a circle, a phone number, a key to read its own pushes |
 
 A person confirms their number **once, with one code**. Every directory trusts the attestation that comes out of it.
 
@@ -63,6 +64,12 @@ Media:
 | `MEDIA_LIFETIME_DAYS` | `90` | After the last upload of the same blob. The app uploads the photos of its offers again when they have under 45 days left, and looks once a week. With 45 or less it does so every week |
 | `UPLOADS_PER_HOUR`, `UPLOAD_BYTES_PER_DAY` | `60`, `200000000` | Per IP |
 
+Push:
+
+| Variable | Default | |
+|---|---|---|
+| `RELAY` | required | The one relay it watches, `wss://nostr.linky.fit` for the default app. It must carry the inboxes and chats of the app and show new gift wraps to anybody |
+
 A bad setting ends the process with one line that names it.
 
 ## Keys
@@ -71,6 +78,8 @@ All keys come from the seed with HKDF-SHA256 and distinct labels. VOPRF keys use
 
 - `tel/discovery/1` and `nostr/discovery/1`, verifier only: the public discovery hash.
 - `tel/circle/1`, directory only: one part of the secret of a contact circle.
+
+The push service signs its pushes with a P-256 key from its seed. Browsers bind their push address to it, so with another seed they get nothing until the app has subscribed and registered again.
 
 Each service has its own nostr key as its identity. Clients pin it together with the VOPRF keys. The verifier signs attestations with it. Key ids exist so that a key can be replaced later. There is no scheduled rotation.
 
@@ -112,7 +121,7 @@ Everything else is `POST` with JSON under `/v1`, CORS `*`.
 | `u` | `https://<DOMAIN>/v1/<call>`, also while a test server listens elsewhere |
 | `method` | `POST` |
 | `payload` | Hex SHA-256 of the body, byte for byte. NIP-98 leaves it open, here it is required |
-| `challenge` | Our addition. From `/challenge`, works once and for 5 minutes |
+| `challenge` | Our addition. From `/challenge`, works once and for 5 minutes. The push service does not use it |
 
 The client sets `created_at` to the time of the server, which is `expires_at` of the challenge minus 5 minutes. So a phone with a wrong clock can still confirm its number, and the app can ask for the automatic date and time. A `created_at` that is wrong by more than 10 minutes is refused with `wrong_clock`.
 
@@ -152,6 +161,27 @@ BUD-01, BUD-11 authorization, BUD-12 delete, BUD-13 `PUT /<sha256>`. The older `
 
 Tokens must not come from the future, not even by a second, as BUD-11 says. For those and for expired ones the answer is `wrong_clock`. There is no challenge that tells the time, so the app uses the time of the verifier, which it asks at every start. The client dates tokens one minute back, because other servers take nothing older than two minutes, and lets them expire 10 minutes ahead.
 
+## Push
+
+The service reads every new gift wrap from `RELAY`. When one is for a registered key, it posts a letter to the push address of that phone or browser, at the server of ntfy, Mozilla, Google or Apple. The phone wakes up, reads its relays and writes the notification itself. Senders do nothing and do not know the service, so an operator can be replaced at any time.
+
+It asks the relay for all wraps, so the relay does not learn who uses push. If the relay is away for a minute or answers something else than wraps, the log says `{"alert":"relay_away"}`, and `{"alert":"relay_refuses"}` when it wants a login. The service keeps trying. There is no push in the meantime, and nothing is sent later for what it missed.
+
+`POST /v1/wakes` with `{url, letter}` asks for pushes for the key that signs the request:
+
+- `url` is `https` with a domain name, up to 1,000 characters, without a port, a user or an IP address.
+- `letter` is the base64 of 1 to 512 bytes, which are posted unchanged. The app seals it for itself by RFC 8291 (`sealLetter` in `packages/service-client`), so neither this service nor the push server can read it. A phone seals the word `wake`. A page seals the fixed text that its worker shows, because a worker cannot read relays, and browsers want a notification for every push.
+- `letter: null` ends it for this key and address. The answer is then `{}`.
+- Otherwise the answer is `{expires_at}`, the start of the day plus 15 days. The app registers again every few days.
+- The request is signed as above, **without** `challenge`, because repeating it changes nothing. `created_at` should be the time of the verifier, which the app knows.
+- Errors: `unauthorized`, `wrong_clock`, `invalid_request`, `rate_limited`, and `insufficient_storage` (507) when all places are taken.
+
+`GET /v1/vapid` answers `{public_key}` in base64url. A browser needs it as `applicationServerKey`, and has to subscribe again when it is no longer the one in `subscription.options`.
+
+A push is a `POST` with `Content-Encoding: aes128gcm`, `TTL: 86400`, `Topic: wake`, `Urgency: high`, and signed as in RFC 8292 (VAPID) with `sub` `https://vextr.app`. Every address gets the signature. Apple and Google refuse a push without it, ntfy and Mozilla take both. After 404 or 410 the address is deleted. Other failures are not repeated, because the app also looks by itself. The log counts the answers, such as `"push 201"`. Many `push 429` mean that a push server limits us: ntfy.sh allows 60 requests in 5 minutes.
+
+**Strangers choose where the service connects to.** So it only connects to port 443, and only to public IP addresses. It checks the addresses that a name leads to and connects to exactly these. It follows no redirects, does not read answers and tells nobody how a push went. After 10 seconds it gives up.
+
 ## Limits
 
 - **SMS**: counted before the provider is called, in SQLite and in one transaction, so restarts and parallel requests cannot get around it. A failed call counts as well.
@@ -163,6 +193,9 @@ Tokens must not come from the future, not even by a second, as BUD-11 says. For 
 - At most 2 batches are computed at once and up to 20 wait. Batches yield, so that one cannot block the process.
 - **Open connections**: a JSON body has 10 seconds to arrive, an upload 10 seconds and one more for every 25 kB. 12 uploads run at once, 3 per IP, and 100 downloads, 10 per IP. The rest get 429. Bodies of JSON have at most 16 kB.
 - **Ten networks can block photo downloads** for as long as they keep reading slowly or start again. One IPv6 /48 has 256 of them. Only downloads that make no progress for a minute are ended. A minimum speed would not stop it, and it would cost memory: Bun keeps a slow connection open for up to a minute after its download is cut off.
+- **Pushes** to one address: at once, then one every 20 seconds at most. What comes in between gets one more at the end. 300 in 24 hours. 100 are sent at the same time and 1,000 wait.
+- **Push registrations**: 1,000 per IP in 24 hours, 5 addresses per key (the oldest goes), and 200,000 in total. When these are taken, the log says `{"alert":"no_places_left"}`, and only those who have a place can renew it.
+- **Anybody can wake a phone whose `D` key they know**, up to 300 times a day, with junk on the relay. Android then slows down our jobs. On a phone the chats have their own address and keep working.
 - `X-Forwarded-For` counts only from loopback and only its last hop. IPv6 is limited by /56, which is what one home gets. So each service must sit behind a proxy on the same machine.
 - Limits per IP start again at midnight UTC, because the salt of their hashes changes then.
 - Services on one machine are not fully protected from each other. A hacked photo server can pretend to be any IP and so get past the limits per IP, and it could take over the port of a service that is down. Totals such as `SMS_PER_DAY` still hold. A verifier with real users should have its own machine.
@@ -190,20 +223,25 @@ Closing this for good would need a second party that checks numbers, which means
 
 Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and the day of the last verification under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
 
+The push service is the only exception. It stores app keys with a push address and the sealed letter for up to 15 days, because that is its job. It rounds the end to a day and stores no IP address. Somebody who steals the database learns which keys share an address. The app gives each `D` key its own address and one more to all chats, so the database does not show that they are one phone. A browser has a single address for everything, so there it does.
+
 There is nothing to back up except the seeds.
 
 What an operator can still do with the seed: the verifier sees the numbers it verifies while that happens and can attest a wrong key. It can also compute the discovery hash of every possible number within hours and compare them with the public discovery events. That gives it the phone numbers of all users and the app key of each. A directory can compute its part of any circle, and sees with every lookup an IP, the time, an app key, the hash of that person's number and how many contacts were asked for. The verifier sees the same, and knows the number behind the hash. A directory can learn whose hash that is by looking the number up at the verifier like any user. Both can find out which IPs their current counters belong to by trying them all, and the verifier can do the same with numbers.
 
+The operator of the push service sees which address belongs to which key, when something arrives for it, and the IP address at registration. From IP address and time they can guess that several addresses are one phone. When two people both use push, they can tell that two chat keys write to each other. The operator of the relay sees the same today, but here somebody keeps the list for two weeks. So a different operator than that of the verifier is better, because together they know the phone number behind a `D` key. The push server, such as Mozilla or Apple, learns the IP address of the phone, that it has Vextr and when it is woken.
+
 ## Memory
 
-The deploy files fit a verifier, two directories, media and Caddy on a 512 MB server:
+The deploy files fit a verifier, two directories, media, push and Caddy on a 512 MB server:
 
 | | `MemoryHigh` | `MemoryMax` |
 |---|---|---|
 | Verifier | 85 MB | 120 MB |
 | Directory, each | 75 MB | 110 MB |
 | Media | 90 MB | 130 MB |
+| Push | 60 MB | 90 MB |
 
-Together they are pushed back from 325 MB, and the rest is for the system and Caddy. `MemoryMax` only ends a process that went wrong, so the sum may be higher than the machine. If the machine runs out anyway, media goes first: photos can wait, but lookups need every directory. Hosting is described in [deploy/README.md](../deploy/README.md).
+Together they are pushed back from 385 MB, and the rest is for the system and Caddy. `MemoryMax` only ends a process that went wrong, so the sum may be higher than the machine. If the machine runs out anyway, media goes first: photos can wait, but lookups need every directory. Hosting is described in [deploy/README.md](../deploy/README.md).
 
 `GET /health` answers `{"status":"ok","domain":"<DOMAIN>"}`. SIGTERM lets running requests finish.

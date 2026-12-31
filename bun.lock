@@ -148,6 +148,7 @@
       "name": "@vextr/service-client",
       "version": "0.0.0",
       "dependencies": {
+        "@noble/ciphers": "2.5.0",
         "@noble/curves": "2.5.2",
         "@noble/hashes": "2.5.1",
       },
@@ -186,6 +187,20 @@
       "name": "@vextr/media",
       "version": "0.0.0",
       "dependencies": {
+        "@vextr/server-kit": "workspace:*",
+        "@vextr/service-client": "workspace:*",
+      },
+      "devDependencies": {
+        "@noble/hashes": "2.5.1",
+        "@types/bun": "^1.5.0",
+        "typescript": "~6.0.3",
+      },
+    },
+    "services/push": {
+      "name": "@vextr/push",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/curves": "2.5.2",
         "@vextr/server-kit": "workspace:*",
         "@vextr/service-client": "workspace:*",
       },
@@ -653,6 +668,8 @@
     "@vextr/native-crypto": ["@vextr/native-crypto@workspace:packages/native-crypto"],
 
     "@vextr/phone-numbers": ["@vextr/phone-numbers@workspace:packages/phone-numbers"],
+
+    "@vextr/push": ["@vextr/push@workspace:services/push"],
 
     "@vextr/server-kit": ["@vextr/server-kit@workspace:packages/server-kit"],
 

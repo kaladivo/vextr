@@ -60,12 +60,13 @@ bun run preview:web
 | [`packages/core`](packages/core/README.md) | The protocol: keys, friends, offers, chats, relay connections. No UI and no storage |
 | [`packages/native-crypto`](packages/native-crypto/README.md) | secp256k1, AES and SHA-256. Native code on phones, `@noble` on the web |
 | [`packages/phone-numbers`](packages/phone-numbers/README.md) | Turns a phone number, however it is written, into its one spelling |
-| [`packages/service-client`](packages/service-client/README.md) | The client for the verifier and the directories, and their wire format |
-| [`packages/server-kit`](packages/server-kit/README.md) | What the three services share |
+| [`packages/service-client`](packages/service-client/README.md) | The client for the services, and their wire format |
+| [`packages/server-kit`](packages/server-kit/README.md) | What the four services share |
 | [`packages/unified-push`](packages/unified-push/README.md) | Wakes the closed app on Android, without Google |
 | [`services/verifier`](services/verifier/README.md) | Checks a phone number or an npub once and signs that it did |
 | [`services/directory`](services/directory/README.md) | Holds one part of the secret behind contact circles |
 | [`services/media`](services/media/README.md) | Stores encrypted photos |
+| [`services/push`](services/push/README.md) | Wakes phones and browsers when something arrives for them |
 | [`deploy`](deploy/README.md) | Script and guide for hosting the services |
 | [`docs`](docs) | The protocol and the services |
 
@@ -78,11 +79,11 @@ bun run preview:web
 - To find the circle of a contact, the app asks two directories. They answer without seeing the number, and only both answers together give the key.
 - Your own devices sync through [Evolu](https://github.com/evoluhq/evolu) relays, end-to-end encrypted.
 
-[docs/PROTOCOL.md](docs/PROTOCOL.md) has the whole protocol. [docs/SERVICES.md](docs/SERVICES.md) explains the three services, their settings and what each operator can see.
+[docs/PROTOCOL.md](docs/PROTOCOL.md) has the whole protocol. [docs/SERVICES.md](docs/SERVICES.md) explains the four services, their settings and what each operator can see.
 
 ## Run your own servers
 
-You can host a verifier, a directory or a media server, each on its own. [deploy/README.md](deploy/README.md) explains it step by step. A server with Bun, Caddy and a DNS name for each service is enough. To verify phone numbers you also need an account at [Prelude](https://prelude.so), which sends the text messages.
+You can host a verifier, a directory, a media server or a push service, each on its own. [deploy/README.md](deploy/README.md) explains it step by step. A server with Bun, Caddy and a DNS name for each service is enough. To verify phone numbers you also need an account at [Prelude](https://prelude.so), which sends the text messages.
 
 To try one on your computer, copy the commands from its README. The verifier has a `fake` provider that sends nothing and accepts the code `000000`.
 

@@ -52,7 +52,7 @@ export function createLookups(options: LookupOptions): Lookups {
   const usedIds = new UsedIds(db);
   const identifiers = new Identifiers(db, deriveKey(config.seed, "lookup-holder"));
   const challenges = new Challenges(deriveKey(config.seed, "challenge-mac"), usedIds, clock);
-  const signedRequests = new SignedRequests(config.domain, challenges, clock);
+  const signedRequests = new SignedRequests(config.domain, clock, challenges);
   const attestations = new AttestationVerifier(verifiers, clock);
   const evaluation = new Evaluation({
     config,
