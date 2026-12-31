@@ -45,6 +45,8 @@ const SHARED = [
   { names: /^expo-/, text: read("node_modules/expo/LICENSE") },
 ];
 
+const APACHE = read("node_modules/typescript/LICENSE.txt");
+
 /** What no package manager knows about. */
 const others: readonly Entry[] = [
   {
@@ -53,7 +55,14 @@ const others: readonly Entry[] = [
     licence: "MIT",
     texts: [read("packages/native-crypto/vendor/secp256k1/COPYING")],
   },
-  { name: "zxing-cpp (in zxing-wasm)", licence: "Apache-2.0", texts: [read("node_modules/typescript/LICENSE.txt")] },
+  {
+    name: "UnifiedPush connector (Android)",
+    version: /connector:([\d.]+)/.exec(read("packages/unified-push/android/build.gradle"))?.[1],
+    licence: "Apache-2.0",
+    texts: [APACHE],
+  },
+  { name: "Tink (in the UnifiedPush connector)", licence: "Apache-2.0", texts: [APACHE] },
+  { name: "zxing-cpp (in zxing-wasm)", licence: "Apache-2.0", texts: [APACHE] },
   { name: "Schibsted Grotesk (font)", licence: "OFL-1.1", texts: [read("apps/app/assets/fonts/OFL-SchibstedGrotesk.txt")] },
   { name: "Unbounded (font)", licence: "OFL-1.1", texts: [read("apps/app/assets/fonts/OFL-Unbounded.txt")] },
   {
@@ -81,7 +90,7 @@ function sectionOf(text: string, index: number) {
 
 const page = `# Third-party licences
 
-The packages, fonts and data in the Vextr app, with their licences. Many packages share the same text, so each text is here once, with the names of its packages. The libraries that CocoaPods and Gradle add to the iOS and Android apps are not listed.
+The packages, fonts and data in the Vextr app, with their licences. Many packages share the same text, so each text is here once, with the names of its packages. The libraries that CocoaPods and Gradle add to the iOS and Android apps are not listed, except UnifiedPush.
 
 | Name | Version | Licence | Text |
 |---|---|---|---|

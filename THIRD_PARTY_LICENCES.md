@@ -1,6 +1,6 @@
 # Third-party licences
 
-The packages, fonts and data in the Vextr app, with their licences. Many packages share the same text, so each text is here once, with the names of its packages. The libraries that CocoaPods and Gradle add to the iOS and Android apps are not listed.
+The packages, fonts and data in the Vextr app, with their licences. Many packages share the same text, so each text is here once, with the names of its packages. The libraries that CocoaPods and Gradle add to the iOS and Android apps are not listed, except UnifiedPush.
 
 | Name | Version | Licence | Text |
 |---|---|---|---|
@@ -170,9 +170,11 @@ The packages, fonts and data in the Vextr app, with their licences. Many package
 | stop-iteration-iterator | 1.1.0 | MIT | [24](#text-24) |
 | string.prototype.trim | 1.2.11 | MIT | [32](#text-32) |
 | styleq | 0.1.3 | MIT | [79](#text-79) |
+| Tink (in the UnifiedPush connector) |  | Apache-2.0 | [86](#text-86) |
 | toqr | 0.1.1 | MIT | [80](#text-80) |
 | Unbounded (font) |  | OFL-1.1 | [81](#text-81) |
 | Unicode CLDR |  | Unicode-3.0 | [82](#text-82) |
+| UnifiedPush connector (Android) | 3.3.6 | Apache-2.0 | [86](#text-86) |
 | warn-once | 0.1.1 | MIT | [83](#text-83) |
 | whatwg-fetch | 3.6.20 | MIT | [84](#text-84) |
 | whatwg-url-minimum | 0.2.0 | MIT | [85](#text-85) |
@@ -3158,7 +3160,7 @@ SOFTWARE.
 
 ## Text 86
 
-zxing-cpp (in zxing-wasm)
+Tink (in the UnifiedPush connector), UnifiedPush connector (Android) 3.3.6, zxing-cpp (in zxing-wasm)
 
 ~~~~text
 Apache License
