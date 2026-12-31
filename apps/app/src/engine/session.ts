@@ -211,11 +211,11 @@ export function createSession(parts: Parts, startViews: () => () => void) {
 
   /** Or those I talk to would go on writing to nobody. */
   async function leaveChats(): Promise<void> {
-    const open = () => [...parts.chatsState.chats.value.values()].filter(({ state: { phase } }) => phase === "accepted" || phase === "left");
+    const talks = () => [...parts.chatsState.chats.value.values()].filter(({ state: { phase } }) => phase === "accepted" || phase === "left");
     batch(() => {
-      for (const { id, state: { phase, request } } of open()) if (phase === "accepted" && request) parts.chats.say(id, { type: "leave", re: request.id });
+      for (const { id, state: { phase, request } } of talks()) if (phase === "accepted" && request) parts.chats.say(id, { type: "leave", re: request.id });
     });
-    await until(() => open().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
+    await until(() => talks().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
   }
 
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
