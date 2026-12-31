@@ -40,6 +40,7 @@ export type Filters = {
   readonly club: Id | null;
   readonly near: { readonly place: Place; readonly distance: number } | null;
   readonly price: {
+    /** Somebody may type them the other way round, so read them with `priceLimits`. */
     readonly min: number | null;
     readonly max: number | null;
     readonly currency: Currency;
@@ -134,9 +135,13 @@ function fits(offer: OfferCard, filters: Filters, rateOf: RateOf): boolean {
     (payments.length === 0 || payments.some((payment) => offer.payments.includes(payment))) &&
     (how.length === 0 || (how.includes("remote") && offer.remote) || (how.includes("in person") && areas.length > 0)) &&
     (languages.length === 0 || languages.some((language) => offer.languages.includes(language))) &&
-    matches(search, [offer.title, offer.text, ...areas.flatMap(({ name }) => namesOf(name))])
+    matches(search, [offer.title, offer.text, ...areas.flatMap(({ name }) => namesOf(name)), ...connections.flatMap(nameIn)])
   );
 }
+
+/** Only what the card shows. */
+const nameIn = (connection: Connection): readonly string[] =>
+  connection.via === "club" ? [connection.name] : "person" in connection ? [connection.person.name] : [];
 
 const KIND_OF: Record<Connection["via"], Filters["connection"]> = {
   friend: "friends",
@@ -147,8 +152,13 @@ const KIND_OF: Record<Connection["via"], Filters["connection"]> = {
   unproven: "all",
 };
 
+/** The lower one is where it starts, whichever field it is in. */
+export const priceLimits = ({ min, max }: Pick<Filters["price"], "min" | "max">) =>
+  min !== null && max !== null && min > max ? { min: max, max: min } : { min, max };
+
 function fitsPrice(price: OfferPrice, wanted: Filters["price"], rateOf: RateOf): boolean {
-  const { min, max, currency, freeOnly } = wanted;
+  const { currency, freeOnly } = wanted;
+  const { min, max } = priceLimits(wanted);
   if (freeOnly) return price.type === "free";
   if (min === null && max === null) return true;
   const range = priceRange(price, currency, rateOf);

@@ -1,6 +1,6 @@
 import type { I18n, TextKey } from "@/i18n";
 import { languageWords, paymentWords } from "@/i18n/words";
-import type { ActiveFilter, Chip, Filters, Sort } from "@/model";
+import { type ActiveFilter, type Chip, type Filters, priceLimits, type Sort } from "@/model";
 
 export const chipKeys = {
   "buy bitcoin": "market.chips.buyBitcoin",
@@ -34,8 +34,10 @@ export const sortKeys = {
 
 const inSentence = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-const priceFilterWords = ({ t, format }: I18n, { min, max, currency, freeOnly }: Filters["price"]) => {
-  if (freeOnly) return t("market.filters.price.freeOnly");
+const priceFilterWords = ({ t, format }: I18n, price: Filters["price"]) => {
+  if (price.freeOnly) return t("market.filters.price.freeOnly");
+  const { currency } = price;
+  const { min, max } = priceLimits(price);
   if (min === null) return t("market.card.upTo", { max: format.money(max ?? 0, currency) });
   if (max === null) return `${t("newOffer.price.from")} ${format.money(min, currency)}`;
   return t("market.card.priceRange", { min: format.number(min), max: format.money(max, currency) });

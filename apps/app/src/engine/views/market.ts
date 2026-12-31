@@ -18,8 +18,9 @@ export function createMarket(parts: Parts, cards: OfferCards) {
   const { visible, theirs, mine } = cards;
 
   const filters = computed((): Filters => {
+  const isMyClub = (circle: string | null) => state.clubs.value.some((club) => state.clubCircle(club).key.pk === circle);
     const saved = settings.local.get("filters");
-    return saved ? knownFilters(saved) : noFilters(preferencesOf(settings.shared.get("preferences")).currency);
+    return saved ? knownFilters({ ...saved, club: isMyClub(saved.club) ? saved.club : null }) : noFilters(preferencesOf(settings.shared.get("preferences")).currency);
   });
 
   /** Offers that came later wait until the user asks for them, so that the list does not jump. */
