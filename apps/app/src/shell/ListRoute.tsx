@@ -70,7 +70,7 @@ function PickPerson() {
 
 function Pick({ children }: { readonly children: string }) {
   return (
-    <Text variant="heading" centred style={styles.pick}>
+    <Text variant="heading" level={2} centred style={styles.pick}>
       {children}
     </Text>
   );

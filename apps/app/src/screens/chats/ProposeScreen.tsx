@@ -1,15 +1,18 @@
 import { useRef, useState } from "react";
 import { StyleSheet, type TextInputInstance, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { paymentWords } from "@/i18n/words";
+import { bitcoinQuestions, paymentWords, premiumWords } from "@/i18n/words";
 import {
   type Chat,
   changedTerms,
   model,
   type Money,
+  moneyOf,
+  networksOf,
   NO_TERMS,
   type Payment,
   PAYMENTS,
+  premiumOf,
   readAmount,
   safetyTips,
   satsFor,
@@ -111,6 +114,8 @@ const useTermsForm = (chat: Chat) => {
     isBadAmount,
     isBadRate,
     terms,
+    /** Percent over the market. */
+    premium: hasRate && market.state === "known" ? premiumOf(Number(perBitcoin), market.perBitcoin) : null,
     isChanged: changedTerms(start, terms).length > 0 || isBadAmount || isBadRate,
     isNew,
   };
@@ -131,13 +136,22 @@ function Propose({ chat }: { readonly chat: Chat }) {
       width={560}
       footer={<Send chatId={chat.id} form={form} problem={problem} onProblem={setProblem} />}
     >
-      <Terms form={form} showsProblem={problem === "invalid"} />
+      <Terms form={form} pays={(chat.offer.side === "sell") !== chat.offer.mine} showsProblem={problem === "invalid"} />
       <SafetyLines tips={safetyTips(chat.offer, chat.offer.mine, form.terms)} />
     </SheetScreen>
   );
 }
 
-function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly showsProblem: boolean }) {
+function Terms({
+  form,
+  pays,
+  showsProblem,
+}: {
+  readonly form: TermsForm;
+  /** Pays money, and in a bitcoin trade gets the bitcoin. */
+  readonly pays: boolean;
+  readonly showsProblem: boolean;
+}) {
   const i18n = useI18n();
   const { t, format } = i18n;
   const [isPickingTime, setIsPickingTime] = useState(false);
@@ -145,6 +159,23 @@ function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly show
   const placeField = useRef<TextInputInstance>(null);
   const { isBitcoin, currency, fields } = form;
   const { amount, rate, place, time, payments } = fields;
+  const questions = isBitcoin && bitcoinQuestions(i18n, { pays, currency });
+  const type = isBitcoin ? "bitcoin" : "item";
+  const paymentChips = (question: string, choices: readonly Payment[]) => (
+    <>
+      <SectionHeading>{question}</SectionHeading>
+      <ChipWrap label={question}>
+        {choices.map((payment) => (
+          <Chip
+            key={payment}
+            label={paymentWords(i18n, [payment])}
+            chosen={payments.includes(payment)}
+            onPress={() => form.togglePayment(payment)}
+          />
+        ))}
+      </ChipWrap>
+    </>
+  );
   const amountField = (
     <AmountField
       label={`${t("chats.trade.fields.amount")} · ${format.currency(currency)}`}
@@ -198,17 +229,18 @@ function Terms({ form, showsProblem }: { readonly form: TermsForm; readonly show
           </Text>
         </Row>
       </Joined>
-      <SectionHeading>{t("chats.trade.fields.payment")}</SectionHeading>
-      <ChipWrap label={t("chats.trade.fields.payment")}>
-        {PAYMENTS.map((payment) => (
-          <Chip
-            key={payment}
-            label={paymentWords(i18n, [payment])}
-            chosen={payments.includes(payment)}
-            onPress={() => form.togglePayment(payment)}
-          />
-        ))}
-      </ChipWrap>
+      {form.terms.sats !== null && (
+        <Text strong accessibilityLiveRegion="polite" style={styles.bitcoin}>
+          {[format.bitcoin(form.terms.sats), form.premium !== null && premiumWords(i18n, form.premium)]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+      )}
+      {paymentChips(
+        questions ? questions.money : t("chats.trade.fields.payment"),
+        moneyOf({ type, payments: PAYMENTS }),
+      )}
+      {questions && paymentChips(questions.network, networksOf({ type, payments: PAYMENTS }))}
       <WhenSheet open={isPickingTime} onClose={() => setIsPickingTime(false)} time={time} onChoose={form.setTime} />
     </>
   );
@@ -257,6 +289,7 @@ function Send({
 }
 
 const styles = StyleSheet.create({
+  bitcoin: { paddingTop: 10, paddingHorizontal: 4 },
   problem: { marginTop: -8, paddingBottom: 10 },
   buttons: { flexDirection: "row", gap: 8 },
 });

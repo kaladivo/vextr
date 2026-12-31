@@ -138,7 +138,7 @@ export function ChatHeader({
   return (
     <View style={styles.chat}>
       {onBack && <IconButton icon="back" label={t("common.a11y.back")} onPress={onBack} />}
-      <View role="heading" aria-label={name} style={styles.grow}>
+      <View role="heading" aria-label={`${name}, ${about}`} style={styles.grow}>
         {onOpen ? (
           <Touch onPress={onOpen} aria-label={`${name}, ${about}`} style={[styles.person, !onBack && styles.alone]}>
             {content}
@@ -161,8 +161,8 @@ const styles = StyleSheet.create({
   main: { minHeight: 56, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 8 },
   low: { minHeight: 48 },
   tabs: { flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", columnGap: 16 },
-  tab: { minHeight: TARGET, minWidth: 48, justifyContent: "center" },
-  me: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
+  tab: { minHeight: TARGET, minWidth: 48, justifyContent: "center", borderRadius: 12 },
+  me: { width: TARGET, height: TARGET, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   title: { paddingVertical: 6 },
   back: { minHeight: 56, flexDirection: "row", alignItems: "center", paddingHorizontal: 8 },
   alone: { paddingLeft: 8 },

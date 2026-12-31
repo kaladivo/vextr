@@ -49,7 +49,8 @@ export function StatusRow({
   const row = { selected, onPress: onOpen, compact: true } as const;
   switch (status.state) {
     case "sending": {
-      const words = t("newOffer.publish.status.sending", { sent: status.sent, total: status.total });
+      const percent = Math.floor((status.sent / Math.max(1, status.total)) * 100);
+      const words = t("newOffer.publish.status.sending", { percent });
       return (
         <Row {...row} aria-label={words}>
           <View style={styles.sending}>
@@ -68,6 +69,20 @@ export function StatusRow({
           {...row}
           aria-label={[words, note].filter(Boolean).join(", ")}
           leading={<Icon name="alert" size={18} colour="warn" />}
+        >
+          <RowText title={words} note={note} large={false} selected={selected} />
+        </Row>
+      );
+    }
+    case "nobody yet": {
+      const words = t("newOffer.publish.status.nobodyYet");
+      const note = t("newOffer.publish.status.nobodyYetNote");
+      return (
+        <Row
+          {...row}
+          aria-label={`${words}. ${note}`}
+          leading={<Icon name="people" size={18} colour="warn" />}
+          trailing={isWide ? undefined : arrow}
         >
           <RowText title={words} note={note} large={false} selected={selected} />
         </Row>

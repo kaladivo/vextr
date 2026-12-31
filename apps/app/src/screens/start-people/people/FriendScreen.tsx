@@ -113,6 +113,7 @@ function Leaving({ friend: { id, name } }: { readonly friend: Friend }) {
 
 function FriendPage({ friend }: { readonly friend: Friend }) {
   const { t } = useI18n();
+  const router = useRouter();
   const goBack = useDetailBack("/people");
   const { isWide } = useRoom();
   const [isRenaming, setIsRenaming] = useState(false);
@@ -145,7 +146,18 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
         <Columns rowGap={16}>
           <>
             <Details details={details} />
-            <InfoRow icon="hidden">{t("people.friendDetail.hiddenNote")}</InfoRow>
+            {isWaiting && details.some(({ source }) => source === "qr") ? (
+              <View style={styles.waiting}>
+                <InfoRow icon="time">{t("bringPeople.qr.waiting.body", { name })}</InfoRow>
+                <Button
+                  kind="quiet"
+                  label={t("bringPeople.qr.waiting.pasteNew")}
+                  onPress={() => router.push("/bring/qr?show=link")}
+                />
+              </View>
+            ) : (
+              <InfoRow icon="hidden">{t("people.friendDetail.hiddenNote")}</InfoRow>
+            )}
           </>
           <>
             {canLeaveOut && <LeaveOut friend={friend} />}
@@ -173,6 +185,7 @@ export function FriendScreen({ id }: { readonly id: string }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  waiting: { gap: 12 },
   leaveOut: { paddingBottom: 14 },
   leaveOutNote: { paddingHorizontal: 14 },
   sideBySide: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 12 },

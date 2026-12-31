@@ -1,12 +1,16 @@
 import { fail, succeed, done, type Outcome } from "../outcome";
 import type { PhraseFailure, RestoreStep, SessionModel } from "../session";
+import { foundIn, SCENARIOS } from "./scenarios";
 import { later, update, useDemo, wait } from "./store";
 
 const step = (next: RestoreStep) => update({ session: { state: "restoring", step: next } });
 
 function search() {
   step({ type: "searching" });
-  later(3000, () => step({ type: "found", friends: 38, offers: 5, chats: 22 }));
+  later(3000, () => {
+    const account = SCENARIOS.market();
+    update({ ...account, session: { state: "restoring", step: foundIn(account) } });
+  });
 }
 
 function check(phrase: string): Outcome<PhraseFailure> {
@@ -30,10 +34,10 @@ export const session: SessionModel = {
   keepWaiting: search,
   startFresh: () => step({ type: "review contacts" }),
   finishRestore: () =>
-    update(({ session: before, people }) => ({
+    update(({ setup }) => ({
       session: { state: "ready" },
-      // Who was left out in the review is no friend any more.
-      ...(before.state === "restoring" && before.step.type === "review contacts" && { people: people.map((person) => (person.leftOut ? { ...person, friend: null } : person)) }),
+      isBackedUp: true,
+      setup: setup.filter(({ type }) => type !== "recovery phrase"),
     })),
-  cancelRestore: () => update({ session: { state: "none" } }),
+  cancelRestore: () => update(SCENARIOS.welcome()),
 };

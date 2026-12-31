@@ -10,8 +10,7 @@ export type ClubRow = {
 
 /** Nobody knows the members, so there is no number of them. */
 export type Club = ClubRow & {
-  /** Content of the QR code. Whoever has it is a member, and it cannot be taken back. */
-  readonly qr: string;
+  /** Also the content of the QR code. Whoever has it is a member, and it cannot be taken back. */
   readonly link: string;
   /** Active offers of mine that go there. Leaving takes them out of the club. */
   readonly myOffers: number;

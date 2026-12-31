@@ -39,8 +39,13 @@ export type Verification =
     }
   | { readonly step: "verified"; readonly number: string };
 
-/** Without a number it is a friend, in `useReview`. */
-export type ContactRow = NamedPerson & { readonly number: string | null; readonly leftOut: boolean };
+export type ContactRow = NamedPerson & {
+  /** Null only for a friend in `useReview`. */
+  readonly number: string | null;
+  readonly leftOut: boolean;
+  /** Only `useReview` says it. Friends who are not chosen there are removed. */
+  readonly isFriend?: boolean;
+};
 
 export type Contacts =
   /** Explain first, then `readContacts` shows the question of the system. */
@@ -114,10 +119,13 @@ export type PhoneModel = {
   typeContacts(lines: string): Outcome<{ readonly reason: "invalid numbers"; readonly numbers: readonly string[] }>;
   /** Remembered. Before the lookup it also keeps the number from being looked up. */
   leaveOut(contacts: readonly Id[] | "everyone", leftOut: boolean): void;
-  /** After an incomplete restore: the contacts and all friends. */
+  /**
+   * After an incomplete restore: the contacts and all friends, by name. Everybody is left out, because who was blocked is
+   * not known any more.
+   */
   useReview(search: string): Contacts;
-  /** The same as `leaveOut`, and a friend who is left out is no friend any more. */
-  leaveOutInReview(people: readonly Id[] | "everyone", leftOut: boolean): void;
+  /** Leaves out everybody else. A friend who is left out is no friend any more. */
+  finishReview(chosen: readonly Id[]): void;
 
   useLookup(): Lookup;
   startLookup(): void;

@@ -2,8 +2,7 @@ import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, previewOf, type DraftPa
 import { succeed } from "../outcome";
 import type { Id, PickedPhoto } from "../shared";
 import { avatar, DAY, newId, now } from "./data/make";
-import { through } from "./data/people";
-import { publishOffer } from "./offers";
+import { audienceFacts, publishOffer } from "./offers";
 import { keepPhoto, photoOf, uriOf } from "./photos";
 import type { DemoState, StoredMyOffer } from "./state";
 import { getState, later, update, useDemo } from "./store";
@@ -22,6 +21,7 @@ function draftPage(state: DemoState, id: Id): DraftPage | null {
   const draft = currentDraft(state, id);
   if (!draft) return null;
   const [first] = draft.photos;
+  const known = state.people.find(({ friend, leftOut }) => friend && !leftOut);
   return {
     draft,
     restored: state.drafts[id]?.restored ?? false,
@@ -29,7 +29,8 @@ function draftPage(state: DemoState, id: Id): DraftPage | null {
     preview: previewOf(draft, {
       avatar: avatar(id),
       photo: first ? photoOf(state, first.id) : null,
-      example: through.friendOf("tomas"),
+      known: known ? { via: "friend of", circle: known.id, person: { id: known.id, name: known.name, phone: known.number } } : null,
+      clubs: audienceFacts(state).clubs,
     }),
   };
 }

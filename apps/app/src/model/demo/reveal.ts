@@ -37,7 +37,7 @@ function showTheirs({ person, reveal: { theirs, ...rest }, messages, unread }: S
       theirs: all,
       friendship: rest.friendship === "friends" ? "friends" : all.phone || all.npub ? "possible" : "needs phone or npub",
     },
-    messages: withEvent(messages, "revealed"),
+    messages: withEvent(messages, { type: "event", event: "revealed" }),
     unread: unread + 1,
   };
 }

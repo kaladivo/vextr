@@ -1,16 +1,17 @@
 import { batch } from "@preact/signals-core";
 import { useEffect } from "react";
-import { isValidOffer, newOffer, reviseOffer, unixNow, type Offer, type OfferDraft as CoreDraft } from "@vextr/core";
-import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
+import { isMutual, isValidOffer, newOffer, reviseOffer, unixNow, type Offer, type OfferDraft as CoreDraft } from "@vextr/core";
+import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, moneyOf, networksOf, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
 import { succeed } from "@/model/outcome";
 import type { Connection, PhotoProblem } from "@/model/shared";
 import type { Parts } from "../parts";
 import { useValue, viewOf } from "../reactive";
 import { languageOf, preferencesOf } from "../settings";
 import { rowId } from "../storage/tables";
+import type { MyOffersView } from "./myOffers";
 import { avatarOf, type OfferCards } from "./offerCards";
 
-export function createDrafts({ state, photos, posting, relays, device }: Parts, cards: OfferCards) {
+export function createDrafts({ state, photos, posting, relays, device }: Parts, cards: OfferCards, { clubs }: MyOffersView) {
   const { tables, settings, people } = state;
   /** Changed since the app was opened. The others were here before. */
   const touched = new Set<string>();
@@ -35,12 +36,13 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
     return { ...draft, photos: draft.photos.map((photo) => photoWith(photo.id)) };
   }
 
-  /** The preview shows one connection, because every reader has another one. */
-  function example(): Connection | null {
-    const known = people.value.find(({ friend, name }) => friend && name) ?? people.value.find(({ connects }) => connects);
+  function knownConnection(): Connection | null {
+    const receivers = people.value.filter(({ leftOut }) => !leftOut);
+    const friend = receivers.find((person) => person.friend && isMutual(person.friend) && person.name);
+    const known = friend ?? receivers.find(({ connects }) => connects);
     if (!known) return null;
     const person = { id: known.id, name: known.name, phone: known.number };
-    return { via: known.friend ? "friend of" : "contact", circle: known.id, person };
+    return { via: friend ? "friend of" : "contact", circle: known.id, person };
   }
 
   const pageOf = viewOf((id: string): DraftPage | null => {
@@ -52,7 +54,7 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
       draft,
       restored: tables._draft.get(rowId(id)) !== undefined && !touched.has(id),
       problems: draftProblems(draft),
-      preview: previewOf(draft, { avatar, photo: file ? photos.photoOf(file) : null, example: example() }),
+      preview: previewOf(draft, { avatar, photo: file ? photos.photoOf(file) : null, known: knownConnection(), clubs: clubs.value }),
     };
   });
 
@@ -82,13 +84,12 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
     if (type !== "bitcoin") return price.type === "bitcoin" ? null : { ...common, type, title: draft.title.trim(), price, payments };
     if (price.type !== "bitcoin") return null;
     const { type: _, ...terms } = price;
-    const isNetwork = (payment: string) => payment === "onchain" || payment === "lightning";
     return {
       ...common,
       type,
       title: "",
-      payments: payments.filter((payment) => !isNetwork(payment)),
-      terms: { ...terms, networks: (["onchain", "lightning"] as const).filter((network) => payments.includes(network)) },
+      payments: moneyOf(draft),
+      terms: { ...terms, networks: networksOf(draft) },
     };
   }
 

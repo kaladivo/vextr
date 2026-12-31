@@ -64,6 +64,7 @@ export function RestoreScreen() {
       />
       {failure && <ErrorLine>{failureWords(failure)}</ErrorLine>}
       <InfoRow icon="hidden">{t("start.restore.helper")}</InfoRow>
+      <InfoRow icon="phone">{t("start.restore.lostDevice")}</InfoRow>
     </StartFrame>
   );
 }

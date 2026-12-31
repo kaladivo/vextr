@@ -5,7 +5,7 @@ import type { Page } from "../market";
 import { fail, succeed } from "../outcome";
 import type { Id } from "../shared";
 import { newId } from "./data/make";
-import { readInvite } from "./invites";
+import { readInvite, webLink } from "./invites";
 import type { DemoState } from "./state";
 import { update, useDemo } from "./store";
 
@@ -19,10 +19,8 @@ function clubPage({ clubs: all, myOffers, isLoading }: DemoState, id: Id): Page<
   return { state: "ready", club: { ...club, myOffers: sharedHere.length } };
 }
 
-function add(name: string, id = newId("club"), qr = `vextr:club/${id}`): Id {
-  update(({ clubs: all }) => ({
-    clubs: [...all, { id, name, qr, link: `https://vextr.example/club#${id}` }],
-  }));
+function add(name: string, id = newId("club"), link = webLink("club", id)): Id {
+  update(({ clubs: all }) => ({ clubs: [...all, { id, name, link }] }));
   return id;
 }
 

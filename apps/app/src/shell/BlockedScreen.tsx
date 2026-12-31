@@ -23,7 +23,7 @@ export function BlockedScreen({ reason }: { readonly reason: Blocked }) {
     },
     "storage failed": {
       title: t("everywhere.storageFailed.title"),
-      body: t("everywhere.errors.unexpected"),
+      body: t("everywhere.storageFailed.body"),
       action: <Button label={t("everywhere.storageFailed.action")} onPress={model.app.restart} />,
     },
   }[reason];

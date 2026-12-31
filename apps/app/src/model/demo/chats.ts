@@ -1,5 +1,5 @@
 import { MAX_TEXT, OFFER_LIMITS } from "@vextr/core";
-import { chatNote, nextStep, searchTextsOf, type Chat, type ChatList, type ChatRow, type ChatsModel, type Delivery, type MessageRow } from "../chats";
+import { chatNote, nextStep, searchTextsOf, type Chat, type ChatEvent, type ChatList, type ChatRow, type ChatsModel, type Delivery, type MessageRow } from "../chats";
 import { readAmount } from "../drafts";
 import { reversed, sorted } from "../list";
 import type { Page } from "../market";
@@ -15,6 +15,7 @@ import type { DemoState, StoredChat } from "./state";
 import { getState, later, update, useDemo } from "./store";
 
 const NOTHING: readonly MessageRow[] = [];
+const ACCEPTED: ChatEvent = { type: "event", event: "accepted" };
 
 const rows = new WeakMap<StoredChat, ChatRow>();
 
@@ -79,10 +80,17 @@ const changeMessage = (chatId: Id, messageId: Id, change: Partial<MessageRow>) =
 
 const findChat = (id: Id) => getState().chats.find((chat) => chat.id === id);
 
-export const withEvent = (messages: readonly MessageRow[], event: "accepted" | "agreed" | "revealed") => [
-  ...messages,
-  newMessage(messages, { mine: true, content: { type: "event", event } }),
-];
+export const withEvent = (messages: readonly MessageRow[], content: ChatEvent) => [...messages, newMessage(messages, { mine: true, content })];
+
+/** What was agreed before does not count any more. */
+const withProposal = (messages: readonly MessageRow[], terms: TradeTerms) =>
+  withEvent(
+    messages.map((message) => {
+      const { content } = message;
+      return content.type === "event" && content.event === "agreed" ? { ...message, content: { ...content, isCurrent: false } } : message;
+    }),
+    { type: "event", event: "proposed", terms },
+  );
 
 function send(chatId: Id, content: MessageRow["content"], replyTo: MessageRow["replyTo"], willFail = false) {
   const id = newId("message");
@@ -102,7 +110,7 @@ export function answerRequest(id: Id) {
   }));
   later(6000, () => {
     if (findChat(id)?.phase.type !== "asked them") return;
-    changeChat(id, ({ messages, unread }) => ({ phase: { type: "open" }, messages: withEvent(messages, "accepted"), unread: unread + 1 }));
+    changeChat(id, ({ messages, unread }) => ({ phase: { type: "open" }, messages: withEvent(messages, ACCEPTED), unread: unread + 1 }));
   });
 }
 
@@ -134,7 +142,7 @@ function termsProblem({ price, sats, rate, place, time, payments }: TradeTerms) 
 
 function agreeTo({ trade, messages }: StoredChat): Partial<StoredChat> {
   if (trade.state !== "proposed" && trade.state !== "changed") return {};
-  return { trade: { ...trade, state: "agreed" }, messages: withEvent(messages, "agreed") };
+  return { trade: { ...trade, state: "agreed" }, messages: withEvent(messages, { type: "event", event: "agreed", terms: trade.terms, isCurrent: true }) };
 }
 
 export const chats: ChatsModel = {
@@ -147,7 +155,7 @@ export const chats: ChatsModel = {
   },
 
   accept: (chatId) =>
-    changeChat(chatId, ({ messages }) => ({ phase: { type: "open" }, messages: withEvent(messages, "accepted"), unread: 0 })),
+    changeChat(chatId, ({ messages }) => ({ phase: { type: "open" }, messages: withEvent(messages, ACCEPTED), unread: 0 })),
   decline: (chatId, reason) =>
     changeChat(chatId, () => ({ phase: { type: "declined", by: "me", reason: reason?.trim() || null, askAgainAt: null }, unread: 0 })),
   cancelRequest: (chatId) => changeChat(chatId, () => ({ phase: { type: "cancelled", by: "me" } })),
@@ -193,7 +201,7 @@ export const chats: ChatsModel = {
     if (problem) return fail(problem);
     const before = findChat(chatId)?.trade ?? { state: "none" };
     const wasAgreed = before.state === "agreed" || before.state === "changed";
-    const previous = before.state === "none" ? null : before.terms;
+    const previous = before.state === "none" ? null : before.state === "changed" ? before.previous : before.terms;
     const id = newId("trade");
     const trade: Trade = {
       state: wasAgreed ? "changed" : "proposed",
@@ -203,7 +211,7 @@ export const chats: ChatsModel = {
       previous,
       changed: changedTerms(previous, terms),
     };
-    changeChat(chatId, () => ({ trade }));
+    changeChat(chatId, ({ messages }) => ({ trade, messages: withProposal(messages, terms) }));
     later(4000, () => changeChat(chatId, (chat) => (chat.trade === trade ? agreeTo(chat) : {})));
     return done;
   },

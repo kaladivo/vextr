@@ -23,14 +23,18 @@ export const useTrade = (chat: Chat) => {
   const { trade } = chat;
   const rate = useRate(currencyOf(chat));
   const [problem, setProblem] = useState<string | null>(null);
+  const [openedAt] = useState(Date.now);
   const terms = trade.state === "none" ? null : trade.terms;
-  const lines = termLines(i18n, trade, rate.state === "known" ? rate.perBitcoin : null);
+  const time = terms?.time ?? null;
+  const agreedBefore = trade.state === "changed" && trade.changed.length > 0 ? trade.previous : null;
+  const lines = termLines(i18n, chat, rate.state === "known" ? rate.perBitcoin : null);
   return {
     state: tradeState(trade),
     lines,
     changed: lines.filter(({ changed }) => changed).map(({ label }) => label),
     agreeLabel: agreeWords(i18n, terms ?? { price: null, time: null }),
-    hasTime: terms !== null && terms.time !== null,
+    hasTime: time !== null,
+    canBeDone: time === null || time * 1000 < openedAt,
     /** Somebody else's change came at the same moment. */
     problem,
     forgetProblem: () => setProblem(null),
@@ -40,6 +44,7 @@ export const useTrade = (chat: Chat) => {
       setProblem(agreed.ok ? null : t("chats.trade.termsChanged"));
       if (agreed.ok) celebrate();
     },
+    keepAgreed: agreedBefore ? () => void model.chats.propose(chat.id, agreedBefore) : undefined,
   };
 };
 

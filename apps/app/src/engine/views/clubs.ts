@@ -1,5 +1,5 @@
 import { batch } from "@preact/signals-core";
-import { bytesToHex, hexToBytes, MAX_NAME, newClubSecret, parseLink, toAppLink, toWebLink, type ClubInvite } from "@vextr/core";
+import { bytesToHex, hexToBytes, MAX_NAME, newClubSecret, parseLink, toWebLink, type ClubInvite } from "@vextr/core";
 import type { Club, ClubRow, ClubsModel } from "@/model/clubs";
 import { byName, sorted } from "@/model/list";
 import type { Page } from "@/model/market";
@@ -23,7 +23,7 @@ export function createClubs({ state, relays }: Parts, myOffers: MyOffersView) {
     const invite: ClubInvite = { type: "club", secret: hexToBytes(club.secret), name: club.name, relays: club.relays };
     return {
       state: "ready",
-      club: { ...rowOf(club), qr: toAppLink(invite), link: toWebLink(invite, config.webApp), myOffers: myOffers.inClub(id).length },
+      club: { ...rowOf(club), link: toWebLink(invite, config.webApp), myOffers: myOffers.inClub(id).length },
     };
   });
 

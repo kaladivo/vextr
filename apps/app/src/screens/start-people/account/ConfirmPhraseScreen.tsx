@@ -53,7 +53,7 @@ export function ConfirmPhraseScreen() {
         />
       }
     >
-      <Intro title={t("account.recovery.confirmTitle")}>{t("account.recovery.confirmBody")}</Intro>
+      <Intro level={2} title={t("account.recovery.confirmTitle")}>{t("account.recovery.confirmBody")}</Intro>
       <Joined>
         {positions.map((position, index) => (
           <Field

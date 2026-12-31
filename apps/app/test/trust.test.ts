@@ -228,16 +228,19 @@ test("after an incomplete restore only those who were kept stay friends", async 
   }, "the review", 25_000);
   const rows = () => {
     const review = second.phone.useReview("");
-    return review.state === "ready" ? review.rows.map(({ name, leftOut }) => [name, leftOut]) : [];
+    return review.state === "ready" ? review.rows : [];
   };
-  expect(rows()).toEqual([["Eva", false], ["Olga", false], ["Petr", false]]);
-  second.phone.leaveOutInReview("everyone", true);
+  // Blocks may be missing, so nobody is chosen for me. Friends come first, because the others are only contacts.
+  expect(rows()).toMatchObject([
+    { name: "Eva", leftOut: true, isFriend: true },
+    { name: "Petr", leftOut: true, isFriend: true },
+    { name: "Olga", leftOut: true },
+  ]);
   const petrId = (() => {
     const review = second.phone.useReview("Petr");
     return review.state === "ready" ? (review.rows[0]?.id ?? "") : "";
   })();
-  second.phone.leaveOutInReview([petrId], false);
-  expect(rows()).toEqual([["Eva", true], ["Olga", true], ["Petr", false]]);
+  second.phone.finishReview([petrId]);
   second.session.finishRestore();
   expect(friendsOf(second)).toEqual(["Petr"]);
 

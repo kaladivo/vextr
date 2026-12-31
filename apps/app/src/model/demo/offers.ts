@@ -1,4 +1,4 @@
-import type { AudienceFacts, MyOffer, MyOfferCard, MyOffers, OffersModel } from "../offers";
+import { hasReceivers, type AudienceFacts, type MyOffer, type MyOfferCard, type MyOffers, type OffersModel } from "../offers";
 import type { Page } from "../market";
 import type { Id } from "../shared";
 import { DAY, now } from "./data/make";
@@ -6,10 +6,13 @@ import { rowOf } from "./chats";
 import type { DemoState, StoredMyOffer } from "./state";
 import { getState, later, update, useDemo } from "./store";
 
-function cardOf({ chats, clubs }: DemoState, offer: StoredMyOffer): MyOfferCard {
+function cardOf(state: DemoState, offer: StoredMyOffer): MyOfferCard {
+  const { chats, clubs } = state;
   const { photos: _, audience, ...rest } = offer;
+  const isForNobody = offer.status === "active" && !hasReceivers(audience, audienceFacts(state));
   return {
     ...rest,
+    publishing: isForNobody ? { state: "nobody yet" } : offer.publishing,
     audience: { to: audience.to, clubs: clubs.filter(({ id }) => audience.clubs.includes(id)).map(({ id, name }) => ({ circle: id, name })) },
     newRequests: chats.filter((chat) => chat.offer.id === offer.id && chat.phase.type === "asked me").length,
   };
@@ -36,8 +39,8 @@ function myOffer(state: DemoState, id: Id): Page<"offer", MyOffer> {
   };
 }
 
-function audienceFacts({ people, clubs, network }: DemoState): AudienceFacts {
-  const friends = people.filter(({ friend }) => friend && !friend.isWaiting).length;
+export function audienceFacts({ people, clubs, network }: DemoState): AudienceFacts {
+  const friends = people.filter(({ friend, leftOut }) => friend && !friend.isWaiting && !leftOut).length;
   return {
     friends,
     contacts: people.filter(({ connects, leftOut }) => connects && !leftOut).length,

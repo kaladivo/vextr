@@ -44,6 +44,7 @@ export const en = {
       search: "Search",
       clear: "Clear",
       share: "Share",
+      open: "Open",
       copy: "Copy",
       copied: "Copied",
       confirm: "Confirm",
@@ -88,7 +89,7 @@ export const en = {
       club: "In {club}",
       requestDirectFriend: "One of your friends",
       requestSharedContact: "Is {name}, or has {name}'s number",
-      requestFriendOfFriend: "Is {name}, or a friend of {name}",
+      requestFriendOfFriend: "Either {name} or a friend of {name}",
       requestClub: "In {club}",
       requestUnproven: "Could read your offer",
       nobodyVouches:
@@ -145,10 +146,13 @@ export const en = {
     },
     restore: {
       title: "Restore your account",
-      body: "Type or paste your 12 recovery words in order, separated by spaces.",
+      body:
+        "Use the 12 words from Vextr, in order. Never type the words that protect your bitcoin here.",
       label: "Recovery phrase",
       placeholder: "twelve words separated by spaces",
       helper: "Nothing is sent to anyone until your saved data finishes loading.",
+      lostDevice: "A lost device keeps your account. Vextr cannot sign it out from here.",
+      wordCount: "{count} of 12 words",
       paste: "Paste",
       submit: "Restore",
       errors: {
@@ -189,9 +193,13 @@ export const en = {
         startFresh: "Start fresh",
       },
       reviewContacts: {
-        title: "Review contacts first",
-        body: "Your previous block list could not be restored. Review who you want to connect with before anything is sent.",
-        button: "Review contacts",
+        title: "Choose your people again",
+        body:
+          "Your earlier blocks could not be restored, so nobody is selected. Your offers go only through people you choose now, and friends you leave out are removed.",
+        button: "Choose people",
+        pickerNote:
+          "Everyone you do not choose stays left out, and friends among them are removed.",
+        skip: "Continue without anyone",
       },
       error: {
         title: "Could not reach sync servers",
@@ -204,11 +212,10 @@ export const en = {
   bringPeople: {
     choose: {
       title: "Bring people",
-      subtitle:
-        "Pick any way to connect. A phone number is optional and only needed for saved phone contacts.",
+      subtitle: "One friend is enough to start. You do not need a phone number.",
       skip: "Not now",
       phone: {
-        title: "Phone number",
+        title: "Phone contacts",
         needs: "Optional. Uses your number and one text code.",
         gives:
           "Finds people you know on Vextr and connects you through saved contacts",
@@ -219,9 +226,14 @@ export const en = {
         gives: "Lets you add people you already follow",
       },
       qr: {
-        title: "QR code",
-        needs: "No phone number or account needed",
-        gives: "Add friends one by one in person or by link",
+        title: "Add a friend",
+        needs: "No phone number needed",
+        gives: "With a QR code when you are together, with a link when you are not",
+      },
+      club: {
+        title: "Join a club",
+        gives: "Shows you what a whole group offers",
+        needs: "Needs the link or QR code of the club",
       },
     },
     phone: {
@@ -273,7 +285,7 @@ export const en = {
         dailyLimit:
           "The daily text message limit has been reached. Try again tomorrow, or add friends by QR code.",
         countryNotSupported:
-          "This country is not supported yet. Only Czechia and Slovakia work right now.",
+          "This country is not supported yet. Only Czechia and Slovakia work right now. Add friends by QR code or Nostr instead.",
         network:
           "Could not verify the code because of a connection problem. Check your internet and try again.",
       },
@@ -281,7 +293,7 @@ export const en = {
     contacts: {
       explainer: {
         title: "Find people you know",
-        body: "Vextr checks which saved numbers are on Vextr and connects you through shared contacts. Names stay on your device, and numbers are blinded before lookup.",
+        body: "Vextr checks which saved numbers use Vextr and connects you through shared contacts. Names stay on your device, and numbers are coded before lookup.",
         allow: "Allow contacts",
         skip: "Skip for now",
       },
@@ -357,7 +369,7 @@ export const en = {
         title: "Lookup limit reached",
         body: "You have used your contact lookup allowance for now. More unlocks every week, and contacts already checked stay saved.",
         tooManyNew:
-          "Too many new numbers joined today. The lookup goes on by itself, and contacts already checked stay saved.",
+          "The daily limit for new numbers has been reached. Checking will resume on its own, and contacts already checked stay saved.",
         moreAt: "More from {when}",
         continue: "Continue",
       },
@@ -379,7 +391,7 @@ export const en = {
       noneOnVextr:
         "None of your contacts are on Vextr yet. Your saved numbers still connect you to people who share them.",
       openMarket: "Open market",
-      inviteFriends: "Invite friends",
+      inviteFriends: "Invite a friend",
     },
     nostr: {
       title: "Connect Nostr",
@@ -438,49 +450,60 @@ export const en = {
       error: "Could not connect to Nostr. Check your signer and try again.",
     },
     qr: {
-      title: "Add by QR code",
-      subtitle: "Connect directly with no phone number needed.",
+      title: "Add a friend",
+      subtitle: "Show your code or scan theirs. Far apart? Send a link.",
       tabs: {
         myCode: "My code",
         scan: "Scan",
-        link: "Link",
+        link: "Paste link",
       },
       nicknameLabel: "Your nickname",
       nicknamePlaceholder: "How your friend knows you",
-      nicknameHelper: "Sent only to the friend who scans this code.",
-      expiryNote: "Works once and expires in 15 minutes.",
+      nicknameHelper: "Friends you add see it, and people you reveal it to. Never shown on offers.",
+      createCodeNote: "Next you get a QR code and a link to send.",
+      expiryNote: "Works with any phone camera. For one friend, for one day.",
       friendScans: "Your friend points their phone at this code.",
       scanWithCamera: "Scan their code with this camera",
       orSendLink: "Or send this link",
-      haveLink: "I have a friend link",
+      haveLink: "Paste a friend's link",
       noCamera: "This browser has no camera available. Paste a link instead.",
       newCode: "New code",
+      createCode: "Create my code",
       addAnother: "Add another",
-      alreadyFriends: "You are already friends.",
-      shareLink: "Share link",
-      copyLink: "Copy link",
-      scanPrompt: "Point the camera at the QR code of a friend or a club.",
+      alreadyFriends: "You and {name} are friends",
+      shareLink: "Share my link",
+      copyLink: "Copy my link",
+      scanPrompt: "Point the camera at a friend's or club's QR code.",
       cameraDenied:
         "Camera access is off. Allow camera access in device settings, or paste a friend link instead.",
-      pasteLinkLabel: "Paste a friend link",
-      pasteLinkPlaceholder: "vextr://...",
-      pasteSubmit: "Continue",
+      cameraBlocked:
+        "Allow the camera for this page in your browser, or paste a friend's link.",
+      pasteLinkLabel: "Friend's link",
+      pasteLinkPlaceholder: "https://...",
+      pasteSubmit: "Check link",
       confirm: {
         title: "Add {name} as a friend?",
-        yourNicknameLabel: "Your nickname for them",
-        yourNicknamePlaceholder: "How they know you",
-        nicknameHelper: "Your nickname goes only to the person you add.",
+        yourNicknameLabel: "Name you save them under",
+        myNicknameLabel: "Your nickname",
         addButton: "Add friend",
+      },
+      waiting: {
+        title: "Waiting for {name}",
+        body: "You will be friends once {name}'s app answers. If it takes long, ask for a new link. Each link works for one person.",
+        pasteNew: "Paste a new link",
       },
       success: {
         title: "Friend added!",
         body: "{name} is now in your friend list.",
       },
+      app: {
+        question: "Do you have the Vextr app on this phone?",
+        open: "Open the app",
+      },
       errors: {
-        invalidCode:
-          "That is not a Vextr friend code. Ask your friend for a fresh one.",
-        expiredCode:
-          "This code expired after 15 minutes. Ask your friend to make a new one.",
+        invalidCode: "This is not a Vextr invite. Ask your friend for their code or link.",
+        expiredCode: "This invite was good for one day. Ask your friend for a new one.",
+        noLink: "Open your invitation link again.",
         ownCode: "That is your own code. Scan a friend's code instead.",
         blocked: "You blocked this person. Unblock them in People first.",
       },
@@ -584,7 +607,7 @@ export const en = {
       ownNumberCapped:
         "More offers through your number were not loaded today.",
       suggestion:
-        "This contact carries many offers. You can leave {name} out of your own posts in People.",
+        "This contact carries many offers. You can leave {name} out of your own offers in People.",
       showAll: "Show all",
       manageInPeople: "Manage contact",
     },
@@ -647,7 +670,7 @@ export const en = {
       noPeople: {
         title: "Bring people to see offers",
         body: "Offers come from friends, clubs, and people they know. Add a friend by QR code or link, join a club, or connect contacts.",
-        action: "Bring people",
+        action: "Add a friend",
       },
       noOffers: {
         title: "Quiet in your circle",
@@ -661,6 +684,11 @@ export const en = {
         removeA11y: "Remove filter {filter}",
         action: "Clear filters",
       },
+      nothingFound: {
+        title: "No matching offers",
+        body: "Try a different word or name.",
+        action: "Clear search",
+      },
       offline: {
         title: "You are offline",
         body: "Connect to the internet to check for offers from your circle.",
@@ -668,7 +696,7 @@ export const en = {
       },
       loadingFirst: {
         title: "Checking your circle",
-        body: "Looking for offers from your friends and shared contacts.",
+        body: "Looking for offers from your friends, clubs, and circles.",
         action: "Refresh",
       },
       myOffers: {
@@ -727,6 +755,10 @@ export const en = {
     },
     youGet: "You get about",
     youGive: "You give about",
+    howYouPay: "How you pay in\u00a0{currency}",
+    howYouGetPaid: "How you get paid in\u00a0{currency}",
+    howYouGetBitcoin: "How you get the bitcoin",
+    howYouSendBitcoin: "How you send the bitcoin",
     theirPrice: "Their price",
     marketNow: "Market now",
     rateMoves: "The amount moves with the market.",
@@ -749,6 +781,8 @@ export const en = {
       commonContacts: "People in common",
       noCommonContacts:
         "No shared contacts shown. Be extra careful before sending money or meeting.",
+      friendStaysHidden:
+        "One of your friends. You both stay hidden until you choose to show who you are.",
       clubCaution:
         "Shared in {club}. Anyone with the club link could join.",
       nobodyVouches:
@@ -856,6 +890,7 @@ export const en = {
         "This is far from market rate. Check the direction carefully before publishing.",
       modes: {
         fixed: "One price",
+        amount: "One amount",
         range: "Range",
         free: "Free",
         makeOffer: "Make me an offer",
@@ -926,6 +961,7 @@ export const en = {
         selectMode: "Choose in person, remote, or both.",
         selectArea: "Add at least one area for an in-person offer.",
         selectPayment: "Choose at least one payment method.",
+        selectNetwork: "Choose how the bitcoin is sent.",
       },
     },
     audience: {
@@ -945,15 +981,27 @@ export const en = {
           other:
             "{count} friends and the people they know, and people who share your contacts.",
         },
+        reachFriendsOnly: {
+          one: "{count} friend and the people they know.",
+          other: "{count} friends and the people they know.",
+        },
         reachContactsOnly: "People who share your contacts.",
       },
+      nobody: "Nobody yet.",
+      nobodyWarning:
+        "Nobody can get this offer yet. Save it now, and it goes out by itself once you add a friend.",
       fewFriendsWarning:
         "With fewer than 5 friends, they may guess this offer is from you.",
       clubsHeading: "Clubs",
+      clubsCount: {
+        one: "{count} club",
+        other: "{count} clubs",
+      },
       clubsHelper: "Also share this offer in selected clubs.",
       excludedHeading: "Contacts left out",
       excludedNote:
-        "Posts will not go through these contacts, though they can still see the offer through another contact you share.",
+        "Offers do not go through these contacts. They may still see one another way, for example through a club or another contact you share. Leaving out is not blocking.",
+      excludedFromFriends: "They do not get this offer.",
       editExcluded: "Edit",
       directoryLine:
         "Right now one operator runs the verifier and both directories, so they could read friends-of-friends offers and may work out who posted them.",
@@ -963,14 +1011,17 @@ export const en = {
     publish: {
       publishButton: "Publish offer",
       saveChanges: "Save changes",
+      saveOffer: "Save offer",
       backgroundNote:
         "Publishing runs in the background. You can keep using the app.",
       status: {
-        sending: "Sending {sent} of {total}",
+        sending: "Sending, {percent}%",
         sent: "Sent",
         partialFailure: "Some servers did not answer",
         retrying: "Retrying",
         waitingConnection: "Waiting for connection",
+        nobodyYet: "Nobody gets it yet",
+        nobodyYetNote: "It goes out by itself once you add a friend.",
       },
     },
     myOffer: {
@@ -1082,6 +1133,8 @@ export const en = {
       composerPlaceholder: "Write a message",
       tooLong: "This message is too long. Split it into two.",
       photoHelper: "Location data is removed before sending.",
+      friendInvite: "Friend invitation from {name}",
+      clubInvite: "Invitation to the club {club}",
       photoFailed: "Could not load photo. Tap to try again.",
       dropPhotos: "Drop photos here",
       replyingTo: "Replying to {sender}",
@@ -1129,7 +1182,10 @@ export const en = {
       agreeTo: "Agree to {terms}",
       termsChanged:
         "The details just changed. Read them again before you agree.",
-      rateLine: "{rate}, about\u00A0{amount} BTC",
+      inOffer: "In the offer {value}",
+      bitcoinWas: "{amount}, was\u00A0{was}",
+      youSuggested: "You suggested: {terms}",
+      theySuggested: "They suggested: {terms}",
       safetyBuyer:
         "Count the cash together. Hand it over when you see the bitcoin arrive.",
       safetySeller: "Count the cash together before you send the bitcoin.",
@@ -1160,8 +1216,9 @@ export const en = {
         agreed: "Trade agreed for {time}.",
         addCalendar: "Add to calendar",
         markDone: "Mark as done",
-        reviewChange:
-          "Trade details changed after agreement. Both of you need to agree again.",
+        change: "Suggest changes",
+        keepAgreed: "Keep as agreed",
+        reviewChange: "Until you agree, nothing is agreed.",
         reviewChangeAction: "Review",
       },
       sheet: {
@@ -1199,7 +1256,7 @@ export const en = {
       },
       doneConfirm: {
         title: "Mark trade as done?",
-        body: "Confirm only after both sides have received what was agreed.",
+        body: "Confirm only after both sides have received what was agreed. Only you see this.",
         confirm: "Mark done",
       },
       done: {
@@ -1232,6 +1289,7 @@ export const en = {
       signerUnreachable:
         "Your signer app did not answer, so nothing was sent. Open it and try again.",
       notAsked: "They did not ask for this",
+      askedFor: "They asked for this. Turn it on only if you want to share it.",
       waitingTitle: "Waiting for their details",
       waitingNote:
         "Their phone may be off, or they may not send them. You can keep chatting. This opens if their details arrive.",
@@ -1242,9 +1300,7 @@ export const en = {
       bothSee: "They can see your {fields} too.",
       chosenByThem: "Chosen by them",
       askAbout: "Ask {friend} about {name}",
-      askMore: "Ask for more",
-      needsMore:
-        "To add them as a friend, you need their verified phone number or npub.",
+      sendFriendLink: "Send my friend link",
       alreadyFriends: "Added to your friends",
       backToTrade: "Back to the trade",
       subtitle:
@@ -1267,6 +1323,10 @@ export const en = {
       askButton: "Ask to reveal",
       emptyError: "Choose at least one field to share.",
       waiting: "Reveal requested. Waiting for the other person to answer.",
+      sharingIsFinal: "Once sent, your details cannot be taken back.",
+      askIsFinal:
+        "If they agree, your details go out right away. You cannot take the request back.",
+      youAsked: "You asked to exchange: {fields}.",
       incoming: {
         title: "Reveal request",
         body: "The other person wants to exchange: {fields}.",
@@ -1304,24 +1364,25 @@ export const en = {
     title: "People",
     pick: "Pick a friend or a club",
     questionsA11y: {
-      one: "{count} question waiting for your answer",
-      other: "{count} questions waiting for your answer",
+      one: "{count} item needs your answer",
+      other: "{count} items need your answer",
     },
     searchPlaceholder: "Search people",
     noMatch: "Nobody matches your search.",
     friendsHeading: "Friends",
-    circleNote:
-      "and the people they know. Nobody can count how many that is.",
+    circleNote: {
+      one: "and the people they know. Nobody can count them.",
+      other: "and the people they know. Nobody can count them.",
+    },
     seeAll: "See all",
     sources: {
       phone: "Phone",
       nostr: "Nostr",
-      qr: "QR code",
+      qr: "QR code or link",
     },
     empty: {
       title: "No friends yet",
-      body: "Add people from your contacts, by scanning a QR code, or from another account.",
-      action: "Bring people",
+      body: "Add friends by QR code or link, join a club, connect Nostr, or use saved phone contacts.",
     },
     keyChange: {
       heading: "Needs your answer",
@@ -1353,10 +1414,10 @@ export const en = {
       leaveOutNote:
         "Leaving someone out stops your offers going through their number. They can still see an offer through another contact you share.",
     },
-    addFriend: "Add friend",
-    inviteLink: "Invite by link",
+    addFriend: "Add a friend",
+    moreWays: "More ways to bring people",
     inviteMessage:
-      "Join me on Vextr, a marketplace among friends and people they know: {link}",
+      "Add me on Vextr, a market among friends and people they know. The link works once, for one day: {link}",
     clubs: {
       heading: "Clubs",
       empty: {
@@ -1379,12 +1440,12 @@ export const en = {
         body: "Scan a club QR code or paste an invite link.",
         scanQr: "Scan QR",
         linkLabel: "Club link",
-        linkPlaceholder: "vextr://...",
+        linkPlaceholder: "https://...",
         submit: "Continue",
       },
       detail: {
         membersNote:
-          "Members are not listed because nobody knows who is in this club.",
+          "Members are not listed because nobody knows who is in a club.",
         shareNote:
           "Anyone with this link or QR code can join, and it cannot be taken back yet.",
         shareLink: "Share link",
@@ -1393,7 +1454,7 @@ export const en = {
       },
       leaveConfirm: {
         title: "Leave {club}?",
-        body: "You will stop seeing offers from this club and your offers there will end. The others are not told that you left.",
+        body: "You will stop seeing offers from this club, and your offers will no longer be shared here. Other members are not told.",
         confirm: "Leave club",
       },
     },
@@ -1410,13 +1471,13 @@ export const en = {
       remove: "Remove friend",
       removeConfirm: {
         title: "Remove {name}?",
-        body: "Your friend circle rotates and your active offers update so {name} no longer receives them directly. Offers can still pass through any contact you share. You can be friends again through a new QR code or link.",
+        body: "{name} will stop getting your direct offers, including edits to active ones. Offers can still pass through a shared contact. To reconnect later, use a new QR code or link.",
         confirm: "Remove",
       },
       block: "Block",
       blockConfirm: {
         title: "Block {name}?",
-        body: "{name} is removed from your friends and cannot come back until you unblock them in People. A shared contact can still carry offers between you.",
+        body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Offers can still pass through a shared contact.",
         confirm: "Block",
       },
     },
@@ -1445,7 +1506,7 @@ export const en = {
     me: {
       heading: "Me",
       helper:
-        "Used only when you choose to reveal it in a chat. Never shown on offers.",
+        "Friends you add by QR code or link see your name. Everyone else sees only what you reveal in a chat. Never shown on offers.",
       nameLabel: "Name",
       namePlaceholder: "Your name",
       photoLabel: "Photo",
@@ -1513,7 +1574,7 @@ export const en = {
         friendsHelper: "New friends and phone change checks",
       },
       lateNote:
-        "Background checks run when the system allows them. Notifications can arrive hours late while the app is closed.",
+        "Your device decides when to check in the background. Notifications can arrive hours late while Vextr is closed.",
       browserNote: "Notifications arrive only while Vextr is open in a tab.",
       push: {
         newRequestTitle: "New request",
@@ -1587,8 +1648,8 @@ export const en = {
         unsupported:
           "This server did not answer in a format Vextr supports.",
         otherVerifier:
-          "This directory does not accept your verifier, so it would not answer you.",
-        sameDirectory: "You already have this directory under another address.",
+          "This directory does not accept your verifier, so Vextr cannot use it.",
+        sameDirectory: "This directory is already in your list under another address.",
       },
       removeConfirm: {
         title: "Remove {address}?",
@@ -1644,7 +1705,7 @@ export const en = {
         },
         recovery: {
           title: "How recovery works",
-          body: "Your 12 words restore your account and encrypted sync data. Without them, nobody can recover it for you.",
+          body: "Your 12 words restore your account, plus encrypted friends, offers, and chats as far as they were synced. Without them, nobody can recover your account.",
         },
       },
       privacyTitle: "Privacy",
@@ -1666,7 +1727,7 @@ export const en = {
         },
         directories: {
           title: "Directories",
-          body: "The two directories never get your phone number or npub. Each holds half of the secret behind friends-of-friends circles and sees only blinded requests and coded confirmations. One directory alone can compute nothing.",
+          body: "The two directories never get your phone number or npub. Each holds half of the secret behind friends-of-friends circles, and sees IP addresses, lookup counts, blinded requests, and coded confirmations. One directory alone can compute nothing.",
           extra:
             "Both directories working together, or a dishonest verifier that invents numbers and queries both, could compute contact circles, read friends-of-friends offers, and may work out who posted them. Right now one operator runs all three.",
         },
@@ -1713,8 +1774,10 @@ export const en = {
       body: "A newer version saved the data on this device. Update Vextr to open it.",
       action: "Update",
     },
+    opening: "Opening your data. This can take a moment.",
     storageFailed: {
       title: "Could not open app data",
+      body: "Vextr could not read its local data. Restart the app to try again.",
       action: "Restart Vextr",
     },
     offlineBanner: {
@@ -1750,7 +1813,7 @@ export const en = {
         "Something went wrong here. Try again, or restart Vextr if it keeps happening.",
       rateLimited: "Too many requests right now. Wait a minute and try again.",
       wrongClock:
-        "This device shows the wrong time. Set it to automatic, or your messages will not arrive.",
+        "Your device clock is off. Turn on automatic time so your offers and messages get through.",
       storageFull: "Your device is low on storage. Free up space and try again.",
       notPicture: "This file is not a picture.",
       cameraDenied:

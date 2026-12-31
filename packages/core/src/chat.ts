@@ -45,7 +45,10 @@ export type TimelineItem =
     }
   | { readonly type: "deleted"; readonly message: WrittenMessage }
   /** Lines from the app itself. Each stands where the message that caused it was sent. `revealed`: they showed me something for the first time. */
-  | { readonly type: "accepted" | "agreed" | "revealed"; readonly message: ChatMessage };
+  | { readonly type: "accepted" | "revealed"; readonly message: ChatMessage }
+  | { readonly type: "proposed" | "agreed"; readonly message: ChatMessage; readonly trade: TradeState };
+
+type TimelineEvent = { readonly type: "accepted" | "revealed" } | { readonly type: "proposed" | "agreed"; readonly trade: TradeState };
 
 export type Decision = ChatMessage<Extract<ChatContent, { type: "accept" | "decline" | "cancel" | "leave" }>>;
 
@@ -234,15 +237,18 @@ function eventsOf(
   { received }: RevealState,
   pair: ChatPair,
   me: Hex,
-): Map<Hex, "accepted" | "agreed" | "revealed"> {
+): Map<Hex, TimelineEvent> {
   const [requests, answers, oks] = [ofType(messages, "request"), ofType(messages, "accept"), ofType(messages, "trade-ok")];
   const accepts = requests.map((request) => answers.find(({ from, re }) => request.from === pair.request && from === pair.offer && re === request.id));
-  const agreed = trades.filter((trade) => trade.agreed);
-  const approvals = agreed.map(({ id, by }) => oks.find(({ from, re }) => re === id && (from === me) !== (by === "me")));
+  const approvalOf = ({ id, by }: TradeState) => oks.find(({ from, re }) => re === id && (from === me) !== (by === "me"));
   const reveal = ofType(messages, "reveal-ok").find(({ from, re }) => from !== me && received.some(({ ask }) => ask === re));
-  const lines = (type: "accepted" | "agreed" | "revealed", causes: readonly (ChatMessage | undefined)[]) =>
-    causes.flatMap((message) => (message ? [[message.id, type] as const] : []));
-  return new Map([...lines("accepted", accepts), ...lines("agreed", approvals), ...lines("revealed", [reveal])]);
+  const line = (event: TimelineEvent, cause: ChatMessage | undefined) => (cause ? [[cause.id, event] as const] : []);
+  return new Map([
+    ...accepts.flatMap((accept) => line({ type: "accepted" }, accept)),
+    ...trades.map((trade) => [trade.id, { type: "proposed", trade }] as const),
+    ...trades.flatMap((trade) => line({ type: "agreed", trade }, approvalOf(trade))),
+    ...line({ type: "revealed" }, reveal),
+  ]);
 }
 
 /** People can delete only what they wrote, and each has one reaction per message. */
@@ -257,7 +263,7 @@ function timelineOf(messages: readonly ChatMessage[], events: ReturnType<typeof 
   }
   return messages.flatMap((message): TimelineItem[] => {
     const event = events.get(message.id);
-    if (event) return [{ type: event, message }];
+    if (event) return [{ ...event, message }];
     if (message.type !== "text" && message.type !== "file" && message.type !== "request") return [];
     if (isDeleted(message)) return [{ type: "deleted", message }];
     return [{ type: "message", message, reactions: [...(reactions.get(message.id) ?? [])].map(([from, emoji]) => ({ from, emoji })) }];

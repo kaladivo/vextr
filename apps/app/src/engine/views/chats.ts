@@ -99,11 +99,22 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
 
   // Messages
 
-  function contentOf(item: TimelineItem): MessageContent {
-    if (item.type === "deleted") return { type: "deleted" };
-    if (item.type !== "message") return { type: "event", event: item.type };
-    const { message } = item;
-    return message.type === "file" ? { type: "photo", photo: photos.photoOf(message.file) } : { type: message.type, text: message.text };
+  function contentOf(item: TimelineItem, currentTrade: string | undefined): MessageContent {
+    switch (item.type) {
+      case "deleted":
+        return { type: "deleted" };
+      case "accepted":
+      case "revealed":
+        return { type: "event", event: item.type };
+      case "proposed":
+        return { type: "event", event: "proposed", terms: item.trade.trade };
+      case "agreed":
+        return { type: "event", event: "agreed", terms: item.trade.trade, isCurrent: item.trade.id === currentTrade };
+      case "message": {
+        const { message } = item;
+        return message.type === "file" ? { type: "photo", photo: photos.photoOf(message.file) } : { type: message.type, text: message.text };
+      }
+    }
   }
 
   const shownIn = (chat: OpenChat): readonly Shown[] =>
@@ -111,7 +122,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       id: item.message.id,
       mine: isMine(chat, item.message),
       message: item.message,
-      content: contentOf(item),
+      content: contentOf(item, chat.state.trade?.id),
       reactions: item.type === "message" ? item.reactions.map(({ from, emoji }) => ({ emoji, mine: from === chat.me.pk })) : [],
     }));
 

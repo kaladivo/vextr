@@ -77,7 +77,7 @@ export function PhraseScreen() {
         )
       }
     >
-      <Intro title={t("account.recovery.introTitle")}>{t("account.recovery.introBody")}</Intro>
+      <Intro level={2} title={t("account.recovery.introTitle")}>{t("account.recovery.introBody")}</Intro>
       {words && <Words words={words} />}
       {isUnreadable && <ErrorLine>{t("everywhere.errors.unexpected")}</ErrorLine>}
       {words && <InfoRow icon="edit">{t("account.recovery.listHelper")}</InfoRow>}

@@ -8,6 +8,7 @@ import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
 import { BlockedScreen } from "@/shell/BlockedScreen";
 import { useNotices } from "@/shell/notices";
+import { Opening } from "@/shell/Opening";
 import { Shell } from "@/shell/Shell";
 import { usePageStyle } from "@/shell/usePageStyle";
 import { fontFiles } from "@/ui/theme/fontFiles";
@@ -38,14 +39,15 @@ export default function RootLayout() {
     if (Platform.OS !== "web") Appearance.setColorScheme(appearance === "system" ? "unspecified" : appearance);
   }, [appearance]);
 
-  if (!isReady) return null;
   const mode = appearance === "system" ? (system === "dark" ? "dark" : "light") : appearance;
   return (
     <GestureHandlerRootView style={styles.app}>
       <I18nProvider language={language}>
         <ThemeProvider mode={mode}>
           <StatusBar style={mode === "dark" ? "light" : "dark"} />
-          <PortalHost>{blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}</PortalHost>
+          <PortalHost>
+            {!isReady ? <Opening /> : blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}
+          </PortalHost>
           <Tooltips />
         </ThemeProvider>
       </I18nProvider>

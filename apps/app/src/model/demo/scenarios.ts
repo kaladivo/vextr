@@ -2,7 +2,7 @@ import { noFilters } from "../filters";
 import type { Id, Photo } from "../shared";
 import { chats, longConversation } from "./data/chats";
 import { FOLLOWS } from "./data/follows";
-import { avatar, HOUR, MINUTE, now, photo } from "./data/make";
+import { avatar, DAY, HOUR, MINUTE, now, photo } from "./data/make";
 import { brokenNetwork, network, offlineNetwork } from "./data/network";
 import { manyOffers, myOffers, newOffers, offers, taxiOffers } from "./data/offers";
 import { ADDRESS_BOOK, FEW_PEOPLE, MANY_PEOPLE, PEOPLE, through } from "./data/people";
@@ -95,9 +95,8 @@ function full(): DemoState {
     myCode: {
       state: "ready",
       name: "Terka",
-      qr: "vextr:friend/own-1",
       link: "https://vextr.example/friend#own-1",
-      expiresAt: now() + 15 * MINUTE,
+      expiresAt: now() + DAY,
     },
     offers: [...withChats(offers(), talks), ...taxiOffers()],
     arriving: newOffers(),
@@ -106,8 +105,8 @@ function full(): DemoState {
     myOffers: mine,
     chats: talks,
     clubs: [
-      { id: "club-bitcoiners", name: "Brno Bitcoin klub", qr: "vextr:club/bitcoiners", link: "https://vextr.example/club#bitcoiners" },
-      { id: "club-cyclists", name: "Cyklo Vysočina", qr: "vextr:club/cyclists", link: "https://vextr.example/club#cyclists" },
+      { id: "club-bitcoiners", name: "Brno Bitcoin klub", link: "https://vextr.example/club#bitcoiners" },
+      { id: "club-cyclists", name: "Cyklo Vysočina", link: "https://vextr.example/club#cyclists" },
     ],
     me: {
       name: "Tereza Malá",
@@ -118,7 +117,6 @@ function full(): DemoState {
       ],
       nostr: { npub: MY_NPUB, via: "signer", isReachable: true },
     },
-    isBackedUp: true,
     notifications: {
       access: "allowed",
       isOn: true,
@@ -155,7 +153,7 @@ function trouble(): DemoState {
     rate: "unknown",
     lookup: { state: "verify again" },
     follows: { state: "failed", reason: "no answer" },
-    myCode: { state: "expired", name: "Terka", qr: "vextr:friend/own-1", link: "https://vextr.example/friend#own-1", expiresAt: now() - MINUTE },
+    myCode: { state: "expired", name: "Terka", link: "https://vextr.example/friend#own-1", expiresAt: now() - MINUTE },
     me: { ...state.me, nostr: { npub: MY_NPUB, via: "signer", isReachable: false } },
     photos: { ...state.photos, bike: failed("bike", "offline"), lamp: failed("lamp", "damaged") },
     hiddenCircles: [through.contact("taxi")],
@@ -184,16 +182,23 @@ const restoring = (step: Extract<DemoState["session"], { state: "restoring" }>["
   session: { state: "restoring", step },
 });
 
+export const foundIn = ({ people, myOffers: mine, chats: talks }: DemoState) => ({
+  type: "found" as const,
+  friends: people.filter(({ friend }) => friend && !friend.isWaiting).length,
+  offers: mine.filter(({ status }) => status !== "ended").length,
+  chats: talks.length,
+});
+
 /** Each stays as it is until the user does something. */
 export const SCENARIOS = {
   market: full,
   welcome: () => ({ ...newcomer(), session: { state: "none" } }),
   opening: () => ({ ...newcomer(), session: { state: "opening" } }),
   restore: () => restoring({ type: "searching" }),
-  "restore-found": () => restoring({ type: "found", friends: 38, offers: 5, chats: 22 }),
+  "restore-found": () => restoring(foundIn(full())),
   "restore-nothing": () => restoring({ type: "nothing yet" }),
   "restore-unreachable": () => restoring({ type: "unreachable" }),
-  "restore-contacts": () => ({ ...restoring({ type: "review contacts" }), people: ADDRESS_BOOK }),
+  "restore-contacts": () => ({ ...restoring({ type: "review contacts" }), people: PEOPLE }),
   new: newcomer,
   web: () => ({
     ...newcomer(),

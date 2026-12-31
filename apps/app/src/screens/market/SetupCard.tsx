@@ -18,10 +18,7 @@ const cards = {
   "first offer": { copy: "firstOffer", href: "/new-offer" },
 } as const satisfies Record<Exclude<Setup["type"], "lookup">, { copy: string; href: Href }>;
 
-type Place = {
-  /** On a panel it is the main thing, so it stands out there. */
-  readonly onPanel?: boolean;
-};
+type Place = { readonly onPanel?: boolean };
 
 /** The one thing that helps most right now. */
 export function SetupCard({ setup, onPanel }: Place & { readonly setup: Setup }) {
@@ -63,7 +60,7 @@ function TaskCard({ type, onPanel = false }: Place & { readonly type: keyof type
       </View>
       <Text colour="ink2">{t(`market.setupCard.${copy}.body`)}</Text>
       <Button
-        kind={onPanel ? "main" : "raised"}
+        kind="raised"
         small
         label={t(`market.setupCard.${copy}.action`)}
         onPress={() => router.push(href)}

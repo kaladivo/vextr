@@ -9,7 +9,7 @@ import { SectionHeading } from "@/ui/Notes";
 import { arrow, Row } from "@/ui/Row";
 import { Text } from "@/ui/Text";
 
-/** How the offer reached me, whom I can ask about its author, and that nobody vouches for them. */
+/** How the offer reached me, whom I can ask about its author, and what to think of it. */
 export function OfferConnections({
   connections,
   limit = Number.POSITIVE_INFINITY,
@@ -24,6 +24,7 @@ export function OfferConnections({
   const { t } = i18n;
   const [asked, setAsked] = useState<FriendToAsk | null>(null);
   const [showsAll, setShowsAll] = useState(false);
+  const isFriend = connections.some(({ via }) => via === "friend");
   const rest = showsAll ? 0 : Math.max(0, connections.length - limit);
   return (
     <>
@@ -31,7 +32,7 @@ export function OfferConnections({
       <Connections
         connections={rest > 0 ? connections.slice(0, limit) : connections}
         words={(connection) => offerConnectionWords(i18n, connection)}
-        note={t("offerDetail.connection.nobodyVouches")}
+        note={t(isFriend ? "offerDetail.connection.friendStaysHidden" : "offerDetail.connection.nobodyVouches")}
         onAsk={setAsked}
         hasPictures={hasPictures}
       >

@@ -9,7 +9,7 @@ import { Touch, type TouchProps } from "./Touch";
 
 type RowProps = Pick<
   TouchProps,
-  "aria-checked" | "aria-expanded" | "aria-label" | "disabled" | "href" | "onLongPress" | "onPress" | "role" | "testID"
+  "aria-checked" | "aria-expanded" | "aria-label" | "disabled" | "href" | "id" | "onLongPress" | "onPress" | "role" | "testID"
 > & {
   readonly leading?: ReactNode;
   readonly children: ReactNode;

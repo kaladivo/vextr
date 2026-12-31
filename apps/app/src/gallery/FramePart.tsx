@@ -7,11 +7,11 @@ import { BackHeader, MainHeader } from "@/ui/Header";
 import { IconButton } from "@/ui/IconButton";
 import { Joined } from "@/ui/Joined";
 import { FloatingPill, OfflineBanner, Snack } from "@/ui/Messages";
-import { NEW_OFFER_ROOM, NewOfferButton, useIsScrolled } from "@/ui/NewOfferButton";
+import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { OfferCard } from "@/ui/OfferCard";
 import { you } from "@/ui/people/look";
 import { HiddenAvatar } from "@/ui/people/HiddenPerson";
-import { RevealTurns } from "@/ui/people/RevealPerson";
+import { RevealPerson } from "@/ui/people/RevealPerson";
 import { QrCode } from "@/ui/QrCode";
 import { SwitchRow } from "@/ui/Row";
 import { Sheet, useSheetArtHeight } from "@/ui/sheet";
@@ -29,7 +29,7 @@ export function FramePart() {
   const [open, setOpen] = useState<OpenSheet>("none");
   const [text, setText] = useState("");
   const [snack, setSnack] = useState(false);
-  const { isScrolled, onScroll } = useIsScrolled();
+  const { isSmall, ...scroll } = useNewOfferSize();
   const artHeight = useSheetArtHeight();
   const close = () => setOpen("none");
   return (
@@ -83,14 +83,7 @@ export function FramePart() {
           title="Show each other who you are?"
           intro="The other person wants to exchange: name, photo and phone. Nothing has been sent yet."
           art={
-            <RevealTurns
-              theirTurn="They asked"
-              yourTurn="Your turn"
-              look={cast.greenBobble}
-              size={artHeight}
-              theirs
-              yours={false}
-            />
+            <RevealPerson look={cast.greenBobble} size={artHeight} theirs yours={false} />
           }
           footer={
             <>
@@ -129,12 +122,12 @@ export function FramePart() {
       <Example title="New offer button and tabs">
         <View style={[styles.edge, styles.phone]}>
           <View style={styles.fill}>
-            <ScrollView onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={styles.list}>
+            <ScrollView {...scroll} scrollEventThrottle={32} contentContainerStyle={styles.list}>
               {[offers.bitcoin, offers.bike, offers.haircut, offers.wanted].map((offer) => (
                 <OfferCard key={offer.price} {...offer} onPress={nothing} />
               ))}
             </ScrollView>
-            <NewOfferButton label="New offer" small={isScrolled} onPress={() => setSnack(true)} />
+            <NewOfferButton label="New offer" small={isSmall} onPress={() => setSnack(true)} />
             <FloatingPill label="3 new offers" onPress={nothing} />
             {snack && (
               <Snack text="Offer hidden." action={{ label: "Undo", onPress: nothing }} onEnd={() => setSnack(false)} />

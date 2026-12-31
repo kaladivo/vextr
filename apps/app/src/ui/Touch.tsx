@@ -30,6 +30,7 @@ export type TouchProps = Pick<
   | "aria-selected"
   | "disabled"
   | "hitSlop"
+  | "id"
   | "onAccessibilityAction"
   | "onLongPress"
   | "onPress"

@@ -113,7 +113,7 @@ export function PhotoGrid({
         </View>
       )}
       <Problems problems={problems} hasFailed={hasFailed} />
-      <Hint hasPhotos={photos.length > 0} />
+      <Hint canMove={photos.length > 1} />
       <PhotoSourceSheet
         open={isAdding}
         onClose={() => setIsAdding(false)}
@@ -187,11 +187,11 @@ function Problems({ problems, hasFailed }: { readonly problems: readonly Problem
   );
 }
 
-function Hint({ hasPhotos }: { readonly hasPhotos: boolean }) {
+function Hint({ canMove }: { readonly canMove: boolean }) {
   const { t } = useI18n();
   const parts = [
     usesMouse && t("newOffer.details.dropPhotos"),
-    hasPhotos && t(usesMouse ? "newOffer.details.photoOrderMouse" : "newOffer.details.photoOrder"),
+    canMove && t(usesMouse ? "newOffer.details.photoOrderMouse" : "newOffer.details.photoOrder"),
     t("newOffer.details.photosHelper"),
   ];
   return (

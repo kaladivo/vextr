@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { type ReactNode, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { type ReactNode, useEffect, useState } from "react";
+import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Invite, model, type NamedPerson, useSession } from "@/model";
 import { useGoBack } from "@/shell/navigation";
@@ -8,14 +8,18 @@ import { ClubArt, Crowd } from "@/ui/art/Crowd";
 import { Button, type ButtonProps } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
+import { Logo } from "@/ui/Logo";
 import { ClubPicture } from "@/ui/Photo";
 import { Screen } from "@/ui/Screen";
 import { SheetScreen, useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
+import { usesMouse } from "@/ui/usesMouse";
+import { AfterFriend } from "../parts/AfterFriend";
 import { openedInvite } from "../parts/openedInvite";
 import { useWithAccount } from "../parts/useWithAccount";
+import { useFriendStatus } from "./friendWords";
 import { NewFriendFields } from "./NewFriendFields";
 import { type FriendInvite, useNewFriend } from "./useNewFriend";
 
@@ -48,6 +52,9 @@ function InvitePage({
   readonly onClose?: () => void;
   readonly children?: ReactNode;
 }) {
+  const { t } = useI18n();
+  // For many people this is the first page of Vextr they ever see.
+  const isFirst = useSession().state !== "ready";
   if (useIsDialog())
     return (
       <SheetScreen fallback="/market" title={title} art={picture ? undefined : art} footer={footer}>
@@ -65,8 +72,9 @@ function InvitePage({
   return (
     <Screen maxWidth={NARROW} header={<BackHeader icon="close" onBack={onClose} />} footer={footer}>
       {art}
-      <View style={styles.intro}>
-        <Intro title={title}>{body}</Intro>
+      <View style={styles.intro} accessibilityLiveRegion="polite">
+        {isFirst && <Logo />}
+        <Intro title={title}>{[body, isFirst && t("start.welcome.promise")].filter(Boolean).join("\n\n") || undefined}</Intro>
       </View>
       {children}
     </Screen>
@@ -77,6 +85,21 @@ function CloseButton({ onClose, ...button }: Pick<ButtonProps, "kind" | "label">
   const closeSheet = useCloseSheet();
   const isDialog = useIsDialog();
   return <Button {...button} onPress={isDialog ? () => closeSheet() : onClose} />;
+}
+
+/** A link opens the browser, also on a phone that has the app and the account in it. */
+function OpenInApp({ link }: { readonly link: string }) {
+  const { t } = useI18n();
+  const hasAccount = useSession().state === "ready";
+  if (Platform.OS !== "web" || usesMouse || hasAccount) return null;
+  return (
+    <View style={styles.app}>
+      <Text colour="ink2" style={styles.body}>
+        {t("bringPeople.qr.app.question")}
+      </Text>
+      <Button small kind="quiet" label={t("bringPeople.qr.app.open")} onPress={() => location.assign(link)} />
+    </View>
+  );
 }
 
 function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClose: () => void }) {
@@ -120,33 +143,34 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
           {[...invite.relays, t("bringPeople.clubConfirm.relaysNote")].join("\n")}
         </InfoRow>
       </Tile>
+      <OpenInApp link={invite.appLink} />
       {hasFailed && <ErrorLine>{t("bringPeople.clubConfirm.errors.invalidLink")}</ErrorLine>}
     </InvitePage>
   );
 }
 
+function AddedPage({ friend }: { readonly friend: NamedPerson }) {
+  return <InvitePage {...useFriendStatus(friend)} art={friendArt} footer={<AfterFriend />} />;
+}
+
+const friendArt = <Crowd picture="three" height={170} />;
+
 function FriendInvitePage({ invite, onClose }: { readonly invite: FriendInvite; readonly onClose: () => void }) {
   const { t } = useI18n();
-  const router = useRouter();
-  const [added, setAdded] = useState<NamedPerson | null>(null);
+  const [added, setAdded] = useState(invite.friend);
   const friend = useNewFriend(invite, setAdded);
   const add = useWithAccount(() => void friend.add());
-  const art = <Crowd picture="three" height={170} />;
+  // Nothing new to agree to. The link only repairs a friendship that waits.
+  useEffect(() => {
+    if (invite.friend) void model.invites.addFriend(invite.link, { nickname: "", myName: "" });
+  }, [invite]);
 
-  if (added)
-    return (
-      <InvitePage
-        title={t("bringPeople.qr.success.title")}
-        body={t("bringPeople.qr.success.body", { name: added.name })}
-        art={art}
-        footer={<Button label={t("common.actions.done")} onPress={() => router.dismissTo("/people")} />}
-      />
-    );
+  if (added) return <AddedPage friend={added} />;
   const isUseless = friend.problem !== null && friend.problem !== "no name";
   return (
     <InvitePage
       title={t("bringPeople.qr.confirm.title", { name: invite.name })}
-      art={art}
+      art={friendArt}
       onClose={onClose}
       footer={
         isUseless ? (
@@ -165,6 +189,7 @@ function FriendInvitePage({ invite, onClose }: { readonly invite: FriendInvite; 
       }
     >
       <NewFriendFields friend={friend} />
+      {!isUseless && <OpenInApp link={invite.appLink} />}
     </InvitePage>
   );
 }
@@ -183,6 +208,11 @@ export function InviteScreen({ link: given }: { readonly link?: string | undefin
   if (invite.type === "club") return <ClubInvite invite={invite} onClose={close} />;
   if (invite.type === "friend") return <FriendInvitePage invite={invite} onClose={close} />;
   const isClub = /(^vextr:|\/)\/*club/.test(link);
+  const problem = isClub
+    ? "bringPeople.clubConfirm.errors.invalidLink"
+    : link === ""
+      ? "bringPeople.qr.errors.noLink"
+      : "bringPeople.qr.errors.invalidCode";
   return (
     <Screen
       maxWidth={NARROW}
@@ -191,9 +221,7 @@ export function InviteScreen({ link: given }: { readonly link?: string | undefin
     >
       <Crowd picture="alone" />
       <View style={styles.intro} />
-      <ErrorLine>
-        {t(isClub ? "bringPeople.clubConfirm.errors.invalidLink" : "bringPeople.qr.errors.invalidCode")}
-      </ErrorLine>
+      <ErrorLine>{t(problem)}</ErrorLine>
     </Screen>
   );
 }
@@ -201,6 +229,7 @@ export function InviteScreen({ link: given }: { readonly link?: string | undefin
 const styles = StyleSheet.create({
   about: { flexDirection: "row", alignItems: "flex-start", gap: 16, paddingHorizontal: 4, paddingBottom: 16 },
   body: { flex: 1 },
-  intro: { paddingTop: 18 },
+  app: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 20, paddingHorizontal: 4 },
+  intro: { paddingTop: 18, gap: 8 },
   notes: { paddingBottom: 14, paddingHorizontal: 12, paddingTop: 2 },
 });

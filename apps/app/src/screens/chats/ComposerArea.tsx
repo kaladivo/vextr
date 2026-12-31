@@ -18,6 +18,7 @@ import { Text } from "@/ui/Text";
 import { radius, space, useColours, useRoom } from "@/ui/theme";
 import { TARGET, Touch } from "@/ui/Touch";
 import type { DraftState } from "./draft";
+import { previewWords } from "./words";
 
 /** The middle of the cross on a photo, from its corner. */
 const REMOVE_AT = 18;
@@ -36,7 +37,8 @@ export function ComposerArea({
   readonly fieldRef: RefObject<TextInputInstance | null>;
   readonly onFocusChange: (focused: boolean) => void;
 }) {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const insets = useSafeAreaInsets();
   const { isLow } = useRoom();
   const isKeyboardOpen = useKeyboardIsOpen();
@@ -94,7 +96,12 @@ export function ComposerArea({
       {replyTo && (
         <ReplyBar
           title={t("chats.chat.replyingTo", { sender })}
-          text={replyTo.content.type === "photo" ? t("chats.reveal.fields.photo") : textOf(replyTo)}
+          text={previewWords(
+            i18n,
+            "text" in replyTo.content
+              ? { type: "text", text: replyTo.content.text, mine: replyTo.mine }
+              : { type: "photo", mine: replyTo.mine },
+          )}
           onClose={() => setReplyTo(null)}
         />
       )}
@@ -137,8 +144,6 @@ export function ComposerArea({
     </View>
   );
 }
-
-const textOf = ({ content }: NonNullable<DraftState["replyTo"]>) => ("text" in content ? content.text : "");
 
 function ReplyBar({
   title,

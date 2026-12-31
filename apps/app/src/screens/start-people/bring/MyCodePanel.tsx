@@ -43,7 +43,7 @@ export function Nickname({ code }: { readonly code: MyCode }) {
           <Button
             kind={code.state === "needs name" ? "main" : "quiet"}
             small={code.state !== "needs name"}
-            label={t(code.state === "needs name" ? "common.actions.continue" : "common.actions.save")}
+            label={t(code.state === "needs name" ? "bringPeople.qr.createCode" : "common.actions.save")}
             disabled={(typed ?? "").trim() === ""}
             onPress={save}
             style={styles.save}
@@ -61,6 +61,11 @@ export function Nickname({ code }: { readonly code: MyCode }) {
       <Text variant="meta" colour="ink2" style={styles.helper}>
         {t("bringPeople.qr.nicknameHelper")}
       </Text>
+      {code.state === "needs name" && (
+        <Text variant="meta" colour="ink2" style={styles.helper}>
+          {t("bringPeople.qr.createCodeNote")}
+        </Text>
+      )}
     </View>
   );
 }
@@ -75,20 +80,19 @@ export function MyCodePanel({ code }: { readonly code: Exclude<MyCode, { state: 
       <Tile style={styles.tile}>
         <Initials name={code.friend.name} size={96} />
         <View role="status" style={styles.words}>
-          <Text variant="heading" centred>
+          <Text variant="heading" level={2} centred>
             {t("bringPeople.qr.success.title")}
           </Text>
           <Text colour="ink2" centred>
             {t("bringPeople.qr.success.body", { name: code.friend.name })}
           </Text>
         </View>
-        <Button small kind="raised" icon="plus" label={t("bringPeople.qr.addAnother")} onPress={newCode} />
       </Tile>
     );
   const isExpired = code.state === "expired";
   return (
     <Tile style={styles.tile}>
-      <QrCode value={code.qr} label={t("common.a11y.showQr")} expired={isExpired} />
+      <QrCode value={code.link} label={t("common.a11y.showQr")} expired={isExpired} />
       <View style={styles.words}>
         {isWide && !isExpired && (
           <Text variant="large" strong centred>

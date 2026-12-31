@@ -5,6 +5,7 @@ import { PersonPicture } from "@/screens/shared/PersonPicture";
 import { RevealRow } from "@/ui/chat/Trade";
 import { Icon } from "@/ui/Icon";
 import { TodoDot } from "@/ui/Notes";
+import { tradeState } from "@/i18n/tradeWords";
 import { firstName } from "@/i18n/words";
 
 type Line = {
@@ -32,7 +33,7 @@ const lineOf = ({ t }: I18n, { reveal: { question, theirs } }: Chat): Line => {
     };
   switch (question.state) {
     case "you asked":
-      return { text: t("chats.reveal.waiting"), picture: "time" };
+      return { text: t("chats.reveal.waiting"), picture: "time", ...view, page: "reveal" };
     case "waiting for theirs":
       return { text: t("chats.reveal.waitingTitle"), picture: "time", ...view };
     default:
@@ -43,6 +44,10 @@ const lineOf = ({ t }: I18n, { reveal: { question, theirs } }: Chat): Line => {
       };
   }
 };
+
+/** Terms that wait for my answer come before their question. */
+const isNext = ({ trade, reveal }: Chat) =>
+  reveal.question.state === "they asked" && !["theyProposed", "changed"].includes(tradeState(trade));
 
 /** Whether we know each other, and the next step to it. A row of its own below the trade. */
 export function RevealLine({
@@ -64,6 +69,7 @@ export function RevealLine({
     <RevealRow
       text={text}
       strong={picture === "todo"}
+      main={isNext(chat)}
       {...(picture && { picture: pictures[picture] })}
       {...(page && {
         action,

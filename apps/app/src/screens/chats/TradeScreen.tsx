@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
 import { type Chat, model } from "@/model";
 import { Button } from "@/ui/Button";
@@ -10,6 +11,7 @@ import { arrow, Row } from "@/ui/Row";
 import { SheetScreen, useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
 import { Icon } from "@/ui/Icon";
+import { useIsSettled } from "@/ui/useIsSettled";
 import { RevealLine } from "./RevealLine";
 import { DoneSheet } from "./DoneSheet";
 import { OpenChat } from "./OpenChat";
@@ -20,7 +22,7 @@ export function TradeScreen({ id, reveal }: { readonly id: string; readonly reve
   return <OpenChat id={id}>{(chat) => <Trade chat={chat} showsReveal={reveal !== undefined} />}</OpenChat>;
 }
 
-/** All four terms, what they were before, and what matters for them. */
+/** All terms, what they were before, and what matters for them. */
 function Trade({ chat, showsReveal }: { readonly chat: Chat; readonly showsReveal: boolean }) {
   const { t } = useI18n();
   const trade = useTrade(chat);
@@ -53,12 +55,12 @@ function Trade({ chat, showsReveal }: { readonly chat: Chat; readonly showsRevea
 function AgreedLine({ isDone }: { readonly isDone: boolean }) {
   const { t } = useI18n();
   return (
-    <View style={styles.agreed} role="status">
+    <Animated.View entering={FadeIn.duration(160)} style={styles.agreed} role="status">
       <Icon name="check" size={20} colour="ok" />
       <Text strong colour="ok">
         {t(isDone ? "chats.trade.states.done" : "chats.trade.states.agreed")}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -95,10 +97,17 @@ function Actions({ chat, trade }: { readonly chat: Chat; readonly trade: TradeVi
   const close = useCloseSheet();
   const calendar = useCalendar(chat.id);
   const [isFinishing, setIsFinishing] = useState(false);
-  const { state, agreeLabel, agree, problem, hasTime } = trade;
+  const { state, agreeLabel, agree, keepAgreed, problem, hasTime } = trade;
   const { id, offer } = chat;
+  const isSettled = useIsSettled(state);
+  const settled = (press: () => void) => () => {
+    if (isSettled()) press();
+  };
   const propose = () => close(() => router.push({ pathname: "/chat/[id]/propose", params: { id } }));
-  const suggest = <Button kind="text" label={t("chats.trade.sheet.changeButton")} onPress={propose} />;
+  const suggest = <Button kind="text" label={t("chats.trade.sheet.changeButton")} onPress={settled(propose)} />;
+  const keep = keepAgreed && (
+    <Button kind="quiet" label={t("chats.trade.pinned.keepAgreed")} onPress={settled(keepAgreed)} />
+  );
   switch (state) {
     case "nothingYet":
       return <Button label={t("chats.trade.pinned.proposeAction")} onPress={propose} />;
@@ -107,12 +116,18 @@ function Actions({ chat, trade }: { readonly chat: Chat; readonly trade: TradeVi
       return (
         <>
           {problem && <ErrorLine>{problem}</ErrorLine>}
-          <Button label={agreeLabel} onPress={agree} />
+          <Button label={agreeLabel} onPress={settled(agree)} />
+          {keep}
           {suggest}
         </>
       );
     case "youProposed":
-      return <Button kind="quiet" label={t("chats.trade.sheet.changeButton")} onPress={propose} />;
+      return (
+        <>
+          {keep}
+          <Button kind="quiet" label={t("chats.trade.sheet.changeButton")} onPress={propose} />
+        </>
+      );
     case "agreed":
       return (
         <>
@@ -120,13 +135,18 @@ function Actions({ chat, trade }: { readonly chat: Chat; readonly trade: TradeVi
           {calendar.notice && !calendar.notice.isError && <InfoRow icon="check">{calendar.notice.text}</InfoRow>}
           <View style={styles.buttons}>
             {hasTime && !(calendar.notice && !calendar.notice.isError) && (
-              <Button kind="quiet" icon="calendar" label={t("chats.trade.pinned.addCalendar")} onPress={calendar.add} />
+              <Button
+                kind="quiet"
+                icon="calendar"
+                label={t("chats.trade.pinned.addCalendar")}
+                onPress={settled(calendar.add)}
+              />
             )}
             <Button
               kind="quiet"
               icon="check"
               label={t("chats.trade.pinned.markDone")}
-              onPress={() => setIsFinishing(true)}
+              onPress={settled(() => setIsFinishing(true))}
             />
           </View>
           {suggest}

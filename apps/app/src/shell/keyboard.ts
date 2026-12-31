@@ -12,7 +12,7 @@ const HEADINGS = "h1, h2, h3, [role=heading]";
 /** Every link in a list is a row, except the tabs above it. */
 const ROWS = "a[href]:not([role=tab])";
 
-const isVisible = (element: HTMLElement) => element.offsetParent !== null;
+const isVisible = (element: HTMLElement) => element.checkVisibility({ visibilityProperty: true });
 
 const visibleIn = (id: string, selector: string) =>
   [...(document.getElementById(id)?.querySelectorAll<HTMLElement>(selector) ?? [])].filter(isVisible);
@@ -74,6 +74,22 @@ const nextRow = (rows: readonly HTMLElement[], from: HTMLElement, direction: Dir
   return distances.toSorted((a, b) => a.distance - b.distance)[0]?.row;
 };
 
+/** A list draws only the rows near the view, in any order, so its first and last one are known only after a jump. */
+const goToEnd = (row: HTMLElement, end: "Home" | "End", focus: (row: HTMLElement) => void) => {
+  let list: HTMLElement | null = row.parentElement;
+  while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+  let frames = 12;
+  const jump = () => {
+    if (list) list.scrollTop = end === "Home" ? 0 : list.scrollHeight;
+    if (frames-- > 0) return void requestAnimationFrame(jump);
+    const placed = visibleIn(LIST_ID, ROWS).map((element) => ({ element, box: element.getBoundingClientRect() }));
+    const rows = placed.toSorted((a, b) => a.box.top - b.box.top || a.box.left - b.box.left);
+    const last = (end === "Home" ? rows[0] : rows.at(-1))?.element;
+    if (last) focus(last);
+  };
+  jump();
+};
+
 const nearestRow = (rows: readonly HTMLElement[], top: number) => {
   const distance = (row: HTMLElement) => Math.abs(row.getBoundingClientRect().top - top);
   return rows.toSorted((a, b) => distance(a) - distance(b))[0];
@@ -108,18 +124,20 @@ const useListKeys = () => {
       lastTopRef.current = row.getBoundingClientRect().top;
       openedFromRef.current =
         key === "Enter" ? { pathname: location.pathname, heading: visibleIn(DETAIL_ID, HEADINGS)[0] } : null;
+      const focus = (next: HTMLElement) => {
+        next.focus();
+        lastRef.current = next;
+      };
+      if (key === "Home" || key === "End") {
+        event.preventDefault();
+        goToEnd(row, key, focus);
+        return;
+      }
       const direction = directions[key];
-      const next = direction
-        ? nextRow(rows, row, direction)
-        : key === "Home"
-          ? rows[0]
-          : key === "End"
-            ? rows.at(-1)
-            : undefined;
+      const next = direction && nextRow(rows, row, direction);
       if (!next) return;
       event.preventDefault();
-      next.focus();
-      lastRef.current = next;
+      focus(next);
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
@@ -169,6 +187,21 @@ const useFiltersPane = () => {
   }, [isOpen]);
 };
 
+const TOGGLES = "[role=radio], [role=checkbox], [role=switch]";
+
+/** React Native for the web presses only buttons with the space bar. */
+const useSpace = () =>
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { key, target } = event;
+      if (key !== " " || !(target instanceof HTMLElement) || !target.matches(TOGGLES)) return;
+      event.preventDefault();
+      if (!event.repeat) target.click();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
 /** Shortcuts of the whole app. Gives what the skip link does. */
 export const useKeyboard = ({
   hasAccount,
@@ -184,6 +217,7 @@ export const useKeyboard = ({
   const search = t("common.a11y.search");
   useListKeys();
   useFiltersPane();
+  useSpace();
 
   useEffect(() => {
     if (!hasAccount) return;

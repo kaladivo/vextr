@@ -4,16 +4,17 @@ import {
   Platform,
   type ScrollViewInstance,
   StyleSheet,
+  type TextInstance,
   View,
-  type ViewInstance,
 } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { type I18n, useI18n } from "@/i18n";
-import { placeWords, paymentWords, premiumWords, priceWords } from "@/i18n/words";
+import { offerPaymentWords, placeWords, premiumWords, priceWords } from "@/i18n/words";
 import {
   type AudienceFacts,
   type DraftId,
   type DraftPage,
+  hasReceivers,
   model,
   type OfferDraft,
   readPrice,
@@ -30,6 +31,8 @@ import { Tile } from "@/ui/Tile";
 import { useIsInFront } from "@/ui/sheet/removal";
 import { PaneContext, useColours, usePane, useRoom } from "@/ui/theme";
 import { useAndroidBack } from "@/ui/useAndroidBack";
+import { useIsSettled } from "@/ui/useIsSettled";
+import { usesMouse } from "@/ui/usesMouse";
 import { audienceWords, summaryWords } from "../words";
 import { AudienceStep } from "./AudienceStep";
 import { KindStep } from "./KindStep";
@@ -104,6 +107,9 @@ export function OfferForm({
   const problems = problemsOf(page, open);
   const next = STEPS.find((step) => step !== open && (!answered.has(step) || problemsOf(page, step).length > 0));
   const isLast = next === undefined;
+  const facts = useAudience();
+  /** With an error or no choice there is nothing to say yet. */
+  const isSavedForLater = !start && draft.audience.to !== null && !hasReceivers(draft.audience, facts);
   const change = (changes: Partial<OfferDraft>) => model.drafts.change(id, changes);
 
   const show = (step: Step) => {
@@ -114,9 +120,10 @@ export function OfferForm({
     setAnswered(new Set([...answered, open]));
     show(step);
   };
+  const isSettled = useIsSettled(open);
   const goOn = () => {
-    // An answer that another one made wrong opens with its error.
-    setTried(new Set([...tried, open, ...(next && answered.has(next) ? [next] : [])]));
+    if (!isSettled()) return;
+    setTried(new Set([...tried, open]));
     if (problems.length > 0) return;
     if (next) return goTo(next);
     const outcome = model.drafts.publish(id);
@@ -124,10 +131,11 @@ export function OfferForm({
   };
 
   /** The first question needs no button: the second answer is the end of it. */
+  const movesOn = open === "kind" && !answered.has("kind") && next;
   const changeKind = (changes: Partial<OfferDraft>) => {
     change(changes);
     const { type, side } = { ...draft, ...changes };
-    if (type && side && next && !answered.has("kind")) goTo(next);
+    if (type && side && movesOn) goTo(movesOn);
   };
 
   const Fields = fields[open];
@@ -147,14 +155,14 @@ export function OfferForm({
       scrollRef={scroll}
       header={<BackHeader title={title} icon="close" onBack={onClose} />}
       footer={
-        isFinding ? undefined : (
+        isFinding || movesOn ? undefined : (
           <View>
             <Button
-              label={isLast ? finishLabel : t("common.actions.continue")}
+              label={isLast ? (isSavedForLater ? t("newOffer.publish.saveOffer") : finishLabel) : t("common.actions.continue")}
               disabled={open === "kind" && problems.length > 0}
               onPress={goOn}
             />
-            {isLast && !start && <Note>{t("newOffer.publish.backgroundNote")}</Note>}
+            {isLast && !start && !isSavedForLater && <Note>{t("newOffer.publish.backgroundNote")}</Note>}
           </View>
         )
       }
@@ -166,6 +174,7 @@ export function OfferForm({
           draft={draft}
           change={open === "kind" ? changeKind : change}
           problems={tried.has(open) ? problems : []}
+          {...(usesMouse && { onEnter: goOn })}
         />
       </Question>
       <View style={styles.after}>
@@ -180,7 +189,7 @@ export function OfferForm({
   const outside = isRoomy ? 40 : 16;
   const gap = isRoomy ? 40 : 20;
   const both = Math.min(width - 2 * outside, MAX_BOTH);
-  const previewWidth = Math.min((both - gap) * 0.45, 440);
+  const previewWidth = Math.min(Math.round((both - gap) * 0.45), 440);
   const formWidth = both - gap - previewWidth + pane.left + pane.right;
   return (
     <View style={[styles.columns, { gap: gap - pane.right, backgroundColor: colours.page }]}>
@@ -192,7 +201,10 @@ export function OfferForm({
   );
 }
 
-/** The heading takes the focus when a question opens, so that a screen reader and the Tab key go on from there. */
+/**
+ * The heading takes the focus when a question opens, so that a screen reader and the Tab key go on from there. It does
+ * not fade in, because a browser gives no focus to what cannot be seen yet.
+ */
 function Question({
   title,
   isFirst,
@@ -202,18 +214,20 @@ function Question({
   readonly isFirst: boolean;
   readonly children: ReactNode;
 }) {
-  const heading = useRef<ViewInstance>(null);
+  const heading = useRef<TextInstance>(null);
   useEffect(() => {
-    if (Platform.OS === "web") heading.current?.focus();
-    else AccessibilityInfo.announceForAccessibility(title);
+    if (Platform.OS !== "web") return AccessibilityInfo.announceForAccessibility(title);
+    if (!(heading.current instanceof HTMLElement)) return;
+    heading.current.tabIndex = -1;
+    heading.current.focus();
   }, [title]);
   return (
-    <Animated.View entering={FadeIn.duration(180)}>
-      <View ref={heading} tabIndex={-1} style={[styles.heading, isFirst && styles.firstHeading]}>
-        <Text variant="heading">{title}</Text>
-      </View>
-      {children}
-    </Animated.View>
+    <>
+      <Text ref={heading} variant="heading" level={2} style={[styles.heading, isFirst && styles.firstHeading]}>
+        {title}
+      </Text>
+      <Animated.View entering={FadeIn.duration(180)}>{children}</Animated.View>
+    </>
   );
 }
 
@@ -246,7 +260,7 @@ const answerOf = (i18n: I18n, noText: string, draft: OfferDraft, facts: Audience
         label: t("offerDetail.labels.place"),
         value: joined(
           placeWords(i18n, { areas: inPerson ? areas : [], remote: draft.remote }),
-          paymentWords(i18n, payments),
+          type ? offerPaymentWords(i18n, { type, payments }) : "",
         ),
       };
     case "audience": {
@@ -304,7 +318,7 @@ function Restored({ onDiscard }: { readonly onDiscard: () => void }) {
 
 const styles = StyleSheet.create({
   columns: { flex: 1, flexDirection: "row", justifyContent: "center" },
-  heading: { paddingTop: 26, paddingBottom: 12, paddingHorizontal: 4, outlineWidth: 0 },
+  heading: { paddingTop: 26, paddingBottom: 12, paddingHorizontal: 4 },
   firstHeading: { paddingTop: 12 },
   after: { paddingTop: 24 },
   restored: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", paddingHorizontal: 4 },

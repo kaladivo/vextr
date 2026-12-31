@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   Platform,
   StyleSheet,
   Text as NativeText,
+  type TextInstance,
   type TextProps as NativeTextProps,
   type TextStyle,
 } from "react-native";
@@ -46,11 +47,14 @@ export type TextProps = Pick<
   | "style"
   | "testID"
 > & {
+  readonly ref?: Ref<TextInstance>;
   readonly children: ReactNode;
   readonly variant?: TypeRole;
   readonly strong?: boolean;
   readonly colour?: Colour;
   readonly centred?: boolean;
+  /** Makes it a heading. Titles are headings already: of the page, or of the part that is empty. */
+  readonly level?: 1 | 2;
   /** The largest text scale this text follows. The role has a good default. */
   readonly cap?: number;
 };
@@ -61,6 +65,7 @@ export function Text({
   colour = "ink",
   centred = false,
   cap = type[variant].cap,
+  level,
   style,
   children,
   ...rest
@@ -68,11 +73,12 @@ export function Text({
   const colours = useColours();
   const typeStyle = useTypeStyle(variant, strong, cap);
   const isTitle = titleRoles.has(variant);
+  const heading = level ?? (isTitle ? (variant === "empty" ? 2 : 1) : undefined);
   return (
     <NativeText
       {...rest}
       maxFontSizeMultiplier={cap}
-      {...(isTitle && { accessibilityRole: "header" })}
+      {...(heading && { role: "heading", "aria-level": heading })}
       {...(Platform.OS === "android" && {
         textBreakStrategy: isTitle ? "balanced" : "simple",
       })}

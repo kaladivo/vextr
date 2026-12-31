@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
 import { Logo, LogoMark } from "./Logo";
@@ -166,17 +166,19 @@ export function DesktopFrame({
         <View role="main" style={styles.main}>
           <View
             nativeID={LIST_ID}
-            style={[shown === "both" ? { width: left } : styles.alone, shown === "detail" && styles.hidden]}
+            style={[shown === "both" ? { width: left } : styles.alone, shown === "detail" && hiddenList]}
           >
-            {lists.map(({ name, screen }) => (
-              <View key={name} style={[styles.list, { width: widthOf(name) }, name !== open && styles.hidden]}>
-                <PaneContext
-                  value={{ width: widthOf(name), left: 16, right: 16, isAlone: shown !== "both", isList: true }}
-                >
-                  {screen}
-                </PaneContext>
-              </View>
-            ))}
+            <View style={styles.grow}>
+              {lists.map(({ name, screen }) => (
+                <View key={name} style={[styles.list, { width: widthOf(name) }, name !== open && hiddenList]}>
+                  <PaneContext
+                    value={{ width: widthOf(name), left: 16, right: 16, isAlone: shown !== "both", isList: true }}
+                  >
+                    {screen}
+                  </PaneContext>
+                </View>
+              ))}
+            </View>
             {tabBar}
           </View>
           <View nativeID={DETAIL_ID} style={[styles.grow, shown.endsWith("list") && styles.hidden]}>
@@ -198,6 +200,12 @@ export const DETAIL_ID = "detail";
 const wideRail = { paddingTop: 24, paddingBottom: 20, paddingHorizontal: 16, gap: 4 } as const;
 const narrowRail = { paddingTop: 20, paddingBottom: 16, gap: 6, alignItems: "center" } as const;
 const lowRail = { paddingTop: 8, paddingBottom: 8, gap: 4, alignItems: "center" } as const;
+
+/** A list without a size forgets the heights of its rows, and with them where it was. */
+const hiddenList = Platform.select({
+  web: { visibility: "hidden", position: "absolute", top: 0, bottom: 0, left: 0 } as object,
+  default: { display: "none" as const },
+});
 
 const styles = StyleSheet.create({
   window: { flex: 1, alignItems: "center" },

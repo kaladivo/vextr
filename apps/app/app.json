@@ -96,7 +96,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Vextr uses the camera to scan QR codes and take photos of what you sell.",
+          "cameraPermission": "Vextr uses the camera to scan QR codes and take photos for your offers and chats.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -104,8 +104,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Vextr attaches the photos you pick to your offers and messages.",
-          "cameraPermission": "Vextr uses the camera to scan QR codes and take photos of what you sell.",
+          "photosPermission": "Vextr uses only the photos you pick for offers, chats, or your profile.",
+          "cameraPermission": "Vextr uses the camera to scan QR codes and take photos for your offers and chats.",
           "microphonePermission": false
         }
       ],
@@ -120,7 +120,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "Vextr adds a meeting to your calendar when you ask for it.",
+          "calendarPermission": "Vextr adds a trade meetup to your calendar only when you tap Add to calendar.",
           "remindersPermission": false
         }
       ]
@@ -134,19 +134,19 @@
       "cs": {
         "ios": {
           "NSContactsUsageDescription": "Vextr soukromě porovná tvoje kontakty s kontakty ostatních a najde tak nabídky od kamarádů a jejich kamarádů.",
-          "NSCameraUsageDescription": "Vextr používá fotoaparát ke skenování QR kódů a focení věcí, které prodáváš.",
-          "NSPhotoLibraryUsageDescription": "Vextr přidá fotky, které vybereš, k tvým nabídkám a zprávám.",
-          "NSCalendarsUsageDescription": "Vextr přidá schůzku do tvého kalendáře, když o to požádáš.",
-          "NSCalendarsFullAccessUsageDescription": "Vextr přidá schůzku do tvého kalendáře, když o to požádáš."
+          "NSCameraUsageDescription": "Vextr používá fotoaparát na skenování QR kódů a focení do nabídek a chatů.",
+          "NSPhotoLibraryUsageDescription": "Vextr použije jen fotky, které vybereš do nabídek, chatů nebo na svůj profil.",
+          "NSCalendarsUsageDescription": "Vextr přidá domluvenou schůzku do tvého kalendáře, jen když na to klepneš.",
+          "NSCalendarsFullAccessUsageDescription": "Vextr přidá domluvenou schůzku do tvého kalendáře, jen když na to klepneš."
         }
       },
       "sk": {
         "ios": {
           "NSContactsUsageDescription": "Vextr súkromne porovná tvoje kontakty s kontaktmi ostatných a nájde tak ponuky od kamarátov a ich kamarátov.",
-          "NSCameraUsageDescription": "Vextr používa fotoaparát na skenovanie QR kódov a fotenie vecí, ktoré predávaš.",
-          "NSPhotoLibraryUsageDescription": "Vextr pridá fotky, ktoré vyberieš, k tvojim ponukám a správam.",
-          "NSCalendarsUsageDescription": "Vextr pridá stretnutie do tvojho kalendára, keď o to požiadaš.",
-          "NSCalendarsFullAccessUsageDescription": "Vextr pridá stretnutie do tvojho kalendára, keď o to požiadaš."
+          "NSCameraUsageDescription": "Vextr používa fotoaparát na skenovanie QR kódov a fotenie do ponúk a chatov.",
+          "NSPhotoLibraryUsageDescription": "Vextr použije len fotky, ktoré vyberieš do ponúk, chatov alebo na svoj profil.",
+          "NSCalendarsUsageDescription": "Vextr pridá dohodnuté stretnutie do tvojho kalendára, len keď na to ťukneš.",
+          "NSCalendarsFullAccessUsageDescription": "Vextr pridá dohodnuté stretnutie do tvojho kalendára, len keď na to ťukneš."
         }
       }
     }

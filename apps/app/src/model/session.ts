@@ -17,7 +17,7 @@ export type RestoreStep =
   | { readonly type: "unreachable" }
   /** Leave it with `finishRestore`. */
   | { readonly type: "found"; readonly friends: number; readonly offers: number; readonly chats: number }
-  /** After `startFresh`, because blocks and left out contacts are lost. Use the contact picker, then `finishRestore`. */
+  /** After `startFresh`, because blocks and left out contacts are lost. Use the contact picker, then `finishReview` and `finishRestore`. */
   | { readonly type: "review contacts" };
 
 export type PhraseFailure =

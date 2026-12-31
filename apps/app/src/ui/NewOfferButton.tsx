@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { type NativeScrollEvent, type NativeSyntheticEvent, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
@@ -21,7 +21,7 @@ export function NewOfferButton({
   onPress,
 }: {
   readonly label: string;
-  /** Away from the top of the list, from useIsScrolled. A circle covers less of the cards. */
+  /** From useNewOfferSize. A circle covers less of the cards. */
   readonly small: boolean;
   readonly onPress: () => void;
 }) {
@@ -60,11 +60,18 @@ export function NewOfferButton({
 
 const NOTICEABLE = 8;
 
-export const useIsScrolled = () => {
+/** The button is small when the list goes on below it. Its props belong to the list. */
+export const useNewOfferSize = () => {
   const [isScrolled, setIsScrolled] = useState(false);
-  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
-    setIsScrolled(nativeEvent.contentOffset.y > NOTICEABLE);
-  return { isScrolled, onScroll };
+  const [height, setHeight] = useState(0);
+  const [content, setContent] = useState(0);
+  return {
+    isSmall: isScrolled || content > height,
+    onScroll: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) =>
+      setIsScrolled(nativeEvent.contentOffset.y > NOTICEABLE),
+    onLayout: ({ nativeEvent }: LayoutChangeEvent) => setHeight(nativeEvent.layout.height),
+    onContentSizeChange: (_: number, next: number) => setContent(next),
+  };
 };
 
 const styles = StyleSheet.create({

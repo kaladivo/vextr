@@ -14,7 +14,6 @@ import { PersonRow } from "@/ui/PersonRows";
 import { Initials } from "@/ui/Photo";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
-import { InviteButton } from "../parts/InviteButton";
 import { PickPeople } from "../parts/PickPeople";
 import { shortNpub } from "../parts/shorten";
 import { SwitchPerson } from "../parts/SwitchPerson";
@@ -66,7 +65,7 @@ function Added({ onVextr }: { readonly onVextr: number }) {
           <Button label={t("bringPeople.result.openMarket")} onPress={openMarket} />
         ) : (
           <>
-            <InviteButton kind="main" label={t("bringPeople.result.inviteFriends")} />
+            <Button label={t("bringPeople.result.inviteFriends")} onPress={() => router.push("/bring/qr")} />
             <Button kind="text" label={t("bringPeople.result.openMarket")} onPress={openMarket} />
           </>
         )

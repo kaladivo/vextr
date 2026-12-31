@@ -17,6 +17,12 @@ const weekdays: Readonly<Record<Language, readonly string[]>> = {
   sk: ["ne", "po", "ut", "st", "št", "pi", "so"],
 };
 
+const joints = {
+  en: { and: "and ", or: "or " },
+  cs: { and: `a${NBSP}`, or: "nebo " },
+  sk: { and: `a${NBSP}`, or: "alebo " },
+};
+
 const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 /** Names that keep their capital letter in the middle of a sentence. */
@@ -45,11 +51,10 @@ export const createFormat = (language: Language, t: Translate) => {
     return formatNumber(btc, { decimals, trim: true });
   };
 
-  const list = (items: readonly string[]) => {
+  const list = (items: readonly string[], joint: "and" | "or" = "and") => {
     const last = items.at(-1) ?? "";
     if (items.length < 2) return last;
-    const and = language === "en" ? "and " : `a${NBSP}`;
-    return `${items.slice(0, -1).join(", ")} ${and}${last}`;
+    return `${items.slice(0, -1).join(", ")} ${joints[language][joint]}${last}`;
   };
 
   const time = (at: Seconds) => {
@@ -104,11 +109,12 @@ export const createFormat = (language: Language, t: Translate) => {
     /** name, photo and phone */
     list,
     /** Cash and bank transfer. Labels after the first one lose their capital letter. */
-    terms: (labels: readonly string[]) =>
+    terms: (labels: readonly string[], joint?: "and" | "or") =>
       list(
         labels.map((label, index) =>
           index === 0 || properNames.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1),
         ),
+        joint,
       ),
   };
 };

@@ -38,7 +38,7 @@ export function KindStep({ draft: { type, side }, change }: StepProps) {
           />
         ))}
       </View>
-      <Text variant="heading" style={styles.side}>
+      <Text variant="heading" level={2} style={styles.side}>
         {t("newOffer.side.question")}
       </Text>
       <View role="radiogroup" aria-label={t("newOffer.side.question")}>

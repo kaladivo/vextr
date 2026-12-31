@@ -1,11 +1,11 @@
 import { signal } from "@preact/signals-core";
-import type { Place, PlacesModel } from "@/model/places";
+import { namesOf, type Place, type PlacesModel } from "@/model/places";
 import { plainText } from "@/model/search";
 import { useValue, viewOf } from "../reactive";
 
 const MAX_FOUND = 50;
 
-type Entry = { readonly place: Place; readonly name: string; readonly words: string };
+type Entry = { readonly place: Place; readonly names: readonly string[]; readonly words: string };
 
 /** Towns and their parts from GeoNames, the biggest first. Loaded with the first search. */
 export function createPlaces() {
@@ -19,7 +19,8 @@ export function createPlaces() {
       entries.value = places.map((row) => {
         const [name, region, cell] = row as [string, number, string];
         const place = { name, region: regions[region] ?? "", cell };
-        return { place, name: plainText(name), words: plainText(`${name} ${place.region}`) };
+        const names = namesOf(name).map(plainText);
+        return { place, names, words: [...names, plainText(place.region)].join(" ") };
       });
     });
   }
@@ -29,7 +30,7 @@ export function createPlaces() {
     const words = typed.split(/[\s,]+/).filter(Boolean);
     if (words.length === 0) return [];
     const found = entries.value.filter((entry) => words.every((word) => entry.words.includes(word)));
-    const isBest = ({ name }: Entry) => name.startsWith(typed);
+    const isBest = ({ names }: Entry) => names.some((name) => name.startsWith(typed));
     return [...found.filter(isBest), ...found.filter((entry) => !isBest(entry))].slice(0, MAX_FOUND).map(({ place }) => place);
   });
 

@@ -111,7 +111,13 @@ export type MessageContent =
   | { readonly type: "photo"; readonly photo: Photo }
   | { readonly type: "deleted" }
   /** A line from the app itself. */
-  | { readonly type: "event"; readonly event: "accepted" | "agreed" | "revealed" };
+  | ChatEvent;
+
+export type ChatEvent =
+  | { readonly type: "event"; readonly event: "accepted" | "revealed" }
+  | { readonly type: "event"; readonly event: "proposed"; readonly terms: TradeTerms }
+  /** `isCurrent`: nobody proposed a change since. */
+  | { readonly type: "event"; readonly event: "agreed"; readonly terms: TradeTerms; readonly isCurrent: boolean };
 
 export type MessageRow = {
   readonly id: Id;

@@ -33,7 +33,7 @@ function Head({ club: { id, name } }: { readonly club: Club }) {
   );
 }
 
-function Invite({ club: { name, link, qr } }: { readonly club: Club }) {
+function Invite({ club: { name, link } }: { readonly club: Club }) {
   const { t } = useI18n();
   const { copied, share } = useShare();
   const [showsQr, setShowsQr] = useState(false);
@@ -47,7 +47,7 @@ function Invite({ club: { name, link, qr } }: { readonly club: Club }) {
       <Button kind="quiet" icon="qr" label={t("people.clubs.detail.showQr")} onPress={() => setShowsQr(true)} />
       <Sheet open={showsQr} onClose={() => setShowsQr(false)} title={name} intro={t("people.clubs.detail.shareNote")}>
         <View style={styles.qr}>
-          <QrCode value={qr} label={t("common.a11y.showQr")} />
+          <QrCode value={link} label={t("common.a11y.showQr")} />
         </View>
       </Sheet>
     </View>

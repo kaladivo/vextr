@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { keepTogether, useI18n } from "@/i18n";
 import { firstName } from "@/i18n/words";
-import { type Chat, type Id, type RevealedPerson, useChat, useMyDetails } from "@/model";
+import { type Chat, type Id, model, type RevealedPerson, useChat, useMyDetails } from "@/model";
 import { usePhotoSource } from "@/screens/shared/usePhotoSource";
 import { useGoBack } from "@/shell/navigation";
 import { MyPicture } from "@/shell/MyPicture";
@@ -256,7 +256,7 @@ function Back({ isOnly, onPress }: { readonly isOnly: boolean; readonly onPress:
 
 /** What can be done with somebody who is no longer hidden. */
 function More({
-  chat: { id, reveal, connections },
+  chat: { id, reveal, connections, phase },
   theirs,
 }: {
   readonly chat: Chat;
@@ -265,15 +265,21 @@ function More({
   const { t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState<"ask" | "add" | null>(null);
-  const { friendship } = reveal;
+  const isFriend = connections.some(({ via }) => via === "friend");
+  const friendship = isFriend ? "friends" : reveal.friendship;
   const name = theirs.name && firstName(theirs.name);
   const friend = friendToAsk(connections);
-  const askMore = () => router.replace({ pathname: "/chat/[id]/reveal", params: { id } });
+  const sendLink = () => {
+    // The link says my name, so it goes only to somebody who knows it.
+    const link = reveal.sent.includes("name") ? model.invites.newLink() : null;
+    if (link === null) return router.push("/bring/qr");
+    model.chats.sendText(id, link, null);
+    router.dismissTo({ pathname: "/chat/[id]", params: { id } });
+  };
   return (
     <>
       <View style={styles.actions}>
-        {friendship === "friends" && <InfoRow icon="check">{t("chats.reveal.alreadyFriends")}</InfoRow>}
-        {friendship === "needs phone or npub" && <InfoRow icon="people">{t("chats.reveal.needsMore")}</InfoRow>}
+        {friendship === "friends" && <InfoRow icon="check">{t(isFriend ? "common.connection.requestDirectFriend" : "chats.reveal.alreadyFriends")}</InfoRow>}
         {friend && (
           <Button
             icon="message"
@@ -293,8 +299,13 @@ function More({
             onPress={() => setOpen("add")}
           />
         )}
-        {friendship === "needs phone or npub" && (
-          <Button kind="quiet" label={t("chats.reveal.askMore")} onPress={askMore} />
+        {friendship === "needs phone or npub" && phase.type === "open" && (
+          <Button
+            kind={friend ? "quiet" : "main"}
+            icon="people"
+            label={t("chats.reveal.sendFriendLink")}
+            onPress={sendLink}
+          />
         )}
       </View>
       <AskFriendSheet friend={open === "ask" ? friend : null} about={name} onClose={() => setOpen(null)} />

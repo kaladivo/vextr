@@ -104,7 +104,7 @@ export function createModel(config: Config, device: Device): Model {
     invites: invites.model,
     market: market.model,
     offers: myOffers.model,
-    drafts: createDrafts(parts, cards).model,
+    drafts: createDrafts(parts, cards, myOffers).model,
     chats: chats.model,
     reveal: createRevealView(parts).model,
     people: createPeople(parts).model,

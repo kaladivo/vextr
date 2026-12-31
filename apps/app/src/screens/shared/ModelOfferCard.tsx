@@ -1,5 +1,5 @@
 import { type I18n, useI18n } from "@/i18n";
-import { offerConnectionWords, paymentWords, placeWords, premiumWords, priceWords, sideWord } from "@/i18n/words";
+import { offerConnectionWords, offerPaymentWords, placeWords, premiumWords, priceWords, sideWord } from "@/i18n/words";
 import type { OfferCard as Offer } from "@/model";
 import { lookOf } from "@/ui/people/look";
 import { OfferCard, type OfferCardProps } from "@/ui/OfferCard";
@@ -28,7 +28,7 @@ export const offerWords = (i18n: I18n, offer: Offer) => {
     rate: offer.price.type === "bitcoin" ? premiumWords(i18n, offer.price.premium) : undefined,
     title: offer.title,
     text: offer.text,
-    place: [placeWords(i18n, offer), paymentWords(i18n, offer.payments)].filter(Boolean).join(" · "),
+    place: [placeWords(i18n, offer), offerPaymentWords(i18n, offer)].filter(Boolean).join(" · "),
     age: format.age(offer.age),
   };
 };

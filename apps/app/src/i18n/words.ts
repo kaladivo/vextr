@@ -1,3 +1,4 @@
+import { moneyOf, networksOf } from "@/model/drafts";
 import type { Area, Connection, Language as OfferLanguage, OfferPrice, OfferSummary, Payment } from "@/model/shared";
 import type { I18n } from ".";
 
@@ -18,8 +19,26 @@ const languages = {
   other: "market.filters.language.other",
 } as const;
 
-export const paymentWords = ({ t, format }: I18n, items: readonly Payment[]) =>
-  format.terms(items.map((payment) => t(payments[payment])));
+export const paymentWords = ({ t, format }: I18n, items: readonly Payment[], joint?: "or") =>
+  format.terms(
+    items.map((payment) => t(payments[payment])),
+    joint,
+  );
+
+type Paid = Pick<OfferSummary, "type" | "payments">;
+
+/** "Cash and bank transfer · Lightning" for bitcoin: how the money moves, and how the bitcoin does. */
+export const offerPaymentWords = (i18n: I18n, offer: Paid) =>
+  [moneyOf(offer), networksOf(offer)]
+    .map((some) => paymentWords(i18n, some))
+    .filter(Boolean)
+    .join(" · ");
+
+/** The same two questions as headings. `pays` is true for the one who gives money for the bitcoin. */
+export const bitcoinQuestions = ({ t, format }: I18n, { pays, currency }: { readonly pays: boolean; readonly currency: string }) => ({
+  money: t(pays ? "offerDetail.howYouPay" : "offerDetail.howYouGetPaid", { currency: format.currency(currency) }),
+  network: t(pays ? "offerDetail.howYouGetBitcoin" : "offerDetail.howYouSendBitcoin"),
+});
 
 export const languageWords = ({ t, format }: I18n, items: readonly OfferLanguage[]) =>
   format.terms(items.map((language) => t(languages[language])));

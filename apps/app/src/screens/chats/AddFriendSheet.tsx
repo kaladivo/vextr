@@ -11,7 +11,7 @@ import { firstName } from "@/i18n/words";
 const problems = {
   "already friends": "chats.reveal.alreadyFriends",
   blocked: "bringPeople.qr.errors.blocked",
-  "needs phone or npub": "chats.reveal.needsMore",
+  "needs phone or npub": "everywhere.errors.unexpected",
 } as const;
 
 /** The name is only for me, so it can be changed. */

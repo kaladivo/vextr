@@ -54,13 +54,6 @@ export function OfferFooter({ offer, onWrite }: { readonly offer: OfferDetail; r
       );
     case "ended":
     case "paused":
-      return (
-        <>
-          {back && <Button kind="quiet" label={t("common.actions.back")} onPress={back} />}
-          <Note>
-            {footer.state === "ended" ? t("offerDetail.footer.endedNote") : t("offerDetail.footer.pausedNote")}
-          </Note>
-        </>
-      );
+      return back && <Button kind="quiet" label={t("common.actions.back")} onPress={back} />;
   }
 }

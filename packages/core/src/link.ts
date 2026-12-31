@@ -4,9 +4,10 @@ import type { RelayUrl } from "./net/url";
 import { check, Invalid, parsed, readArray, readHex, readInt, readJson, readText } from "./parse";
 import { bytesToHex, hexToBytes, randomBytes, type Hex } from "./secp";
 import { readRelayList } from "./tags";
-import { MINUTE } from "./time";
+import { DAY } from "./time";
 
-const TOKEN_LIFETIME = 15 * MINUTE;
+/** Long enough for a link that is sent to somebody far away. */
+const TOKEN_LIFETIME = DAY;
 const TOKEN_BYTES = 16;
 export const MAX_NAME = 60;
 

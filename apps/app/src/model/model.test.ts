@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { emptyDraft, draftProblems, readAmount, readPrice } from "./drafts";
+import { type AudienceChoice, emptyDraft, draftProblems, previewOf, readAmount, readPrice } from "./drafts";
 import { activeFilters, applyFilters, noFilters } from "./filters";
 import { toRows, type OfferCard } from "./market";
+import { namesOf } from "./places";
 import { premiumEffect, premiumOf, satsFor, withPremium } from "./prices";
 import { changedTerms, NO_TERMS, safetyTips } from "./trade";
 import { offers, taxiOffers } from "./demo/data/offers";
@@ -14,6 +15,12 @@ const none = noFilters("CZK");
 const ids = (list: readonly OfferCard[]) => list.map(({ id }) => id);
 const show = (filters: Partial<typeof none>) => ids(applyFilters(offers(), { ...none, ...filters }, rateOf));
 const place = (name: string) => PLACES.find((item) => item.name === name) ?? assert.fail(name);
+
+test("a town is found under its foreign name", () => {
+  assert.deepEqual(namesOf("Praha 3, Žižkov").slice(1), ["Prague", "Prag"]);
+  assert.deepEqual(namesOf("Prahatice"), ["Prahatice"]);
+  assert.deepEqual(show({ search: "pilsen" }), show({ search: "plzeň" }));
+});
 
 test("chips are said from the reader's side and add up", () => {
   assert.deepEqual(show({ chips: ["sell bitcoin"] }), ["friend-buys-bitcoin"]);
@@ -84,6 +91,25 @@ test("a free offer needs no payment, and a wrong range is named", () => {
   assert.equal(readPrice(range), null);
 });
 
+test("bitcoin has one amount or a range, and its network is not a way to pay", () => {
+  const base = { ...emptyDraft("CZK", "cs"), type: "bitcoin", side: "sell", remote: true, audience: { to: "friends", clubs: [] } } as const;
+  const price = { ...base.price, mode: "free", amount: "5 000" } as const;
+  assert.deepEqual(readPrice({ ...base, price }), { type: "bitcoin", min: "5000", max: "5000", currency: "CZK", premium: 0 });
+  assert.deepEqual(draftProblems({ ...base, price, payments: ["lightning"] }), [{ step: "where", reason: "no payment" }]);
+  assert.deepEqual(draftProblems({ ...base, price, payments: ["cash"] }), [{ step: "where", reason: "no network" }]);
+  assert.deepEqual(draftProblems({ ...base, price, payments: ["cash", "lightning"] }), []);
+});
+
+test("the preview shows how the chosen people are connected", () => {
+  const known = { via: "friend of", circle: "eva", person: { id: "eva", name: "Eva", phone: null } } as const;
+  const clubs = [{ circle: "bikes", name: "Kola" }];
+  const draft = { ...emptyDraft("CZK", "cs"), type: "item", side: "sell", price: { ...emptyDraft("CZK", "cs").price, mode: "free" } } as const;
+  const seen = (audience: AudienceChoice) => previewOf({ ...draft, audience }, { avatar: "", photo: null, known, clubs })?.connections[0]?.via;
+  assert.equal(seen({ to: "friends", clubs: ["bikes"] }), "friend");
+  assert.equal(seen({ to: "friends of friends", clubs: [] }), "friend of");
+  assert.equal(seen({ to: null, clubs: ["bikes"] }), "club");
+});
+
 test("premium and satoshis", () => {
   assert.equal(premiumOf(withPremium(1_842_000, 1), 1_842_000), 1);
   assert.equal(satsFor(20_000, 2_000_000), 1_000_000);
@@ -95,6 +121,9 @@ test("a changed trade names what changed", () => {
   const before = { ...NO_TERMS, place: "Brno", time: 100, payments: ["cash", "bank"] } as const;
   assert.deepEqual(changedTerms(before, { ...before, payments: ["bank", "cash"] }), []);
   assert.deepEqual(changedTerms(before, { ...before, place: "Praha", time: 200 }), ["place", "time"]);
+  const bitcoin = { ...before, price: { amount: "5000", currency: "CZK" }, sats: 250_000, rate: { amount: "2000000", currency: "CZK" } } as const;
+  assert.deepEqual(changedTerms(bitcoin, { ...bitcoin, sats: 200_000, rate: { amount: "2500000", currency: "CZK" } }), ["rate"]);
+  assert.deepEqual(changedTerms(bitcoin, { ...bitcoin, price: { amount: "6000", currency: "CZK" }, sats: 300_000 }), ["amount"]);
 });
 
 test("safety tips follow who pays", () => {

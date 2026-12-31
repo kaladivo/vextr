@@ -31,7 +31,7 @@ export function ChatAside({
     <ScrollView style={[styles.aside, { width }]} contentContainerStyle={styles.content}>
       <Joined>
         <OfferTile offer={chat.offer} onPress={openOffer} narrow />
-        {isOpen && <TradeSummary {...trade.summary} beside onSuggest={trade.onSuggest} />}
+        {isOpen && <TradeSummary {...trade.summary} beside />}
         {isOpen && <RevealLine chat={chat} />}
       </Joined>
       {isOpen && chat.trade.state !== "done" && <SafetyLines tips={chat.safety} />}

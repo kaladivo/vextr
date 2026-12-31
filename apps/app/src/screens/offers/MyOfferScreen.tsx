@@ -2,7 +2,7 @@ import { type Href, useRouter } from "expo-router";
 import { type ReactNode, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { type I18n, useI18n } from "@/i18n";
-import { languageWords, paymentWords, placeWords, premiumWords, priceWords } from "@/i18n/words";
+import { languageWords, offerPaymentWords, placeWords, premiumWords, priceWords } from "@/i18n/words";
 import { type DraftStep, model, type MyOffer, useMyOffer } from "@/model";
 import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
 import { useDetailBack } from "@/shell/navigation";
@@ -75,6 +75,11 @@ function Loaded({ offer }: { readonly offer: MyOffer }) {
         <View style={styles.columns}>
           <View style={styles.main}>{lines}</View>
           <View role="complementary" style={styles.aside}>
+            {offer.publishing.state === "nobody yet" && (
+              <View style={styles.atTop}>
+                <Progress offer={offer} />
+              </View>
+            )}
             <Requests chats={offer.chats} />
             {rest}
           </View>
@@ -91,19 +96,26 @@ function Loaded({ offer }: { readonly offer: MyOffer }) {
   );
 }
 
-/** Next to the list the card shows it. */
+/** Next to the list the card shows it, too. */
 function Progress({ offer }: { readonly offer: MyOffer }) {
+  const router = useRouter();
   const status = useOfferStatus(offer);
   const [showsServers, setShowsServers] = useState(false);
   if (!status || status.state === "requests") return null;
-  const toggle = () => setShowsServers(!showsServers);
+  const open = {
+    "some servers silent": () => setShowsServers(!showsServers),
+    "nobody yet": () => router.push("/bring/qr"),
+    sending: undefined,
+    sent: undefined,
+    "waiting for connection": undefined,
+  }[status.state];
   return (
     <View style={styles.progress}>
       <Joined>
         <StatusRow
           status={status}
           servers={showsServers}
-          onOpen={status.state === "some servers silent" ? toggle : undefined}
+          onOpen={open}
         />
       </Joined>
     </View>
@@ -146,7 +158,7 @@ const linesOf = (i18n: I18n, noText: string, offer: MyOffer): readonly Line[] =>
     payments.length > 0 && {
       step: "where",
       label: t("offerDetail.labels.payment"),
-      value: paymentWords(i18n, payments),
+      value: offerPaymentWords(i18n, offer),
     },
     languages.length > 0 && {
       step: "where",
@@ -212,7 +224,7 @@ function GoesTo({ offer: { id, audience, status } }: { readonly offer: MyOffer }
   const router = useRouter();
   const clubs = clubNames(audience);
   const value = audienceWords(i18n, { to: audience.to, clubs });
-  const note = audience.to !== null && clubs.length > 0 ? format.list(clubs) : undefined;
+  const note = audience.to !== null && clubs.length > 1 ? format.list(clubs) : undefined;
   if (status === "ended") return null;
   return (
     <View>
@@ -311,6 +323,7 @@ const styles = StyleSheet.create({
   state: { paddingHorizontal: 4, paddingBottom: 8 },
   hint: { paddingTop: 10, paddingHorizontal: 4 },
   after: { paddingTop: 16 },
+  atTop: { paddingTop: 10 },
   progress: { paddingBottom: 12 },
   actions: { paddingTop: 14 },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

@@ -183,6 +183,19 @@ test("a request is accepted, a trade agreed and a person revealed", async () => 
   assert.equal(shown.friendship, "needs phone or npub");
 });
 
+test("somebody I added is a friend only after their app answers", async () => {
+  load("market");
+  const { invites, people } = demo;
+  const add = async (code: string) => {
+    const added = await invites.addFriend(`vextr:friend/${code}`, { nickname: "Ondra", myName: "Terka" });
+    assert.ok(added.ok);
+    await settle();
+    return ready(read(() => people.useFriend(added.value.id))).friend.isWaiting;
+  };
+  assert.equal(await add("demo"), false);
+  assert.equal(await add("used"), true);
+});
+
 test("nobody agrees to terms that are not on screen", () => {
   load("market");
   assert.deepEqual(demo.chats.agree("trade-proposed", "older"), { ok: false, reason: "terms changed" });

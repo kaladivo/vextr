@@ -18,7 +18,7 @@ export const friendToAsk = (connections: readonly Connection[]): FriendToAsk | n
   return null;
 };
 
-/** How we are connected, one row for each way, and that nobody vouches for anybody. */
+/** How we are connected, one row for each way, and what to think of it. */
 export function Connections({
   connections,
   words,
@@ -29,7 +29,7 @@ export function Connections({
 }: {
   readonly connections: readonly Connection[];
   readonly words: (connection: Connection) => string;
-  readonly note: string;
+  readonly note: string | null;
   readonly onAsk: (friend: FriendToAsk) => void;
   readonly hasPictures?: boolean;
   /** Between the rows and the note. */
@@ -62,9 +62,11 @@ export function Connections({
     <>
       <ConnectionRows connections={connections.map(toLine)} hasPictures={hasPictures} />
       {children}
-      <Text variant="meta" colour="ink2" style={styles.note}>
-        {note}
-      </Text>
+      {note !== null && (
+        <Text variant="meta" colour="ink2" style={styles.note}>
+          {note}
+        </Text>
+      )}
     </>
   );
 }
