@@ -37,7 +37,7 @@ export function createAccount(parts: Parts, session: Session) {
   });
 
   const recoveryKey = view(() => state.root.value && rootToRecoveryKey(state.root.value));
-  const isBackedUp = view(() => settings.shared.get("isBackedUp") ?? false);
+  const isBackedUp = view(() => settings.shared.get("isRecoveryKeySaved") ?? false);
   const preferences = view(() => preferencesOf(settings.shared.get("preferences"), device.linkLanguage));
   const notifications = view((): Notifications => {
     const { isOn, types } = notices.chosen();
@@ -67,7 +67,7 @@ export function createAccount(parts: Parts, session: Session) {
 
     useBackedUp: () => useValue(isBackedUp),
     useRecoveryKey: () => useValue(recoveryKey),
-    markBackedUp: () => settings.shared.set("isBackedUp", true),
+    markBackedUp: () => settings.shared.set("isRecoveryKeySaved", true),
 
     useNotifications: () => useValue(notifications),
     setNotifications: async (isOn) => ((await notices.setOn(isOn)) ? done : fail("denied")),

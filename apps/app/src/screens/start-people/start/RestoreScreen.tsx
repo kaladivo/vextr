@@ -1,6 +1,6 @@
 import { getStringAsync } from "expo-clipboard";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { model } from "@/model";
 import { useGoBack } from "@/shell/navigation";
@@ -22,10 +22,13 @@ export function RestoreScreen() {
   const canRestore = key !== "" && !isInvalid && !isChecking;
 
   const change = (text: string) => {
-    setKey(text.replace(/\s/g, ""));
+    setKey(text.replace(/\s/g, "").toLowerCase());
     setIsInvalid(false);
   };
-  const paste = async () => change(await getStringAsync().catch(() => ""));
+  const paste = async () => {
+    const text = await getStringAsync().catch(() => "");
+    if (text) change(text);
+  };
   const restore = async () => {
     if (!canRestore) return;
     setIsChecking(true);
@@ -58,6 +61,8 @@ export function RestoreScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
+          // The only type that keeps most keyboards of Android from learning what is typed while it shows.
+          keyboardType={Platform.OS === "android" && isVisible ? "visible-password" : "default"}
           autoComplete="current-password"
           enterKeyHint="go"
           onSubmitEditing={() => void restore()}

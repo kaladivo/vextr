@@ -292,7 +292,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async finishRestore() {
       if (stage.peek().state !== "restoring") return;
       if (tables.epoch.rows().size === 0) friends.newCircle();
-      settings.shared.set("isBackedUp", true);
+      settings.shared.set("isRecoveryKeySaved", true);
       settings.local.set("mayBeSent", true);
       run();
       if (tables.contact.rows().size > 0) directories.resumeLookup();

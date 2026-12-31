@@ -5,7 +5,7 @@ import { createTables, loadTables, rowId } from "@/engine/storage/tables";
 import { emptyDraft } from "@/model/drafts";
 import { noFilters } from "@/model/filters";
 import type { Payment } from "@/model/shared";
-import { createPerson, lookAround, reopen } from "./support/person";
+import { createPerson, lookAround, recoveryKeyOf, reopen } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -55,4 +55,18 @@ test("offers, drafts and filters with a bank transfer open and can be saved agai
   again.drafts.change(offer.id, { areas: [{ name: "Praha", cell: "u2fkb", distance: 10 }] });
   expect(again.drafts.publish(offer.id).ok).toBe(true);
   expect(again.offers.useMyOffers().active).toMatchObject([{ id: offer.id, remote: false, areas: [{ name: "Praha" }], payments: ["cash", "lightning"] }]);
+});
+
+test("a backup from before the recovery key does not count as a saved recovery key", async () => {
+  const local = new Map();
+  const ana = createPerson(servers.config, { local });
+  await lookAround(ana);
+  const database = ana.cloud.open(local);
+  const tables = createTables(() => database);
+  await loadTables(tables, database);
+  tables.setting.put(rowId("isBackedUp"), { key: "isBackedUp", value: true });
+
+  const again = await reopen(ana, servers.config, { local });
+  expect(again.account.useBackedUp()).toBe(false);
+  expect(again.account.useRecoveryKey()).toBe(recoveryKeyOf(ana));
 });
