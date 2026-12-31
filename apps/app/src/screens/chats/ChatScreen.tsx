@@ -47,7 +47,7 @@ function ChatPage({ chat }: { readonly chat: Chat }) {
   const hasAside = width >= ASIDE_FROM;
   const { type } = chat.phase;
   return (
-    <Screen scrolls={false} wide>
+    <Screen scrolls={false} wide isChat>
       <View style={styles.page}>
         <View style={styles.main}>
           <View style={styles.column}>

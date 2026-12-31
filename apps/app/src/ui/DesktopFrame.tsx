@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Activity, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "./Icon";
@@ -169,13 +169,16 @@ export function DesktopFrame({
             style={[shown === "both" ? { width: left } : styles.alone, shown === "detail" && styles.hidden]}
           >
             {lists.map(({ name, screen }) => (
-              <View key={name} style={[styles.list, { width: widthOf(name) }, name !== open && styles.hidden]}>
-                <PaneContext
-                  value={{ width: widthOf(name), left: 16, right: 16, isAlone: shown !== "both", isList: true }}
-                >
-                  {screen}
-                </PaneContext>
-              </View>
+              // Without Activity a hidden list measures no height and renders all of its rows.
+              <Activity key={name} mode={name === open && shown !== "detail" ? "visible" : "hidden"}>
+                <View style={[styles.list, { width: widthOf(name) }]}>
+                  <PaneContext
+                    value={{ width: widthOf(name), left: 16, right: 16, isAlone: shown !== "both", isList: true }}
+                  >
+                    {screen}
+                  </PaneContext>
+                </View>
+              </Activity>
             ))}
             {tabBar}
           </View>

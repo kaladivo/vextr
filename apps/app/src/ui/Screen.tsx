@@ -1,6 +1,5 @@
 import { type ReactNode, type RefObject, useRef } from "react";
 import {
-  KeyboardAvoidingView,
   Platform,
   ScrollView,
   type ScrollViewInstance,
@@ -11,7 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { space, useColours, usePane, useRoom } from "./theme";
-import { useKeyboardIsOpen } from "./keyboard";
+import { KeyboardPage } from "./keyboard";
 import { ScrollContext } from "./scroll";
 import { useMoreBelow } from "./useMoreBelow";
 
@@ -31,6 +30,7 @@ export function Screen({
   maxWidth = COLUMN,
   beside = false,
   centred = false,
+  isChat = false,
   contentStyle,
   scrollRef,
 }: {
@@ -46,6 +46,8 @@ export function Screen({
   readonly beside?: boolean;
   /** In the middle of the height of a wide screen. */
   readonly centred?: boolean;
+  /** Moves its messages and its composer with the keyboard itself. */
+  readonly isChat?: boolean;
   readonly contentStyle?: StyleProp<ViewStyle>;
   readonly scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
@@ -53,7 +55,6 @@ export function Screen({
   const scroll = scrollRef ?? own;
   const colours = useColours();
   const insets = useSafeAreaInsets();
-  const isKeyboardOpen = useKeyboardIsOpen();
   const { hasRail, isLow } = useRoom();
   const { left, right, isAlone, isList } = usePane();
   const { hasMore, scrollProps } = useMoreBelow();
@@ -64,14 +65,14 @@ export function Screen({
   const top = hasRail && !isLow ? 16 : 0;
   // A browser has no status bar, and a picture without a header must not touch the edge.
   const safeTop = header === undefined && scrolls ? Math.max(insets.top, hasRail ? 0 : 12) : insets.top;
-  const bottom = Math.max(isKeyboardOpen ? 0 : insets.bottom, isLow ? 8 : space.margin);
+  const bottom = Math.max(insets.bottom, isLow ? 8 : space.margin);
   const hasFooter = footer !== undefined;
   // The list of the page scrolls by itself, so the line is always there.
   const showsLine = hasMore || !scrolls;
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      enabled={Platform.OS !== "web"}
+    <KeyboardPage
+      enabled={!isChat}
+      hasFooter={hasFooter}
       style={[
         styles.screen,
         centred && hasRail && styles.centred,
@@ -109,7 +110,7 @@ export function Screen({
           </View>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardPage>
   );
 }
 

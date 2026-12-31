@@ -23,7 +23,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useI18n } from "@/i18n";
 import { IconButton } from "../IconButton";
 import { OwnCorners } from "../Joined";
-import { useKeyboardHeight } from "../keyboard";
+import { KeyboardPage } from "../keyboard";
 import { ScrollContext } from "../scroll";
 import { Text } from "../Text";
 import { PaneContext, radius, SheetTheme, space, useColours, useRoom } from "../theme";
@@ -207,7 +207,6 @@ function SheetBody({
   const colours = useColours();
   const { isWide, hasRail, isLow, hidesArt } = useRoom();
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight();
   const window = useWindowDimensions();
   const { hasMore, scrollProps } = useMoreBelow();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -235,13 +234,7 @@ function SheetBody({
     : null;
 
   return (
-    <View
-      style={[
-        styles.window,
-        hasRail && styles.dialogWindow,
-        { paddingTop: insets.top + gap, paddingBottom: keyboard + (hasRail ? gap : 0) },
-      ]}
-    >
+    <KeyboardPage style={[styles.window, hasRail && styles.dialogWindow, { paddingTop: insets.top + gap }]}>
       <Animated.View
         // The cross says the same to a screen reader and to a keyboard.
         aria-hidden
@@ -258,7 +251,7 @@ function SheetBody({
         accessibilityViewIsModal
         style={[
           styles.sheet,
-          hasRail && [styles.dialog, { width: dialogWidth }],
+          hasRail && [styles.dialog, { width: dialogWidth, marginBottom: gap }],
           isLow && styles.lowDialog,
           side !== undefined && styles.beside,
           { backgroundColor: colours.page },
@@ -266,7 +259,7 @@ function SheetBody({
         ]}
       >
         {/* The keyboard of iOS lets through what is behind it. */}
-        {!hasRail && <View style={[styles.below, { height: keyboard, backgroundColor: colours.page }]} />}
+        {!hasRail && <View style={[styles.below, { height: window.height, backgroundColor: colours.page }]} />}
         {side !== undefined && (
           <View style={[styles.art, { width: artWidth, backgroundColor: colours.art }]}>{side}</View>
         )}
@@ -277,9 +270,7 @@ function SheetBody({
           key="body"
           style={[
             styles.body,
-            hasRail
-              ? styles.dialogBody
-              : { paddingBottom: Math.max(keyboard > 0 ? 0 : insets.bottom, space.margin) },
+            hasRail ? styles.dialogBody : { paddingBottom: Math.max(insets.bottom, space.margin) },
             isLow && styles.lowBody,
             side !== undefined && styles.bodyBeside,
           ]}
@@ -333,7 +324,7 @@ function SheetBody({
           )}
         </View>
       </Animated.View>
-    </View>
+    </KeyboardPage>
   );
 }
 

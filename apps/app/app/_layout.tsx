@@ -1,5 +1,5 @@
 import { useFonts } from "expo-font";
-import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider as NavigationTheme } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Appearance, Platform, StyleSheet, useColorScheme } from "react-native";
@@ -9,8 +9,10 @@ import { usePreferences, useSession, useStatus } from "@/model";
 import { BlockedScreen } from "@/shell/BlockedScreen";
 import { useNotices } from "@/shell/notices";
 import { Shell } from "@/shell/Shell";
+import { hideSplash } from "@/shell/splash";
 import { usePageStyle } from "@/shell/usePageStyle";
 import { fontFiles } from "@/ui/theme/fontFiles";
+import { KeyboardProvider } from "@/ui/keyboard";
 import { PortalHost } from "@/ui/sheet";
 import { sheetRoute } from "@/ui/sheet/route";
 import { ThemeProvider, useColours, useMode, useRoom } from "@/ui/theme";
@@ -18,8 +20,6 @@ import { Tooltips } from "@/ui/Tooltips";
 
 /** A page that was opened by a link has the market below it. */
 export const unstable_settings = { anchor: "(tabs)" };
-
-void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const { appearance, language } = usePreferences();
@@ -30,7 +30,7 @@ export default function RootLayout() {
   const isReady = (hasFonts || fontError !== null) && (!isOpening || blocked !== null);
 
   useEffect(() => {
-    if (isReady) void SplashScreen.hideAsync();
+    if (isReady) hideSplash();
   }, [isReady]);
 
   // The system bars, the keyboard and the pages of the system follow the choice, too.
@@ -45,7 +45,9 @@ export default function RootLayout() {
       <I18nProvider language={language}>
         <ThemeProvider mode={mode}>
           <StatusBar style={mode === "dark" ? "light" : "dark"} />
-          <PortalHost>{blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}</PortalHost>
+          <KeyboardProvider>
+            <PortalHost>{blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}</PortalHost>
+          </KeyboardProvider>
           <Tooltips />
         </ThemeProvider>
       </I18nProvider>

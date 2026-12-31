@@ -45,7 +45,7 @@ export function Composer({
   const line = typeStyle.lineHeight ?? type.large.line;
   const label = placeholder ?? t("chats.chat.composerPlaceholder");
   return (
-    <View style={[styles.composer, { backgroundColor: colours.page }]}>
+    <View style={styles.composer}>
       {onPhoto && <IconButton icon="camera" label={t("common.a11y.attachPhoto")} onPress={onPhoto} />}
       <TextInput
         ref={fieldRef}

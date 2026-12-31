@@ -1,5 +1,6 @@
 import { createContext, type RefObject, use, useEffect, useEffectEvent, useRef } from "react";
-import { Keyboard, type LayoutChangeEvent, Platform, type ScrollViewInstance, type ViewInstance } from "react-native";
+import { type LayoutChangeEvent, Platform, type ScrollViewInstance, type ViewInstance } from "react-native";
+import { isKeyboardOpen, onKeyboardShown } from "./keyboard";
 
 const GAP = 8;
 
@@ -35,16 +36,13 @@ export const useInView = () => {
   };
   // Before that the page is still too high to scroll so far.
   const onKeyboard = useEffectEvent(() => requestAnimationFrame(() => show()));
-  useEffect(() => {
-    const listener = Keyboard.addListener("keyboardDidShow", () => onKeyboard());
-    return () => listener.remove();
-  }, []);
+  useEffect(() => onKeyboardShown(() => onKeyboard()), []);
 
   return {
     ref,
     onFocus: () => {
       isFocused.current = true;
-      if (Keyboard.isVisible()) show();
+      if (isKeyboardOpen()) show();
     },
     onBlur: () => {
       isFocused.current = false;
