@@ -142,6 +142,22 @@ export const sk: Copy = {
       alreadyUse: "Vextr už používam",
       haveAccount: "Už mám účet",
     },
+    rules: {
+      title: "Skôr než začneš",
+      intro: "Vextr je trh medzi kamarátmi a ľuďmi, ktorých poznajú. Niektoré veci sem nepatria:",
+      items: {
+        illegal: "Čokoľvek nezákonné alebo kradnuté",
+        weaponsDrugs: "Zbrane, strelivo, drogy, lieky na predpis, tabak a e-cigarety",
+        sexual: "Sexuálny obsah a služby",
+        children: "Čokoľvek, čo ubližuje deťom alebo ich zneužíva",
+        harassment: "Vyhrážky, nenávisť a obťažovanie",
+        scams: "Podvody a nepravdivé popisy",
+      },
+      noTolerance: "Ponuky ani ľudí, ktorí tieto pravidlá porušujú, netolerujeme. Nahlás ich a zablokuj každého, kto ťa obťažuje. Nikto ponuky vopred nekontroluje.",
+      age: "Vextr je pre ľudí od 18 rokov.",
+      agree: "Súhlasím",
+      privacyLink: "Zásady súkromia",
+    },
     restore: {
       title: "Obnoviť účet",
       body:
@@ -298,7 +314,6 @@ export const sk: Copy = {
       explainer: {
         title: "Nájdi ľudí, ktorých poznáš",
         body: "Vextr zistí, kto z tvojich kontaktov ho už používa, a prepojí ťa cez spoločné kontakty. Mená sa pri kontrole nikdy neposielajú a servery nevidia, na ktoré čísla sa pýtaš.",
-        allow: "Povoliť kontakty",
         skip: "Preskočiť",
       },
       picker: {
@@ -595,11 +610,15 @@ export const sk: Copy = {
     pick: "Otvor ponuku a uvidíš ju tu",
     pickMyOffer: "Otvor niektorú zo svojich ponúk",
     circleHiddenToast: "Okruh skrytý.",
-    hiddenCircles: {
-      title: "Skryté okruhy",
-      body: "Ponuky, ktoré chodia len cez tieto okruhy, sa na trhu neukazujú.",
-      empty: "Žiadny skrytý okruh.",
-      show: "Znova ukázať",
+    hidden: {
+      title: "Skryté",
+      circlesHeading: "Skryté okruhy",
+      circlesBody: "Ponuky, ktoré chodia len cez tieto okruhy, sa na trhu neukazujú.",
+      offersHeading: "Skryté ponuky",
+      empty: "Nič skryté tu nie je.",
+      youHid: "Skryté tebou",
+      youReported: "Nahlásené tebou",
+      showAgain: "Znova ukázať",
     },
     refreshA11y: "Obnoviť ponuky",
     loadingMore: "Načítavame ďalšie",
@@ -821,6 +840,12 @@ export const sk: Copy = {
       save: "Uložiť ponuku",
       unsave: "Odobrať z uložených",
       hideOffer: "Skryť ponuku",
+      reportOffer: "Nahlásiť ponuku",
+      blockAuthor: "Zablokovať autora",
+      blockAuthorConfirm: {
+        title: "Zablokovať autora tejto ponuky?",
+        body: "Túto ponuku už neuvidíš a autor ti k nej nenapíše. Vextr nespozná, ktoré ďalšie ponuky sú jeho, lebo ponuky nehovoria, kto ich pridal. Autor uvidí len to, že sa chat k nej skončil.",
+      },
       hideCircle: "Skryť všetko z tohto okruhu",
       hideCircleConfirm: {
         title: "Skryť všetko z tohto okruhu?",
@@ -885,6 +910,7 @@ export const sk: Copy = {
       },
       endedNote: "Táto ponuka už skončila.",
       pausedNote: "Táto ponuka je pozastavená. Môže sa ešte vrátiť.",
+      hiddenByYouNote: "Túto ponuku máš skrytú.",
       yoursNote: "Toto je tvoja ponuka.",
       manageOffer: "Spravovať ponuku",
     },
@@ -999,6 +1025,8 @@ export const sk: Copy = {
       photoTooLarge: "Táto fotka má vyše 5 MB. Vyber prosím menšiu.",
       photoUploadFailed:
         "Fotku sa nepodarilo nahrať. Skús to o chvíľu znova, alebo pokračuj bez nej.",
+      forbiddenWordError:
+        "Táto ponuka obsahuje slovo \"{word}\", ktoré pravidlá aplikácie Vextr nedovoľujú. Na pokračovanie uprav text.",
       missingTextError:
         "Napíš názov alebo krátky popis, nech ľudia vedia, o čo ide.",
     },
@@ -1253,11 +1281,14 @@ export const sk: Copy = {
         body: "Prestanú ti sem chodiť ďalšie správy. Už odoslané správy však ostanú v zariadení druhej strany.",
         confirm: "Opustiť",
       },
-      blockChat: "Zablokovať chat",
+      report: "Nahlásiť",
+      blockPerson: "Zablokovať",
       blockConfirm: {
-        title: "Zablokovať tento chat?",
-        body: "Druhá strana ti sem už nenapíše. Vextr nevie, kto to je, takže sa ti môže ozvať k inej ponuke. Kamarátov blokuješ na ich stránke v Ľuďoch.",
-        confirm: "Zablokovať chat",
+        title: "Zablokovať tohto človeka?",
+        body: "V tomto chate ti už nenapíše a jeho ponuka zmizne z tvojho trhu. Ďalšie jeho ponuky sa ti však stále môžu ukázať, lebo Vextr nespozná, že patria k sebe.",
+        bodyMine: "V tomto chate ti už nenapíše. Ak sa ozve k inej tvojej ponuke, Vextr nespozná, že ide o rovnakého človeka.",
+        friendToo: "Zmizne aj z tvojich kamarátov, zablokujú sa ďalšie chaty, v ktorých má overené číslo alebo npub, a tvoje ponuky prestanú chodiť cez jeho kontakt. Cez iný spoločný kontakt však ponuky stále prejsť môžu.",
+        confirm: "Zablokovať",
       },
       youLeft: "Už nie si v tomto chate.",
       otherLeft: "Druhá strana opustila tento chat.",
@@ -1451,6 +1482,44 @@ export const sk: Copy = {
     },
   },
 
+  report: {
+    titleOffer: "Nahlásiť ponuku",
+    titlePerson: "Nahlásiť tohto človeka",
+    titleMessage: "Nahlásiť správu",
+    submit: "Nahlásiť",
+    reasons: {
+      scam: "Podvod alebo nepravdivý popis",
+      goods: "Zbrane, drogy alebo iný zakázaný tovar",
+      sexual: "Sexuálny obsah alebo služby",
+      hate: "Vyhrážky, nenávisť alebo obťažovanie",
+      child: "Ubližovanie deťom",
+      other: "Niečo iné proti pravidlám",
+    },
+    shortReasons: {
+      scam: "podvod",
+      goods: "zakázaný tovar",
+      sexual: "sexuálny obsah",
+      hate: "obťažovanie",
+      child: "ubližovanie deťom",
+      other: "proti pravidlám",
+    },
+    whatHappens: "Ponuka zmizne z tvojho trhu a prípadný chat k nej sa zablokuje. Nikomu ďalšiemu sa nič neposiela automaticky. V ďalšom kroku nám môžeš napísať.",
+    whatHappensToPerson: "Zablokuje toho človeka v tomto chate. Vextr ho v iných chatoch nespozná, takže nikomu ďalšiemu nič neposielame.",
+    done: {
+      title: "Nahlásené",
+      bodyOffer: "Ponuka zmizla z tvojho trhu. Ľudia, ktorí prevádzkujú Vextr, hlásenia automaticky nedostávajú. Ak ide o niečo nezákonné alebo chceš odpoveď, napíš nám. Uvidíme tvoju e-mailovú adresu a e-mail nie je end-to-end šifrovaný.",
+      bodyPerson: "Tento chat je uzavretý a zablokovaný. Ľudia, ktorí prevádzkujú Vextr, hlásenia automaticky nedostávajú. Ak ide o niečo nezákonné alebo chceš odpoveď, napíš nám. Uvidíme tvoju e-mailovú adresu a e-mail nie je end-to-end šifrovaný.",
+      childDanger: "Ak je v ohrození dieťa, zavolaj najprv políciu. Fotky nám neposielaj.",
+      writeUs: "Napísať nám",
+    },
+    mail: {
+      subject: "Nahlásenie: {reason}",
+      bodyOffer: "Čo sa stalo:\n\n\nPonuka: {title}\n{excerpt}",
+      bodyMessage: "Čo sa stalo:\n\n\nSpráva:\n{excerpt}",
+      photos: "Fotky: {urls}",
+    },
+  },
+
   people: {
     title: "Ľudia",
     pick: "Vyber človeka alebo klub",
@@ -1594,13 +1663,15 @@ export const sk: Copy = {
       namesake: "{name} je medzi tvojimi kamarátmi viackrát. Ak je to ten istý človek, odober alebo zablokuj aj ďalšie záznamy.",
       blockConfirm: {
         title: "{name}: zablokovať?",
-        body: "{name} zmizne z tvojich kamarátov a neprepojí sa s tebou, kým blokovanie nezrušíš v záložke Ľudia. Ponuky však stále môžu prejsť cez spoločný kontakt.",
+        body: "{name} zmizne z tvojich kamarátov a neprepojí sa s tebou, kým blokovanie nezrušíš v záložke Ľudia. Zablokujú sa aj chaty, v ktorých má overené číslo alebo npub. Ponuky však stále môžu prejsť cez spoločný kontakt.",
         confirm: "Zablokovať",
       },
     },
     blocked: {
       heading: "Blokovaní ľudia",
-      note: "Blokovaní ľudia od teba nedostávajú ponuky napriamo. Blokovanie tu nezavrie už otvorené chaty a samotné odblokovanie vás neprepojí. Znova sa môžete prepojiť novým QR kódom alebo odkazom.",
+      note: "Blokovaní ľudia ti nenapíšu v blokovaných chatoch a nedostávajú od teba ponuky napriamo. Odblokovanie chatu znova ukáže ponuku, ale chat už neotvorí. Odblokovanie kamaráta vás neprepojí a pri jeho čísle ostane zapnuté vynechanie.",
+      friendsHeading: "Blokovaní kamaráti",
+      chatsHeading: "Blokované chaty",
       empty: "Nikoho neblokuješ.",
       unblock: "Odblokovať",
     },
@@ -1891,6 +1962,18 @@ export const sk: Copy = {
       diagnosticsError:
         "Diagnostiku sa nepodarilo vytvoriť. Skús to prosím znova.",
     },
+    safety: {
+      title: "Pravidlá a bezpečnosť",
+      reportsTitle: "Ako funguje nahlasovanie",
+      reportsBody: "Keď ponuku nahlásiš, zmizne z tvojho trhu a prípadný chat k nej sa zablokuje. Nikto v aplikácii Vextr o ponukách nerozhoduje a nevieme ich zmazať z relayov, ktoré prevádzkujú iní. Ak ide o niečo nezákonné, napíš nám: nelegálne fotky zmažeme z nášho servera a zneužívanie detí hlásime polícii.",
+      childrenTitle: "Bezpečnosť detí",
+      childrenBody: "Vextr netoleruje žiadne zneužívanie ani vykorisťovanie detí. Nahlás to v aplikácii, alebo napíš na {email} bez fotiek. Ak je dieťa v ohrození, zavolaj najprv políciu. Nelegálne fotky mažeme z nášho servera a zneužívanie detí hlásime polícii.",
+    },
+    contact: {
+      title: "Kontakt",
+      body: "Napíš nám, ak potrebuješ pomoc, chceš nahlásiť niečo nezákonné alebo máš otázku k aplikácii Vextr. E-mail nie je end-to-end šifrovaný a uvidíme tvoju e-mailovú adresu.",
+      openMail: "Napísať e-mail",
+    },
     deleteAccount: {
       action: "Zmazať účet",
       confirmTitle: "Zmazať tvoj účet?",
@@ -1913,7 +1996,7 @@ export const sk: Copy = {
       limits:
         "Relaye, synchronizačné servery ani iné zariadenia sa nedajú donútiť zmazať kópie, ktoré už majú. Čo na serveroch ostane z tvojich ponúk, chatov a fotiek, je zašifrované. V telefóne zmaž aj samotnú aplikáciu Vextr.",
       lostKey:
-        "Chýba ti obnovovací kľúč? Účet za teba nikto zmazať nevie a tvoje ponuky skončia samy do 14 dní od chvíle, keď Vextr naposledy otvoríš. Ak sa potrebuješ na niečo opýtať, napíš na mail@davenov.com.",
+        "Chýba ti obnovovací kľúč? Účet za teba nikto zmazať nevie a tvoje ponuky skončia samy do 14 dní od chvíle, keď Vextr naposledy otvoríš. Ak sa potrebuješ na niečo opýtať, napíš na {email}.",
       unreachable: "Žiadny server neodpovedal, takže sa nič nezmazalo. Skontroluj pripojenie na internet a skús to znova.",
       nothingFound: "Servery pre tento kľúč nemajú nič uložené, takže nebolo čo zmazať. Skontroluj, či je správny.",
       incomplete: "Niektoré servery neodpovedali, takže sa nedalo zmazať všetko. Skús to o chvíľu znova.",

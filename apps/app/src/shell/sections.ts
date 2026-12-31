@@ -8,7 +8,7 @@ const sections: Readonly<Record<string, Section>> = {
   market: "market",
   filters: "market",
   crowd: "market",
-  "hidden-circles": "market",
+  hidden: "market",
   invite: "market",
   offer: "market",
   "my-offers": "my-offers",

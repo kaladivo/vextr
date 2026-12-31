@@ -70,6 +70,8 @@ export type OfferDetail = OfferCard & {
 export type OfferFooter =
   | { readonly state: "can request" }
   | { readonly state: "talking"; readonly chatId: Id }
+  /** By me, or the chat about it is blocked. */
+  | { readonly state: "hidden" }
   /** They declined. */
   | { readonly state: "cooling down"; readonly until: Seconds }
   | { readonly state: "ended" }
@@ -93,6 +95,7 @@ export type SetupCard =
     };
 
 export type HiddenCircle = { readonly connection: Connection; readonly offers: number };
+export type HiddenOffer = { readonly offer: OfferCard; readonly reported: boolean };
 
 export type MarketModel = {
   useMarket(): Market;
@@ -108,7 +111,14 @@ export type MarketModel = {
   useCrowd(personId: Id): Crowd | null;
   useOffer(id: Id): Page<"offer", OfferDetail>;
   save(id: Id, saved: boolean): void;
+  /** False also takes back a report and unblocks the chat about it, which stays closed. */
   hide(id: Id, hidden: boolean): void;
+  /** Hides it and blocks the chat about it, also one that ended. */
+  block(id: Id): void;
+  /** Like `block`. Nobody is told. */
+  report(id: Id): void;
+  /** Without those that ended. */
+  useHiddenOffers(): readonly HiddenOffer[];
   useHiddenCircles(): readonly HiddenCircle[];
   /** An offer that also came another way stays. */
   hideCircle(circle: Id, hidden: boolean): void;
@@ -117,7 +127,7 @@ export type MarketModel = {
   request(
     offerId: Id,
     text: string,
-  ): Outcome<Reason<"empty" | "too long" | "offer ended" | "cooling down" | "already talking">, Id>;
+  ): Outcome<Reason<"empty" | "too long" | "offer ended" | "hidden" | "cooling down" | "already talking">, Id>;
 
   /** One at a time. */
   useSetup(): SetupCard | null;

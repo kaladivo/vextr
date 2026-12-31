@@ -12,6 +12,7 @@ import { changedTerms, NO_TERMS, safetyTips, type Trade, type TradeTerms } from 
 import { isMine, type OpenChat } from "../chatsState";
 import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
+import { rowId } from "../storage/tables";
 import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./offerCards";
 
 /** On its way for longer than anybody expects, in seconds. */
@@ -21,7 +22,7 @@ const IS_OVER: Readonly<Partial<Record<ChatPhase["type"], true>>> = { declined: 
 
 type Shown = Pick<MessageRow, "id" | "mine" | "content" | "reactions"> & { readonly message: ChatMessage };
 
-export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device }: Parts, cards: OfferCards) {
+export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device, friends }: Parts, cards: OfferCards) {
   const { tables, minute } = state;
   const started = computed(() => [...chatsState.chats.value.values()].filter(({ state: { request } }) => request !== null));
 
@@ -223,6 +224,33 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     if (content) sending.say(chatId, content);
   }
 
+  /** For them it ends like any other chat. Nothing they write after that arrives. */
+  function close(chatId: string) {
+    batch(() => {
+      model.leave(chatId);
+      model.decline(chatId, null);
+      model.cancelRequest(chatId);
+      tables.chat.change(chatId, { blocked: true });
+    });
+  }
+
+  function blockOffer(offer: string, reported: boolean) {
+    const chat = chatsState.byOffer.peek().get(offer);
+    batch(() => {
+      tables.mark.put(rowId(offer), { offer, hidden: true, reported });
+      if (chat) close(chat.id);
+    });
+  }
+
+  /** With every chat in which they proved who they are. */
+  function blockFriend(friend: Parameters<typeof friends.setBlocked>[0]) {
+    const { identifier } = friend;
+    batch(() => {
+      for (const chat of chatsState.chats.peek().values()) if (identifier && reveal.theirsOf(chat)?.identifiers.includes(identifier)) close(chat.id);
+      friends.setBlocked(friend, true);
+    });
+  }
+
   const model: ChatsModel = {
     useChats: (search) => useValue(listOf(search)),
     useChat: (id) => useValue(pageOf(id)),
@@ -245,14 +273,23 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       ),
     cancelRequest: (chatId) => say(chatId, ({ isAuthor, state: { phase } }, re) => (!isAuthor && phase === "requested" ? { type: "cancel", re } : null)),
     leave: (chatId) => say(chatId, ({ state: { phase } }, re) => (phase === "accepted" ? { type: "leave", re } : null)),
-    unblock: (chatId) => tables.chat.change(chatId, { blocked: false }),
     block(chatId) {
+      const chat = find(chatId);
+      const proven = (chat && reveal.theirsOf(chat)?.identifiers) ?? [];
       batch(() => {
-        model.leave(chatId);
-        model.decline(chatId, null);
-        model.cancelRequest(chatId);
-        tables.chat.change(chatId, { blocked: true });
+        close(chatId);
+        for (const identifier of proven) blockFriend({ peer: "", identifier });
       });
+    },
+    unblock(chatId) {
+      const chat = find(chatId);
+      if (chat?.isAuthor) tables.chat.change(chatId, { blocked: false });
+      else if (chat) cards.showAgain(chat.pair.offer);
+    },
+    report(chatId) {
+      const chat = find(chatId);
+      if (chat?.isAuthor) close(chatId);
+      else if (chat) blockOffer(chat.pair.offer, true);
     },
 
     sendText(chatId, text, replyTo) {
@@ -317,6 +354,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
   return {
     model,
     rows,
+    blockOffer,
+    blockFriend,
     /** Messages in all chats. */
     unread: computed(() => rows.value.reduce((count, { unread }) => count + unread, 0)),
     /** Messages that wait for a connection. */

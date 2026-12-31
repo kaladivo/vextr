@@ -433,7 +433,6 @@ footer .quiet,.project{grid-column:1/-1}
   footer{padding-top:120px;gap:8px 40px}
   footer .languages{justify-self:end}
 }
-@media(min-width:80em){footer .quiet,.project{grid-column:auto}}
 
 /* ---------- the page about the network ---------- */
 .explained .lead{max-width:36rem}
@@ -650,6 +649,18 @@ main{position:relative}
 .thread{position:absolute;left:0;top:0;width:100%;overflow:visible;z-index:2;pointer-events:none;fill:none;stroke:var(--thread);stroke-width:4;stroke-linecap:round}
 .thread circle{fill:var(--thread);stroke:none}
 @media(min-width:56.25em){.thread{stroke-width:6}}
+
+/* ---------- rules and privacy ---------- */
+.policy{max-width:calc(44rem + 2*var(--margin));padding:12px var(--margin) 0}
+.policy h1{font-size:clamp(1.6rem,5vw,2.75rem)}
+.policy section{padding:44px 0 0}
+.policy h2{font-size:1.25rem}
+.policy section p,.policy ul{margin-top:12px}
+.policy ul{padding-left:1.2em}
+.policy li{margin-top:6px}
+.policy li::marker{color:var(--thread)}
+.policy section a{font-weight:600;overflow-wrap:anywhere}
+.policy>.button{margin-top:48px}
 
 /* ---------- a page that does not exist ---------- */
 .lost main{padding:24px var(--margin) 64px;display:grid;gap:32px;justify-items:center;text-align:center}

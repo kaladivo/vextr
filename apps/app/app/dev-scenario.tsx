@@ -5,7 +5,7 @@ import { useSession } from "@/model";
 /** The condition is written out so that the demo stays out of the real app, see `src/model/index.ts`. */
 const demo = process.env.EXPO_PUBLIC_DEMO ? (require("@/model/demo") as typeof import("@/model/demo")) : null;
 
-const starts = { opening: "/market", none: "/welcome", restoring: "/restore/progress", ready: "/market" } as const;
+const starts = { opening: "/market", none: "/welcome", restoring: "/restore/progress", rules: "/rules", ready: "/market" } as const;
 
 const load = (name: string | undefined) => {
   const scenario = demo?.scenarios.find((known) => known === name);

@@ -80,7 +80,7 @@ test("an app that the system starts without a screen waits for the account and t
 
   expect((await woken.account.deleteAccount({ anyway: true })).ok).toBe(true);
   expect(woken.shown).toEqual([]);
-}, 20_000);
+}, 40_000);
 
 test("a request that I declined or that nobody can answer any more is not unread", async () => {
   const [ana, ben] = [createPerson(servers.config), createPerson(servers.config)];

@@ -9,7 +9,6 @@ import {
   type FriendRow as Friend,
   type Lookup,
   type People,
-  useBlocked,
   useClubs,
   useConnecting,
   useFriends,
@@ -161,7 +160,6 @@ function Overview({
   const rows = useFriends("");
   const clubs = useClubs();
   const lookup = useLookup();
-  const hasBlocked = useBlocked().length > 0;
   const { openId } = useDetail("friend");
   const hasFriends = rows.length > 0;
   return (
@@ -219,26 +217,18 @@ function Overview({
         </Joined>
       </View>
       <Clubs clubs={clubs} />
-      {(hasFriends || hasBlocked) && (
-        <View style={styles.reset}>
-          <Joined>
-            {hasBlocked && (
-              <SettingsRow
-                icon="hidden"
-                label={t("people.blocked.heading")}
-                onPress={() => router.push("/blocked")}
-              />
-            )}
-            {hasFriends && (
-              <SettingsRow
-                icon="retry"
-                label={t("people.resetCircle.action")}
-                onPress={() => router.push("/reset-circle")}
-              />
-            )}
-          </Joined>
-        </View>
-      )}
+      <View style={styles.last}>
+        <Joined>
+          <SettingsRow icon="hidden" label={t("people.blocked.heading")} onPress={() => router.push("/blocked")} />
+          {hasFriends && (
+            <SettingsRow
+              icon="retry"
+              label={t("people.resetCircle.action")}
+              onPress={() => router.push("/reset-circle")}
+            />
+          )}
+        </Joined>
+      </View>
     </>
   );
 }
@@ -401,6 +391,6 @@ const styles = StyleSheet.create({
   noClubs: { paddingHorizontal: 4, paddingBottom: 10 },
   members: { paddingHorizontal: 4, paddingVertical: 6 },
   clubButtons: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 6 },
-  reset: { paddingTop: 18 },
+  last: { paddingTop: 18 },
   nothing: { paddingHorizontal: 4, paddingTop: 16 },
 });

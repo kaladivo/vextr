@@ -5,12 +5,13 @@ import type { Page } from "@/model/market";
 import { type ConnectingRow, type Friend, type FriendRow, friendsFirst, type FriendSource, type People, type PeopleModel } from "@/model/people";
 import { matches } from "@/model/search";
 import type { Parts } from "../parts";
+import type { ChatsView } from "./chats";
 import { formatNumber } from "@/model/phoneNumbers";
 import { useValue, view, viewOf } from "../reactive";
 import type { Person } from "../state";
 import { rowId } from "../storage/tables";
 
-export function createPeople({ state, friends, checks }: Parts) {
+export function createPeople({ state, friends, checks }: Parts, { blockFriend }: ChatsView) {
   const { people, peopleById, tables } = state;
 
   function friendRow({ id, name, identifier, leftOut, friend }: Person): FriendRow[] {
@@ -85,7 +86,7 @@ export function createPeople({ state, friends, checks }: Parts) {
     },
     block(id) {
       const friend = peopleById.peek().get(id)?.friend;
-      if (friend) friends.setBlocked(friend, true);
+      if (friend) blockFriend(friend);
     },
     useBlocked: () => useValue(blocked),
     unblock(id) {

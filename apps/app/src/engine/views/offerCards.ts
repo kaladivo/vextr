@@ -1,4 +1,4 @@
-import { computed } from "@preact/signals-core";
+import { batch, computed } from "@preact/signals-core";
 import {
   bodiesToFollow,
   closestFirst,
@@ -27,6 +27,7 @@ export type TheirOffer = {
   readonly photos: readonly Photo[];
   readonly endsAt: number;
   readonly hidden: boolean;
+  readonly reported: boolean;
   /** Milliseconds. */
   readonly seenAt: number;
   readonly received: ReceivedOffer;
@@ -137,7 +138,8 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
         card,
         photos: offer.images.map(photos.photoOf),
         endsAt: offer.expiresAt,
-        hidden: mark?.hidden ?? false,
+        hidden: mark?.hidden || isBlocked(offerPubkey),
+        reported: mark?.reported ?? false,
         seenAt: stored.seenAt,
         received,
         version: stored.version,
@@ -145,12 +147,14 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
     ];
   }
 
+  const isBlocked = (offerPubkey: Hex) => chatsState.byOffer.value.get(offerPubkey)?.row.blocked ?? false;
+
   /** The chat about an offer that is still open, or when I may ask again. */
   function talkAbout(offerPubkey: Hex): { readonly chatId: string | null; readonly askAgainAt: number | null } {
     const chat = chatsState.byOffer.value.get(offerPubkey);
     if (!chat) return { chatId: null, askAgainAt: null };
     const { phase, decided } = chat.state;
-    if (chat.row.blocked || phase === "requested" || phase === "accepted") return { chatId: chat.id, askAgainAt: null };
+    if (!chat.row.blocked && (phase === "requested" || phase === "accepted")) return { chatId: chat.id, askAgainAt: null };
     const askAgainAt = phase === "declined" && decided ? decided.at + COOLING_DOWN : 0;
     return { chatId: null, askAgainAt: askAgainAt > minute.value ? askAgainAt : null };
   }
@@ -199,7 +203,16 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
     return sorted(all, (a, b) => b.publishedAt - a.publishedAt || (a.card.id < b.card.id ? -1 : 1));
   });
 
-  return { theirs, mine, visible, hiddenCircles, hiddenIds, isHidden, connectionOf, connectionsOf, talkAbout };
+  /** Takes back everything that hides it: my mark, my report, and the block of the chat about it. */
+  function showAgain(offerPubkey: Hex) {
+    const chat = chatsState.byOffer.peek().get(offerPubkey);
+    batch(() => {
+      tables.mark.change(rowId(offerPubkey), { hidden: false, reported: false });
+      if (chat) tables.chat.change(chat.id, { blocked: false });
+    });
+  }
+
+  return { theirs, mine, visible, hiddenCircles, hiddenIds, isHidden, connectionOf, connectionsOf, talkAbout, showAgain };
 }
 export type OfferCards = ReturnType<typeof createOfferCards>;
 

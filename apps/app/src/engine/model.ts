@@ -4,6 +4,7 @@ import type { Access, AppModel, AppStatus } from "@/model/app";
 import type { Model } from "@/model/model";
 import { done, fail } from "@/model/outcome";
 import type { PhotosModel } from "@/model/photos";
+import { RULES, type Session } from "@/model/session";
 import type { Config } from "./config";
 import type { Device } from "./device/device";
 import { eraseAccount } from "./erase";
@@ -31,8 +32,8 @@ export function createModel(config: Config, device: Device): Model {
   const { state, relays, notices, photos, prices, friends, checks, directories } = parts;
 
   const cards = createOfferCards(parts);
-  const market = createMarket(parts, cards);
   const chats = createChatsView(parts, cards);
+  const market = createMarket(parts, cards, chats);
   const myOffers = createMyOffers(parts, cards, chats);
   const drafts = createDrafts(parts, cards, myOffers);
   const session = createSession(parts, () => {
@@ -53,6 +54,10 @@ export function createModel(config: Config, device: Device): Model {
       wrongClock: directories.isClockWrong.value,
       blocked: session.blocked.value,
     };
+  });
+  const stage = view((): Session => {
+    const hasAgreed = (state.settings.shared.get("rules") ?? 0) >= RULES;
+    return session.stage.value.state === "ready" && !hasAgreed ? { state: "rules" } : session.stage.value;
   });
   const rateOf = viewOf(prices.rate);
   const badges = view(() => ({ chats: chats.unread.value, people: checks.questions.value.length + friends.questions.value.length }));
@@ -88,6 +93,7 @@ export function createModel(config: Config, device: Device): Model {
     },
     allow: ({ id }) => photos.allow(id),
     retry: ({ id }) => photos.retry(id),
+    addressesOf: ({ id }) => photos.fileOf(id)?.urls ?? [],
   };
 
   void session.start();
@@ -95,8 +101,9 @@ export function createModel(config: Config, device: Device): Model {
   return {
     app,
     session: {
-      useSession: () => useValue(session.stage),
+      useSession: () => useValue(stage),
       lookAround: () => void session.lookAround(),
+      agreeToRules: () => state.settings.shared.set("rules", RULES),
       restore: session.restore,
       keepWaiting: session.keepWaiting,
       startFresh: session.startFresh,
@@ -115,7 +122,7 @@ export function createModel(config: Config, device: Device): Model {
     drafts: drafts.model,
     chats: chats.model,
     reveal: createRevealView(parts).model,
-    people: createPeople(parts).model,
+    people: createPeople(parts, chats).model,
     clubs: createClubs(parts, myOffers).model,
     account: createAccount(parts, session).model,
     network: createNetwork(parts).model,

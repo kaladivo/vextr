@@ -13,6 +13,7 @@ export const useRequest = (offerId: Id) => {
     empty: t("offerDetail.footer.requestEmptyError"),
     "too long": t("offerDetail.footer.requestTooLong"),
     "offer ended": t("offerDetail.footer.endedNote"),
+    hidden: t("offerDetail.footer.hiddenByYouNote"),
     "cooling down": t("offerDetail.footer.requestFailedError"),
     "already talking": t("offerDetail.footer.alreadyTalkingNote"),
   };

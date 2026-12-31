@@ -79,7 +79,7 @@ test("a double tap makes one account", async () => {
   person.session.lookAround();
   await Bun.sleep(30);
   person.session.lookAround();
-  await eventually(() => person.session.useSession().state === "ready", "an account");
+  await eventually(() => person.session.useSession().state === "rules", "an account");
   await Bun.sleep(300);
   expect(clouds.size).toBe(1);
 });

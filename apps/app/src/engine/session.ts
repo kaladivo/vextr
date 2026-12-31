@@ -215,7 +215,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     batch(() => {
       for (const { id, state: { phase, request } } of talks()) if (phase === "accepted" && request) parts.chats.say(id, { type: "leave", re: request.id });
     });
-    await until(() => talks().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
+    await until(() => relays.isOffline.value || talks().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
   }
 
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */

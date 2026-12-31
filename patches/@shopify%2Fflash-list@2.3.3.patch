@@ -1,3 +1,16 @@
+diff --git a/dist/recyclerview/RecyclerViewManager.js b/dist/recyclerview/RecyclerViewManager.js
+index 1aa651d9d985a36d3c6ef69f20407f51ca0e3e6f..0149565246fd2c91894b229964d96da25da7366e 100644
+--- a/dist/recyclerview/RecyclerViewManager.js
++++ b/dist/recyclerview/RecyclerViewManager.js
+@@ -223,6 +223,8 @@ export class RecyclerViewManager {
+     }
+     processDataUpdate() {
+         var _a, _b;
++        // A screen below another one was disposed of, but still gets new data. Without this a shorter list asks for rows that are gone.
++        this.restoreIfNeeded();
+         if (this.hasLayout()) {
+             this.modifyChildrenLayout([], (_b = (_a = this.propsRef.data) === null || _a === void 0 ? void 0 : _a.length) !== null && _b !== void 0 ? _b : 0);
+             if (this.hasRenderedProgressively && !this.recomputeEngagedIndices()) {
 diff --git a/dist/recyclerview/ViewHolderCollection.js b/dist/recyclerview/ViewHolderCollection.js
 index 8e3db51b445ff1826368354c355e2c46142b5f3c..d4bf309b84199afd0185a8f50f83a4fe9245299d 100644
 --- a/dist/recyclerview/ViewHolderCollection.js
