@@ -124,4 +124,4 @@ Vextr is under the [MIT licence](LICENSE). Some things in this repository come f
 - [libsecp256k1](packages/native-crypto/vendor/secp256k1/COPYING) is under the MIT licence of its own authors.
 - The list of places in Czechia and Slovakia comes from [GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We shortened it.
 
-The app lists the licences of everything it contains under Account.
+[THIRD_PARTY_LICENCES.md](THIRD_PARTY_LICENCES.md) lists the packages in the app with their licences.

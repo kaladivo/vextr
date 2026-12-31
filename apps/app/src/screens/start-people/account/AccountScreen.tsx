@@ -167,7 +167,6 @@ export function AccountScreen() {
       <Joined>
         <SettingsRow {...page("help", t("account.about.helpTitle"), "/account/help")} />
         <SettingsRow {...page("hidden", t("account.about.privacyTitle"), "/account/privacy")} />
-        <SettingsRow {...page("doc", t("account.about.licences"), "/account/licences")} />
       </Joined>
       <SettingsRow danger {...page("trash", t("account.deleteAccount.action"), "/account/delete")} />
       <Text variant="meta" colour="ink2" centred>

@@ -38,7 +38,6 @@ export type Preferences = {
 
 export type About = {
   readonly version: string;
-  readonly licences: readonly { readonly name: string; readonly licence: string; readonly text: string }[];
 };
 
 export type AccountModel = {

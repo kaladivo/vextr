@@ -86,7 +86,6 @@ const pages = [
   "account/delete",
   "account/help",
   "account/index",
-  "account/licences",
   "account/me",
   "account/network/index",
   "account/network/operator",
