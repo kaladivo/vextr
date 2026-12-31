@@ -50,7 +50,7 @@ test("every hook answers in every scenario", () => {
       const { app, session, phone, nostr, invites, market, prices, photos, places, account, network, reveal } = demo;
       return [
         app.useStatus(), app.useBadges(), app.useCamera(), app.useOpenedNotice(), session.useSession(),
-        phone.useVerification(), phone.useContacts("a"), phone.useLookup(), nostr.useLogin(), nostr.useFollows(""),
+        phone.useVerification(), phone.useContacts("a"), phone.useLookup(), nostr.useLogin(), nostr.useFollows(""), nostr.usePrivateLists(),
         invites.useMyCode(), market.useMarket(), market.useFilters(), market.useMatches(filters), market.useCrowd("taxi"),
         market.useOffer(offers[0]?.id ?? "x"), market.useHiddenCircles(), market.useSetup(),
         demo.offers.useMyOffers(), demo.offers.useMyOffer(myOffers[0]?.id ?? "x"), demo.offers.useAudience(),

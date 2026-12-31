@@ -31,6 +31,7 @@ const newcomer = (): DemoState => ({
   lookup: { state: "none" },
   nostr: { state: "signed out", extension: "not here", problem: null },
   follows: { state: "loading" },
+  privateLists: { access: "open", linky: "not asked" },
   myCode: { state: "needs name" },
   filters: noFilters("CZK"),
   offers: [],
@@ -241,6 +242,8 @@ export const SCENARIOS = {
     clubs: [],
     isBackedUp: false,
   }),
+  "nostr-locked": () => ({ ...full(), privateLists: { access: "not opened", linky: "not asked" } }),
+  "nostr-opening": () => ({ ...full(), follows: { state: "loading" }, privateLists: { access: "opening", linky: "not asked" } }),
   loading: () => ({
     ...full(),
     isLoading: true,

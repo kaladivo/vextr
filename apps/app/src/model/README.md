@@ -37,7 +37,8 @@ A scenario stays as it is until the user does something, then the network and th
 | `web` | The same without an address book and with a browser extension |
 | `denied` | Contacts, camera and notifications refused by the system |
 | `lookup`, `lookup-waiting`, `lookup-limit`, `lookup-busy` | 184 of 248 looked up, limited access to contacts; a directory is silent; limit reached; too many new people at a directory today |
-| `quiet` | Two friends, no offers, no chats, follows nobody, my QR code was used |
+| `quiet` | Two friends, no offers, no chats, follows nobody and has nothing in Linky, my QR code was used |
+| `nostr-locked`, `nostr-opening` | The signer did not open private lists; it is asked and there is nobody to show yet |
 | `loading` | First load |
 | `many` | 1,500 offers, 1,750 people, 200 chats, 2,000 messages in chat `open` |
 | `offline`, `offline-empty` | Offline with and without content. `retryConnection` brings the connection back |
@@ -69,7 +70,7 @@ What to type to get a certain answer:
 | Phone number and code | `useVerification`, `useCountries` | `phone`: `checkNumber`, `sendCode`, `sendCodeAgain`, `confirmCode`, `changeNumber` |
 | Choose contacts, review after a restore | `useContacts`, `useReview` | `phone`: `finishReview`, `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
 | Looking up, result | `useLookup` | `phone`: `retryLookup` |
-| Nostr | `useLogin`, `useFollows` | `nostr`: `startSigner`, `connectSignerLink`, `startExtension`, `signInWithKey`, `cancelLogin`, `signOut`, `retryFollows`, `choose`, `addChosen` |
+| Nostr | `useLogin`, `useFollows`, `usePrivateLists` | `nostr`: `startSigner`, `connectSignerLink`, `startExtension`, `signInWithKey`, `cancelLogin`, `signOut`, `retryFollows`, `openPrivateLists`, `findLinkyContacts`, `choose`, `addChosen` |
 | My QR code, scan, invite link | `useMyCode`, `useCamera` | `invites`: `setMyName`, `newCode`, `newLink`, `read`, `addFriend`; `app.askForCamera` |
 | Market | `useMarket`, `useFilters`, `useSetup` | `market`: `setFilters`, `refresh`, `showNew`, `save`, `hide`, `dismissSetup` |
 | Filters | `useFilters`, `useMatches`, `usePlaces`, `useClubs` | `market.setFilters` |

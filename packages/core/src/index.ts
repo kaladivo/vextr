@@ -2,7 +2,7 @@
 export { newRoot, phraseToRoot, rootToPhrase, evoluOwnerBytes, newId } from "./keys";
 export { discoveryKey, offerKey, bodyKey, photoKey, requestKey } from "./keys";
 export { bytesToHex, hexToBytes, keyPair, nobleSecp, randomBelow, type Hex, type KeyPair, type Secp } from "./secp";
-export { forgetKeys } from "./nip44";
+export { forgetKeys, isNip44Payload } from "./nip44";
 export { DAY, HOUR, MINUTE, unixNow } from "./time";
 export { Invalid } from "./parse";
 
@@ -191,6 +191,7 @@ export { DEFAULT_ROLES, type RelayRoles } from "./net/roles";
 export { allowLocalServers, parseRelayUrl, type RelayUrl } from "./net/url";
 
 // Nostr identity
+export { CONTACT_KIND, contactsIn, currentSets, isUnwanted, parsePrivateTags, type ListedContact } from "./contact-lists";
 export { checkSigned, SignerError, type Signer, type SignerErrorCode } from "./signer/signer";
 export { createLocalSigner } from "./signer/local";
 export { connectExtension, hasExtension } from "./signer/nip07";

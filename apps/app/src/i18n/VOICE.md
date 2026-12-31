@@ -34,7 +34,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
    - Good: `Trade complete!`
    - Bad: `Awesome!! You're live — happy trading!`
 
-8. **No outside names.** Leave out the name of any person or company except Prelude, which sends the verification SMS.
+8. **No outside names.** Leave out the name of any person or company except Prelude, which sends the verification SMS, and Linky, where people look for their contacts.
 
 ## Word list
 
@@ -49,4 +49,4 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
 - **Recovery phrase**: the 12 words that restore an account. "12 words" works in short prompts.
 - **Reveal**: the mutual exchange of chosen identity fields inside a chat.
 
-**Words we never use:** counterparty, trustless, anonymous (as a blanket guarantee), delete forever, vouch, KYC, onboarding, wallet, seed phrase, crypto, blockchain, user (say "person" or "someone"), or outside project and company names other than Prelude.
+**Words we never use:** counterparty, trustless, anonymous (as a blanket guarantee), delete forever, vouch, KYC, onboarding, wallet, seed phrase, crypto, blockchain, user (say "person" or "someone"), or outside project and company names other than Prelude and Linky.

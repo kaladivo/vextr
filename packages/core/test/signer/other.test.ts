@@ -50,3 +50,11 @@ test("browser extension", async () => {
   extension.nip44 = undefined;
   await expect(connectExtension(nobleSecp)).rejects.toMatchObject({ code: "unsupported" });
 });
+
+test("an extension that never answers does not hold up decryption", async () => {
+  const extension = new FakeExtension();
+  extension.nip44 = { encrypt: async (_, text) => text, decrypt: () => new Promise(() => {}) };
+  Reflect.set(globalThis, "nostr", extension);
+  const signer = await connectExtension(nobleSecp, 20);
+  await expect(signer.nip44Decrypt("p", "text")).rejects.toMatchObject({ code: "timeout" });
+});

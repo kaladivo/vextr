@@ -1,8 +1,8 @@
 import { byName, sorted } from "../list";
-import type { Follows, NostrLogin, NostrModel, NostrProblem, NostrVia } from "../nostr";
+import type { Follow, Follows, NostrLogin, NostrModel, NostrProblem, NostrVia } from "../nostr";
 import { fail, succeed } from "../outcome";
 import { matches } from "../search";
-import { FOLLOWS } from "./data/follows";
+import { FOLLOWS, LINKY, PRIVATE } from "./data/follows";
 import { MY_NPUB } from "./scenarios";
 import type { DemoState } from "./state";
 import { getState, later, update, useDemo } from "./store";
@@ -36,6 +36,10 @@ function loadFollows() {
   later(1000, () => update({ follows: { state: "ready", all: FOLLOWS.map((follow) => ({ ...follow, isFriend: false })) } }));
 }
 
+function addFollows(more: readonly Follow[]) {
+  update(({ follows: current }) => ({ follows: { state: "ready", all: [...(current.state === "ready" ? current.all : []), ...more] } }));
+}
+
 function follows({ follows: current }: DemoState, search: string): Follows {
   if (current.state !== "ready") return current;
   return {
@@ -62,7 +66,24 @@ export const nostr: NostrModel = {
   signOut: () => signedOut(null),
 
   useFollows: (search) => useDemo(follows, search),
+  usePrivateLists: () => useDemo(({ privateLists }) => privateLists),
   retryFollows: loadFollows,
+  openPrivateLists() {
+    update(({ privateLists }) => ({ privateLists: { ...privateLists, access: "opening" } }));
+    later(2000, () => {
+      update(({ privateLists }) => ({ privateLists: { ...privateLists, access: "open" } }));
+      addFollows(PRIVATE);
+    });
+  },
+  findLinkyContacts() {
+    update(({ privateLists }) => ({ privateLists: { ...privateLists, linky: "searching" } }));
+    later(2000, () => {
+      const { status, follows: current } = getState();
+      const linky = status.offline ? "no answer" : current.state === "none" ? "nothing found" : "found";
+      update(({ privateLists }) => ({ privateLists: { ...privateLists, linky } }));
+      if (linky === "found") addFollows(LINKY);
+    });
+  },
   choose(ids, chosen) {
     update(({ follows: current }) =>
       current.state === "ready"

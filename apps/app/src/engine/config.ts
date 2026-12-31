@@ -23,10 +23,12 @@ export type Config = {
   /** New addresses by old ones. Offers, messages and settings keep the address that a photo server had then. */
   readonly movedPhotoServers: Readonly<Record<string, string>>;
   readonly priceSources: readonly string[];
-  /** Follow lists and names of nostr. Not in `roles`, or a relay could tie my npub to my circles. */
+  /** Contact lists and names of nostr. Not in `roles`, or a relay could tie my npub to my circles. */
   readonly profileRelays: readonly string[];
   /** Where signer apps are met. Not in `roles` either. One of them has to keep answers while this app sleeps. */
   readonly signerRelays: readonly string[];
+  /** Where Linky keeps private contact lists. They are in `roles`, so they are asked about my npub only when the user wants it. */
+  readonly linkyRelays: readonly string[];
   /** For links that work without the app. */
   readonly webApp: string;
   /** Relays take five events a second. A test may go faster with its own. */
@@ -35,6 +37,8 @@ export type Config = {
   readonly circleSpread?: number;
   /** After so many discovery events only those of my contacts are asked for. A test takes fewer. */
   readonly maxDiscoveries?: number;
+  /** Milliseconds for a browser extension to answer. A test waits less. */
+  readonly extensionTimeout?: number;
   readonly isTest?: boolean;
 };
 
@@ -66,6 +70,7 @@ const DEFAULTS: Config = {
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
   profileRelays: ["wss://purplepag.es", "wss://user.kindpag.es", "wss://relay.primal.net"],
   signerRelays: ["wss://relay.primal.net", "wss://relay.ditto.pub"],
+  linkyRelays: ["wss://nostr.linky.fit", "wss://nostr.eu.freedomrelay.dev"],
   webApp: "https://web.vextr.app",
 };
 

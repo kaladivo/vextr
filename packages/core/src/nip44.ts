@@ -6,7 +6,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { base64 } from "@scure/base";
 import { createCache } from "./cache";
-import { check, Invalid } from "./parse";
+import { check, Invalid, parsed } from "./parse";
 import { hexToBytes, publicKeys, randomBytes, type Hex, type KeyPair, type Secp } from "./secp";
 
 const VERSION = 2;
@@ -46,11 +46,19 @@ export function nip44Encrypt(plaintext: string, key: Uint8Array, nonce = randomB
   return base64.encode(concatBytes(Uint8Array.of(VERSION), nonce, ciphertext, mac));
 }
 
-/** Throws `Invalid` for anything that was not encrypted with this key. */
-export function nip44Decrypt(payload: string, key: Uint8Array): string {
+function readPayload(payload: string): Uint8Array {
   check(payload.length >= 132 && payload.length <= MAX_PAYLOAD, "payload size");
   const data = decodeBase64(payload);
   check(data.length >= 99 && data[0] === VERSION, "payload version");
+  return data;
+}
+
+/** Says nothing about the key, only that a signer is worth asking. */
+export const isNip44Payload = (text: string): boolean => parsed(() => readPayload(text)) !== null;
+
+/** Throws `Invalid` for anything that was not encrypted with this key. */
+export function nip44Decrypt(payload: string, key: Uint8Array): string {
+  const data = readPayload(payload);
   const nonce = data.subarray(1, 33);
   const ciphertext = data.subarray(33, -32);
   const { chachaKey, chachaNonce, hmacKey } = messageKeys(key, nonce);

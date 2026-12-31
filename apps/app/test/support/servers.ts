@@ -75,6 +75,8 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     priceSources: [],
     profileRelays: [profiles.url],
     signerRelays: [profiles.url],
+    // They carry circles, as in the real app.
+    linkyRelays: urls.slice(1),
     webApp: "https://vextr.test",
     eventInterval,
     circleSpread: 0,

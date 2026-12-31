@@ -237,7 +237,7 @@ export const en = {
       nostr: {
         title: "Nostr",
         needs: "Needs a signer app, browser extension, or key",
-        gives: "Lets you add people you already follow",
+        gives: "Lets you add people you know from Nostr",
       },
       qr: {
         title: "Add a friend",
@@ -449,18 +449,29 @@ export const en = {
           "That is not a valid nsec key. Check that you copied the full key starting with nsec1.",
       },
       follows: {
-        title: "Pick from your follows",
-        subtitle: "Only the people you choose here become friends on Vextr.",
+        title: "Pick people from Nostr",
+        subtitle: "Choose from people you follow or have in a private list. Only those you choose become friends on Vextr.",
         mutualNote: "You become friends once they pick you too.",
-        loading: "Loading your follow list...",
-        empty: "No follows found for this Nostr account.",
+        loading: "Loading people from Nostr...",
+        empty: "No people found for this Nostr account.",
         noneOnVextr: "None of them are on Vextr yet.",
-        searchPlaceholder: "Search follows",
+        searchPlaceholder: "Search people",
         selectedCount: {
           one: "{count} person selected",
           other: "{count} people selected",
         },
         addSelected: "Add selected",
+        privateLists: {
+          opening: "If your signer asks, let it open your private lists.",
+          notOpened: "Your private lists could not be opened.",
+        },
+        linky: {
+          action: "Find Linky contacts",
+          note: "Two Linky relays will see your npub, and that it comes from the same internet address as Vextr.",
+          found: "Your Linky contacts are in the list.",
+          nothing: "No Linky contacts found for this npub.",
+          noAnswer: "The Linky relays did not answer. Try again.",
+        },
       },
       directorySilent:
         "The verifier did not answer, so nothing changed. Try again.",

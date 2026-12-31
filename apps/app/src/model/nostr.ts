@@ -34,12 +34,21 @@ export type Follow = NamedPerson & {
   readonly isFriend: boolean;
 };
 
+/** The people I follow or have in a list. */
 export type Follows =
   | { readonly state: "loading" }
   | { readonly state: "failed"; readonly reason: "offline" | "no answer" }
   | { readonly state: "none" }
   /** `rows` match the search, `chosen` counts everyone. */
   | { readonly state: "ready"; readonly rows: readonly Follow[]; readonly chosen: number };
+
+/** The people in them are among the follows as soon as my signer has opened them. */
+export type PrivateLists = {
+  /** `opening` can wait for a yes in the signer. */
+  readonly access: "opening" | "open" | "not opened";
+  /** What the relays of Linky have. `found` also when `access` is `not opened`. */
+  readonly linky: "not asked" | "searching" | "found" | "nothing found" | "no answer";
+};
 
 export type NostrModel = {
   useLogin(): NostrLogin;
@@ -54,7 +63,12 @@ export type NostrModel = {
   signOut(): void;
 
   useFollows(search: string): Follows;
+  usePrivateLists(): PrivateLists;
   retryFollows(): void;
+  /** Asks the signer again after `not opened`. */
+  openPrivateLists(): void;
+  /** Tells the relays of Linky my npub. They also carry my offers and see the same internet address, so say that before. */
+  findLinkyContacts(): void;
   choose(follows: readonly Id[], chosen: boolean): void;
   /** Says how many of them are on Vextr. They become friends once they pick me, too. */
   addChosen(): Promise<
