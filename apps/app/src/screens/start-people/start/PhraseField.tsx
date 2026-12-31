@@ -80,7 +80,8 @@ export function PhraseField({
         )}
         <TextInput
           ref={input}
-          value={value}
+          // An input of one line would join the words of two lines.
+          value={isShown ? value : value.replace(/[\r\n]+/g, " ")}
           onChangeText={onChange}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

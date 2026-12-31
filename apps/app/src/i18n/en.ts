@@ -149,7 +149,7 @@ export const en = {
       body:
         "Enter your 12 Vextr words, or let your password manager fill them in. Never enter the words that protect your bitcoin here.",
       label: "Recovery phrase",
-      placeholder: "12 words with spaces",
+      placeholder: "12 words separated by spaces",
       helper: "Nothing is sent to anyone until your saved data finishes loading.",
       lostDevice: "A lost device keeps your account. Vextr cannot sign it out remotely.",
       wordCount: "{count} of 12 words",

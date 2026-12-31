@@ -6,7 +6,7 @@ import { model, useBackedUp } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
-import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
+import { ErrorLine, Intro } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
@@ -52,24 +52,16 @@ function SaveButtons({ words, onSaved }: { readonly words: readonly string[]; re
   const { t } = useI18n();
   const isBackedUp = useBackedUp();
   const { copied, copy } = useShare();
-  const [isAsked, setIsAsked] = useState(false);
   return (
     <>
-      {isAsked && (
-        <View role="status">
-          <InfoRow icon="key">{t("account.recovery.managerPrompted")}</InfoRow>
-        </View>
-      )}
-      {SaveToManager && !isAsked && <SaveToManager words={words} onAsked={() => setIsAsked(true)} />}
+      {SaveToManager && <SaveToManager words={words} />}
       <Button
         kind={SaveToManager ? "quiet" : "main"}
         {...(copied && { icon: "check" })}
         label={t(copied ? "common.actions.copied" : "common.actions.copy")}
         onPress={() => void copy(words.join(" "))}
       />
-      {!isBackedUp && (
-        <Button kind={isAsked ? "main" : "text"} label={t("account.recovery.savedConfirm")} onPress={onSaved} />
-      )}
+      {!isBackedUp && <Button kind="text" label={t("account.recovery.savedConfirm")} onPress={onSaved} />}
     </>
   );
 }

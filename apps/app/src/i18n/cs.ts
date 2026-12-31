@@ -138,7 +138,7 @@ export const cs: Copy = {
       body:
         "Zadej svých 12 slov pro Vextr, nebo je nech vyplnit správcem hesel. Slova, která chrání tvoje bitcoiny, sem nikdy nepiš.",
       label: "Obnovovací fráze",
-      placeholder: "12 slov s mezerami",
+      placeholder: "12 slov oddělených mezerou",
       helper: "Dokud se nenačtou tvoje uložená data, nic se nikam neposílá.",
       lostDevice: "Na ztraceném zařízení účet zůstává. Vextr ho na dálku odhlásit neumí.",
       wordCount: "{count} z 12 slov",

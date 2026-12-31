@@ -147,6 +147,8 @@ try {
   if (!phrase.ok) throw new Error(phrase.reason);
   const words = phrase.value.join(" ");
   expect(await saveWords(ana)).toEqual({ entry: [expect.stringMatching(/^Vextr [0-9A-F]{4}$/), words], path: "/account/phrase", forms: 0 });
+  // WebKit loses what was written in the last moment before a page closes.
+  await Bun.sleep(1000);
   await ana.load();
   await ana.until("the saved words", (model) => model.account.useBackedUp());
   step("Ana copied her words, asked the browser to save them and said that she has them");
