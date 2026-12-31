@@ -28,15 +28,15 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
   function draftWith(id: string): OfferDraft | null {
     const stored = tables._draft.get(rowId(id))?.draft;
     const preferences = preferencesOf(settings.shared.get("preferences"), device.linkLanguage);
-    if (id === "new") return stored ? { ...possibleDraft(stored), photos: stored.photos.map((photo) => photoWith(photo.id)) } : emptyDraft(preferences.currency, languageOf(preferences, device.languages));
+    if (id === "new") return stored ? { ...stored, photos: stored.photos.map((photo) => photoWith(photo.id)) } : emptyDraft(preferences.currency, languageOf(preferences, device.languages));
     const own = cards.mine.value.find(({ card }) => card.id === id);
     if (!own || own.card.status === "ended") return null;
     const { images, expiresAt } = own.own.offer;
     // Another device of mine may have taken a photo out of the offer since this edit began, and then no server has it.
     const isThere = (photo: string) => isAmong(images, photo) || photos.pictureOf(photo);
-    if (stored) return { ...possibleDraft(stored), photos: stored.photos.flatMap((photo) => (isThere(photo.id) ? [photoWith(photo.id)] : [])) };
+    if (stored) return { ...stored, photos: stored.photos.flatMap((photo) => (isThere(photo.id) ? [photoWith(photo.id)] : [])) };
     const offer = { ...own.card, photos: images.map(photos.photoOf), endsAt: expiresAt };
-    const draft = possibleDraft(draftOf(offer, own.own.audience, () => "", preferences.currency));
+    const draft = draftOf(offer, own.own.audience, () => "", preferences.currency);
     return { ...draft, photos: draft.photos.map((photo) => photoWith(photo.id)) };
   }
 
@@ -50,8 +50,9 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
   }
 
   const pageOf = viewOf((id: string): DraftPage | null => {
-    const draft = draftWith(id);
-    if (!draft) return null;
+    const saved = draftWith(id);
+    if (!saved) return null;
+    const draft = possibleDraft(saved);
     const file = draft.photos[0] && photos.fileOf(draft.photos[0].id);
     const avatar = avatarOf(state.keys.offer(id === "new" ? nextId : id).pk);
     return {
@@ -149,7 +150,8 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
     retryPhoto: (_, photoId) => photos.retryUpload(photoId),
     discard,
     publish(id) {
-      const draft = draftWith(id);
+      const saved = draftWith(id);
+      const draft = saved && possibleDraft(saved);
       const problems = draft ? draftProblems(draft) : [];
       const core = draft && toCore(draft);
       if (!draft || !core || problems.length > 0) return { ok: false, reason: "problems", problems };

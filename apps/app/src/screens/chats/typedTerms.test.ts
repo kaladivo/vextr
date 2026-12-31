@@ -58,4 +58,5 @@ test("in the conversation a proposal of payments alone keeps the money and the n
     termWords({ language: "en", t, format: createFormat("en", t) }, { ...NO_TERMS, payments }).replaceAll("\u00a0", " ");
   assert.equal(words(["cash", "lightning", "onchain"]), "Cash · Lightning or on-chain");
   assert.equal(words(["cash"]), "Cash");
+  assert.equal(words(["cash", "other"]), "Cash or other");
 });

@@ -9,17 +9,18 @@ import { getState, later, update, useDemo } from "./store";
 
 function currentDraft(state: DemoState, id: Id): OfferDraft | null {
   const stored = state.drafts[id];
-  if (stored) return possibleDraft(stored.draft);
+  if (stored) return stored.draft;
   const { currency, language } = state.preferences;
   if (id === "new") return emptyDraft(currency, language === "system" ? "cs" : language);
   const offer = state.myOffers.find((mine) => mine.id === id);
   if (!offer || offer.status === "ended") return null;
-  return possibleDraft(draftOf(offer, offer.audience, (photoId) => uriOf(state, photoId), currency));
+  return draftOf(offer, offer.audience, (photoId) => uriOf(state, photoId), currency);
 }
 
 function draftPage(state: DemoState, id: Id): DraftPage | null {
-  const draft = currentDraft(state, id);
-  if (!draft) return null;
+  const saved = currentDraft(state, id);
+  if (!saved) return null;
+  const draft = possibleDraft(saved);
   const [first] = draft.photos;
   const known = state.people.find(({ friend, leftOut }) => friend && !leftOut);
   return {

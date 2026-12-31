@@ -117,7 +117,7 @@ export function emptyDraft(currency: Currency, language: Language): OfferDraft {
   };
 }
 
-/** Bitcoin is paid for in cash, and cash needs a meeting. An older draft or another type may have said something else. */
+/** Bitcoin is paid for in cash, and cash needs a meeting. What was chosen for another type stays saved. */
 export function possibleDraft(draft: OfferDraft): OfferDraft {
   const payments = possiblePayments(draft);
   return draft.type === "bitcoin" ? { ...draft, inPerson: true, remote: false, payments } : { ...draft, payments };
@@ -253,13 +253,11 @@ export function draftProblems(draft: OfferDraft): readonly DraftProblem[] {
 
 const isNetwork = (payment: Payment): payment is BitcoinNetwork => payment === "onchain" || payment === "lightning";
 
-/** How the bitcoin itself is sent is another question than how it is paid for. Next to cash nothing else counts there. */
+/** How the bitcoin itself is sent is another question than how it is paid for. */
 export const networksOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) =>
   type === "bitcoin" ? payments.filter(isNetwork) : [];
-export const moneyOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) => {
-  if (type !== "bitcoin") return payments;
-  return payments.filter((payment) => (payments.includes("cash") ? payment === "cash" : !isNetwork(payment)));
-};
+export const moneyOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) =>
+  type === "bitcoin" ? payments.filter((payment) => !isNetwork(payment)) : payments;
 
 function isFree({ type, price }: OfferDraft): boolean {
   return type !== "bitcoin" && price.mode === "free";

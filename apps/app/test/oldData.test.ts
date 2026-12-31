@@ -46,6 +46,10 @@ test("offers, drafts and filters with a bank transfer open and can be saved agai
   expect(again.market.useFilters().payments).toEqual([]);
   expect(again.market.useMarket().rows).toMatchObject([{ offer: { id: offer.id, payments: ["lightning", "other"] } }]);
   expect(again.drafts.useDraft("new")?.draft).toMatchObject({ title: "Kolo", remote: true, payments: ["other"] });
+  again.drafts.change("new", { type: "bitcoin" });
+  expect(again.drafts.useDraft("new")?.draft).toMatchObject({ inPerson: true, remote: false, payments: ["cash"] });
+  again.drafts.change("new", { type: "item" });
+  expect(again.drafts.useDraft("new")?.draft).toMatchObject({ inPerson: false, remote: true, payments: ["other"] });
 
   expect(again.drafts.useDraft(offer.id)?.problems).toEqual([{ step: "where", reason: "no area" }]);
   again.drafts.change(offer.id, { areas: [{ name: "Praha", cell: "u2fkb", distance: 10 }] });

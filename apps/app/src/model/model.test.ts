@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AudienceChoice, emptyDraft, draftProblems, moneyOf, type OfferDraft, possibleDraft, previewOf, readAmount, readPrice } from "./drafts";
+import { type AudienceChoice, emptyDraft, draftProblems, type OfferDraft, possibleDraft, previewOf, readAmount, readPrice } from "./drafts";
 import { activeFilters, applyFilters, type Filters, knownFilters, noFilters } from "./filters";
 import { fillLines, toRows, type OfferCard } from "./market";
 import { namesOf } from "./places";
@@ -117,7 +117,6 @@ test("bitcoin is in person and for cash, whatever was chosen before", () => {
   const bitcoin = possibleDraft({ ...item, type: "bitcoin" });
   assert.deepEqual([bitcoin.inPerson, bitcoin.remote, bitcoin.payments], [true, false, ["cash", "lightning"]]);
   assert.ok(draftProblems(bitcoin).some(({ reason }) => reason === "no area"));
-  assert.deepEqual(moneyOf({ type: "bitcoin", payments: ["cash", "lightning", "other"] }), ["cash"]);
 });
 
 test("a saved draft and saved filters may name a payment that is gone", () => {
