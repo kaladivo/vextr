@@ -20,6 +20,12 @@ export type RestoreStep =
   /** After `startFresh`, because blocks and left out contacts are lost. Use the contact picker, then `finishReview` and `finishRestore`. */
   | { readonly type: "review contacts" };
 
+/**
+ * `unreachable`: no sync server answered, so nothing happened. `nothing found`: they know no account with this key.
+ * `incomplete`: some servers did not answer, and another try may reach them.
+ */
+export type EraseProblem = "invalid" | "unreachable" | "nothing found" | "incomplete";
+
 export type SessionModel = {
   useSession(): Session;
   /** Makes an account without asking for anything. */
@@ -31,4 +37,6 @@ export type SessionModel = {
   finishRestore(): void;
   /** Back to Welcome. */
   cancelRestore(): void;
+  /** Deletes the account of this key. Another account on this device stays as it is. */
+  erase(recoveryKey: string): Promise<Outcome<Reason<EraseProblem>>>;
 };

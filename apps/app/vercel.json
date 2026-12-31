@@ -24,6 +24,7 @@
       "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
       "continue": true
     },
+    { "src": "/delete-account/?", "headers": { "X-Robots-Tag": "noindex" }, "continue": true },
     { "handle": "filesystem" },
     { "src": "/(_expo|assets)/.*", "status": 404, "headers": { "Cache-Control": "public, max-age=0, must-revalidate" } },
     { "src": "/.*", "dest": "/index.html" }
