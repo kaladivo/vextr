@@ -90,7 +90,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Vextr compares your contacts with other people's in a private way to find offers from friends and their friends."
+          "contactsPermission": "Vextr checks which saved numbers use Vextr and finds offers through shared contacts. Names are never sent in the lookup."
         }
       ],
       [
@@ -133,7 +133,7 @@
     "locales": {
       "cs": {
         "ios": {
-          "NSContactsUsageDescription": "Vextr soukromě porovná tvoje kontakty s kontakty ostatních a najde tak nabídky od kamarádů a jejich kamarádů.",
+          "NSContactsUsageDescription": "Vextr zjistí, která uložená čísla používají Vextr, a najde nabídky přes společné kontakty. Jména se při kontrole nikdy neposílají.",
           "NSCameraUsageDescription": "Vextr používá fotoaparát na skenování QR kódů a focení do nabídek a chatů.",
           "NSPhotoLibraryUsageDescription": "Vextr použije jen fotky, které vybereš do nabídek, chatů nebo na svůj profil.",
           "NSCalendarsUsageDescription": "Vextr přidá domluvenou schůzku do tvého kalendáře, jen když na to klepneš.",
@@ -142,7 +142,7 @@
       },
       "sk": {
         "ios": {
-          "NSContactsUsageDescription": "Vextr súkromne porovná tvoje kontakty s kontaktmi ostatných a nájde tak ponuky od kamarátov a ich kamarátov.",
+          "NSContactsUsageDescription": "Vextr zistí, ktoré uložené čísla používajú Vextr, a nájde ponuky cez spoločné kontakty. Mená sa pri kontrole nikdy neposielajú.",
           "NSCameraUsageDescription": "Vextr používa fotoaparát na skenovanie QR kódov a fotenie do ponúk a chatov.",
           "NSPhotoLibraryUsageDescription": "Vextr použije len fotky, ktoré vyberieš do ponúk, chatov alebo na svoj profil.",
           "NSCalendarsUsageDescription": "Vextr pridá dohodnuté stretnutie do tvojho kalendára, len keď na to ťukneš.",

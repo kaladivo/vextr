@@ -151,7 +151,7 @@ export const en = {
       label: "Recovery phrase",
       placeholder: "twelve words separated by spaces",
       helper: "Nothing is sent to anyone until your saved data finishes loading.",
-      lostDevice: "A lost device keeps your account. Vextr cannot sign it out from here.",
+      lostDevice: "A lost device keeps your account. Vextr cannot sign it out remotely.",
       wordCount: "{count} of 12 words",
       paste: "Paste",
       submit: "Restore",
@@ -188,7 +188,7 @@ export const en = {
       },
       nothingFound: {
         title: "Nothing found yet",
-        body: "Sync servers have not returned any saved data for these words yet. Wait a bit longer if you used Vextr elsewhere. Starting fresh means old offers, chats, clubs, blocks, and excluded contacts cannot be restored, and old offers may stay visible for up to 14 days without answers.",
+        body: "Sync servers have not returned saved data for these words yet. Wait longer if you used Vextr elsewhere. Starting fresh cannot restore old offers, chats, clubs, blocks, or excluded contacts, and old offers may stay visible for up to 14 days without answers.",
         keepWaiting: "Keep waiting",
         startFresh: "Start fresh",
       },
@@ -198,7 +198,7 @@ export const en = {
           "Your earlier blocks could not be restored, so nobody is selected. Your offers go only through people you choose now, and friends you leave out are removed.",
         button: "Choose people",
         pickerNote:
-          "Everyone you do not choose stays left out, and friends among them are removed.",
+          "Everyone you do not choose stays left out, and any friends among them are removed.",
         skip: "Continue without anyone",
       },
       error: {
@@ -233,7 +233,7 @@ export const en = {
       club: {
         title: "Join a club",
         gives: "Shows you what a whole group offers",
-        needs: "Needs the link or QR code of the club",
+        needs: "Needs a club link or QR code",
       },
     },
     phone: {
@@ -242,7 +242,7 @@ export const en = {
       privacyNotice:
         "Prelude sends your one text code for the verifier, so Prelude sees your phone number and gives no fixed time for deleting it.",
       directoryNotice:
-        "The verifier sees your number while checking it and does not store it, keeping only a coded limit counter. It can work out which numbers use Vextr, and answers which of your contacts use Vextr without seeing who you ask about. The two directories never get your number.",
+        "The verifier sees your number while checking it and does not store it, keeping only a coded limit counter. It can tell which numbers use Vextr, and checks your contacts without seeing who you ask about. The two directories never get your number.",
       countryLabel: "Country",
       countryHelper: "Available for Czechia and Slovakia for now.",
       countries: {
@@ -293,7 +293,7 @@ export const en = {
     contacts: {
       explainer: {
         title: "Find people you know",
-        body: "Vextr checks which saved numbers use Vextr and connects you through shared contacts. Names stay on your device, and numbers are coded before lookup.",
+        body: "Vextr checks which saved numbers use Vextr and connects you through shared contacts. Names are never sent in the lookup, and numbers are coded before lookup.",
         allow: "Allow contacts",
         skip: "Skip for now",
       },
@@ -489,7 +489,7 @@ export const en = {
       },
       waiting: {
         title: "Waiting for {name}",
-        body: "You will be friends once {name}'s app answers. If it takes long, ask for a new link. Each link works for one person.",
+        body: "You will be friends once {name}'s app answers. If it takes a while, ask for a new link. Each link works for one person.",
         pasteNew: "Paste a new link",
       },
       success: {
@@ -502,7 +502,7 @@ export const en = {
       },
       errors: {
         invalidCode: "This is not a Vextr invite. Ask your friend for their code or link.",
-        expiredCode: "This invite was good for one day. Ask your friend for a new one.",
+        expiredCode: "This invite expired after one day. Ask your friend for a new one.",
         noLink: "Open your invitation link again.",
         ownCode: "That is your own code. Scan a friend's code instead.",
         blocked: "You blocked this person. Unblock them in People first.",
@@ -989,7 +989,7 @@ export const en = {
       },
       nobody: "Nobody yet.",
       nobodyWarning:
-        "Nobody can get this offer yet. Save it now, and it goes out by itself once you add a friend.",
+        "Nobody can get this offer yet. Save it now, and it goes out automatically once you add a friend.",
       fewFriendsWarning:
         "With fewer than 5 friends, they may guess this offer is from you.",
       clubsHeading: "Clubs",
@@ -1000,7 +1000,7 @@ export const en = {
       clubsHelper: "Also share this offer in selected clubs.",
       excludedHeading: "Contacts left out",
       excludedNote:
-        "Offers do not go through these contacts. They may still see one another way, for example through a club or another contact you share. Leaving out is not blocking.",
+        "Offers do not go through these contacts. They may still see an offer another way, such as through a club or another shared contact. Leaving someone out is not blocking.",
       excludedFromFriends: "They do not get this offer.",
       editExcluded: "Edit",
       directoryLine:
@@ -1021,7 +1021,7 @@ export const en = {
         retrying: "Retrying",
         waitingConnection: "Waiting for connection",
         nobodyYet: "Nobody gets it yet",
-        nobodyYetNote: "It goes out by itself once you add a friend.",
+        nobodyYetNote: "It goes out automatically once you add a friend.",
       },
     },
     myOffer: {
@@ -1134,7 +1134,7 @@ export const en = {
       tooLong: "This message is too long. Split it into two.",
       photoHelper: "Location data is removed before sending.",
       friendInvite: "Friend invitation from {name}",
-      clubInvite: "Invitation to the club {club}",
+      clubInvite: "Club invitation: {club}",
       photoFailed: "Could not load photo. Tap to try again.",
       dropPhotos: "Drop photos here",
       replyingTo: "Replying to {sender}",
@@ -1182,7 +1182,7 @@ export const en = {
       agreeTo: "Agree to {terms}",
       termsChanged:
         "The details just changed. Read them again before you agree.",
-      inOffer: "In the offer {value}",
+      inOffer: "In the offer: {value}",
       bitcoinWas: "{amount}, was\u00A0{was}",
       youSuggested: "You suggested: {terms}",
       theySuggested: "They suggested: {terms}",
@@ -1218,7 +1218,7 @@ export const en = {
         markDone: "Mark as done",
         change: "Suggest changes",
         keepAgreed: "Keep as agreed",
-        reviewChange: "Until you agree, nothing is agreed.",
+        reviewChange: "The terms changed. Nothing is agreed until you confirm.",
         reviewChangeAction: "Review",
       },
       sheet: {
@@ -1483,7 +1483,7 @@ export const en = {
     },
     blocked: {
       heading: "Blocked people",
-      note: "They get nothing from you directly, and nothing brings them back while they are blocked. After you unblock someone, you can be friends again through a new QR code or link.",
+      note: "Blocked people get no offers from you directly, and blocking here does not close existing chats. Unblocking someone does not reconnect you. Use a new QR code or link to become friends again.",
       empty: "Nobody is blocked.",
       unblock: "Unblock",
     },
@@ -1705,7 +1705,7 @@ export const en = {
         },
         recovery: {
           title: "How recovery works",
-          body: "Your 12 words restore your account, plus encrypted friends, offers, and chats as far as they were synced. Without them, nobody can recover your account.",
+          body: "Your 12 words restore your account, plus your friends, offers, and chats as far as they were synced. Without them, nobody can recover your account.",
         },
       },
       privacyTitle: "Privacy",
@@ -1715,7 +1715,7 @@ export const en = {
           title: "Other people on Vextr",
           body: "Others see how an offer reached them, never your name, photo, or number unless you both reveal it. Shared contacts or having fewer than 5 friends may still be enough to guess who posted it.",
           extra:
-            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with your number and lookup quota can check if you use Vextr or read that number's circle.",
+            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with lookup quota can check whether a confirmed number uses Vextr, or read any number's circle.",
         },
         smsProvider: {
           title: "SMS provider (Prelude)",

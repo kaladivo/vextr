@@ -140,7 +140,7 @@ export const sk: Copy = {
       label: "Obnovovacia fráza",
       placeholder: "dvanásť slov oddelených medzerou",
       helper: "Kým sa nenačítajú tvoje uložené dáta, nič sa nikam neposiela.",
-      lostDevice: "Stratené zariadenie má tvoj účet ďalej. Vextr ho odtiaľto odhlásiť nevie.",
+      lostDevice: "Na stratenom zariadení účet ostáva. Vextr ho na diaľku odhlásiť nevie.",
       wordCount: "{count} z 12 slov",
       paste: "Vložiť",
       submit: "Obnoviť",
@@ -185,17 +185,17 @@ export const sk: Copy = {
       },
       nothingFound: {
         title: "Zatiaľ nič nenájdené",
-        body: "Synchronizačné servery zatiaľ pre tieto slová nič nevrátili. Ak Vextr používaš aj inde, skús ešte chvíľu počkať. Ak začneš načisto, staré ponuky, chaty, kluby, blokácie a vyradené kontakty sa neobnovia a staré ponuky môžu ostať viditeľné až 14 dní bez odpovede.",
+        body: "Synchronizačné servery pre tieto slová zatiaľ nič nenašli. Ak Vextr používaš inde, skús ešte počkať. Začiatok načisto neobnoví staré ponuky, chaty, kluby, blokovanie ani vynechané kontakty a staré ponuky môžu ostať viditeľné až 14 dní bez odpovede.",
         keepWaiting: "Počkať dlhšie",
         startFresh: "Začať načisto",
       },
       reviewContacts: {
         title: "Vyber si ľudí znova",
         body:
-          "Predchádzajúce blokácie sa nepodarilo obnoviť, preto nie je nikto vybraný. Tvoje ponuky pôjdu len cez ľudí, ktorých teraz vyberieš, a nevybraní kamaráti sa odoberú.",
+          "Predchádzajúci zoznam blokovaných sa nepodarilo obnoviť, takže nikto nie je vybraný. Tvoje ponuky pôjdu len cez ľudí, ktorých teraz vyberieš, a kamarátov, ktorých nevyberieš, Vextr odoberie.",
         button: "Vybrať ľudí",
-        pickerNote: "Koho nevyberieš, ostane vyradený, a ak je to kamarát, odoberie sa.",
-        skip: "Nevybrať nikoho",
+        pickerNote: "Ľudia, ktorých nevyberieš, ostanú vynechaní, a kamarátov medzi nimi Vextr odoberie.",
+        skip: "Pokračovať bez výberu",
       },
       error: {
         title: "Nepodarilo sa spojiť so servermi",
@@ -226,7 +226,7 @@ export const sk: Copy = {
         gives: "Vedľa seba QR kódom, na diaľku odkazom",
       },
       club: {
-        title: "Pridať sa ku klubu",
+        title: "Pridať sa do klubu",
         gives: "Ukáže ti ponuky celej skupiny",
         needs: "Potrebuješ odkaz alebo QR kód klubu",
       },
@@ -237,7 +237,7 @@ export const sk: Copy = {
       privacyNotice:
         "Prelude pošle jeden overovací SMS kód pre overovač, takže tvoje telefónne číslo vidí a nestanovuje pevnú dobu, kedy ho zmaže.",
       directoryNotice:
-        "Overovač tvoje číslo pri kontrole vidí a neukladá ho, drží si len zakódované počítadlo pre limity. Dokáže zistiť, ktoré čísla používajú Vextr, a bez toho, aby videl dopytované kontakty, odpovedá, ktoré z nich Vextr používajú. Oba adresáre tvoje číslo nikdy nedostanú.",
+        "Overovač tvoje číslo vidí pri kontrole, neukladá ho a drží si len zakódované počítadlo limitov. Vie zistiť, ktoré čísla používajú Vextr, a overí tvoje kontakty bez toho, aby videl, na koho sa pýtaš. Oba adresáre tvoje číslo nikdy nedostanú.",
       countryLabel: "Krajina",
       countryHelper: "Zatiaľ funguje pre Česko a Slovensko.",
       countries: {
@@ -288,7 +288,7 @@ export const sk: Copy = {
     contacts: {
       explainer: {
         title: "Nájdi ľudí, ktorých poznáš",
-        body: "Vextr zistí, ktoré uložené čísla používajú Vextr, a prepojí ťa cez spoločné kontakty. Mená ostávajú len v tvojom zariadení a čísla sa pred odoslaním zakódujú.",
+        body: "Vextr zistí, ktoré uložené čísla používajú Vextr, a prepojí ťa cez spoločné kontakty. Mená sa pri kontrole nikdy neposielajú a čísla sa pred odoslaním zakódujú.",
         allow: "Povoliť kontakty",
         skip: "Preskočiť",
       },
@@ -472,30 +472,30 @@ export const sk: Copy = {
       friendScans: "Druhá strana na kód namieri telefón.",
       scanWithCamera: "Naskenovať kód fotoaparátom",
       orSendLink: "Alebo pošli tento odkaz",
-      haveLink: "Vložiť odkaz od kamaráta",
+      haveLink: "Vložiť pozvánkový odkaz",
       noCamera: "Tento prehliadač nemá prístup k fotoaparátu. Vlož namiesto toho odkaz.",
       newCode: "Nový kód",
-      createCode: "Vytvoriť môj kód",
+      createCode: "Vytvoriť svoj kód",
       addAnother: "Pridať ďalšie",
       alreadyFriends: "Ty a {name} ste kamaráti",
-      shareLink: "Zdieľať môj odkaz",
-      copyLink: "Kopírovať môj odkaz",
+      shareLink: "Zdieľať svoj odkaz",
+      copyLink: "Kopírovať svoj odkaz",
       scanPrompt: "Namier fotoaparát na kamarátsky alebo klubový QR kód.",
       cameraDenied:
         "Prístup k fotoaparátu je vypnutý. Povoľ ho v nastaveniach zariadenia, alebo vlož pozvánkový odkaz.",
       cameraBlocked:
-        "Povoľ tejto stránke v prehliadači fotoaparát, alebo vlož odkaz od kamaráta.",
-      pasteLinkLabel: "Odkaz od kamaráta",
+        "Povoľ tejto stránke v prehliadači fotoaparát, alebo vlož pozvánkový odkaz.",
+      pasteLinkLabel: "Pozvánkový odkaz",
       pasteLinkPlaceholder: "https://...",
       pasteSubmit: "Overiť odkaz",
       confirm: {
         title: "Pridať kontakt {name} medzi kamarátov?",
-        yourNicknameLabel: "Ako si kontakt uložíš",
+        yourNicknameLabel: "Uložiť pod menom",
         myNicknameLabel: "Ako sa ukážeš ty",
         addButton: "Pridať kamaráta",
       },
       waiting: {
-        title: "Čaká sa na kontakt {name}",
+        title: "Čakáme na odpoveď: {name}",
         body: "Kamarátmi budete, hneď ako odpovie aplikácia druhej strany. Ak to trvá dlho, popros o nový odkaz. Každý platí len pre jedného človeka.",
         pasteNew: "Vložiť nový odkaz",
       },
@@ -509,7 +509,7 @@ export const sk: Copy = {
       },
       errors: {
         invalidCode: "Toto nie je pozvánka z aplikácie Vextr. Popros o kód alebo odkaz.",
-        expiredCode: "Táto pozvánka platila jeden deň. Popros o novú.",
+        expiredCode: "Táto pozvánka už vypršala, platila jeden deň. Popros o novú.",
         noLink: "Otvor odkaz s pozvánkou znova.",
         ownCode: "Toto je tvoj vlastný kód. Naskenuj kód niekoho iného.",
         blocked:
@@ -1174,7 +1174,7 @@ export const sk: Copy = {
       tooLong: "Správa je príliš dlhá. Rozdeľ ju na dve.",
       photoHelper: "Údaje o polohe pred odoslaním odstránime.",
       friendInvite: "Pozvánka medzi kamarátov: {name}",
-      clubInvite: "Pozvánka do klubu {club}",
+      clubInvite: "Klubová pozvánka: {club}",
       photoFailed: "Fotku sa nepodarilo načítať. Ťukni pre opakovanie.",
       dropPhotos: "Sem pretiahni fotky",
       replyingTo: "Odpoveď pre: {sender}",
@@ -1222,7 +1222,7 @@ export const sk: Copy = {
       agreeTo: "Súhlasím: {terms}",
       termsChanged:
         "Podmienky sa práve zmenili. Skôr než potvrdíš súhlas, prečítaj si ich znova.",
-      inOffer: "V\u00A0ponuke {value}",
+      inOffer: "V\u00A0ponuke: {value}",
       bitcoinWas: "{amount}, predtým\u00A0{was}",
       youSuggested: "Tvoj návrh: {terms}",
       theySuggested: "Návrh druhej strany: {terms}",
@@ -1258,7 +1258,7 @@ export const sk: Copy = {
         markDone: "Označiť ako hotové",
         change: "Zmeniť",
         keepAgreed: "Nechať pôvodné",
-        reviewChange: "Kým nepotvrdíš súhlas, nič nie je dohodnuté.",
+        reviewChange: "Podmienky sa zmenili. Kým ich nepotvrdíš, nič nie je dohodnuté.",
         reviewChangeAction: "Skontrolovať",
       },
       sheet: {
@@ -1365,7 +1365,7 @@ export const sk: Copy = {
       waiting: "Žiadosť o odhalenie odoslaná. Čakáme na druhú stranu.",
       sharingIsFinal: "Odoslané údaje už nejde vziať späť.",
       askIsFinal: "Keď druhá strana súhlasí, tvoje údaje sa hneď odošlú. Žiadosť nejde vziať späť.",
-      youAsked: "Chceš si vymeniť: {fields}.",
+      youAsked: "Žiadaš o výmenu: {fields}.",
       incoming: {
         title: "Žiadosť o odhalenie",
         body: "Druhá strana si chce vymeniť: {fields}.",
@@ -1460,7 +1460,7 @@ export const sk: Copy = {
     addFriend: "Pridať kamaráta",
     moreWays: "Ďalšie spôsoby, ako pridať ľudí",
     inviteMessage:
-      "Pridaj si ma na Vextr, trhu medzi kamarátmi a ľuďmi, ktorých poznajú. Odkaz platí raz a jeden deň: {link}",
+      "Pridaj si ma v aplikácii Vextr, na trhu medzi kamarátmi a ľuďmi, ktorých poznajú. Odkaz platí raz, jeden deň: {link}",
     clubs: {
       heading: "Kluby",
       empty: {
@@ -1526,7 +1526,7 @@ export const sk: Copy = {
     },
     blocked: {
       heading: "Blokovaní ľudia",
-      note: "Priamo od teba nič nedostanú a kým sú blokovaní, nič ich nevráti späť. Po odblokovaní sa môžete znova prepojiť novým QR kódom alebo odkazom.",
+      note: "Blokovaní ľudia od teba nedostávajú ponuky napriamo. Blokovanie tu nezavrie už otvorené chaty a samotné odblokovanie vás neprepojí. Znova sa môžete prepojiť novým QR kódom alebo odkazom.",
       empty: "Nikoho neblokuješ.",
       unblock: "Odblokovať",
     },
@@ -1549,7 +1549,7 @@ export const sk: Copy = {
     me: {
       heading: "Ja",
       helper:
-        "Kamaráti, ktorých si pridáš cez QR kód alebo odkaz, uvidia tvoje meno. Ostatní len to, čo odhalíš v chate. V ponukách sa nikdy neukazuje.",
+        "Kamaráti, ktorých si pridáš cez QR kód alebo odkaz, uvidia tvoje meno. Ostatní len to, čo odhalíš v chate. Na ponukách sa nič z toho neukazuje.",
       nameLabel: "Meno",
       namePlaceholder: "Tvoje meno",
       photoLabel: "Fotka",
@@ -1752,7 +1752,7 @@ export const sk: Copy = {
         },
         recovery: {
           title: "Ako funguje obnova",
-          body: "Tvojich 12 slov obnoví účet a zašifrovaných kamarátov, ponuky aj chaty do tej miery, ako sa stihli synchronizovať. Bez nich účet nikto neobnoví.",
+          body: "Tvojich 12 slov obnoví účet a tvojich kamarátov, ponuky aj chaty do tej miery, ako sa stihli synchronizovať. Bez nich účet nikto neobnoví.",
         },
       },
       privacyTitle: "Súkromie",
@@ -1762,7 +1762,7 @@ export const sk: Copy = {
           title: "Ostatní ľudia používajúci Vextr",
           body: "Ostatní vidia len to, kadiaľ sa k nim ponuka dostala, nikdy tvoje meno, fotku ani číslo, kým si ich obe strany neodhalia. Spoločné kontakty alebo menej než 5 kamarátov však môžu stačiť na to, aby spoznali, kto ju pridal.",
           extra:
-            "Dvaja kamaráti, ktorí ťa poznajú pod rôznymi údajmi, napríklad podľa čísla a podľa npub, môžu zistiť, že oba patria tebe. Ktokoľvek má tvoje číslo a voľný limit vyhľadávania, môže zistiť, že používaš Vextr, alebo čítať okruh toho čísla.",
+            "Dvaja kamaráti, ktorí ťa poznajú pod rôznymi údajmi, napríklad podľa čísla a podľa npub, môžu zistiť, že oba patria tebe. Ktokoľvek s voľným limitom dopytov môže overiť, či potvrdené číslo používa Vextr, alebo čítať okruh ľubovoľného čísla.",
         },
         smsProvider: {
           title: "Poskytovateľ SMS (Prelude)",
