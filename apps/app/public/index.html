@@ -8,6 +8,83 @@
     <meta name="referrer" content="no-referrer" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>%WEB_TITLE%</title>
+    <meta name="description" content="Trade bitcoin, things, and services with friends and friends of friends. See how you are connected, stay hidden until you both agree to reveal." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vextr" />
+    <meta property="og:title" content="Vextr: someone you know knows someone" />
+    <meta property="og:description" content="A local market for bitcoin, things, and services among friends and the people they know. Open source, no fees, phone number optional." />
+    <meta property="og:image" content="https://app.vextr.roguedave.codes/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Hidden paper-cut figures standing behind a friendly market stall with bitcoin, books, a plant, a teapot, and scissors, next to the Vextr name." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #0a0a0a;
+        }
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+
+      #opening {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        color: #141414;
+      }
+      #root:not(:empty) + #opening {
+        display: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        #opening {
+          color: #f7f7f4;
+        }
+      }
+
+      a {
+        color: inherit;
+      }
+      :focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+      input:focus-visible,
+      textarea:focus-visible,
+      :is(h1, h2, h3, [role="heading"]):focus-visible {
+        outline: none;
+      }
+      * {
+        scrollbar-width: thin;
+      }
+      html,
+      body {
+        overscroll-behavior-y: contain;
+      }
+      [data-testid="skip"]:not(:focus) {
+        opacity: 0 !important;
+        pointer-events: none;
+      }
+      [data-buttons="row"] > * {
+        flex: 1 1 auto !important;
+        min-height: 48px !important;
+      }
+      [data-buttons="row"] > :first-child:nth-last-child(n + 3) {
+        flex-basis: 100% !important;
+      }
+    </style>
   </head>
   <body>
     <noscript>Vextr needs JavaScript.</noscript>

@@ -129,7 +129,8 @@ export function RowsPart() {
           when="17:38"
           preview="Dal jsem do obchodu pondělí 17:30, pět opravdu nestíhám."
           state={{ mark: "todo", text: "Trade: review proposal", tone: "todo" }}
-          unread="1 unread message"
+          unread={1}
+          unreadLabel="1 unread message"
           onPress={nothing}
         />
         <ChatRow

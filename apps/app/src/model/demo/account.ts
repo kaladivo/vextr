@@ -46,7 +46,10 @@ export const account: AccountModel = {
   async setNotifications(on) {
     const { access } = getState().notifications;
     if (on && access === "denied") return fail("denied");
-    update(({ notifications }) => ({ notifications: { ...notifications, isOn: on, access: on ? "allowed" : access } }));
+    update(({ notifications, setup }) => ({
+      notifications: { ...notifications, isOn: on, access: on ? "allowed" : access },
+      setup: on ? setup.filter(({ type }) => type !== "notifications") : setup,
+    }));
     return done;
   },
   setNoticeType(type, on) {

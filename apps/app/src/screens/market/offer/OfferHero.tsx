@@ -33,7 +33,7 @@ export function OfferHero({
   return (
     <View>
       {offer.photos.length > 0 ? (
-        <Photos offerId={offer.id} photos={offer.photos} width={width} height={height} />
+        <OfferPhotos offerId={offer.id} photos={offer.photos} width={width} height={height} />
       ) : (
         <Person offer={offer} personHeight={personHeight} hasTools={tools !== undefined} />
       )}
@@ -43,7 +43,8 @@ export function OfferHero({
   );
 }
 
-function Photos({
+/** One photo after the other, and a tap opens them all. */
+export function OfferPhotos({
   offerId,
   photos,
   width,

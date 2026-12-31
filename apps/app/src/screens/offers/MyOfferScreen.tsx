@@ -15,7 +15,9 @@ import { AnswerRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
+import { OfferPhotos } from "@/screens/market/offer/OfferHero";
 import { useHasAside } from "@/screens/market/offer/useHasAside";
+import { usePane } from "@/ui/theme";
 import { usesMouse } from "@/ui/usesMouse";
 import { Requests } from "./Requests";
 import { StatusRow, useOfferStatus } from "./SendingRow";
@@ -41,10 +43,17 @@ export function MyOfferScreen({ id }: { readonly id: string }) {
   );
 }
 
+const COLUMN = 560;
+const ASIDE = 256;
+const GAP = 20;
+
 function Loaded({ offer }: { readonly offer: MyOffer }) {
   const { t } = useI18n();
   const back = useDetailBack("/my-offers");
   const hasAside = useHasAside();
+  const { width, left, right } = usePane();
+  const room = width - left - right;
+  const mainWidth = hasAside ? room - ASIDE - GAP : Math.min(room, COLUMN);
   const { status } = offer;
   const header = <BackHeader title={t("newOffer.myOffer.title")} onBack={back} />;
   const state = status !== "active" && (
@@ -52,9 +61,15 @@ function Loaded({ offer }: { readonly offer: MyOffer }) {
       {t(status === "ended" ? "offerDetail.footer.endedNote" : "market.card.paused")}
     </Text>
   );
+  const { id, photos } = offer;
   const lines = (
     <>
       {state}
+      {photos.length > 0 && status !== "ended" && (
+        <View style={styles.photos}>
+          <OfferPhotos offerId={id} photos={photos} width={mainWidth} height={208} />
+        </View>
+      )}
       <Lines offer={offer} />
       {status !== "ended" && (
         <Text variant="meta" colour="ink2" style={styles.hint}>
@@ -317,10 +332,11 @@ function Actions({ offer: { id, status, endsAt } }: { readonly offer: MyOffer })
 const Buttons = ({ children }: { readonly children: ReactNode }) => <View style={styles.buttons}>{children}</View>;
 
 const styles = StyleSheet.create({
-  columns: { flexDirection: "row", alignItems: "flex-start", gap: 20 },
+  columns: { flexDirection: "row", alignItems: "flex-start", gap: GAP },
   main: { flex: 1, minWidth: 0 },
-  aside: { width: 256, flexShrink: 0, marginTop: -10 },
+  aside: { width: ASIDE, flexShrink: 0, marginTop: -10 },
   state: { paddingHorizontal: 4, paddingBottom: 8 },
+  photos: { paddingBottom: 10 },
   hint: { paddingTop: 10, paddingHorizontal: 4 },
   after: { paddingTop: 16 },
   atTop: { paddingTop: 10 },

@@ -16,7 +16,11 @@ export function Switch({ on }: Props) {
       style={[
         styles.switch,
         smooth,
-        { transitionProperty: "backgroundColor", backgroundColor: colours[on ? "ink" : "ink2"] },
+        {
+          transitionProperty: ["backgroundColor", "borderColor"],
+          backgroundColor: on ? colours.ink : colours.page,
+          borderColor: colours[on ? "ink" : "ink2"],
+        },
       ]}
     >
       <Animated.View
@@ -24,8 +28,8 @@ export function Switch({ on }: Props) {
           styles.knob,
           smooth,
           {
-            transitionProperty: "transform",
-            backgroundColor: colours.page,
+            transitionProperty: ["backgroundColor", "transform"],
+            backgroundColor: colours[on ? "page" : "ink2"],
             transform: [{ translateX: on ? 20 : 0 }],
           },
         ]}
@@ -57,7 +61,7 @@ export function Checkbox({ on }: Props) {
 }
 
 const styles = StyleSheet.create({
-  switch: { width: 50, height: 30, borderRadius: 15, padding: 3, flexShrink: 0 },
+  switch: { width: 50, height: 30, borderRadius: 15, borderWidth: 2, padding: 1, flexShrink: 0 },
   knob: { width: 24, height: 24, borderRadius: 12 },
   radio: { width: 24, height: 24, borderRadius: 12, flexShrink: 0 },
   box: {

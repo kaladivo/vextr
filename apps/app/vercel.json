@@ -9,7 +9,7 @@
       "src": "/.*",
       "headers": {
         "Cache-Control": "public, max-age=0, must-revalidate",
-        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-Rpmxwltlfme8WzVMuwiKY7VgrlVoM5dc8GMiTqaLo3M='; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https: wss: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-Rpmxwltlfme8WzVMuwiKY7VgrlVoM5dc8GMiTqaLo3M=' 'sha256-+j/MF0pug0ZakB01IaSSREt6IbGv36UErPRM5cMRA54='; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https: wss: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
         "Strict-Transport-Security": "max-age=63072000",
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",

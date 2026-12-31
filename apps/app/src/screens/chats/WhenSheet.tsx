@@ -164,7 +164,7 @@ function Days({ chosen, onChoose }: { readonly chosen: Date; readonly onChoose: 
       <View style={styles.week} aria-hidden>
         {days.slice(0, 7).map((day) => (
           <Text key={day.getTime()} variant="meta" colour="ink2" centred cap={1.3} style={styles.cell}>
-            {weekday(format.weekdayTime(toSeconds(day)))}
+            {format.weekday(toSeconds(day))}
           </Text>
         ))}
       </View>
@@ -189,9 +189,6 @@ function Days({ chosen, onChoose }: { readonly chosen: Date; readonly onChoose: 
 const pageOf = (first: Date, day: Date) =>
   Math.max(0, Math.floor(Math.round((day.getTime() - first.getTime()) / 86_400_000) / (WEEKS * 7)));
 
-/** "Mon" of "Mon 17:30" */
-const weekday = (weekdayTime: string) => weekdayTime.split("\u00a0")[0];
-
 function Day({
   day,
   isChosen,
@@ -212,7 +209,7 @@ function Day({
     <Touch
       role="radio"
       aria-checked={isChosen}
-      aria-label={`${weekday(format.weekdayTime(at))} ${format.day(at)}`}
+      aria-label={`${format.weekday(at)} ${format.day(at)}`}
       disabled={isPast}
       onPress={() => onChoose(day)}
       style={[

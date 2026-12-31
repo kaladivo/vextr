@@ -1,5 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { type RefObject, useState } from "react";
+import { type Dispatch, type RefObject, type SetStateAction, useState } from "react";
 import { Platform, ScrollView, StyleSheet, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "@/i18n";
@@ -17,7 +17,7 @@ import { Text } from "@/ui/Text";
 import { radius, space, useColours, useRoom } from "@/ui/theme";
 import { TARGET, Touch } from "@/ui/Touch";
 import type { DraftState } from "./draft";
-import { previewWords } from "./words";
+import { chatName, previewWords } from "./words";
 
 /** The middle of the cross on a photo, from its corner. */
 const REMOVE_AT = 18;
@@ -26,16 +26,19 @@ const OUTSIDE = TARGET / 2 - REMOVE_AT;
 
 /** Everything at the bottom of an open chat: the answered message, the photos that wait, and the text. */
 export function ComposerArea({
-  chat: { id, person },
+  chat,
   draft,
   fieldRef,
   onFocusChange,
+  setSending,
 }: {
   readonly chat: Chat;
   readonly draft: DraftState;
   readonly fieldRef: RefObject<TextInputInstance | null>;
   readonly onFocusChange: (focused: boolean) => void;
+  readonly setSending: Dispatch<SetStateAction<readonly PickedPhoto[]>>;
 }) {
+  const { id } = chat;
   const i18n = useI18n();
   const { t } = i18n;
   const insets = useSafeAreaInsets();
@@ -55,21 +58,19 @@ export function ComposerArea({
   };
   const isDragging = useFileDrop(add, useIsFocused());
 
-  const sendPhotos = async () => {
-    const results = await Promise.all(
-      photos.map(async (photo) => ({ photo, sent: await model.chats.sendPhoto(id, photo) })),
-    );
-    for (const { photo, sent } of results) {
-      if (sent.ok) continue;
-      photoProblem(sent.reason);
-      setPhotos([photo]);
-    }
+  const sendPhoto = async (photo: PickedPhoto) => {
+    setSending((sending) => [...sending, photo]);
+    const sent = await model.chats.sendPhoto(id, photo);
+    setSending((sending) => sending.filter((other) => other !== photo));
+    if (sent.ok) return;
+    photoProblem(sent.reason);
+    setPhotos([photo]);
   };
   const send = () => {
     setProblem(null);
     if (photos.length > 0) {
       setPhotos([]);
-      void sendPhotos();
+      for (const photo of photos) void sendPhoto(photo);
     }
     if (text.trim() !== "") {
       const sent = model.chats.sendText(id, text, replyTo?.id ?? null);
@@ -86,7 +87,7 @@ export function ComposerArea({
     else setIsPicking(true);
   };
 
-  const sender = replyTo?.mine ? t("chats.chat.you") : (person.known?.name ?? t("chats.hiddenName"));
+  const sender = replyTo?.mine ? t("chats.chat.you") : chatName(i18n, chat);
   return (
     <View style={{ paddingBottom: insets.bottom }}>
       {isDragging && <DropHere />}

@@ -31,7 +31,8 @@ export function ChatLine({
       when={i18n.format.when(at)}
       preview={previewWords(i18n, preview)}
       state={noteWords(i18n, note, offer)}
-      {...(unread > 0 && { unread: i18n.t("chats.unreadA11y", { count: unread }) })}
+      unread={unread}
+      unreadLabel={unread > 0 ? i18n.t("chats.unreadA11y", { count: unread }) : undefined}
       href={href}
       selected={selected}
       onPress={() => onOpen(id)}

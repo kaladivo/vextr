@@ -139,9 +139,11 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
     >
       <Tile style={styles.notes}>
         <InfoRow icon="alert">{t("people.clubs.detail.shareNote")}</InfoRow>
-        <InfoRow icon="server" title={t("bringPeople.clubConfirm.relaysHeading")}>
-          {[...invite.relays, t("bringPeople.clubConfirm.relaysNote")].join("\n")}
-        </InfoRow>
+        {invite.relays.length > 0 && (
+          <InfoRow icon="server" title={t("bringPeople.clubConfirm.relaysHeading")}>
+            {[...invite.relays, t("bringPeople.clubConfirm.relaysNote")].join("\n")}
+          </InfoRow>
+        )}
       </Tile>
       <OpenInApp link={invite.appLink} />
       {hasFailed && <ErrorLine>{t("bringPeople.clubConfirm.errors.invalidLink")}</ErrorLine>}

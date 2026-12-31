@@ -86,8 +86,8 @@ export const createFormat = (language: Language, t: Translate) => {
     time,
     /** 9 Jan, 9. 1. */
     day,
-    /** Mon 17:30 */
-    weekdayTime: (at: Seconds) => `${weekday(at)}${NBSP}${time(at)}`,
+    /** Mon */
+    weekday,
     /** Mon 4 Jan, 17:30 */
     dayTime: (at: Seconds) => `${weekday(at)} ${day(at)}${language === "en" ? "," : ""} ${time(at)}`,
     /** In a list of chats: the time today, the day this year, the day and the year before that. */

@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "@/i18n";
 import { type Photo, usePhoto } from "@/model";
 import { fit } from "@/screens/shared/photos/fit";
-import { LightStatusBar } from "@/screens/shared/photos/LightStatusBar";
 import { SwipeToClose } from "@/screens/shared/photos/SwipeToClose";
 import { ZoomablePhoto } from "@/screens/shared/photos/ZoomablePhoto";
 import { IconButton } from "@/ui/IconButton";
@@ -17,14 +16,11 @@ type Props = { readonly photo: Photo; readonly onClose: () => void };
 /** One photo of a chat over everything else, dark in both themes. */
 export function PhotoViewer({ photo, onClose }: Props) {
   return (
-    <>
-      <LightStatusBar />
-      <Portal onRequestClose={onClose}>
-        <ThemeProvider mode="dark">
-          <Viewer photo={photo} onClose={onClose} />
-        </ThemeProvider>
-      </Portal>
-    </>
+    <Portal onRequestClose={onClose}>
+      <ThemeProvider mode="dark">
+        <Viewer photo={photo} onClose={onClose} />
+      </ThemeProvider>
+    </Portal>
   );
 }
 
