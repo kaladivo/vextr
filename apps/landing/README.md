@@ -1,0 +1,29 @@
+# Landing page
+
+The page at <https://vextr.roguedave.codes>: static HTML in English, Czech and Slovak, one style sheet and one small script. It loads nothing from other servers and sets no cookies.
+
+```sh
+bun run build      # into dist
+bun run preview    # builds and serves dist with the headers of vercel.json, on port 4173
+bun run check      # links, files, anchors, and nothing that the security policy would block
+bun run typecheck
+bun run share      # takes the pictures for shared links again, after a build
+```
+
+`share` needs a browser once: `bunx playwright-core install chromium-headless-shell`. Its pictures are kept in `share`, so a build needs no browser. Run it when the headline or the stall changes, then build again.
+
+| Where | What |
+|---|---|
+| `src/texts` | One file per language. A missing text fails the typecheck |
+| `src/site.ts` | The addresses of the page, the app and the repository |
+| `src/page.ts` | The HTML |
+| `src/style.css` | Layout, colours and movement |
+| `src/art` | The pictures. People, goods, icons and lamplight come from `apps/app`, so they change with the app |
+| `src/client` | The script: the crowd, the thread, and a hint about the visitor's language |
+| `scripts/build.ts` | Puts it together, with fonts cut down to the letters that the pages use |
+
+The page is complete without JavaScript. Only the long thread and the movement are missing then.
+
+On Vercel, set the root directory to `apps/landing` and include files outside of it. The rest is in `vercel.json`.
+
+The fonts are Unbounded and Schibsted Grotesk under the SIL Open Font License. The licences are published under `/licences`.
