@@ -9,10 +9,10 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "prebuild": "expo prebuild --clean",
-    "build:web": "expo export --platform web",
+    "build:web": "expo export --platform web && bun scripts/serviceWorker.ts",
     "preview:web": "expo serve",
     "test": "bun test ./src && bun test --timeout 30000 ./test",
-    "typecheck": "tsc && tsc -p test"
+    "typecheck": "tsc && tsc -p test && tsc -p src/serviceWorker"
   },
   "dependencies": {
     "@evolu/common": "8.30.0",

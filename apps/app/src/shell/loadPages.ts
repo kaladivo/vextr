@@ -5,7 +5,7 @@ import { useEffect } from "react";
 const SOON = 500;
 
 const loadPages = () => {
-  if (!navigator.onLine) return;
+  if (!navigator.onLine && !navigator.serviceWorker?.controller) return;
   for (const page of ctx.keys()) if (!page.startsWith("./dev-")) void ctx(page);
 };
 

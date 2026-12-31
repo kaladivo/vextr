@@ -2,9 +2,11 @@ import { useRouter } from "expo-router";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { model } from "@/model";
+import { hasOwnStorage, isInstalled } from "@/shell/install";
 import { Stall } from "@/ui/art/Scene";
 import { Button } from "@/ui/Button";
 import { Logo } from "@/ui/Logo";
+import { InfoRow } from "@/ui/Notes";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { StartFrame } from "./StartFrame";
@@ -35,6 +37,7 @@ export function WelcomeScreen() {
         <Text variant="large" colour="ink2" style={styles.promise}>
           {t("start.welcome.promise")}
         </Text>
+        {isInstalled && hasOwnStorage && <InfoRow icon="key">{t("account.install.startsEmpty")}</InfoRow>}
       </View>
     </StartFrame>
   );

@@ -67,9 +67,7 @@ export function createModel(config: Config, device: Device): Model {
     retryConnection: relays.reconnect,
     takeOver: () => void session.takeOver(),
     restart: device.restart,
-    async saved() {
-      await state.database.peek()?.saved();
-    },
+    saved: async () => (await state.database.peek()?.saved()) ?? true,
     useCamera: () => useValue(camera),
     async askForCamera() {
       camera.value = await device.camera.ask();

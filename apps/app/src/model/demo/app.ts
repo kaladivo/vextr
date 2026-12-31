@@ -23,7 +23,7 @@ export const app: AppModel = {
   },
   takeOver: unblock,
   restart: unblock,
-  async saved() {},
+  saved: async () => true,
 
   useCamera: () => useDemo(({ camera }) => camera),
   async askForCamera() {

@@ -6,10 +6,12 @@ const hashOf = (styles: string) => `'sha256-${new Bun.CryptoHasher("sha256").upd
 
 const policy = vercel.routes.map(({ headers }) => headers?.["Content-Security-Policy"]).find(Boolean);
 
-test("the security policy allows the styles of the page", async () => {
+test("the security policy allows the styles and the script of the page", async () => {
   const page = await Bun.file(join(import.meta.dir, "../public/index.html")).text();
   const [, styles = ""] = /<style>([^]+)<\/style>/.exec(page) ?? [];
   expect(policy).toContain(hashOf(styles));
+  const [, script = ""] = /<script>([^]+)<\/script>/.exec(page) ?? [];
+  expect(policy).toContain(`script-src 'self' 'wasm-unsafe-eval' ${hashOf(script)};`);
 });
 
 /** A new version of expo-image may need a new hash in vercel.json. */

@@ -5,6 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Me, useAbout, useBackedUp, useMe, usePreferences } from "@/model";
 import { MyPicture } from "@/shell/MyPicture";
+import { askToInstall, type InstallWay, useInstallWay } from "@/shell/install";
 import { useGoBack } from "@/shell/navigation";
 import { BackHeader, MainHeader } from "@/ui/Header";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -18,6 +19,7 @@ import { Touch } from "@/ui/Touch";
 import { Spread } from "../parts/Spread";
 import { shortNpub } from "../parts/shorten";
 import { viaKeys } from "./nostrWords";
+import { useInstallTitle } from "./InstallScreen";
 import { PhoneStatus } from "./PhoneStatus";
 import { useOpenPage } from "./useOpenPage";
 import { usePreferenceWords } from "./preferences";
@@ -118,6 +120,19 @@ function ValueRow(row: ComponentProps<typeof SettingsRow>) {
   );
 }
 
+function InstallRow({ way }: { readonly way: InstallWay }) {
+  const { isOpen, open } = useOpenPage();
+  const isAsked = way === "prompt";
+  return (
+    <SettingsRow
+      icon="phone"
+      label={useInstallTitle(way)}
+      {...(!isAsked && { href: "/account/install", selected: isOpen("/account/install") })}
+      onPress={isAsked ? askToInstall : () => open("/account/install")}
+    />
+  );
+}
+
 export function AccountScreen() {
   const { t } = useI18n();
   const { hasRail } = useRoom();
@@ -126,6 +141,7 @@ export function AccountScreen() {
   const preferenceWords = usePreferenceWords();
   const { version } = useAbout();
   const { isOpen, open } = useOpenPage();
+  const installWay = useInstallWay();
   const page = (icon: IconName, label: string, href: Extract<Href, string>) => ({
     icon,
     label,
@@ -149,6 +165,7 @@ export function AccountScreen() {
         <ValueRow {...page("key", t("account.recovery.title"), "/account/recovery-key")} value={<BackupState />} />
         <SettingsRow {...page("bell", t("account.notifications.title"), "/account/notifications")} />
         <SettingsRow {...page("server", t("account.network.title"), "/account/network")} />
+        {installWay && <InstallRow way={installWay} />}
       </Joined>
       <Joined>
         <ValueRow
