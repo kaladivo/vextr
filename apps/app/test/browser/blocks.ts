@@ -76,7 +76,10 @@ try {
   const idOf = (title: string) => offers.find((one) => one.title === title)?.id ?? "";
   step("three offers");
 
-  await visit(cyril, `/offer/${idOf("Kolo")}`);
+  // On a phone and from the market, so that the list gets shorter while the offer covers it.
+  await cyril.page.setViewportSize({ width: 390, height: 844 });
+  await visit(cyril, "/market");
+  await cyril.page.getByText("Kolo", { exact: true }).filter({ visible: true }).click();
   await press(cyril, "Další možnosti");
   await cyril.page.getByRole("menuitem", { name: "Nahlásit nabídku" }).click();
   expect(await cyril.page.getByRole("button", { name: "Nahlásit", exact: true }).isDisabled()).toBe(true);
@@ -87,6 +90,7 @@ try {
   await cyril.page.waitForURL("**/market");
   await see(cyril, "Lampa");
   expect(await cyril.page.getByText("Kolo", { exact: true }).filter({ visible: true }).count()).toBe(0);
+  await cyril.page.setViewportSize({ width: 1280, height: 720 });
   step("a reported offer is gone");
 
   await cyril.load();
@@ -116,7 +120,8 @@ try {
   expect(await cyril.page.getByText("Nahlášeno tebou").count()).toBe(2);
   await press(cyril, /Znovu ukázat, Kolo/);
   await cyril.page.getByRole("button", { name: /Znovu ukázat, Kolo/ }).waitFor({ state: "detached" });
-  await visit(cyril, "/blocked");
+  await visit(cyril, "/people");
+  await press(cyril, "Blokovaní lidé");
   await press(cyril, /Odblokovat, .*Lampa/);
   await cyril.page.getByRole("button", { name: /Odblokovat, .*Lampa/ }).waitFor({ state: "detached" });
   await visit(cyril, "/market");
