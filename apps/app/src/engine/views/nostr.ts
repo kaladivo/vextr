@@ -21,12 +21,11 @@ export function createNostrView({ state, device, nostr }: Parts) {
   const followsOf = viewOf((search: string): Follows => {
     const list = nostr.follows.list.value;
     if (list.state !== "ready") return list;
-    const blocked = new Set(state.friends.value.flatMap((friend) => (friend.blocked && friend.identifier ? [friend.identifier] : [])));
-    const rows = list.all.filter(({ name, npub, identifier }) => !blocked.has(identifier) && matches(search, [name, npub]));
+    const rows = list.all.filter(({ name, npub, identifier }) => !nostr.blocked.value.has(identifier) && matches(search, [name, npub]));
     return {
       state: "ready",
       rows: sorted(rows, byName).map(({ id, name, npub }) => ({ id, name, npub, chosen: nostr.chosen.value.has(id), isAdded: nostr.isAdded(id), isFriend: nostr.isFriend(id) })),
-      chosen: list.all.filter(({ id }) => nostr.chosen.value.has(id)).length,
+      chosen: nostr.toAdd.value.length,
     };
   });
 
