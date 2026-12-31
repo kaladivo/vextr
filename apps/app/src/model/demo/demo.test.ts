@@ -106,6 +106,12 @@ test("every footer, next step and note is in the market scenario", () => {
   );
 });
 
+test("a chat is found by everybody we have in common", () => {
+  load("market");
+  const found = read(() => demo.chats.useChats("Lucie")).chats.map(({ id }) => id);
+  assert.deepEqual(found, ["request-waiting", "left"]);
+});
+
 test("a new person becomes connected and sees offers", async () => {
   load("new");
   const { phone } = demo;

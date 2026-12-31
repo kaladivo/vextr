@@ -12,12 +12,12 @@ import { Text } from "@/ui/Text";
 /** How the offer reached me, whom I can ask about its author, and what to think of it. */
 export function OfferConnections({
   connections,
-  limit = Number.POSITIVE_INFINITY,
+  limit,
   hasPictures = true,
 }: {
   readonly connections: readonly Connection[];
-  /** The rest is behind "Show 3 more". */
-  readonly limit?: number;
+  /** The rest is behind "Show 3 more", unless it is only one. */
+  readonly limit: number;
   readonly hasPictures?: boolean;
 }) {
   const i18n = useI18n();
@@ -25,18 +25,19 @@ export function OfferConnections({
   const [asked, setAsked] = useState<FriendToAsk | null>(null);
   const [showsAll, setShowsAll] = useState(false);
   const isFriend = connections.some(({ via }) => via === "friend");
-  const rest = showsAll ? 0 : Math.max(0, connections.length - limit);
+  const rest = connections.length - limit;
+  const isFolded = !showsAll && rest > 1;
   return (
     <>
       <SectionHeading>{t("offerDetail.connection.heading")}</SectionHeading>
       <Connections
-        connections={rest > 0 ? connections.slice(0, limit) : connections}
+        connections={isFolded ? connections.slice(0, limit) : connections}
         words={(connection) => offerConnectionWords(i18n, connection)}
         note={t(isFriend ? "offerDetail.connection.friendStaysHidden" : "offerDetail.connection.nobodyVouches")}
         onAsk={setAsked}
         hasPictures={hasPictures}
       >
-        {rest > 0 && (
+        {isFolded && (
           <View style={styles.more}>
             <Row compact onPress={() => setShowsAll(true)} trailing={arrow}>
               <Text strong>{t("offerDetail.connection.showMore", { count: rest })}</Text>

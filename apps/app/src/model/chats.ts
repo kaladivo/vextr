@@ -46,11 +46,10 @@ export type ChatRow = {
   readonly note: ChatNote;
 };
 
-/** Everything a row shows that can be searched, also the friend or the club in its title. */
+/** Everything a row shows that can be searched, also the people and the clubs we have in common. */
 export const searchTextsOf = ({ offer, person, connections, preview }: ChatRow): readonly string[] => {
-  const [closest] = connections;
-  const connection = closest && "person" in closest ? closest.person.name : closest?.via === "club" ? closest.name : "";
-  return [offer.title, offer.text, person.known?.name ?? connection, preview.type === "text" ? preview.text : ""];
+  const inCommon = connections.flatMap((item) => ("person" in item ? item.person.name : item.via === "club" ? item.name : []));
+  return [offer.title, offer.text, person.known?.name ?? inCommon.join(" "), preview.type === "text" ? preview.text : ""];
 };
 
 export type ChatList = {

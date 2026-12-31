@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { offers as demoOffers } from "@/model/demo/data/offers";
+import { through } from "@/model/demo/data/people";
+import type { Connection } from "@/model/shared";
 import { NO_TERMS, type TradeTerms } from "@/model/trade";
 import { createFormat } from "./format";
 import { agreeWords, termLines, termWords } from "./tradeWords";
 import { createTranslate, type Language, keepTogether } from "./translate";
+import { reachWords } from "./words";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
 
@@ -80,4 +83,46 @@ test("a meeting has its date, and what changed is said only while an answer is d
     termLines(en, { offer: { ...offer, mine: false }, trade: { state, id: "1", by: "them", terms, previous, changed: ["time"] } }, null).find(({ term }) => term === "time");
   assert.equal(plain(timeIn("changed")?.was ?? ""), "Was Fri 1 Jan, 17:15");
   for (const state of ["agreed", "done"] as const) assert.partialDeepStrictEqual(timeIn(state), { changed: null, was: undefined });
+});
+
+test("a card names two people in common and counts the rest", () => {
+  const { friend, myNumber, friendOf, contact, bitcoiners } = through;
+  const [marek, tomas, sam, kuba] = ["marek", "tomas", "sam", "kuba"].map(friendOf) as [Connection, Connection, Connection, Connection];
+  const [eva, jana, lucie] = ["eva", "jana", "lucie"].map(contact) as [Connection, Connection, Connection];
+  const reads = (connections: readonly Connection[], ...expected: readonly [en: string, cs: string, sk: string]) =>
+    assert.deepEqual(
+      [en, cs, sk].map((language) => {
+        const { connection, more } = reachWords(language, connections);
+        return plain([connection, more].filter(Boolean).join(" "));
+      }),
+      expected,
+    );
+
+  reads([marek], "Also a friend of Marek", "Společný kamarád: Marek", "Spoločný kamarát: Marek");
+  const friends = ["Friends in common: Marek, Tomáš", "Společní kamarádi: Marek, Tomáš", "Spoloční kamaráti: Marek, Tomáš"] as const;
+  reads([marek, tomas], ...friends);
+  reads([marek, tomas, sam], `${friends[0]} +1 more`, `${friends[1]} +1 další`, `${friends[2]} +1 ďalšie`);
+  reads([marek, tomas, sam, kuba, eva], `${friends[0]} +3 more`, `${friends[1]} +3 další`, `${friends[2]} +3 ďalšie`);
+  reads([marek, tomas, eva], `${friends[0]} +1 shared number`, `${friends[1]} +1 společný kontakt`, `${friends[2]} +1 spoločný kontakt`);
+  reads([marek, tomas, eva, jana], `${friends[0]} +2 shared numbers`, `${friends[1]} +2 společné kontakty`, `${friends[2]} +2 spoločné kontakty`);
+  reads([marek, eva, bitcoiners], "Also a friend of Marek +2 more", "Společný kamarád: Marek +2 další", "Spoločný kamarát: Marek +2 ďalšie");
+  reads([marek, tomas, bitcoiners], `${friends[0]} +1 more`, `${friends[1]} +1 další`, `${friends[2]} +1 ďalšie`);
+
+  reads([eva], "You both have Eva's number", "Oba máte v kontaktech: Eva", "Obaja máte v kontaktoch: Eva");
+  const numbers = ["You both have numbers of Eva and Jana", "Oba máte v kontaktech: Eva, Jana", "Obaja máte v kontaktoch: Eva, Jana"] as const;
+  reads([eva, jana], ...numbers);
+  reads([eva, jana, lucie], `${numbers[0]} +1 shared number`, `${numbers[1]} +1 společný kontakt`, `${numbers[2]} +1 spoločný kontakt`);
+  reads([eva, jana, bitcoiners], `${numbers[0]} +1 more`, `${numbers[1]} +1 další`, `${numbers[2]} +1 ďalšie`);
+
+  reads([friend, marek, tomas], "Your friend +2 more", "Tvůj kamarád +2 další", "Tvoj kamarát +2 ďalšie");
+  const five = [eva, jana, lucie, contact("taxi"), contact("boss")];
+  reads([myNumber, ...five], "Has your number +5 shared numbers", "Má tvoje číslo +5 společných kontaktů", "Má tvoje číslo +5 spoločných kontaktov");
+  reads([bitcoiners], "In Brno Bitcoin klub", "Společný klub: Brno Bitcoin klub", "Spoločný klub: Brno Bitcoin klub");
+});
+
+test("the number of a friend in common is not counted as one more person", () => {
+  const { friendOf, contact } = through;
+  const both = [friendOf("marek"), friendOf("tomas"), contact("marek"), contact("eva")];
+  assert.equal(reachWords(en, both).more, "+1 shared number");
+  assert.equal(reachWords(en, [friendOf("marek"), contact("marek")]).more, undefined);
 });

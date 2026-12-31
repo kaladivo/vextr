@@ -101,8 +101,8 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
     }
   }
 
-  function connectionsOf({ readers }: ReceivedOffer): readonly Connection[] {
-    const connections = closestFirst(readers.map(({ route }) => route)).map(connectionOf);
+  function connectionsOf(routes: readonly StoredRoute[]): readonly Connection[] {
+    const connections = closestFirst(routes).map(connectionOf);
     // My circle and my mailbox are one connection.
     return [...new Map(connections.map((connection) => [JSON.stringify(connection), connection])).values()];
   }
@@ -124,7 +124,7 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
       ...summaryOf(offer),
       id: offerPubkey,
       avatar: avatarOf(offerPubkey),
-      connections: connectionsOf(received),
+      connections: connectionsOf(received.readers.map(({ route }) => route)),
       status: isForMe ? statusOf(offer, minute.value) : "ended",
       photo: first ? photos.photoOf(first) : null,
       age: ageOf(offer.publishedAt, today.value),

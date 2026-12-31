@@ -1,5 +1,5 @@
 import { type I18n, useI18n } from "@/i18n";
-import { offerConnectionWords, offerPaymentWords, placeWords, premiumWords, priceWords, sideWord } from "@/i18n/words";
+import { offerPaymentWords, placeWords, premiumWords, priceWords, reachWords, sideWord } from "@/i18n/words";
 import type { OfferCard as Offer } from "@/model";
 import { lookOf } from "@/ui/people/look";
 import { OfferCard, type OfferCardProps } from "@/ui/OfferCard";
@@ -15,12 +15,9 @@ const markOf = ({ t }: I18n, { status, chatId, saved }: Offer): OfferCardProps["
 
 /** The words of an offer. The page of an offer uses them, too. */
 export const offerWords = (i18n: I18n, offer: Offer) => {
-  const { t, format } = i18n;
-  const [closest, ...others] = offer.connections;
   return {
     look: lookOf(offer.avatar),
-    connection: closest ? offerConnectionWords(i18n, closest) : "",
-    more: others.length > 0 ? t("common.connection.more", { count: others.length }) : undefined,
+    ...reachWords(i18n, offer.connections),
     side: offer.side,
     type: offer.type,
     sideLabel: sideWord(i18n, offer),
@@ -29,7 +26,7 @@ export const offerWords = (i18n: I18n, offer: Offer) => {
     title: offer.title,
     text: offer.text,
     place: [placeWords(i18n, offer), offerPaymentWords(i18n, offer)].filter(Boolean).join(" · "),
-    age: format.age(offer.age),
+    age: i18n.format.age(offer.age),
   };
 };
 
