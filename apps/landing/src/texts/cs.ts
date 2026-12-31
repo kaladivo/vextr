@@ -49,7 +49,7 @@ export const cs: Texts = {
     offers: {
       label: "Krok 2",
       title: "Projdi nabídky",
-      text: "Procházej nabídky od kamarádů a jejich známých. Místo jména u každé uvidíš, kudy k tobě přišla.",
+      text: "Procházej nabídky od kamarádů a jejich známých. Místo jména u každé uvidíš, koho oba znáte.",
     },
     chat: {
       label: "Krok 3",
@@ -287,6 +287,11 @@ export const cs: Texts = {
     tomas: "Společný kamarád: Tomáš",
     jana: "Společný kamarád: Jana",
     evasNumber: "Oba máte v kontaktech: Eva",
+    tomasAndMarek: "Společní kamarádi: Tomáš, Marek",
+    janaAndMarek: "Společní kamarádi: Jana, Marek",
+    numbersOfEvaAndJana: "Oba máte v kontaktech: Eva, Jana",
+    threeMore: "+3 další",
+    twoSharedNumbers: "+2 společné kontakty",
   },
   sides: {
     sells: "Prodává",
