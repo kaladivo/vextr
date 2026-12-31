@@ -1,7 +1,7 @@
 import { InviteScreen } from "@/screens/start-people/bring/InviteScreen";
-import { useLinkFromAddress } from "@/screens/start-people/parts/useLinkFromAddress";
+import { linkFromAddress } from "@/screens/start-people/parts/linkFromAddress";
 
 /** Web address of an invite. Its content is behind the #, so no server ever sees it. */
 export default function ClubInviteRoute() {
-  return <InviteScreen link={useLinkFromAddress()} />;
+  return <InviteScreen link={linkFromAddress} />;
 }
