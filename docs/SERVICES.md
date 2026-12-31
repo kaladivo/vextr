@@ -83,7 +83,7 @@ Never use one seed for two services. A directory with the seed of the verifier w
 A phone must have exactly one spelling, or it gets several limits and several attestations, and a saved contact does not match the confirmed number. `packages/phone-numbers` decides which one, in the app and in the verifier, with the number plans of all countries from libphonenumber-js:
 
 - A zero stays only where the plan has it, as in Italy. An extension is cut off.
-- Argentine numbers always have the 9 of calls from abroad, Mexican ones never have the old 1.
+- Argentine numbers always have the 9 of calls from abroad, Mexican ones never have the old 1. Palestinian mobile numbers always have +970, although +972 reaches them, too.
 - A number that the plan does not know is refused. So is every number that is not mobile: landlines, toll-free, premium and shared cost numbers, and those without a country, such as satellite phones. Some countries, such as the United States, use the same numbers for landlines and mobile phones. These are accepted, and a landline gets no code.
 - Contacts may also be landlines. A number without a calling code is read as one of the country of the confirmed number, or else of the device.
 

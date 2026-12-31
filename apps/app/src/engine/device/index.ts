@@ -39,7 +39,7 @@ export const device: Device = {
   openSettings() {},
   openLink: (url) => void window.open(url, "_blank", "noopener"),
   // Firefox often says only the language, such as "sk".
-  region: getLocales()[0]?.regionCode ?? new Intl.Locale(navigator.language).maximize().region ?? null,
+  region: getLocales()[0]?.regionCode ?? new Intl.Locale(getLocales()[0]?.languageCode ?? "cs").maximize().region ?? null,
   languages: getLocales().map(({ languageCode }) => languageCode ?? ""),
   linkLanguage,
   isActive: () => document.visibilityState === "visible",

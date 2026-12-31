@@ -51,14 +51,21 @@ function read(typed: string, types: readonly Type[], country?: Country): E164 | 
   return phone && !phone.isNonGeographic() && types.includes(phone.getType()) ? phone.number as E164 : null;
 }
 
-/** Up to the first letter, because an extension after it belongs to a company line. */
+/**
+ * Up to the first letter, because an extension after it belongs to a company line.
+ * Czechs and Slovaks save each other's numbers without the plus, too.
+ */
 const digitsOf = (typed: string) =>
-  parseIncompletePhoneNumber(typed.match(/[+\p{Nd}][^\p{L},;#]*/u)?.[0] ?? "").replace(/^00/, "+");
+  parseIncompletePhoneNumber(typed.normalize("NFKC").match(/[+\p{Nd}][^\p{L},;#]*/u)?.[0] ?? "")
+    .replace(/^(00|(?=42[01]\d{9}$))/, "+");
 
 /** Many people write a zero that their country does not use, or no longer uses. */
 const withoutZero = ({ countryCallingCode, nationalNumber }: PhoneNumber) =>
   `+${countryCallingCode}${nationalNumber.replace(/^0/, "")}`;
 
-/** Two countries have a second way to write a mobile number for calls from abroad. Both reach the same phone. */
+/** Mexico, Argentina and Palestine have a second way to write a mobile number for calls from abroad. Both reach the same phone. */
 const withOneSpelling = (number: string) =>
-  number.replace(/^\+521(?=\d{10}$)/, "+52").replace(/^\+54(?=[1-3]\d{9}$)/, "+549");
+  number
+    .replace(/^\+521(?=\d{10}$)/, "+52")
+    .replace(/^\+54(?=[1-3]\d{9}$)/, "+549")
+    .replace(/^\+972(?=5[69]\d{7}$)/, "+970");

@@ -134,6 +134,7 @@ test.each([
   ["tel:+5215512345678", "invalid_identifier"],
   ["tel:+541123456789", "invalid_identifier"],
   ["tel:+3903471234567", "invalid_identifier"],
+  ["tel:+972592123456", "invalid_identifier"],
   // Premium, toll-free, a landline and a satellite phone.
   ["tel:+420900123456", "invalid_identifier"],
   ["tel:+18005550100", "invalid_identifier"],
