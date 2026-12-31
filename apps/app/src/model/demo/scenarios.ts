@@ -112,7 +112,7 @@ function full(): DemoState {
         { id: "phone-1", number: "+420 777 000 200", verified: true, isMain: true },
         { id: "phone-2", number: "+421 900 000 200", verified: false, isMain: false },
       ],
-      nostr: { npub: MY_NPUB, via: "signer", isReachable: true },
+      nostr: { npub: MY_NPUB, via: "signer", isReachable: true, isElsewhere: false },
     },
     notifications: {
       access: "allowed",
@@ -155,7 +155,7 @@ function trouble(): DemoState {
     lookup: { state: "verify again" },
     follows: { state: "failed", reason: "no answer" },
     myCode: { state: "expired", name: "Terka", link: "https://vextr.example/friend#own-1", expiresAt: now() - MINUTE },
-    me: { ...state.me, nostr: { npub: MY_NPUB, via: "signer", isReachable: false } },
+    me: { ...state.me, nostr: { npub: MY_NPUB, via: "signer", isReachable: false, isElsewhere: false } },
     photos: { ...state.photos, bike: failed("bike", "offline"), lamp: failed("lamp", "damaged") },
     hiddenCircles: [through.contact("taxi")],
   };

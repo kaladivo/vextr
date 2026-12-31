@@ -22,10 +22,16 @@ import { PrivateLists } from "./PrivateLists";
 
 const setChosen = (id: string, isChosen: boolean) => model.nostr.choose([id], isChosen);
 
-function FollowRow({ item: { id, name, npub, chosen, isFriend } }: ListRenderItemInfo<Follow>) {
+function FollowRow({ item: { id, name, npub, chosen, isAdded, isFriend } }: ListRenderItemInfo<Follow>) {
   const { t } = useI18n();
-  if (isFriend)
-    return <PersonRow picture={<Initials name={name} />} name={name} note={t("common.connection.directFriend")} />;
+  if (isFriend || isAdded)
+    return (
+      <PersonRow
+        picture={<Initials name={name} />}
+        name={name}
+        note={t(isFriend ? "common.connection.directFriend" : "people.friendDetail.notAddedYou")}
+      />
+    );
   return (
     <SwitchPerson
       id={id}
@@ -106,6 +112,7 @@ export function FollowsScreen() {
 
   const add = async () => {
     setIsAdding(true);
+    setFailure(null);
     const outcome = await model.nostr.addChosen();
     setIsAdding(false);
     if (outcome.ok) setAdded(outcome.value);
@@ -140,9 +147,14 @@ export function FollowsScreen() {
           </>
         )}
         {follows.state === "failed" && (
-          <ErrorLine>
-            {t(follows.reason === "offline" ? "everywhere.errors.network" : "bringPeople.nostr.error")}
-          </ErrorLine>
+          <>
+            <View style={styles.failed}>
+              <ErrorLine>
+                {t(follows.reason === "offline" ? "everywhere.errors.network" : "bringPeople.nostr.follows.noAnswer")}
+              </ErrorLine>
+            </View>
+            <PrivateLists />
+          </>
         )}
         {follows.state === "none" && (
           <>
@@ -195,5 +207,6 @@ export function FollowsScreen() {
 const styles = StyleSheet.create({
   intro: { paddingTop: 18 },
   none: { paddingHorizontal: 4, paddingBottom: 12 },
+  failed: { paddingBottom: 12 },
   count: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: 8 },
 });

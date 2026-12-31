@@ -18,14 +18,14 @@ function signedOut(problem: NostrProblem | null) {
 function signIn(via: NostrVia, link: string | null, problem: NostrProblem | null = null) {
   const { nostr: before } = getState();
   if (before.state === "signed out") extension = before.extension;
-  const waiting: NostrLogin = { state: "waiting", via, link };
+  const waiting: NostrLogin = { state: "waiting", via, link, page: null };
   update({ nostr: waiting });
   later(3000, () => {
     if (getState().nostr !== waiting) return;
     if (problem) return signedOut(problem);
     update(({ me }) => ({
       nostr: { state: "signed in", via, npub: MY_NPUB },
-      me: { ...me, nostr: { npub: MY_NPUB, via, isReachable: true } },
+      me: { ...me, nostr: { npub: MY_NPUB, via, isReachable: true, isElsewhere: false } },
     }));
     loadFollows();
   });
@@ -97,7 +97,9 @@ export const nostr: NostrModel = {
     if (chosen.length === 0) return fail("nobody chosen");
     if (status.offline) return fail("offline");
     const onVextr = chosen.filter((_, i) => i % 2 === 0);
+    const ids = new Set(chosen.map(({ id }) => id));
     update({
+      follows: { state: "ready", all: current.state === "ready" ? current.all.map((follow) => (ids.has(follow.id) ? { ...follow, chosen: false, isAdded: true } : follow)) : [] },
       people: [
         ...people,
         ...onVextr.map(({ id, name, npub }) => ({

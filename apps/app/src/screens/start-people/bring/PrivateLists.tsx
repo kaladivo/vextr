@@ -23,6 +23,7 @@ export function PrivateLists({ isLoading = false }: { readonly isLoading?: boole
           <Button small kind="text" label={t("common.actions.retry")} onPress={model.nostr.openPrivateLists} />
         </View>
       )}
+      {access === "elsewhere" && <InfoRow icon="alert" colour="warn">{t("account.me.signerElsewhere")}</InfoRow>}
       {!isLoading && <Linky />}
     </View>
   );

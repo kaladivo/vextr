@@ -477,6 +477,7 @@ export const sk: Copy = {
           other: "Vybraných {count} ľudí",
         },
         addSelected: "Pridať vybraných",
+        noAnswer: "Relaye Nostru neodpovedali. Skús to znova.",
         privateLists: {
           opening: "Keď sa podpisovacia aplikácia opýta, povoľ jej otvoriť tvoje súkromné zoznamy.",
           notOpened: "Súkromné zoznamy sa nepodarilo otvoriť.",
@@ -1632,6 +1633,8 @@ export const sk: Copy = {
       disconnectNostr: "Odpojiť",
       signerAway:
         "Podpisovacia aplikácia neodpovedá. Otvor ju, alebo sa pripoj znova.",
+      signerElsewhere:
+        "Nostr máš prepojený na inom zariadení. Aby tu fungoval celý, odpoj ho v účte a prepoj ho znova.",
       viaSigner: "Pripojené cez podpisovaciu aplikáciu",
       viaExtension: "Pripojené cez rozšírenie prehliadača",
       viaKey: "Pripojené pomocou kľúča",

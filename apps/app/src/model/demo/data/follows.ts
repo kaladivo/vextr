@@ -7,6 +7,7 @@ const follow = (name: string, id: string): Follow => ({
   name,
   npub: `npub1demo${id.padEnd(50, "x")}q8d`,
   chosen: name === "Sam" || name === "Hanka",
+  isAdded: false,
   isFriend: name === "Sam",
 });
 

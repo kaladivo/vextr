@@ -176,7 +176,7 @@ function MyNostr({ nostr }: Pick<Me, "nostr">) {
       </Row>
       {!nostr.isReachable && (
         <InfoRow icon="alert" colour="warn">
-          {t("account.me.signerAway")}
+          {t(nostr.isElsewhere ? "account.me.signerElsewhere" : "account.me.signerAway")}
         </InfoRow>
       )}
       <ConfirmSheet

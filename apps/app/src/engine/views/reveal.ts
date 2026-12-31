@@ -8,7 +8,6 @@ import { NotSet } from "../reveal";
 import { rowId } from "../storage/tables";
 
 export function createRevealView({ state, friends, chatsState, chats, reveal, directories, discovery, nostr }: Parts) {
-  const { tables } = state;
   const details = view(() => reveal.details.value);
   const find = (chatId: string) => chatsState.chats.peek().get(chatId);
 
@@ -63,10 +62,7 @@ export function createRevealView({ state, friends, chatsState, chats, reveal, di
       if (state.friends.peek().some((friend) => friend.blocked && friend.identifier && theirs.identifiers.includes(friend.identifier))) return fail("blocked");
       const name = typed.trim().slice(0, MAX_NAME) || theirs.name || theirs.phone?.number || "";
       batch(() => {
-        for (const known of theirs.identifiers) {
-          tables.contact.put(rowId(known), { identifier: known, name: tables.contact.get(rowId(known))?.name || name, leftOut: false });
-          friends.welcomeBack(known);
-        }
+        for (const known of theirs.identifiers) friends.addContact(known, name);
       });
       directories.lookUpAdded(theirs.identifiers.filter((known) => known.startsWith("tel:")));
       const follows = theirs.identifiers.filter((known) => known.startsWith("nostr:"));

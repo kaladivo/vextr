@@ -8,7 +8,7 @@ export type Me = {
   readonly name: string | null;
   readonly photo: Photo | null;
   readonly phones: readonly MyPhone[];
-  readonly nostr: { readonly npub: string; readonly via: NostrVia; readonly isReachable: boolean } | null;
+  readonly nostr: { readonly npub: string; readonly via: NostrVia; readonly isReachable: boolean; readonly isElsewhere: boolean } | null;
 };
 
 /** `isMain`: the one that a reveal sends. `verified` turns false when a verification ran out. */

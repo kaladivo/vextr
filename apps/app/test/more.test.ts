@@ -210,7 +210,7 @@ test("follows on nostr become friends when both follow each other", async () => 
   // I added her before her name was there.
   await eventually(() => me.people.useFriends("")[0]?.name === "Ona", "her name");
   expect(me.people.useFriends("")).toMatchObject([{ name: "Ona", sources: ["nostr"] }]);
-  expect(me.account.useMe().nostr).toEqual({ npub: toNpub(mine.publicKey), via: "key", isReachable: true });
+  expect(me.account.useMe().nostr).toEqual({ npub: toNpub(mine.publicKey), via: "key", isReachable: true, isElsewhere: false });
 
   me.nostr.signOut();
   await eventually(() => me.nostr.useLogin().state === "signed out", "a logout");

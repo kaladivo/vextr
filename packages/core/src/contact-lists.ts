@@ -1,4 +1,5 @@
 import { readTag, tagValue, type NostrEvent, type Tag } from "./event";
+import { cleanText } from "./net/message";
 import { parsed, readArray, readHex, readJson, readText } from "./parse";
 import type { Hex } from "./secp";
 
@@ -10,8 +11,16 @@ export type ListedContact = { readonly pubkey: Hex; readonly petname: string | n
 
 /** As much as a NIP-44 payload can hold here. */
 const MAX_PRIVATE_TAGS = 200_000;
-const MAX_PETNAME = 60;
+const MAX_NAME = 60;
+/** Line breaks, and characters that turn the direction of a text. */
+const BREAKS = /[\s\u202a-\u202e\u2066-\u2069]+/g;
 const UNWANTED = /^(mutes?|muted|blocks?|blocked|ignored?|spam|spammers?)([ _-]?(lists?|people|users|accounts))?$/i;
+
+/** What somebody wrote as a name, on one line. Null when there is nothing to see. */
+export function readName(value: unknown): string | null {
+  if (cleanText(value) === "") return null;
+  return [...String(value).replace(BREAKS, " ").trim()].slice(0, MAX_NAME).join("");
+}
 
 /** The newest version of every set of one author. */
 export function currentSets(events: readonly NostrEvent[]): NostrEvent[] {
@@ -40,5 +49,5 @@ export function parsePrivateTags(text: string): Tag[] {
 export const contactsIn = (tags: readonly Tag[]): ListedContact[] =>
   tags.flatMap(([name, value, , petname]) => {
     const pubkey = name === "p" ? parsed(() => readHex(value?.toLowerCase(), "pubkey")) : null;
-    return pubkey ? [{ pubkey, petname: petname?.trim().slice(0, MAX_PETNAME) || null }] : [];
+    return pubkey ? [{ pubkey, petname: readName(petname) }] : [];
   });

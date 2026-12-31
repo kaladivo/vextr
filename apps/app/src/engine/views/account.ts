@@ -32,6 +32,7 @@ export function createAccount(parts: Parts, session: Session) {
         npub: toNpub(mine.identifier.slice("nostr:".length)),
         via: settings.shared.get("nostrVia") ?? "signer",
         isReachable: nostr.signer.value !== null,
+        isElsewhere: nostr.isElsewhere.value,
       },
     };
   });

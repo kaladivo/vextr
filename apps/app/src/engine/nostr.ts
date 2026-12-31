@@ -22,17 +22,20 @@ import {
 import { bech32 } from "@scure/base";
 import { secp } from "@vextr/native-crypto";
 import { ServerError, type Signer as DirectorySigner } from "@vextr/service-client";
-import type { NostrProblem, NostrVia } from "@/model/nostr";
+import type { NostrLogin, NostrProblem, NostrVia } from "@/model/nostr";
 import { fail, succeed } from "@/model/outcome";
 import type { Device } from "./device/device";
 import { hashNameOf, isNetworkProblem, NotVerified, type Directories } from "./directories";
 import type { DiscoveryLoop } from "./discovery";
 import { createFollows } from "./follows";
+import type { Friends } from "./friends";
 import type { Relays } from "./relays";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
 
 const SECRET = "vextr.signer";
+/** Milliseconds. Some extensions arrive after the page. */
+const EXTENSION_INTERVAL = 1000;
 
 /** What this device needs to use the signer again after a restart. An extension is asked for the key each time. */
 type Stored =
@@ -41,14 +44,20 @@ type Stored =
   | { readonly via: "extension" };
 
 /** My nostr identity, which stays in its signer, and the people it knows. */
-export function createNostr(state: State, relays: Relays, directories: Directories, discovery: DiscoveryLoop, device: Device) {
+export function createNostr(state: State, relays: Relays, friends: Friends, directories: Directories, discovery: DiscoveryLoop, device: Device) {
   const { tables, settings, identities } = state;
   const { verifier } = state.config;
-  const waiting = signal<{ readonly via: NostrVia; readonly link: string | null } | null>(null);
+  const waiting = signal<Omit<Extract<NostrLogin, { state: "waiting" }>, "state"> | null>(null);
   const problem = signal<NostrProblem | null>(null);
-  const signer = signal<Signer | null>(null);
+  const connected = signal<Signer | null>(null);
   const identity = computed(() => identities.value.find(({ identifier }) => identifier.startsWith("nostr:")) ?? null);
-  const pubkey = (): Hex | null => identity.peek()?.identifier.slice("nostr:".length) ?? null;
+  const pubkey = computed((): Hex | null => identity.value?.identifier.slice("nostr:".length) ?? null);
+  /** Another device of mine may have connected another npub in the meantime. */
+  const signer = computed(() => (connected.value?.publicKey === pubkey.value ? connected.value : null));
+  /** Connected on another device, and what signs is only there. */
+  const isElsewhere = signal(false);
+  const isExtensionHere = signal(hasExtension());
+  let extensionTimer: ReturnType<typeof setInterval> | undefined;
   /** Goes up with every login, so that the answer to a cancelled one is ignored. */
   let attempt = 0;
   let cancel = () => {};
@@ -56,21 +65,22 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   async function signIn(via: NostrVia, connect: (show: (link: string) => void) => Promise<{ readonly signer: Signer; readonly stored: Stored }>) {
     const current = ++attempt;
     batch(() => {
-      waiting.value = { via, link: null };
+      waiting.value = { via, link: null, page: null };
       problem.value = null;
     });
     try {
-      const { signer: connected, stored } = await connect((link) => {
-        waiting.value = { via, link };
+      const { signer: found, stored } = await connect((link) => {
+        waiting.value = { via, link, page: null };
       });
-      if (current !== attempt) return connected.close();
-      await confirm(connected).catch((error: unknown) => {
-        connected.close();
+      if (current !== attempt) return found.close();
+      await confirm(found).catch((error: unknown) => {
+        found.close();
         throw error;
       });
-      if (current !== attempt) return connected.close();
+      if (current !== attempt) return found.close();
       await device.secrets.write(SECRET, JSON.stringify(stored));
-      signer.value = connected;
+      connected.value = found;
+      isElsewhere.value = false;
       settings.shared.set("nostrVia", via);
       follows.reset();
       follows.loadWanted();
@@ -82,13 +92,13 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   }
 
   /** The verifier ties the npub to a key of mine, so friends can find me by it. */
-  async function confirm(connected: Signer) {
-    const identifier = nostrIdentifier(connected.publicKey);
+  async function confirm(found: Signer) {
+    const identifier = nostrIdentifier(found.publicKey);
     if (!identifier) throw new NotVerified();
     const owner: DirectorySigner = {
-      pubkey: connected.publicKey,
+      pubkey: found.publicKey,
       signEvent: async (template) => {
-        const event = await connected.signEvent(template);
+        const event = await found.signEvent(template);
         return { ...event, tags: event.tags.map((tag) => [...tag]) };
       },
     };
@@ -103,7 +113,12 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   function remoteOptions(onSession: (session: Nip46Session) => void): Nip46Options {
     const pool = relays.pool();
     if (!pool) throw new SignerError("unreachable", "No connections");
-    return { secp, pool, onSession, onAuthUrl: device.openLink };
+    return { secp, pool, onSession, onAuthUrl: openPage };
+  }
+  /** Browsers block it when it comes too long after a tap, so there is also a button. */
+  function openPage(page: string) {
+    if (waiting.peek()) waiting.value = { via: "signer", link: null, page };
+    device.openLink(page);
   }
   const save = (session: Nip46Session) => void device.secrets.write(SECRET, JSON.stringify({ via: "signer", session } satisfies Stored));
 
@@ -114,37 +129,43 @@ export function createNostr(state: State, relays: Relays, directories: Directori
       session = next;
       if (signer.peek()) save(next);
     });
-    const connected = await connect(options);
+    const found = await connect(options);
     if (!session) throw new SignerError("invalid", "No session");
-    return { signer: connected, stored: { via: "signer", session } as const };
+    return { signer: found, stored: { via: "signer", session } as const };
   }
 
-  async function resume(): Promise<Signer | null> {
-    const stored = readStored(await device.secrets.read(SECRET));
-    if (!stored || !identity.peek()) return null;
+  async function resume(stored: Stored): Promise<Signer> {
     if (stored.via === "key") return createLocalSigner(secp, hexToBytes(stored.key));
     if (stored.via === "signer") return resumeNip46(stored.session, remoteOptions(save));
     return connectExtension(secp, state.config.extensionTimeout);
   }
 
-  let resuming: Promise<void> | null = null;
+  async function reach() {
+    const current = attempt;
+    const stored = identity.peek() ? readStored(await device.secrets.read(SECRET)) : null;
+    // The key must not stay here after another device has disconnected.
+    if (!stored) await device.secrets.remove(SECRET);
+    const resumed = stored && (await resume(stored).catch(() => null));
+    if (current !== attempt) return resumed?.close();
+    const isMine = resumed?.publicKey === pubkey.peek();
+    // In an extension the user may only have switched the account.
+    isElsewhere.value = !isMine && stored?.via !== "extension";
+    if (isMine) connected.value = resumed;
+    else resumed?.close();
+  }
+
+  let reaching: Promise<void> | null = null;
   /** One attempt at a time, because an extension may ask the user. */
   async function reachSigner(): Promise<Signer | null> {
     if (signer.peek()) return signer.peek();
-    const current = attempt;
-    resuming ??= resume()
-      .catch(() => null)
-      .then((resumed) => {
-        resuming = null;
-        // The user may have switched the account in the extension.
-        if (current === attempt && resumed?.publicKey === pubkey()) signer.value = resumed;
-        else resumed?.close();
-      });
-    await resuming;
+    reaching ??= reach().finally(() => {
+      reaching = null;
+    });
+    await reaching;
     return signer.peek();
   }
 
-  const follows = createFollows(state, relays, { pubkey, signer: reachSigner });
+  const follows = createFollows(state, relays, { pubkey: () => pubkey.peek(), signer: reachSigner });
   const chosen = signal<ReadonlySet<string>>(new Set());
 
   async function addChosen() {
@@ -152,11 +173,11 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     const wanted = list.state === "ready" ? list.all.filter(({ id }) => chosen.peek().has(id)) : [];
     if (wanted.length === 0) return fail("nobody chosen");
     batch(() => {
-      for (const { id, identifier, name } of wanted) if (!tables.contact.get(id)) tables.contact.put(id, { identifier, name });
+      for (const { identifier, name } of wanted) friends.addContact(identifier, name);
     });
     try {
       await lookUp(wanted.map(({ identifier }) => identifier));
-      if (!(await discovery.look())) return fail("offline");
+      if (!(await discovery.lookNow())) return fail("offline");
     } catch (error) {
       if (error instanceof ServerError && error.code === "quota_exceeded") return fail("limit reached");
       return fail(isNetworkProblem(error) && device.isOffline() ? "offline" : "directory unavailable");
@@ -170,15 +191,29 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     return directories.lookUpNostr(identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[hashNameOf(verifier)]));
   }
 
+  /** The app may have been closed before the verifier answered. */
+  async function lookUpRest() {
+    const added = [...tables.contact.rows().values()].filter(({ identifier, leftOut }) => identifier.startsWith("nostr:") && !leftOut);
+    await lookUp(added.map(({ identifier }) => identifier)).then(discovery.lookSoon, () => {});
+  }
+
   return {
     waiting,
     problem,
     signer,
+    isElsewhere,
+    isExtensionHere,
     identity,
     follows,
     chosen,
     addChosen,
     lookUp,
+    /** Not when I removed them, or when the verifier was never asked about them. */
+    isAdded(id: string) {
+      if (chosen.value.has(id)) return false;
+      const contact = tables.contact.get(id);
+      return contact?.hashes != null && (!contact.leftOut || state.peopleById.value.get(id)?.friend != null);
+    },
     isFriend: (id: string) => {
       const friend = state.peopleById.value.get(id)?.friend;
       return friend ? isMutual(friend) : false;
@@ -215,27 +250,30 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     },
     async signOut() {
       attempt++;
-      const [mine, connected] = [identity.peek(), signer.peek()];
+      const [mine, current] = [identity.peek(), connected.peek()];
       batch(() => {
-        signer.value = null;
+        connected.value = null;
+        chosen.value = new Set();
         follows.reset();
         if (mine) tables.identity.change(mine.id, { removed: true });
       });
       await device.secrets.remove(SECRET);
-      if (connected && "logout" in connected) await (connected as Signer & { logout(): Promise<void> }).logout();
-      else connected?.close();
+      if (current && "logout" in current) await (current as Signer & { logout(): Promise<void> }).logout();
+      else current?.close();
     },
-    hasExtension,
     async start() {
+      if (!device.sleepsInBackground) extensionTimer = setInterval(() => (isExtensionHere.value = hasExtension()), EXTENSION_INTERVAL);
+      void lookUpRest();
       await reachSigner();
       follows.loadWanted();
     },
     stop() {
       attempt++;
       cancel();
-      signer.peek()?.close();
+      clearInterval(extensionTimer);
+      connected.peek()?.close();
       batch(() => {
-        signer.value = waiting.value = problem.value = null;
+        connected.value = waiting.value = problem.value = null;
         follows.reset();
         chosen.value = new Set();
       });
@@ -256,7 +294,7 @@ function readStored(text: string | null): Stored | null {
 
 function readSecretKey(text: string): { readonly key: Hex; readonly signer: Signer } | null {
   try {
-    const { prefix, bytes } = bech32.decodeToBytes(text.trim().toLowerCase());
+    const { prefix, bytes } = bech32.decodeToBytes(text.replace(/\s/g, "").toLowerCase());
     return prefix === "nsec" ? { key: bytesToHex(bytes), signer: createLocalSigner(secp, bytes) } : null;
   } catch {
     return null;

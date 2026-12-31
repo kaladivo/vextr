@@ -195,7 +195,10 @@ test("a wrong secret in the answer and dead relays fail", async () => {
   await expect(connectBunker(bunkerOf(remote.bunker("s")), setup().options)).rejects.toMatchObject({ code: "invalid" });
   const deaf = relay({ onEvent: (socket, event) => (deaf.send(socket, "OK", event.id, false, "blocked: kind"), true) });
   await expect(connectBunker({ signer: remote.signer, relays: [deaf.url] }, setup().options)).rejects.toMatchObject({ code: "unreachable" });
-});
+  const dead = relay();
+  await dead.stop();
+  await expect(connectBunker({ signer: remote.signer, relays: [dead.url] }, setup().options)).rejects.toMatchObject({ code: "unreachable" });
+}, 10_000);
 
 test("an answer given while the app was in the background still arrives", async () => {
   const target = relay();

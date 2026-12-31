@@ -271,3 +271,88 @@ test("people appear although relays are silent, and somebody whom no relay answe
   expect(namesOn(unanswered)).toBe("loading");
   await silent.stop();
 }, 20_000);
+
+test("one silent relay costs little, and only those without a name are asked for at the next one", async () => {
+  const [silent, own] = [startFakeRelay({ onReq: () => true }), startFakeRelay()];
+  const second = startFakeRelay();
+  const key = newKey();
+  const me = newSigner(key);
+  const [ana, ben] = [await named("Ana"), newSigner()];
+  second.store(await ben.signEvent({ kind: 0, created_at: 1, tags: [], content: JSON.stringify({ name: "Ben" }) }));
+  servers.profiles.store(await me.signEvent({ kind: 10002, created_at: 1, tags: [["r", own.url]], content: "" }));
+  own.store(await me.signEvent({ kind: 3, created_at: 1_700_000_001, tags: members(ana, ben), content: "" }));
+  await follow(me, members(ana));
+  const signIn = (profileRelays: readonly string[]) => newPerson(({ nostr }) => nostr.signInWithKey(` ${bech32.encodeFromBytes("nsec", key).replace("1", "1 \n")}`), { ...servers.config, profileRelays });
+
+  const person = await signIn([servers.profiles.url, second.url]);
+  await shows(person, ["Ana", "Ben"]);
+  expect(isKnownTo(second, ben)).toBe(true);
+  expect(second.requests().some(({ kinds, authors }) => kinds?.includes(0) && authors?.includes(ana.publicKey))).toBe(false);
+
+  const other = await signIn([silent.url, servers.profiles.url]);
+  namesOn(other);
+  await eventually(() => namesOn(other).includes("Ana"), "her", 5000);
+  await Promise.all([silent, own, second].map((relay) => relay.stop()));
+}, 15_000);
+
+test("adding people does not wait for a silent relay, and they are not chosen again", async () => {
+  const silent = startFakeRelay({ onReq: () => true });
+  const inbox = [silent.url, ...servers.config.roles.inbox.slice(1)];
+  const config = { ...servers.config, roles: { ...servers.config.roles, inbox } };
+  const key = newKey();
+  await follow(newSigner(key), members(await named("Ana"), await named("Ben")));
+  const person = await newPerson(({ nostr }) => nostr.signInWithKey(bech32.encodeFromBytes("nsec", key)), config);
+  await shows(person, ["Ana", "Ben"]);
+  const follows = () => {
+    const now = person.nostr.useFollows("");
+    if (now.state !== "ready") throw new Error(now.state);
+    return now;
+  };
+  person.nostr.choose([follows().rows[0]?.id ?? ""], true);
+  expect(follows()).toMatchObject({ chosen: 1, rows: [{ chosen: true, isAdded: false }, { chosen: false, isAdded: false }] });
+  const started = performance.now();
+  expect(await person.nostr.addChosen()).toEqual({ ok: true, value: { onVextr: 0, others: 1 } });
+  expect(performance.now() - started).toBeLessThan(5000);
+  expect(follows()).toMatchObject({ chosen: 0, rows: [{ chosen: false, isAdded: true }, { chosen: false, isAdded: false }] });
+  await silent.stop();
+}, 15_000);
+
+test("another device of mine says that it has no signer, until I connect it there, and keeps no key after I disconnect", async () => {
+  const key = newKey();
+  const me = newSigner(key);
+  await follow(me, members(await named("Ana")));
+  await publishList(servers.profiles, me, { d: "a", hidden: members(await named("Ben")) });
+  const nsec = bech32.encodeFromBytes("nsec", key);
+  const person = await withKey(key);
+  await shows(person, ["Ana", "Ben"]);
+
+  const root = person.secrets.get("vextr.root") ?? "";
+  const other = createPerson(servers.config, { cloud: person.cloud, secrets: new Map([["vextr.root", root]]) });
+  await eventually(() => {
+    const now = other.session.useSession();
+    if (now.state === "restoring" && now.step.type !== "searching") other.session.finishRestore();
+    return now.state === "ready";
+  }, "the same account");
+  await shows(other, ["Ana"]);
+  await eventually(() => other.nostr.usePrivateLists().access === "elsewhere", "the reason");
+  expect(other.account.useMe().nostr).toMatchObject({ isReachable: false, isElsewhere: true });
+  other.nostr.signOut();
+  await eventually(() => other.nostr.useLogin().state === "signed out", "a logout");
+  other.nostr.signInWithKey(nsec);
+  await eventually(() => other.nostr.useLogin().state === "signed in", "a login");
+  await shows(other, ["Ana", "Ben"]);
+
+  other.nostr.signOut();
+  await eventually(() => !other.secrets.has("vextr.signer"), "no key");
+  expect(person.secrets.has("vextr.signer")).toBe(true);
+  await reopen(person, servers.config);
+  await eventually(() => !person.secrets.has("vextr.signer"), "no key on the first device");
+});
+
+test("an extension that arrives after the page is found", async () => {
+  const person = createPerson(servers.config);
+  await lookAround(person);
+  expect(person.nostr.useLogin()).toMatchObject({ extension: "missing" });
+  installExtension((decrypt) => decrypt());
+  await eventually(() => Bun.deepMatch({ extension: "ready" }, person.nostr.useLogin()), "the extension");
+});

@@ -463,6 +463,7 @@ export const en = {
           other: "{count} people selected",
         },
         addSelected: "Add selected",
+        noAnswer: "The Nostr relays did not answer. Try again.",
         privateLists: {
           opening: "If your signer asks, let it open your private lists.",
           notOpened: "Your private lists could not be opened.",
@@ -1580,6 +1581,8 @@ export const en = {
       connectNostr: "Connect Nostr",
       disconnectNostr: "Disconnect",
       signerAway: "Your signer app is not answering. Open it, or connect again.",
+      signerElsewhere:
+        "You connected Nostr on another device. To use all of it here, disconnect it in your account and connect it again.",
       viaSigner: "Connected with signer app",
       viaExtension: "Connected with browser extension",
       viaKey: "Connected with key",

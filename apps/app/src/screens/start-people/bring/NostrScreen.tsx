@@ -102,6 +102,7 @@ function SignerWay({
 
   const isWaiting = login.state === "waiting" && login.via === "signer";
   const link = isWaiting ? login.link : null;
+  const page = isWaiting ? login.page : null;
   const isBusy = login.state === "waiting";
 
   const openApp = useEffectEvent((url: string) => {
@@ -130,6 +131,7 @@ function SignerWay({
               <QrCode value={link} label={t("common.a11y.showQr")} />
             </View>
           )}
+          {page !== null && <Button label={t("bringPeople.nostr.signer.openSigner")} onPress={() => void Linking.openURL(page)} />}
           <WaitingFor>{t("bringPeople.nostr.signer.waiting")}</WaitingFor>
         </>
       ) : (
@@ -189,9 +191,17 @@ function SignerWay({
   );
 }
 
-function ExtensionWay({ login, problem }: { readonly login: NostrLogin; readonly problem: string | null }) {
+function ExtensionWay({
+  login,
+  isMissing,
+  problem,
+}: {
+  readonly login: NostrLogin;
+  readonly isMissing: boolean;
+  readonly problem: string | null;
+}) {
   const { t } = useI18n();
-  if (login.state === "signed out" && login.extension === "missing")
+  if (isMissing)
     return (
       <Way icon="nodes" title={t("bringPeople.nostr.extension.title")}>
         <Text colour="ink2">{t("bringPeople.nostr.extension.missing")}</Text>
@@ -291,11 +301,9 @@ export function NostrScreen({ from }: { readonly from?: "account" | undefined })
     const place = problem === "invalid key" ? "key" : problem === "invalid link" ? "signer" : lastVia;
     return place === way ? problemWords(problem) : null;
   };
-  const extension = login.state === "signed out" ? login.extension : null;
-  const [hasExtensionWay, setHasExtensionWay] = useState(extension !== null && extension !== "not here");
-  const isHere = extension === null ? hasExtensionWay : extension !== "not here";
-  if (isHere !== hasExtensionWay) setHasExtensionWay(isHere);
-  const isExtensionBest = isHere && extension !== "missing";
+  const [lastExtension, setLastExtension] = useState<"ready" | "missing" | "not here">("not here");
+  const extension = login.state === "signed out" ? login.extension : lastExtension;
+  if (extension !== lastExtension) setLastExtension(extension);
 
   return (
     <Screen
@@ -310,8 +318,8 @@ export function NostrScreen({ from }: { readonly from?: "account" | undefined })
       <Intro title={t("bringPeople.nostr.title")}>{t("bringPeople.nostr.body")}</Intro>
       <Columns>
         <View style={styles.ways}>
-          {isHere && <ExtensionWay login={login} problem={problemOf("extension")} />}
-          <SignerWay login={login} isBest={!isExtensionBest} problem={problemOf("signer")} />
+          {extension !== "not here" && <ExtensionWay login={login} isMissing={extension === "missing"} problem={problemOf("extension")} />}
+          <SignerWay login={login} isBest={extension !== "ready"} problem={problemOf("signer")} />
         </View>
         <View style={styles.ways}>
           <KeyWay login={login} problem={problemOf("key")} />

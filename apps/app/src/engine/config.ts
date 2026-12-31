@@ -23,7 +23,10 @@ export type Config = {
   /** New addresses by old ones. Offers, messages and settings keep the address that a photo server had then. */
   readonly movedPhotoServers: Readonly<Record<string, string>>;
   readonly priceSources: readonly string[];
-  /** Contact lists and names of nostr. Not in `roles`, or a relay could tie my npub to my circles. */
+  /**
+   * Contact lists and names of nostr. Not in `roles`, or a relay could tie my npub to my circles. The first one is asked
+   * for names first, so take one that does not send old versions of a profile.
+   */
   readonly profileRelays: readonly string[];
   /** Where signer apps are met. Not in `roles` either. One of them has to keep answers while this app sleeps. */
   readonly signerRelays: readonly string[];
@@ -68,7 +71,7 @@ const DEFAULTS: Config = {
   photoServers: ["https://media.vextr.app", "https://nostr.download"],
   movedPhotoServers: { "https://media.vextr.roguedave.codes": "https://media.vextr.app" },
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
-  profileRelays: ["wss://purplepag.es", "wss://relay.primal.net"],
+  profileRelays: ["wss://relay.primal.net", "wss://purplepag.es"],
   signerRelays: ["wss://relay.primal.net", "wss://relay.ditto.pub"],
   linkyRelays: ["wss://nostr.linky.fit", "wss://nostr.eu.freedomrelay.dev"],
   webApp: "https://web.vextr.app",

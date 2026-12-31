@@ -273,7 +273,9 @@ export function createFriends(state: State, relays: Relays) {
       });
     },
     /** The user added this identifier again. */
-    welcomeBack(identifier: Identifier) {
+    addContact(identifier: Identifier, name: string) {
+      const id = rowId(identifier);
+      tables.contact.put(id, { identifier, name: tables.contact.get(id)?.name || name, leftOut: false });
       const [last] = sorted(friends.value.filter((friend) => friend.identifier === identifier), (a, b) => (b.verifiedAt ?? 0) - (a.verifiedAt ?? 0));
       if (last?.removed && !last.blocked) save(newFriend(last));
     },

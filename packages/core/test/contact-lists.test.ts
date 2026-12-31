@@ -8,6 +8,7 @@ import {
   nobleSecp,
   parseEvent,
   parsePrivateTags,
+  readName,
   type NostrEvent,
 } from "../src/index";
 import { verifyEvent } from "../src/event";
@@ -52,6 +53,13 @@ test("private tags are foreign text", () => {
     { pubkey: a, petname: "Robin" },
     { pubkey: b, petname: "x".repeat(60) },
   ]);
+});
+
+test("names are foreign text, too", () => {
+  expect(readName(" one\n\n two\u202e\tthree ")).toBe("one two three");
+  expect(readName(`${"a".repeat(59)}😀😀`)).toBe(`${"a".repeat(59)}😀`);
+  expect(readName("👨‍👩‍👧 שלום")).toBe("👨‍👩‍👧 שלום");
+  for (const nothing of ["", "  ", "\u200b\u200b", "\u202e", 5, null, undefined, ["Ana"]]) expect(readName(nothing)).toBeNull();
 });
 
 test("only a NIP-44 payload is worth asking a signer", () => {

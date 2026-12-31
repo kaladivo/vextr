@@ -31,6 +31,8 @@ const ANSWER_TIMEOUT = 60_000;
 const AUTH_TIMEOUT = 300_000;
 /** The subscription outlives the last request by this much, so that a series of calls uses one connection. */
 const LINGER = 30_000;
+/** A dead relay never gets as far as listening. Sending then finds out. */
+const LISTEN_TIMEOUT = 5_000;
 /** Allows for signers whose clock is late, and for answers that came while the app was in the background. */
 export const SIGNER_OVERLAP = 10 * MINUTE;
 
@@ -86,7 +88,7 @@ export function createRpc({ secp, pool, client, signer, onAuthUrl, ...options }:
 
   async function send(id: string, method: string, params: readonly string[], fail: (error: SignerError) => void) {
     // Answers are not stored by most relays, so listening comes first.
-    await listen();
+    await Promise.race([listen(), new Promise((resolve) => setTimeout(resolve, LISTEN_TIMEOUT))]);
     if (!pending.has(id)) return;
     const event = requestEvent(secp, client, signer, { id, method, params });
     const results = await Promise.all(pool.publish(relays, event, { lane: "signer", urgent: true }));

@@ -25,12 +25,20 @@ export type NostrLogin =
       readonly problem: NostrProblem | null;
     }
   /** `link` opens a signer app and is also the content of the QR code. Null when there is nothing to open. */
-  | { readonly state: "waiting"; readonly via: NostrVia; readonly link: string | null }
+  | {
+      readonly state: "waiting";
+      readonly via: NostrVia;
+      readonly link: string | null;
+      /** Where the signer wants a yes. A browser may have kept it from opening by itself. */
+      readonly page: string | null;
+    }
   | { readonly state: "signed in"; readonly via: NostrVia; readonly npub: string };
 
 export type Follow = NamedPerson & {
   readonly npub: string;
   readonly chosen: boolean;
+  /** Before, and also when they are not a friend yet. */
+  readonly isAdded: boolean;
   readonly isFriend: boolean;
 };
 
@@ -45,7 +53,12 @@ export type Follows =
 /** The people in them are among the follows as soon as my signer has opened them. */
 export type PrivateLists = {
   /** `opening` can wait for a yes in the signer. */
-  readonly access: "opening" | "open" | "not opened";
+  readonly access:
+    | "opening"
+    | "open"
+    | "not opened"
+    /** I connected nostr on another device, and this one has nothing to open them with. */
+    | "elsewhere";
   /** What the relays of Linky have. `found` also when `access` is `not opened`. */
   readonly linky: "not asked" | "searching" | "found" | "nothing found" | "no answer";
 };

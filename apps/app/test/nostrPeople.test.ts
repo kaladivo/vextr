@@ -1,0 +1,97 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { bech32 } from "@scure/base";
+import { createLocalSigner, nobleSecp, toNpub } from "@vextr/core";
+import { startFakeSigner } from "../../../packages/core/test/signer/fake-signer";
+import { copyOf } from "./support/memory";
+import { chatOf, meet, openChat } from "./support/offers";
+import { createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
+import { startServers, type Servers } from "./support/servers";
+
+let servers: Servers;
+beforeAll(async () => {
+  servers = await startServers();
+});
+afterAll(() => servers.stop());
+
+const newKey = () => crypto.getRandomValues(new Uint8Array(32));
+const pubkeyOf = (key: Uint8Array) => createLocalSigner(nobleSecp, key).publicKey;
+
+async function withKey(key: Uint8Array): Promise<Person> {
+  const person = createPerson(servers.config);
+  await lookAround(person);
+  person.nostr.signInWithKey(bech32.encodeFromBytes("nsec", key));
+  await eventually(() => person.nostr.useLogin().state === "signed in", "a login");
+  return person;
+}
+const follow = async (key: Uint8Array, other: Uint8Array) =>
+  servers.profiles.store(await createLocalSigner(nobleSecp, key).signEvent({ kind: 3, created_at: 1_700_000_000, tags: [["p", pubkeyOf(other)]], content: "" }));
+const rowOf = ({ nostr }: Person) => {
+  const follows = nostr.useFollows("");
+  return follows.state === "ready" ? follows.rows[0] : undefined;
+};
+async function choose(person: Person) {
+  const { id } = await eventually(() => rowOf(person), "the person I follow");
+  person.nostr.choose([id], true);
+}
+
+test("a friend whom I removed can be chosen again", async () => {
+  const [a, b] = [newKey(), newKey()];
+  await Promise.all([follow(a, b), follow(b, a)]);
+  const [ana, ben] = await Promise.all([withKey(a), withKey(b)]);
+  for (const person of [ana, ben]) {
+    await choose(person);
+    expect((await person.nostr.addChosen()).ok).toBe(true);
+  }
+  const areFriends = () => [ana, ben].every((person) => rowOf(person)?.isFriend);
+  await eventually(areFriends, "a friendship");
+
+  ana.people.remove(ana.people.useFriends("")[0]?.id ?? "");
+  expect(rowOf(ana)).toMatchObject({ isAdded: false, isFriend: false });
+  await choose(ana);
+  expect((await ana.nostr.addChosen()).ok).toBe(true);
+  await eventually(areFriends, "the friendship again");
+
+  ana.people.block(ana.people.useFriends("")[0]?.id ?? "");
+  expect(ana.nostr.useFollows("")).toMatchObject({ state: "ready", rows: [] });
+}, 20_000);
+
+test("people whose lookup was interrupted are looked up after a restart", async () => {
+  const [a, b] = [newKey(), newKey()];
+  await Promise.all([follow(a, b), follow(b, a)]);
+  const [ana, ben] = await Promise.all([withKey(a), withKey(b)]);
+  await choose(ben);
+  expect((await ben.nostr.addChosen()).ok).toBe(true);
+  await choose(ana);
+  void ana.nostr.addChosen();
+  const again = await reopen(ana, servers.config, { cloud: copyOf(ana.cloud) });
+  await eventually(() => rowOf(again)?.isFriend, "a friendship");
+}, 20_000);
+
+test("a revealed npub is proven, and is sent only when the signer agrees", async () => {
+  let isAllowed = true;
+  const app = await startFakeSigner(servers.profiles, ({ method }) => (method === "nip44_encrypt" && !isAllowed ? { error: "no" } : undefined));
+  const [ana, ben] = [createPerson(servers.config), createPerson(servers.config)];
+  await Promise.all([lookAround(ana), lookAround(ben)]);
+  const key = newKey();
+  ana.nostr.signInWithKey(bech32.encodeFromBytes("nsec", key));
+  ben.nostr.connectSignerLink(app.bunker("s"));
+  await eventually(() => [ana, ben].every(({ nostr }) => nostr.useLogin().state === "signed in"), "both logins");
+  await meet(ana, ben);
+  const chat = await openChat(ana, ben);
+
+  expect(ana.reveal.ask(chat, ["npub"]).ok).toBe(true);
+  const question = await eventually(() => {
+    const found = chatOf(ben, chat)?.reveal.question;
+    return found?.state === "they asked" && found;
+  }, "the question");
+  isAllowed = false;
+  expect(await ben.reveal.accept(chat, question.id)).toEqual({ ok: false, reason: "signer refused" });
+  expect(chatOf(ben, chat)?.reveal.sent).toEqual([]);
+  isAllowed = true;
+  expect(await ben.reveal.accept(chat, question.id)).toEqual({ ok: true, value: undefined });
+
+  const npubSeenBy = (person: typeof ana) => eventually(() => chatOf(person, chat)?.reveal.theirs?.npub, "their npub");
+  expect(await npubSeenBy(ana)).toEqual({ npub: toNpub(pubkeyOf(app.userKey)), verified: true });
+  expect(await npubSeenBy(ben)).toEqual({ npub: toNpub(pubkeyOf(key)), verified: true });
+  app.close();
+}, 20_000);

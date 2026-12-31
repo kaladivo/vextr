@@ -37,6 +37,8 @@ const LOOK_AGAIN = 6 * HOUR;
  * asked for. A relay is read up to twice as far, so junk does not hide that there are more.
  */
 const MAX_EVENTS = 10_000;
+/** In milliseconds, while somebody waits for the answer. */
+const HURRY = { patience: 2000, timeout: 10_000 };
 
 /** Finds the people I know among everyone on Vextr, and lets them find me. */
 export function createDiscovery(state: State, relays: Relays, friends: Friends, checks: Checks) {
@@ -118,8 +120,8 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     return results.every(Boolean);
   }
 
-  /** Finds those of my contacts who are on Vextr. False when no relay answered. */
-  async function look(): Promise<boolean> {
+  /** Finds those of my contacts who are on Vextr. False when no relay answered. In a hurry, slow relays are asked again later. */
+  async function look(isHurried = false): Promise<boolean> {
     const pool = relays.pool();
     if (!pool) return false;
     const { contacts } = friends.context.value;
@@ -129,7 +131,7 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     const parse = (event: NostrEvent) => parseDiscovery(secp, event, attesters, unixNow());
     const load = (lane: Lane, filter: Filter) =>
       // Without junk, which costs nothing and would make everybody ask by hash.
-      query(pool, { lane, relays: roles.value.inbox, filter: { ...filter, kinds: [KIND.discovery] }, isWanted: (event) => parse(event) !== null, maxEvents });
+      query(pool, { lane, relays: roles.value.inbox, filter: { ...filter, kinds: [KIND.discovery] }, isWanted: (event) => parse(event) !== null, maxEvents, ...(isHurried && HURRY) });
 
     const everyone = await load("discovery", {});
     // The rest would stay unnoticed, so then the relays do learn whom I look for, but not which key of mine asks.
@@ -140,7 +142,9 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
       ]);
     const answers = everyone.events.length >= maxEvents ? await loadKnown() : [everyone];
     const events = answers.flatMap((answer) => answer.events);
-    if (events.length === 0 && answers.some(({ problems }) => problems.length > 0)) return false;
+    const isIncomplete = answers.some(({ problems }) => problems.length > 0);
+    if (isIncomplete && isHurried) looking.wake();
+    if (isIncomplete && events.length === 0) return false;
 
     const wanted = events.filter((event) => hashes.has(tagValue(event, "d") ?? ""));
     const found = resolveDiscoveries(wanted.flatMap((event) => parse(event) ?? []));
@@ -167,6 +171,7 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
   return {
     look,
     lookSoon: looking.wake,
+    lookNow: () => look(true),
     start() {
       const stopPublishing = effect(() => {
         void [announcements.value, minute.value];

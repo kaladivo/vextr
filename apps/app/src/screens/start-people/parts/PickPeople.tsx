@@ -2,6 +2,7 @@ import { useI18n } from "@/i18n";
 import { FlashList, type ListRenderItem } from "@shopify/flash-list";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { STARTS_AGAIN } from "@/screens/shared/useListTop";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
@@ -33,6 +34,7 @@ export function PickPeople<Person extends { readonly id: string }>({
       data={people}
       renderItem={renderPerson}
       keyExtractor={idOf}
+      maintainVisibleContentPosition={STARTS_AGAIN}
       ListHeaderComponent={
         isWide ? null : (
           <>
