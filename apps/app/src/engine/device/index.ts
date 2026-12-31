@@ -7,6 +7,7 @@ import type { Access } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
 import { callingCodeOf } from "./region";
+import { versionOf } from "./version";
 
 const LOCK = "vextr";
 const EVENT_LENGTH = 3_600_000;
@@ -14,7 +15,7 @@ const JPEG = "image/jpeg";
 
 /** The browser. Its local storage is readable for every script on this page and for people with access to the computer. */
 export const device: Device = {
-  version: Constants.expoConfig?.version ?? "",
+  version: versionOf(Constants.expoConfig),
   secrets: {
     read: async (name) => localStorage.getItem(name),
     write: async (name, value) => localStorage.setItem(name, value),

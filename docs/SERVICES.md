@@ -139,7 +139,7 @@ The client sets `created_at` to the time of the server, which is `expires_at` of
 
 BUD-01, BUD-11 authorization, BUD-12 delete, BUD-13 `PUT /<sha256>`. The older `PUT /upload` is not offered. Only `application/octet-stream` with a `Content-Length`, because clients upload ciphertext and this should not become a public image host. Uploads are hashed while they stream to disk and then renamed, so no partial file stays. Only the first uploader can delete a blob. There are no list, mirror or media endpoints, and no range requests, because an encrypted photo is only useful as a whole. `HEAD` tells the size, `GET` does not.
 
-Tokens must not come from the future, not even by a second, as BUD-11 says. For those and for expired ones the answer is `wrong_clock`. There is no challenge that tells the time, so the client dates them 10 minutes back and lets them expire 10 minutes ahead, which is how wrong the clock of a phone may be.
+Tokens must not come from the future, not even by a second, as BUD-11 says. For those and for expired ones the answer is `wrong_clock`. There is no challenge that tells the time, so the app uses the time of the verifier, which it asks at every start. The client dates tokens one minute back, because other servers take nothing older than two minutes, and lets them expire 10 minutes ahead.
 
 ## Limits
 

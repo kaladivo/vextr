@@ -44,7 +44,8 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
   function relayStatus(relay: string): ServerRow["status"] {
     const states = relays.status.value.filter((status) => status.relay === relay).map(({ state: connection }) => connection);
     if (states.includes("connected")) return "connected";
-    return states.includes("waiting") ? "unreachable" : "connecting";
+    if (states.includes("waiting")) return "unreachable";
+    return states.includes("connecting") ? "connecting" : "idle";
   }
   function syncStatus(address: string): ServerRow["status"] {
     const found = database.value?.syncRelays.value.find((relay) => relay.address === address.replace(/\/$/, ""));
@@ -54,8 +55,8 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
   const statusOf: Record<Kind, (address: string) => ServerRow["status"]> = {
     relays: relayStatus,
     sync: syncStatus,
-    photos: (address) => photos.states.value[address] ?? "connected",
-    prices: (address) => prices.states.value[address] ?? "connected",
+    photos: (address) => photos.states.value[address] ?? "idle",
+    prices: (address) => prices.states.value[address] ?? "idle",
   };
 
   function rowsOf(kind: Kind): readonly ServerRow[] {

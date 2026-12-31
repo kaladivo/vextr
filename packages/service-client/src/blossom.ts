@@ -7,8 +7,9 @@ import { ANSWER_TIMEOUT_MS, download, expectOk, retryWhenBusy, ServerError, TRAN
 import { resolveAddress, type ServerAddress } from "./address";
 import { now, type Signer } from "./signer";
 
-/** A token is valid this long before and after now, because the clocks of phones can be wrong. */
-const CLOCK_MARGIN = 10 * 60;
+/** Some servers take only tokens of the last two minutes, so the clock may be wrong by about one. */
+const DATED_BACK = 60;
+const VALID_FOR = 10 * 60;
 const HASH_CHUNK = 64 * 1024;
 
 /** Works with any Blossom server that takes encrypted blobs and has BUD-13, not only with ours. */
@@ -16,7 +17,11 @@ export class BlossomClient {
   readonly domain: string;
   private readonly address: Required<ServerAddress>;
 
-  constructor(address: ServerAddress) {
+  /** `clockError` is how many seconds the clock of this device is behind. */
+  constructor(
+    address: ServerAddress,
+    private readonly clockError = 0,
+  ) {
     this.domain = address.domain;
     this.address = resolveAddress(address);
   }
@@ -82,14 +87,15 @@ export class BlossomClient {
   }
 
   private async authorize(action: "upload" | "delete", hash: string, key: Signer): Promise<string> {
+    const time = now() + this.clockError;
     const event = await key.signEvent({
       kind: KIND_BLOSSOM_AUTH,
-      created_at: now() - CLOCK_MARGIN,
+      created_at: time - DATED_BACK,
       tags: [
         ["t", action],
         ["x", hash],
         ["server", this.domain],
-        ["expiration", String(now() + CLOCK_MARGIN)],
+        ["expiration", String(time + VALID_FOR)],
       ],
       content: action === "upload" ? "Upload blob" : "Delete blob",
     });

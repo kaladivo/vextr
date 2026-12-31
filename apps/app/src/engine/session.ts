@@ -245,7 +245,11 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     }
   });
   device.runInBackground(async () => {
-    if (stage.peek().state !== "ready" || device.isActive()) return;
+    if (device.isActive()) return;
+    // The system may have started the app only for this.
+    await until(() => stage.value.state !== "opening" || blocked.value !== null, BACKGROUND_TIME);
+    if (stage.peek().state !== "ready" || blocked.peek()) return;
+    await parts.notices.readAccess();
     minute.value = unixNow();
     intake.expect();
     relays.resume();

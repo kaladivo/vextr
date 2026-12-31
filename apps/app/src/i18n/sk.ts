@@ -1383,6 +1383,7 @@ export const sk: Copy = {
         "Tvoje údaje odišli. Údaje druhej strany ešte nedorazili.",
       revealed: {
         title: "Identity odhalené",
+        preview: "Údaje vymenené",
         verified: "Overené",
         notVerified: "Neoverené",
         selfChosenNote: "Meno a fotku si každý volí podľa seba.",
@@ -1689,8 +1690,10 @@ export const sk: Copy = {
       priceSourcesHelper: "Dodávajú aktuálny kurz bitcoinu.",
       status: {
         connected: "Pripojené",
+        idle: "Teraz sa nepoužíva",
         connecting: "Pripájanie",
         offline: "Nedostupné",
+        refused: "Poslednú fotku neprijal",
         error: "Chyba",
       },
       recommendedTag: "Odporúčané",

@@ -5,7 +5,7 @@ import type { DemoState } from "./state";
 import { getState, later, update, useDemo } from "./store";
 
 const badges = ({ chats, questions }: DemoState) => ({
-  chats: chats.filter(({ unread }) => unread > 0).length,
+  chats: chats.reduce((count, { unread }) => count + unread, 0),
   people: questions.length,
 });
 
@@ -23,6 +23,7 @@ export const app: AppModel = {
   },
   takeOver: unblock,
   restart: unblock,
+  async saved() {},
 
   useCamera: () => useDemo(({ camera }) => camera),
   async askForCamera() {

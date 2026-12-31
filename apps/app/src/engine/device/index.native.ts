@@ -18,6 +18,7 @@ import type { Access, Notice } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
 import { callingCodeOf } from "./region";
+import { versionOf } from "./version";
 
 /** Not in backups and not on other devices of the same Apple account. Readable while the phone is locked, for background work. */
 const SECRET = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
@@ -34,9 +35,11 @@ TaskManager.defineTask(TASK, async () => {
 });
 
 const pictures = new Directory(Paths.cache, "pictures");
+// Photos that were picked and not sent before the app ended last time. They still have the place where they were taken.
+remove(new Directory(Paths.cache, "ImagePicker"));
 
 export const device: Device = {
-  version: Constants.expoConfig?.version ?? "",
+  version: versionOf(Constants.expoConfig),
   secrets: {
     read: (name) => SecureStore.getItemAsync(name, SECRET),
     write: (name, value) => SecureStore.setItemAsync(name, value, SECRET),
@@ -116,7 +119,10 @@ export const device: Device = {
       if (file.exists) file.delete();
     },
     clear() {
-      if (pictures.exists) pictures.delete();
+      void Image.clearMemoryCache();
+      void Image.clearDiskCache();
+      // Also what the image picker, the camera and the network left there.
+      for (const entry of Paths.cache.list()) remove(entry);
     },
   },
   async addToCalendar({ title, place, at }) {
@@ -141,6 +147,15 @@ function accessOf({ granted, canAskAgain, status }: { granted: boolean; canAskAg
   return status === "undetermined" || (Platform.OS === "android" && canAskAgain) ? "not asked" : "denied";
 }
 
+/** The system keeps some folders for itself. */
+function remove(entry: File | Directory) {
+  try {
+    if (entry.exists) entry.delete();
+  } catch (error) {
+    console.warn("A file in the cache stayed", error instanceof Error ? error.name : "");
+  }
+}
+
 async function cleanPhoto({ uri, width, height }: PickedPhoto, size: number): Promise<CleanPhoto | null> {
   try {
     const context = ImageManipulator.manipulate(uri);
@@ -151,6 +166,8 @@ async function cleanPhoto({ uri, width, height }: PickedPhoto, size: number): Pr
     const bytes = new Uint8Array(await file.arrayBuffer());
     const blurhash = await Image.generateBlurhashAsync(saved.uri, [4, 3]);
     file.delete();
+    // The one of the picker still has the place where it was taken.
+    if (uri.startsWith(Paths.cache.uri)) remove(new File(uri));
     return { bytes, mimeType: "image/jpeg", width: saved.width, height: saved.height, blurhash };
   } catch {
     return null;

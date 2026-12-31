@@ -21,8 +21,9 @@ export function NewClubScreen() {
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<keyof typeof problems | null>(null);
 
-  const create = () => {
+  const create = async () => {
     const outcome = model.clubs.create(name);
+    await model.app.saved();
     if (outcome.ok) router.replace({ pathname: "/club/[id]", params: { id: outcome.value } });
     else setProblem(outcome.reason);
   };
@@ -30,7 +31,7 @@ export function NewClubScreen() {
   return (
     <Screen
       header={<BackHeader title={t("people.clubs.create.title")} onBack={goBack} />}
-      footer={<Button label={t("people.clubs.create.submit")} onPress={create} />}
+      footer={<Button label={t("people.clubs.create.submit")} onPress={() => void create()} />}
     >
       <Field
         label={t("people.clubs.create.nameLabel")}

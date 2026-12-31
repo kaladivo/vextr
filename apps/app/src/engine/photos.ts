@@ -1,4 +1,4 @@
-import { computed, effect, signal, type Signal } from "@preact/signals-core";
+import { computed, effect, signal, type ReadonlySignal, type Signal } from "@preact/signals-core";
 import { base64 } from "@scure/base";
 import { bytesToHex, DAY, hexToBytes, MAX_FILE_BYTES, unixNow, type MediaFile } from "@vextr/core";
 import { aesGcmDecrypt, aesGcmEncrypt, sha256 } from "@vextr/native-crypto";
@@ -33,15 +33,21 @@ const LOADING: LoadedPhoto = { state: "loading" };
 type Bytes = Uint8Array<ArrayBuffer>;
 
 /** Pictures of mine on their way to the servers, and pictures of others on their way to the screen. */
-export function createPhotos({ tables, settings, config, keys }: State, { mine }: OffersState, device: Device) {
+export function createPhotos({ tables, settings, config, keys }: State, { mine }: OffersState, device: Device, clockError: ReadonlySignal<number | null>) {
   const servers = computed(() => settings.shared.get("photoServers") ?? config.photoServers);
   const isTrusted = (url: string) => [...servers.value, ...config.photoServers].some((server) => hostOf(server) === hostOf(url));
   const files = new Map<string, MediaFile>();
   /** Pictures that are already here, by id. */
   const here = new Map<string, string>();
-  const failed = signal<ReadonlySet<string>>(new Set());
+  /** Not on any server after the last try. */
+  const missed = signal<ReadonlySet<string>>(new Set());
+  const failed = computed((): ReadonlySet<string> => {
+    const refused = [...tables._picture.rows().values()].filter((picture) => picture.uploads.length === 0 && missingIn(picture).length === 0);
+    return new Set([...missed.value, ...refused.map(({ file }) => file.encryptedHash)]);
+  });
   /** How the last upload to each server ended. */
-  const states = signal<Readonly<Record<string, "connected" | "unreachable" | "error">>>({});
+  const states = signal<Readonly<Record<string, "connected" | "unreachable" | "refused" | "error">>>({});
+  const clientOf = (server: string) => new BlossomClient({ domain: new URL(server).hostname, baseUrl: server }, clockError.peek() ?? 0);
 
   function photoOf(file: MediaFile): Photo {
     const id = file.encryptedHash;
@@ -106,7 +112,9 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
   const pictureOf = (id: string) => tables._picture.get(rowId(id));
   /** The same one for the upload and the deletion, and another one for each picture. */
   const signerOf = (hash: string) => secretKeySigner(keys.photo(hash).sk);
-  const isWaiting = ({ id, file, uploads }: RowOf<"_picture">) => uploads.length < file.urls.length && !tables._discarded.get(id);
+  const missingIn = ({ file, uploads, refused }: RowOf<"_picture">) =>
+    file.urls.map(serverOf).filter((server) => !uploads.includes(server) && !refused?.includes(server));
+  const isWaiting = (picture: RowOf<"_picture">) => missingIn(picture).length > 0 && !tables._discarded.get(picture.id);
 
   const encryptedOf = async ({ file, uri }: Pick<RowOf<"_picture">, "file" | "uri">) =>
     new Uint8Array(await aesGcmEncrypt(fromDataUri(uri), hexToBytes(file.key), hexToBytes(file.nonce)));
@@ -118,15 +126,14 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
   async function upload(id: string) {
     const picture = pictureOf(id);
     if (!picture) return;
-    const { file, uploads } = picture;
-    const missing = file.urls.map(serverOf).filter((server) => !uploads.includes(server) && !inFlight.has(`${id} ${server}`));
+    const missing = missingIn(picture).filter((server) => !inFlight.has(`${id} ${server}`));
     if (missing.length === 0) return;
     const encrypted = await encryptedOf(picture);
     await Promise.any(missing.map((server) => uploadTo(server, id, encrypted))).catch(() => {});
-    const next = new Set(failed.peek());
+    const next = new Set(missed.peek());
     if (pictureOf(id)?.uploads.length === 0) next.add(id);
     else next.delete(id);
-    failed.value = next;
+    missed.value = next;
   }
 
   async function uploadTo(server: string, id: string, encrypted: Bytes) {
@@ -139,7 +146,10 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
       tables._picture.change(rowId(id), { uploads: [...(pictureOf(id)?.uploads ?? []), server] });
       states.value = { ...states.peek(), [server]: "connected" };
     } catch (error) {
-      states.value = { ...states.peek(), [server]: isNetworkProblem(error) ? "unreachable" : "error" };
+      const refuses = isRefusal(error);
+      states.value = { ...states.peek(), [server]: isNetworkProblem(error) ? "unreachable" : refuses ? "refused" : "error" };
+      // A server may also refuse because of the time, until the right one is known.
+      if (refuses && clockError.peek() !== null) tables._picture.change(rowId(id), { refused: [...(pictureOf(id)?.refused ?? []), server] });
       throw error;
     } finally {
       inFlight.delete(`${id} ${server}`);
@@ -172,7 +182,7 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
 
   async function deletePicture({ id, hash, servers: holders, at }: RowOf<"_discarded">) {
     if (isInUse(hash)) return tables._discarded.remove(id);
-    const answers = await Promise.all(holders.map((server) => clientOf(server).delete(hash, signerOf(hash)).then(() => true, isRefusal)));
+    const answers = await Promise.all(holders.map((server) => clientOf(server).delete(hash, signerOf(hash)).then(() => true, isGone)));
     const left = at < unixNow() - DELETE_FOR ? [] : holders.filter((_, i) => !answers[i]);
     // Writing wakes the loop at once, so only after progress.
     if (left.length === holders.length) return;
@@ -192,13 +202,14 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
     if (picture && isWaiting(picture)) return;
     const copies = await Promise.all(
       urls.map(async (url) => {
-        const client = clientOf(serverOf(url));
-        return { client, found: await client.find(hash).catch(() => "unknown" as const) };
+        const server = serverOf(url);
+        const client = clientOf(server);
+        return { server, client, found: await client.find(hash).catch(() => "unknown" as const) };
       }),
     );
     const isEnding = ({ found }: (typeof copies)[number]) =>
       found === null || (found !== "unknown" && found.keptUntil !== null && found.keptUntil < unixNow() + PROLONG_BEFORE);
-    const old = copies.filter(isEnding);
+    const old = copies.filter((copy) => isEnding(copy) && !picture?.refused?.includes(copy.server));
     if (old.length === 0) return;
     const holders = copies.filter(({ found }) => found !== null);
     const encrypted = picture ? await encryptedOf(picture) : await Promise.any(holders.map(({ client }) => client.download(hash, MAX_FILE_BYTES)));
@@ -294,7 +305,8 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
     },
     retry: (id: string) => void load(id),
     retryUpload(id: string) {
-      failed.value = new Set([...failed.peek()].filter((other) => other !== id));
+      missed.value = new Set([...missed.peek()].filter((other) => other !== id));
+      tables._picture.change(rowId(id), { refused: null });
       uploading.wake();
     },
     /** False on every device but the one that added it. */
@@ -312,7 +324,7 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
       uploading.stop();
       deleting.stop();
       for (const memory of [files, here, loaded, allowed, watched, busy, inFlight]) memory.clear();
-      failed.value = new Set();
+      missed.value = new Set();
       device.photos.clear();
     },
   };
@@ -327,8 +339,9 @@ async function decrypt(encrypted: Bytes, { key, nonce, encryptedHash, originalHa
 
 const hostOf = (url: string) => new URL(url).host;
 const serverOf = (url: string) => new URL(url).origin;
-const clientOf = (server: string) => new BlossomClient({ domain: new URL(server).hostname, baseUrl: server });
-/** It is gone, or the server deletes nothing. A wrong clock and too many requests are worth another try. */
-const isRefusal = (error: unknown) => error instanceof ServerError && error.status < 500 && ![401, 429].includes(error.status);
+/** Another try gets the same answer. */
+const isRefusal = (error: unknown) => error instanceof ServerError && error.status < 500 && ![408, 429].includes(error.status);
+/** Or the server deletes nothing. A wrong clock is worth another try. */
+const isGone = (error: unknown) => isRefusal(error) && (error as ServerError).status !== 401;
 const toDataUri = (bytes: Uint8Array, mimeType: string) => `data:${mimeType};base64,${base64.encode(bytes)}`;
 export const fromDataUri = (uri: string): Bytes => new Uint8Array(base64.decode(uri.slice(uri.indexOf(",") + 1)));

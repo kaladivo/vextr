@@ -24,7 +24,7 @@ export function rowOf(chat: StoredChat): ChatRow {
   const known = rows.get(chat);
   if (known) return known;
   const { id, person, connections, offer, messages, unread } = chat;
-  const last = reversed(messages).find(({ content }) => content.type !== "event");
+  const last = reversed(messages).find(({ content }) => content.type !== "event" || content.event === "revealed");
   const row: ChatRow = {
     id,
     person,
@@ -56,7 +56,7 @@ function chatList({ chats: all, isLoading }: DemoState, search: string): ChatLis
 function chatPage({ chats: all, isLoading }: DemoState, id: Id): Page<"chat", Chat> {
   const chat = all.find((item) => item.id === id);
   if (!chat) return { state: isLoading ? "loading" : "gone" };
-  const { messages: _, unread: __, ...rest } = chat;
+  const { messages: _, ...rest } = chat;
   const { trade, offer, phase, reveal } = chat;
   const terms = trade.state === "none" ? NO_TERMS : trade.terms;
   return {
@@ -153,6 +153,8 @@ export const chats: ChatsModel = {
   markRead(chatId) {
     if (findChat(chatId)?.unread) changeChat(chatId, () => ({ unread: 0 }));
   },
+  useUnsent: (chatId) => useDemo(({ unsent }: DemoState, id: Id) => unsent[id] ?? "", chatId),
+  setUnsent: (chatId, text) => update(({ unsent }) => ({ unsent: { ...unsent, [chatId]: text } })),
 
   accept: (chatId) =>
     changeChat(chatId, ({ messages }) => ({ phase: { type: "open" }, messages: withEvent(messages, ACCEPTED), unread: 0 })),

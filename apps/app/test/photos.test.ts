@@ -159,6 +159,39 @@ test("a photo server that deletes nothing is not asked all the time", async () =
   }
 });
 
+test("a photo server that refuses a photo gets it once, until the user tries again", async () => {
+  let uploads = 0;
+  let isWilling = false;
+  const picky = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      await request.arrayBuffer();
+      uploads++;
+      return isWilling ? Response.json({ sha256: new URL(request.url).pathname.slice(1) }) : new Response(null, { status: 400 });
+    },
+  });
+  const url = `http://127.0.0.1:${picky.port}`;
+  const config = { ...servers.config, photoServers: [url] };
+  const local = new Map();
+  const ana = createPerson(config, { local });
+  await lookAround(ana);
+  await eventually(() => ana.network.useNetwork().verifier.status === "connected", "the time of the verifier");
+  expect(ana.network.useNetwork().servers.photos[0]?.status).toBe("idle");
+  await ana.drafts.addPhotos("new", [PICTURE]);
+  const stateOf = (person: Person) => photosOf(person, "new")[0]?.state;
+  await eventually(() => stateOf(ana) === "failed", "the refusal");
+  expect(ana.network.useNetwork().servers.photos[0]?.status).toBe("refused");
+
+  const again = await reopen(ana, config, { local });
+  await Bun.sleep(500);
+  expect([stateOf(again), uploads]).toEqual(["failed", 1]);
+  isWilling = true;
+  again.drafts.retryPhoto("new", photosOf(again, "new")[0]?.id ?? "");
+  await eventually(() => stateOf(again) === "ready", "the upload");
+  expect([uploads, again.network.useNetwork().servers.photos[0]?.status]).toEqual([2, "connected"]);
+  await picky.stop(true);
+}, 20_000);
+
 test("a silent photo server holds back neither uploads nor downloads", async () => {
   const silent = Bun.serve({ port: 0, idleTimeout: 0, fetch: () => new Promise<Response>(() => {}) });
   const photoServers = [`http://127.0.0.1:${silent.port}`, ...servers.config.photoServers];

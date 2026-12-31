@@ -15,7 +15,8 @@ export type ChatOffer = OfferSummary & { readonly id: Id; readonly mine: boolean
 
 export type Preview =
   | { readonly type: "text"; readonly text: string; readonly mine: boolean }
-  | { readonly type: "photo" | "deleted"; readonly mine: boolean };
+  /** `revealed`: they showed me who they are. */
+  | { readonly type: "photo" | "deleted" | "revealed"; readonly mine: boolean };
 
 /** The most important thing to know about a chat. */
 export type ChatNote =
@@ -104,6 +105,7 @@ export type Chat = {
   readonly next: NextStep | null;
   /** For the current terms. */
   readonly safety: readonly SafetyTip[];
+  readonly unread: number;
 };
 
 export type MessageContent =
@@ -138,6 +140,9 @@ export type ChatsModel = {
   /** Oldest first. A row keeps its object for as long as nothing in it changes. */
   useMessages(chatId: Id): readonly MessageRow[];
   markRead(chatId: Id): void;
+  /** Text that was typed and not sent. It stays on this device until the chat ends. */
+  useUnsent(chatId: Id): string;
+  setUnsent(chatId: Id, text: string): void;
 
   accept(chatId: Id): void;
   decline(chatId: Id, reason: string | null): void;

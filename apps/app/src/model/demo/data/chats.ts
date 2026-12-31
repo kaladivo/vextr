@@ -15,7 +15,8 @@ export function chatOffer(offer: OfferSummary & { readonly id: Id; readonly mine
 
 export function previewOf({ content, mine }: MessageRow): Preview {
   if (content.type === "photo" || content.type === "deleted") return { type: content.type, mine };
-  return { type: "text", text: content.type === "event" ? "" : content.text, mine };
+  if (content.type === "event") return content.event === "revealed" ? { type: "revealed", mine } : { type: "text", text: "", mine };
+  return { type: "text", text: content.text, mine };
 }
 
 const dayOf = (at: Seconds) => new Date(at * 1000).toDateString();

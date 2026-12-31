@@ -30,7 +30,7 @@ export function createParts(config: Config, device: Device) {
   const checks = createChecks(state);
   const discovery = createDiscovery(state, relays, friends, checks);
   const directories = createDirectories(state, discovery);
-  const photos = createPhotos(state, offers, device);
+  const photos = createPhotos(state, offers, device, directories.clockError);
   const posting = createPosting(state, offers, relays, photos);
   const nostr = createNostr(state, relays, directories, discovery, device);
   const reveal = createReveal(state, chatsState, directories, nostr, photos);

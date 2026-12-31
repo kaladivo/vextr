@@ -106,8 +106,9 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
   const { t } = useI18n();
   const router = useRouter();
   const [hasFailed, setHasFailed] = useState(false);
-  const join = useWithAccount(() => {
+  const join = useWithAccount(async () => {
     const outcome = model.clubs.join(invite.link);
+    await model.app.saved();
     if (outcome.ok) router.replace({ pathname: "/club/[id]", params: { id: outcome.value } });
     else setHasFailed(true);
   });
@@ -159,7 +160,7 @@ function FriendInvitePage({ invite, onClose }: { readonly invite: FriendInvite; 
   const { t } = useI18n();
   const [added, setAdded] = useState(invite.friend);
   const friend = useNewFriend(invite, setAdded);
-  const add = useWithAccount(() => void friend.add());
+  const add = useWithAccount(friend.add);
   // Nothing new to agree to. The link only repairs a friendship that waits.
   useEffect(() => {
     if (invite.friend) void model.invites.addFriend(invite.link, { nickname: "", myName: "" });

@@ -58,7 +58,7 @@ export function Conversation({
   readonly trade: TradeActions;
   readonly hasAside: boolean;
 }) {
-  const { id, phase } = chat;
+  const { id, phase, unread } = chat;
   const colours = useColours();
   const messages = useMessages(id);
   const isFocused = useIsFocused();
@@ -74,8 +74,8 @@ export function Conversation({
   const lastId = last?.id;
   const isMine = last?.mine ?? false;
   useEffect(() => {
-    if (isFocused && lastId !== undefined) model.chats.markRead(id);
-  }, [id, isFocused, lastId]);
+    if (isFocused && unread > 0) model.chats.markRead(id);
+  }, [id, isFocused, unread]);
 
   const seen = useRef(lastId);
   useEffect(() => {
