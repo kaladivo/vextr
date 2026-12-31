@@ -57,7 +57,6 @@ test("a new offer shows at once when the filters fit nothing else", async () => 
 
 test("a new offer for an empty list is still told while nobody looks", async () => {
   const { host, guest, first } = await lookAtOffer();
-  guest.app.setNoticeText(() => ({ title: "", body: "" }));
   await guest.account.setNotifications(true);
   host.offers.end(first);
   await eventually(() => guest.market.useMarket().empty === "no offers", "the end");

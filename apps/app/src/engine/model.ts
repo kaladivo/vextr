@@ -26,7 +26,7 @@ import { createRevealView } from "./views/reveal";
 /** Everything the screens read and do, on top of a device. */
 export function createModel(config: Config, device: Device): Model {
   const parts = createParts(config, device);
-  const { state, relays, notices, photos, prices, friends, checks, directories } = parts;
+  const { state, offers, relays, notices, photos, prices, friends, checks, directories } = parts;
 
   const cards = createOfferCards(parts);
   const market = createMarket(parts, cards);
@@ -34,7 +34,7 @@ export function createModel(config: Config, device: Device): Model {
   const myOffers = createMyOffers(parts, cards, chats);
   const drafts = createDrafts(parts, cards, myOffers);
   const session = createSession(parts, () => {
-    const stops = [market.start(), drafts.start(), notices.start(market.arrived, friends.questions)];
+    const stops = [market.start(), drafts.start(), notices.start(market.arrived, friends.questions, offers.mine)];
     return () => {
       for (const stop of stops) stop();
       invites.stop();

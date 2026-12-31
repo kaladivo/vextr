@@ -32,8 +32,8 @@ import { rowId, type RowOf, type StoredTarget } from "./storage/tables";
 const SAVE_EVERY = 3000;
 const RETRY = 15_000;
 const SHOW_EVERY = 500;
-/** Pointers go out again after 30 days, and then they count as a new batch. */
-const BATCH_LIFETIME = 29 * DAY;
+/** Pointers go out again after 21 days, and then they count as a new batch. */
+const BATCH_LIFETIME = 20 * DAY;
 
 export type Progress = {
   readonly sent: number;
@@ -49,7 +49,7 @@ export type Progress = {
 type Taken = { readonly key: string; readonly job: Job; readonly relay: string; readonly at: number };
 
 /** Brings every offer of mine to everyone who should see it: what should be there, minus what is there. */
-export function createPosting(state: State, { mine }: OffersState, relays: Relays, photos: Photos) {
+export function createPosting(state: State, { mine }: OffersState, relays: Relays, photos: Photos, isActive: () => boolean) {
   const { tables, offerRelays, postingNetwork, epoch, minute, trusted } = state;
   /** Two devices post at the same time, so each one keeps its own marks. */
   const device = rowId(crypto.getRandomValues(new Uint8Array(16)).join());
@@ -139,8 +139,10 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     const done = doneNow();
     batch(() => startGenerations(done));
     const isWaiting = (key: string) => inFlight.has(key) || refused.has(key);
+    /** A second time only while the user is here, like a renewal. */
+    const mayGo = (key: string) => !isWaiting(key) && (isActive() || !done.has(key));
     const jobs = plan(done).flatMap((job) => {
-      const left = job.relays.filter((relay) => !isWaiting(doneKey(job, relay)));
+      const left = job.relays.filter((relay) => mayGo(doneKey(job, relay)));
       return left.length > 0 ? [{ ...job, relays: left }] : [];
     });
     if (jobs.length === 0) return true;
@@ -280,11 +282,10 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
         void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value];
         loop.wake();
       }),
-    /** Once an hour. Returns the offers that live longer now. */
-    renew(): readonly Offer[] {
-      const due = [...mine.peek().values()].map(({ offer }) => offer).filter((offer) => isRenewalDue(offer, unixNow()));
-      for (const { id } of due) revise(id, {}, inLastDay());
-      return due;
+    /** Offers and their pointers, once somebody has the app open. */
+    renew() {
+      for (const { offer } of mine.peek().values()) if (isRenewalDue(offer, unixNow())) revise(offer.id, {}, inLastDay());
+      loop.wake();
     },
     stop() {
       loop.stop();

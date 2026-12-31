@@ -59,6 +59,9 @@ export type Device = {
     ask(): Promise<Access>;
     /** One with the same `id` replaces the one before. */
     show(id: string, text: NoticeText, notice: Notice): void;
+    /** Shown by the system at a time in seconds, also when the app is closed. Null takes it back. Browsers cannot do it. */
+    plan(id: string, planned: { readonly text: NoticeText; readonly notice: Notice; readonly at: number } | null): void;
+    /** Also what is planned. */
     clear(): void;
     onOpened(listener: (notice: Notice) => void): void;
     readonly canBeLate: boolean;

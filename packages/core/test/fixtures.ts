@@ -39,7 +39,7 @@ const base = {
   languages: ["cs", "en"],
   status: "active",
   publishedAt: NOW,
-  expiresAt: NOW + 14 * 86400,
+  expiresAt: NOW + 28 * 86400,
   revision: 1,
   editedAt: NOW,
   relays: RELAYS,

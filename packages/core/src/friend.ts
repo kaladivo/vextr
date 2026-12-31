@@ -68,7 +68,9 @@ export function friendMessagesDue(friend: Friend, current: Epoch): ("hello" | "c
   if (friend.removed) return [];
   const hello = friend.helloSent ? [] : (["hello"] as const);
   const outdated = friend.sentEpochId !== current.id || friend.lostCircle;
-  return [...hello, ...(friend.heardAt !== null && outdated ? (["circle"] as const) : [])];
+  // Whoever made the code gets my circle anyway. Together with the first hello, their app has to run only once.
+  const mayHoldCircle = friend.heardAt !== null || friend.invite !== null;
+  return [...hello, ...(outdated && mayHoldCircle ? (["circle"] as const) : [])];
 }
 
 /** Call it once a relay accepted the message. */

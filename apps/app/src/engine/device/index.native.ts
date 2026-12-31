@@ -93,7 +93,19 @@ export const device: Device = {
         content: { title, body, data: { notice } },
         trigger: Platform.OS === "android" ? { channelId: CHANNEL } : null,
       }),
-    clear: () => void Notifications.dismissAllNotificationsAsync(),
+    plan(id, planned) {
+      if (!planned) return void Notifications.cancelScheduledNotificationAsync(id);
+      const { text, notice, at } = planned;
+      void Notifications.scheduleNotificationAsync({
+        identifier: id,
+        content: { ...text, data: { notice } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at * 1000, channelId: CHANNEL },
+      });
+    },
+    clear() {
+      void Notifications.dismissAllNotificationsAsync();
+      void Notifications.cancelAllScheduledNotificationsAsync();
+    },
     onOpened(listener) {
       const read = ({ notification }: Notifications.NotificationResponse) => {
         const { notice } = notification.request.content.data as { readonly notice?: Notice };

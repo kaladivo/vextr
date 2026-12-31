@@ -267,17 +267,17 @@ export const sk: Texts = {
     refs: { protocol: "Protokol", code: "Zdrojový kód", standards: "Štandardy" },
     post: {
       title: "Ponuka ide do zamknutej krabičky",
-      text: "Keď pridáš ponuku, tvoje zariadenie ju zašifruje novým kľúčom, ktorý patrí len k nej. To je tá zamknutá krabička. Leží na relayoch, teda na serveroch, ktoré správy ukladajú a posielajú ďalej. Kľúč k nej nemajú. Ponuka platí 14 dní, a kým Vextr používaš, aplikácia ju predlžuje.",
+      text: "Keď pridáš ponuku, tvoje zariadenie ju zašifruje novým kľúčom, ktorý patrí len k nej. To je tá zamknutá krabička. Leží na relayoch, teda na serveroch, ktoré správy ukladajú a posielajú ďalej. Kľúč k nej nemajú. Ponuka ostane viditeľná 2 až 4 týždne od chvíle, keď Vextr naposledy otvoríš, a otvorením sa sama predĺži.",
       picture: "Ponuka ide z tvojho telefónu do krabičky so žltým zámkom. Krabička leží vedľa relaya a žltý kľúč ostáva u teba.",
       topic: "Udalosť NIP-99 v gift wrape NIP-59",
-      exact: "Ponuka je udalosť NIP-99, `kind 30402`. Ponuky bitcoinu majú rovnaký kind a k tomu tagy NIP-69 `k`, `f`, `fa`, `pm`, `premium` a `layer`. Aplikácia ju zapečatí kľúčom `O`, ktorý patrí len k tejto ponuke, a zabalí do gift wrapu pre `B`, dvojicu kľúčov jej tela. Do lístka potom ide súkromný kľúč `B`. `sk(label)` odvodí kľúč z obnovovacieho kľúča cez HKDF-SHA256.\nÚprava alebo predĺženie je nová revízia, ktorá zvyčajne ide na rovnaké `B`, takže lístky platia ďalej. Keď niekto stratí prístup, ponuka prejde na nové `B` a dostane nové lístky.\nAplikácia ponuku predĺži, keď jej ostáva menej ako 7 dní. Keď ich predlžuje viac naraz, každá dostane vlastný náhodný čas v rámci posledného dňa, aby rovnaké časy neprezradili spoločného autora.",
+      exact: "Ponuka je udalosť NIP-99, `kind 30402`. Ponuky bitcoinu majú rovnaký kind a k tomu tagy NIP-69 `k`, `f`, `fa`, `pm`, `premium` a `layer`. Aplikácia ju zapečatí kľúčom `O`, ktorý patrí len k tejto ponuke, a zabalí do gift wrapu pre `B`, dvojicu kľúčov jej tela. Do lístka potom ide súkromný kľúč `B`. `sk(label)` odvodí kľúč z obnovovacieho kľúča cez HKDF-SHA256.\nÚprava alebo predĺženie je nová revízia, ktorá zvyčajne ide na rovnaké `B`, takže lístky platia ďalej. Keď niekto stratí prístup, ponuka prejde na nové `B` a dostane nové lístky.\nPonuka platí 28 dní a aplikácia ju predĺži, keď jej ostáva menej ako 14 dní, vždy len pri otvorenej aplikácii. Keď ich predlžuje viac naraz, každá dostane vlastný náhodný čas v rámci posledného dňa, aby rovnaké časy neprezradili spoločného autora.",
     },
     hide: {
       title: "Kľúč k ponuke ide do zamknutého lístka pre Evin okruh",
       text: "Evin okruh sú všetci, ktorí v aplikácii Vextr vyhľadajú jej číslo. Každý z nich dostane rovnaký kľúč k okruhu. Tvoja aplikácia ho už má. Odkiaľ, uvidíš v kroku 4. Teraz vloží kľúč k ponuke do lístka a lístok zamkne kľúčom k Evinmu okruhu. Lístok čaká na relayoch a platí 35 dní. Lístky dostanú aj okruhy tvojich ostatných kontaktov, ak niekoho nevynecháš. Eva na to Vextr nepotrebuje.",
       picture: "Žltý kľúč vkladáš do lístka a zamykáš ho dvojfarebným kľúčom, ktorý už tvoja aplikácia má. Eva stojí vedľa, sivá a bez kľúča. Zamknutý lístok teraz leží na pulte vedľa krabičky.",
       topic: "Pointer, kind 1597, jeden pre každý okruh",
-      exact: "Lístok je pointer, `kind 1597`. Je v ňom súkromný kľúč `B`, relaye, na ktorých je telo ponuky, typ cieľa a MAC, ktorý vie vypočítať len ten, kto má kľúč k okruhu. Aplikácia ho zapečatí kľúčom `O` a zabalí do gift wrapu pre verejný kľúč okruhu. Súkromný kľúč má každý v okruhu.\nPri ponuke pre kamarátov kamarátov ide jeden pointer do okruhu každého uloženého čísla, ktoré nie je vynechané, a jeden do okruhu `C` každého vzájomného kamaráta. Pri ponuke len pre kamarátov ide jeden do súkromnej schránky `M` každého kamaráta.\nKým aplikácia beží a ponuka je aktívna, pošle sa každý pointer po 30 dňoch znova.\nČasy zvonku sú náhodne posunuté až o deň, takže zhodné časy spätne neprezradia, ktoré pointery patria k jednej ponuke. Relay, ktorý sa pozerá naživo, však vidí, že prišli jedným pripojením.",
+      exact: "Lístok je pointer, `kind 1597`. Je v ňom súkromný kľúč `B`, relaye, na ktorých je telo ponuky, typ cieľa a MAC, ktorý vie vypočítať len ten, kto má kľúč k okruhu. Aplikácia ho zapečatí kľúčom `O` a zabalí do gift wrapu pre verejný kľúč okruhu. Súkromný kľúč má každý v okruhu.\nPri ponuke pre kamarátov kamarátov ide jeden pointer do okruhu každého uloženého čísla, ktoré nie je vynechané, a jeden do okruhu `C` každého vzájomného kamaráta. Pri ponuke len pre kamarátov ide jeden do súkromnej schránky `M` každého kamaráta.\nKeď je Vextr otvorený a ponuka je aktívna, pošle sa každý pointer po 21 dňoch znova.\nČasy zvonku sú náhodne posunuté až o deň, takže zhodné časy spätne neprezradia, ktoré pointery patria k jednej ponuke. Relay, ktorý sa pozerá naživo, však vidí, že prišli jedným pripojením.",
     },
     confirm: {
       title: "Tom sa pridá a potvrdí svoje číslo",
@@ -337,7 +337,7 @@ export const sk: Texts = {
         earlier: "Len čo má Tom kľúč, otvorí aj tie.",
       },
       topic: "Správa circle, kind 1596",
-      exact: "Keď si obe strany pošlú `hello`, vymenia si správu `circle`, `kind 1596`, v gift wrape medzi svojimi discovery kľúčmi `D`. Robia to aj kamaráti, ktorí sa našli podľa telefónneho čísla. V správe je 32-bajtový seed, verejný kľúč schránky `M`, epocha a jej čas, relaye a dôkaz, ktorý presvedčí len príjemcu. Kľúč k okruhu `C` sa odvodí zo seedu a `M`.\nS Eviným `C` otvorí Tom aj pointery, ktoré doň skôr prišli od teba, lebo aj ty sa kamarátiš s Evou. Ponuky len pre kamarátov chodia do schránok `M` jednotlivých kamarátov, takže k Tomovi dorazia, až keď sa prepojíte priamo.\nOdobratím kamaráta sa začne nová epocha s novým `C` aj `M` a aktívne ponuky, ktoré k nemu dorazili, prejdú na nové `B`.",
+      exact: "Keď si obe strany pošlú `hello`, vymenia si správu `circle`, `kind 1596`, v gift wrape medzi svojimi discovery kľúčmi `D`. Robia to aj kamaráti, ktorí sa našli podľa telefónneho čísla. Kto otvorí pozvánku, pošle svoju správu hneď za prvým `hello`. V správe je 32-bajtový seed, verejný kľúč schránky `M`, epocha a jej čas, relaye a dôkaz, ktorý presvedčí len príjemcu. Kľúč k okruhu `C` sa odvodí zo seedu a `M`.\nS Eviným `C` otvorí Tom aj pointery, ktoré doň skôr prišli od teba, lebo aj ty sa kamarátiš s Evou. Ponuky len pre kamarátov chodia do schránok `M` jednotlivých kamarátov, takže k Tomovi dorazia, až keď sa prepojíte priamo.\nOdobratím kamaráta sa začne nová epocha s novým `C` aj `M` a aktívne ponuky, ktoré k nemu dorazili, prejdú na nové `B`.",
     },
     limits: {
       title: "Slabé miesta",
@@ -356,7 +356,7 @@ export const sk: Texts = {
       },
       relays: {
         title: "Relaye vidia prevádzku",
-        text: "Ponuky a chaty dostávajú zašifrované, ale vidia IP adresy, časy, veľkosti a to, ktoré okruhy a chaty pripojenie používa. Kto prevádzkuje relay a vyhľadá si nejaké číslo, spozná podľa okruhu, ktoré pripojenia patria jeho majiteľovi a ľuďom, ktorí ho majú uložené. Na relayoch s ponukami môže príchod správ sledovať ktokoľvek. VPN alebo Tor skryje len IP adresu.",
+        text: "Ponuky a chaty dostávajú zašifrované, ale vidia IP adresy, časy, veľkosti a to, ktoré okruhy a chaty pripojenie používa. Kto prevádzkuje relay a vyhľadá si nejaké číslo, spozná podľa okruhu, ktoré pripojenia patria jeho majiteľovi alebo ľuďom, ktorí ho majú uložené. Na relayoch s ponukami môže príchod správ sledovať ktokoľvek. VPN alebo Tor skryje len IP adresu.",
       },
       vouch: {
         title: "Nikto sa za nikoho nezaručuje",

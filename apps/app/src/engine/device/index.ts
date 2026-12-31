@@ -68,6 +68,7 @@ export const device: Device = {
         shown.close();
       });
     },
+    plan() {},
     clear() {
       for (const shown of shownNotices) shown.close();
       shownNotices.clear();

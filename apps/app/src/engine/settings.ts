@@ -63,13 +63,15 @@ export type LocalSettings = {
   readonly foreign: readonly NostrEvent[];
   /** When I put off questions about my own identifiers, by question. */
   readonly postponed: Readonly<Record<string, number>>;
-  /** When the pictures of my paused offers were last looked at. */
+  /** When the pictures of my offers were last looked at. */
   readonly prolongedAt: number;
   /** Discovery hashes of phone numbers that somebody revealed, by verifier and number. */
   readonly revealed: Readonly<Record<string, Hex>>;
-  readonly notifications: Pick<Notifications, "isOn" | "types">;
+  /** Switches that a newer version added are missing. */
+  readonly notifications: { readonly isOn: boolean; readonly types: Partial<Notifications["types"]> };
   readonly rates: { readonly perBitcoin: Readonly<Record<string, number>>; readonly at: number };
   readonly cleanedAt: number;
+  readonly readsLongOffers: boolean;
   readonly isLookupSeen: boolean;
 };
 

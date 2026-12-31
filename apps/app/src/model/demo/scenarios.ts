@@ -51,7 +51,7 @@ const newcomer = (): DemoState => ({
   notifications: {
     access: "not asked",
     isOn: false,
-    types: { requests: true, messages: true, offers: false, friends: true },
+    types: { friends: true, requests: true, messages: true, trades: true, reveals: true, offers: false, ending: true },
     canBeLate: true,
   },
   preferences: { appearance: "system", currency: "CZK", language: "system" },
@@ -117,7 +117,7 @@ function full(): DemoState {
     notifications: {
       access: "allowed",
       isOn: true,
-      types: { requests: true, messages: true, offers: false, friends: true },
+      types: { friends: true, requests: true, messages: true, trades: true, reveals: true, offers: false, ending: true },
       canBeLate: true,
     },
   };

@@ -26,12 +26,12 @@ export function createParts(config: Config, device: Device) {
   const notices = createNotices(state, device);
   const intake = createIntake(state, offers, chatsState, notices.onMessage);
   const relays = createRelays(state, intake, device);
-  const friends = createFriends(state, relays);
+  const friends = createFriends(state, relays, notices.onFriend);
   const checks = createChecks(state);
   const discovery = createDiscovery(state, relays, friends, checks);
   const directories = createDirectories(state, discovery);
   const photos = createPhotos(state, offers, device, directories.clockError);
-  const posting = createPosting(state, offers, relays, photos);
+  const posting = createPosting(state, offers, relays, photos, device.isActive);
   const nostr = createNostr(state, relays, friends, directories, discovery, device);
   const reveal = createReveal(state, chatsState, directories, nostr, photos);
   const chats = createChats(state, chatsState, relays, photos, reveal.source);

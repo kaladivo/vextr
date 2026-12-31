@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { NO_TERMS } from "@/model/trade";
 import { chatOf, meet, openChat } from "./support/offers";
 import { createPerson, eventually, lookAround, reopen } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
@@ -50,14 +51,16 @@ test("an exchange of names is one line in the list, and is read when it was seen
   expect([chatOf(ana, chat)?.unread, rowOf()?.unread, ana.app.useBadges().chats]).toEqual([0, 0, 0]);
 }, 20_000);
 
-test("an app that the system starts without a screen waits for the account and tells about a message", async () => {
+test("an app that the system starts without a screen waits for the account and tells what is new", async () => {
   const local = new Map();
   const { ana, ben, chat } = await startChat({ local, overrides: { sleepsInBackground: true } });
   await ana.account.setNotifications(true);
   ana.setActive(false);
   let check = async () => {};
   ben.chats.sendText(chat, "Jsi tam?", null);
-  await eventually(() => ben.chats.useMessages(chat).at(-1)?.delivery === "sent", "the message is out");
+  expect(ben.chats.propose(chat, { ...NO_TERMS, place: "Letná" }).ok).toBe(true);
+  expect(ben.reveal.ask(chat, ["name"]).ok).toBe(true);
+  await eventually(() => ben.chats.useMessages(chat).every(({ delivery }) => delivery !== "sending"), "the messages are out");
 
   const woken = createPerson(servers.config, {
     cloud: ana.cloud,
@@ -71,10 +74,9 @@ test("an app that the system starts without a screen waits for the account and t
       },
     },
   });
-  woken.app.setNoticeText(() => ({ title: "", body: "" }));
   await check();
-  expect(woken.shown).toEqual([{ type: "message", chatId: chat }]);
+  expect(woken.shown.map(({ type }) => type).toSorted()).toEqual(["message", "reveal", "trade"]);
 
   expect((await woken.account.deleteAccount({ anyway: true })).ok).toBe(true);
   expect(woken.shown).toEqual([]);
-}, 20_000);
+}, 30_000);

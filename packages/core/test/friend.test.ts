@@ -103,6 +103,15 @@ test("a circle goes out only after both hellos, in either order", () => {
   expect(isMutual(receiveGrant(done, "qr", grantOf(NOW), NOW))).toBe(true);
 });
 
+test("who opens an invite sends the circle at once, and again only when it changed", () => {
+  const invited = { ...friend, invite: { token: "ab".repeat(16), name: "Ana" } };
+  expect(friendMessagesDue(invited, epoch)).toEqual(["hello", "circle"]);
+  const sent = markSent(markSent(invited, "hello", epoch), "circle", epoch);
+  expect(friendMessagesDue(sent, epoch)).toEqual([]);
+  expect(friendMessagesDue(sent, startEpoch([epoch], RELAYS, NOW + 1))).toEqual(["circle"]);
+  expect(friendMessagesDue({ ...invited, removed: true }, epoch)).toEqual([]);
+});
+
 test("a circle that overtakes the hello still makes a friendship", () => {
   const early = receiveGrant(markSent(friend, "hello", epoch), "qr", grantOf(NOW), NOW + 5);
   expect(isMutual(early)).toBe(true);

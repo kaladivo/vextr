@@ -60,7 +60,7 @@ Media:
 |---|---|---|
 | `MEDIA_MAX_BLOB_BYTES`, `MEDIA_MAX_TOTAL_BYTES` | `5000000`, `4000000000` | When full, the oldest blobs go first |
 | `MEDIA_MIN_FREE_BYTES` | `200000000` | Kept free on the disk. Below it the oldest blobs go, too |
-| `MEDIA_LIFETIME_DAYS` | `90` | After the last upload of the same blob |
+| `MEDIA_LIFETIME_DAYS` | `90` | After the last upload of the same blob. The app uploads the photos of its offers again when they have under 45 days left, and looks once a week. With 45 or less it does so every week |
 | `UPLOADS_PER_HOUR`, `UPLOAD_BYTES_PER_DAY` | `60`, `200000000` | Per IP |
 
 A bad setting ends the process with one line that names it.

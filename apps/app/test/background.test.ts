@@ -1,0 +1,150 @@
+import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from "bun:test";
+import { DAY, KIND, unixNow } from "@vextr/core";
+import { readInvite } from "./support/invites";
+import { insideOf, meet, offersFor, publish, titles } from "./support/offers";
+import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
+import { startServers, type Servers } from "./support/servers";
+
+let servers: Servers;
+beforeAll(async () => {
+  servers = await startServers();
+});
+afterAll(() => servers.stop());
+afterEach(() => setSystemTime());
+
+/** Like a phone, which has no connections while the app is not on the screen. */
+const phone = { overrides: { sleepsInBackground: true } };
+async function newPhone(local = new Map()) {
+  const person = createPerson(servers.config, { ...phone, local });
+  await lookAround(person);
+  expect((await person.account.setNotifications(true)).ok).toBe(true);
+  return person;
+}
+type MemoryLocal = Parameters<Person["cloud"]["open"]>[0];
+/** The system starts the app, and nobody looks at it. */
+const coldStart = (person: Person, local: MemoryLocal) => reopen(person, servers.config, { ...phone, local, isActive: false });
+const goTo = (time: number) => setSystemTime(time * 1000);
+const wraps = () => servers.relays.flatMap(({ stored }) => [...stored.values()].filter(({ kind }) => kind === KIND.wrap)).length;
+const isSent = (person: Person) => person.offers.useMyOffers().active.every(({ publishing }) => publishing.state === "sent");
+
+test("whoever opens an invite sees all offers after the other phone woke up once, and is announced once", async () => {
+  const local = new Map();
+  const [ana, nova] = [await newPhone(local), await newPhone()];
+  for (const title of ["Kolo", "Stůl"]) publish(ana, title, { to: "friends" });
+  ana.invites.setMyName("Ana");
+  const invite = readInvite(ana);
+  ana.setActive(false);
+  expect((await nova.invites.addFriend(invite, { nickname: "Ana", myName: "Nova" })).ok).toBe(true);
+  await Bun.sleep(1000);
+  nova.setActive(false);
+
+  // The two are never online together.
+  await Promise.all([ana.wake(), ana.wake()]);
+  expect(ana.shown).toEqual([{ type: "new friend", name: "Nova" }]);
+  nova.setActive(true);
+  await eventually(() => titles(nova).length === 2, "all offers");
+
+  const offer = offersFor(nova)[0]?.id ?? "";
+  const asked = nova.market.request(offer, "Ahoj");
+  if (!asked.ok) throw new Error(asked.reason);
+  await Bun.sleep(1000);
+  const again = await coldStart(ana, local);
+  await eventually(() => again.shown.length > 0, "the request");
+  await Bun.sleep(3000);
+  // Everything has been read already, so there is nothing to wait for.
+  const startedAt = Date.now();
+  await again.wake();
+  expect(Date.now() - startedAt).toBeLessThan(5000);
+  expect(again.shown).toEqual([{ type: "request", chatId: asked.value }]);
+}, 60_000);
+
+test("a contact who joins sees my offers after my phone woke up once", async () => {
+  const [ana, nova] = [await newPhone(), await newPhone()];
+  await bringPhone(ana, "601400011", "601400012, Nova");
+  publish(ana, "Kolo", { to: "friends" });
+  ana.setActive(false);
+  await bringPhone(nova, "601400012", "601400011, Ana");
+  await Bun.sleep(1000);
+  await ana.wake();
+  expect(ana.shown).toEqual([{ type: "new friend", name: "Nova" }]);
+  await eventually(() => titles(nova).includes("Kolo"), "the offer");
+}, 60_000);
+
+test("only somebody who opens the app renews offers", async () => {
+  const local = new Map();
+  const [ana, ben] = [await newPhone(local), await newPhone()];
+  await meet(ana, ben);
+  publish(ana, "Kolo", { to: "friends" });
+  await eventually(() => isSent(ana) && titles(ben).includes("Kolo"), "the offer");
+  await Bun.sleep(500);
+  const start = unixNow();
+  for (const person of [ana, ben]) person.setActive(false);
+  const state = async () => {
+    const { tables } = await insideOf(ana, servers.config);
+    return { sent: wraps(), revisions: [...tables.offer.rows().values()].map(({ offer }) => offer.revision), batches: tables.batch.rows().size };
+  };
+  const before = await state();
+  expect(before).toMatchObject({ revisions: [1], batches: 1 });
+
+  goTo(start + 25 * DAY);
+  await ana.wake();
+  expect(await state()).toEqual(before);
+  const again = await coldStart(ana, local);
+  await again.wake();
+  expect(await state()).toEqual(before);
+
+  again.setActive(true);
+  // The text and the pointer, on two relays each.
+  await eventually(() => wraps() === before.sent + 4, "the renewal");
+  expect(await state()).toMatchObject({ revisions: [2], batches: 2 });
+  expect(again.offers.useMyOffers().active[0]?.endsAt).toBeGreaterThan(start + 51 * DAY);
+}, 60_000);
+
+test("an offer stays for at least 14 days after its author was here, and at most 28", async () => {
+  const [ana, ben] = [await newPhone(), await newPhone()];
+  await meet(ana, ben);
+  publish(ana, "Kolo", { to: "friends" });
+  await eventually(() => titles(ben).includes("Kolo"), "the offer");
+  const start = unixNow();
+  const open = async (person: Person, day: number) => {
+    goTo(start + day * DAY);
+    person.setActive(true);
+    await Bun.sleep(500);
+  };
+  // Just before it would be renewed.
+  await open(ana, 13);
+  ana.setActive(false);
+  await open(ben, 27.5);
+  expect(titles(ben)).toEqual(["Kolo"]);
+  await open(ben, 28.5);
+  expect(titles(ben)).toEqual([]);
+}, 60_000);
+
+test("the phone plans a notice for the day before offers end", async () => {
+  const ana = await newPhone();
+  const notice = () => ana.planned.get("ending");
+  const endOf = (id: string) => {
+    const page = ana.offers.useMyOffer(id);
+    return page.state === "ready" ? page.offer.endsAt : 0;
+  };
+  const bike = publish(ana, "Kolo", { to: "friends" });
+  publish(ana, "Stůl", { to: "friends" });
+  expect(notice()).toMatchObject({ notice: { type: "ending", count: 2 }, at: endOf(bike) - DAY });
+
+  const start = unixNow();
+  goTo(start + 20 * DAY);
+  ana.setActive(true);
+  await eventually(() => (notice()?.at ?? 0) > start + 45 * DAY, "the later notice");
+
+  ana.account.setNoticeType("ending", false);
+  expect(notice()).toBeUndefined();
+  ana.account.setNoticeType("ending", true);
+  expect(notice()).toBeDefined();
+  for (const { id } of ana.offers.useMyOffers().active) ana.offers.end(id);
+  expect(notice()).toBeUndefined();
+
+  publish(ana, "Lampa", { to: "friends" });
+  expect(notice()).toMatchObject({ notice: { count: 1 } });
+  await ana.account.deleteAccount({ anyway: true });
+  expect(ana.planned.size).toBe(0);
+}, 60_000);

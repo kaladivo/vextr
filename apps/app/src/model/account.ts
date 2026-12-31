@@ -14,7 +14,7 @@ export type Me = {
 /** `isMain`: the one that a reveal sends. `verified` turns false when a verification ran out. */
 export type MyPhone = { readonly id: Id; readonly number: string; readonly verified: boolean; readonly isMain: boolean };
 
-export const NOTICE_TYPES = ["requests", "messages", "offers", "friends"] as const;
+export const NOTICE_TYPES = ["friends", "requests", "messages", "trades", "reveals", "offers", "ending"] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 
 export type Notifications = {
@@ -67,7 +67,7 @@ export type AccountModel = {
   exportDiagnostics(): Promise<Outcome<Reason<"failed">, string>>;
   /**
    * Ends the offers, leaves the clubs and removes everything here. `offers not ended`: no server took the last message.
-   * Ask, then call it with `anyway`, and the offers stay visible until they expire, at most 14 days.
+   * Ask, then call it with `anyway`, and the offers stay visible until they expire, at most 28 days.
    */
   deleteAccount(options?: { readonly anyway: boolean }): Promise<Outcome<Reason<"offers not ended">>>;
 };

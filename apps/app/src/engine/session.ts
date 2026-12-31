@@ -6,7 +6,7 @@ import { done, fail } from "@/model/outcome";
 import type { RestoreStep, Session as Stage } from "@/model/session";
 import { photoIn } from "./chats";
 import { isMine } from "./chatsState";
-import { clean } from "./cleaning";
+import { clean, readRefusedOffers } from "./cleaning";
 import { forgetSigner } from "./nostr";
 import type { Parts } from "./parts";
 import { inLastDay } from "./posting";
@@ -16,7 +16,11 @@ import { clearTables, loadTables } from "./storage/tables";
 const ROOT = "vextr.root";
 const SYNC_TIMEOUT = 20_000;
 const PROLONG_EVERY = 7 * DAY;
-const BACKGROUND_TIME = 25_000;
+/** For a whole run in the background, and for reading in it. */
+const BACKGROUND_TIME = 60_000;
+const READ_TIMEOUT = 25_000;
+/** Without anything to do for this long, everything is done. */
+const QUIET = 2000;
 const END_TIMEOUT = 10_000;
 
 /** Opens an account, and starts sending only when this device knows enough about it. */
@@ -84,6 +88,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   function run() {
     minute.value = unixNow();
     clean(state);
+    readRefusedOffers(state);
     relays.open();
     const timer = setInterval(() => {
       minute.value = unixNow();
@@ -116,21 +121,30 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     return addresses.length > 0 && addresses.every((address) => synced.includes(withoutSlash(address)));
   };
 
-  /** What would run out. After what my other devices did, or an offer that one of them ended would come back. */
-  async function renew() {
+  /** After what my other devices did, or an offer that one of them ended would come back. */
+  async function learnFromOthers(timeout: number) {
     const opened = state.requiredDatabase();
-    await until(() => isSynced(syncRelays.value), SYNC_TIMEOUT);
+    await until(() => isSynced(syncRelays.value), timeout);
     await opened.catchUp();
-    if (database.peek() !== opened || stage.peek().state !== "ready") return;
-    directories.renew();
-    await photos.prolong([...posting.renew().flatMap(({ images }) => images), ...pausedPictures()]);
+    return database.peek() === opened && stage.peek().state === "ready";
   }
 
-  /** Once a week. A paused offer is not renewed and may come back after months. */
-  function pausedPictures(): readonly MediaFile[] {
+  /**
+   * What would run out, only while the user is here. Otherwise the offers of somebody who left would never end, and
+   * whoever wakes a phone could see which offer it renews.
+   */
+  async function renew() {
+    if (!(await learnFromOthers(SYNC_TIMEOUT)) || !device.isActive()) return;
+    directories.renew();
+    posting.renew();
+    await photos.prolong(oldPictures());
+  }
+
+  /** Once a week. Also those of paused offers, which may come back after months. */
+  function oldPictures(): readonly MediaFile[] {
     if ((settings.local.get("prolongedAt") ?? 0) > unixNow() - PROLONG_EVERY) return [];
     settings.local.set("prolongedAt", unixNow());
-    return [...parts.offers.mine.peek().values()].flatMap(({ offer }) => (offer.status === "paused" ? offer.images : []));
+    return [...parts.offers.mine.peek().values()].flatMap(({ offer }) => (offer.status === "ended" ? [] : offer.images));
   }
 
   function halt() {
@@ -232,25 +246,47 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       if (relays.isOffline.peek()) relays.reconnect();
       void parts.notices.readAccess();
       if (directories.isClockWrong.peek()) directories.refresh();
+      void renew();
     } else if (device.sleepsInBackground) {
       posting.save();
       relays.pause();
     }
   });
-  device.runInBackground(async () => {
+
+  /** At most one at a time, or the first to end would close the connections of the other. */
+  let check: Promise<void> | null = null;
+  device.runInBackground(() => {
+    check ??= checkInBackground().finally(() => {
+      check = null;
+    });
+    return check;
+  });
+
+  /** Answers to friends and offers for them follow from what was read. */
+  async function finishWork(end: number) {
+    do await until(() => !relays.isBusy.value, end - Date.now());
+    while ((await until(() => relays.isBusy.value, QUIET)) && Date.now() < end);
+  }
+
+  async function checkInBackground() {
     if (device.isActive()) return;
+    const end = Date.now() + BACKGROUND_TIME;
     // The system may have started the app only for this.
     await until(() => stage.value.state !== "opening" || blocked.value !== null, BACKGROUND_TIME);
     if (stage.peek().state !== "ready" || blocked.peek()) return;
     await parts.notices.readAccess();
     minute.value = unixNow();
-    intake.expect();
-    relays.resume();
-    await until(() => intake.isCaughtUp.value, BACKGROUND_TIME);
+    // After a cold start it is reading already.
+    if (relays.pool()?.isPaused()) {
+      intake.expect();
+      relays.resume();
+    }
+    await Promise.all([until(() => intake.isCaughtUp.value, READ_TIMEOUT), learnFromOthers(SYNC_TIMEOUT)]);
+    await finishWork(end);
     posting.save();
     if (!device.isActive()) relays.pause();
     await database.peek()?.saved();
-  });
+  }
 
   return {
     stage,
