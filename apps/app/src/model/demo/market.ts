@@ -26,11 +26,11 @@ function visible({ offers, myOffers, hiddenCircles }: DemoState): readonly Offer
 
 const found = (state: DemoState, filters: Filters) => applyFilters(visible(state), filters, rateOf(state));
 
-function emptyReason({ isLoading, status, people }: DemoState, all: readonly OfferCard[]): MarketEmpty {
+function emptyReason({ isLoading, status, people, clubs }: DemoState, all: readonly OfferCard[]): MarketEmpty {
   if (isLoading) return "loading";
   if (all.some((offer) => offer.status === "active")) return "all filtered";
   if (status.offline) return "offline";
-  return people.some(({ friend, connects }) => friend || connects) ? "no offers" : "no people";
+  return people.some(({ friend, connects }) => friend || connects) || clubs.length > 0 ? "no offers" : "no people";
 }
 
 function marketList(state: DemoState): Market {

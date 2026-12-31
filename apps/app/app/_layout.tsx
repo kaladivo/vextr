@@ -112,6 +112,7 @@ const pages = [
   "friend/[id]",
   "friends",
   "hidden-circles",
+  "left-out",
   "my-offer/[id]/edit",
   "my-offer/[id]/index",
   "offer/[id]",

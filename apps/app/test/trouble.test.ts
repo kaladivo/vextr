@@ -66,6 +66,18 @@ function slowDisk(delay: number) {
   return { clouds, secrets, person: createPerson(servers.config, { secrets, overrides: { openDatabase } }) };
 }
 
+test("the language of the link counts until another one is picked", async () => {
+  const person = createPerson(servers.config, { overrides: { linkLanguage: "sk" } });
+  const language = () => person.account.usePreferences().language;
+  expect(language()).toBe("sk");
+  await lookAround(person);
+  person.account.setPreferences({ currency: "EUR" });
+  expect(language()).toBe("sk");
+  expect(person.drafts.useDraft("new")?.draft.languages).toEqual(["sk"]);
+  person.account.setPreferences({ language: "system" });
+  expect(language()).toBe("system");
+});
+
 test("a double tap makes one account", async () => {
   const { person, clouds } = slowDisk(100);
   await eventually(() => person.session.useSession().state === "none", "no account");

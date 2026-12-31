@@ -76,7 +76,7 @@ export const sk: Copy = {
       requestSharedContact: "{name}, alebo niekto, kto má tento kontakt",
       requestFriendOfFriend: "{name}, alebo niekto, koho {name} pozná",
       requestClub: "Spoločný klub: {club}",
-      requestUnproven: "Má prístup k ponuke",
+      requestUnproven: "Bez preukázaného prepojenia",
       nobodyVouches:
         "Ukazuje to len, kadiaľ sa k tebe ponuka dostala. Nikto sa za tohto človeka nezaručuje.",
       more: {
@@ -130,7 +130,8 @@ export const sk: Copy = {
       promise:
         "Obchoduj s bitcoinom, vecami a službami medzi kamarátmi a ľuďmi, ktorých poznajú.",
       note: "Žiadna registrácia, nepotrebuješ ani telefónne číslo. Vextr si všetko pripraví sám v tvojom zariadení.",
-      lookAround: "Rozhliadnuť sa",
+      getStarted: "Začať",
+      alreadyUse: "Vextr už používam",
       haveAccount: "Už mám účet",
     },
     restore: {
@@ -196,6 +197,16 @@ export const sk: Copy = {
         button: "Vybrať ľudí",
         pickerNote: "Ľudia, ktorých nevyberieš, ostanú vynechaní, a kamarátov medzi nimi Vextr odoberie.",
         skip: "Pokračovať bez výberu",
+        removeConfirm: {
+          title: {
+            one: "Odobrať {count} kamaráta?",
+            few: "Odobrať {count} kamarátov?",
+            many: "Odobrať {count} kamaráta?",
+            other: "Odobrať {count} kamarátov?",
+          },
+          body: "Kto nie je vo výbere, prestane dostávať tvoje priame ponuky. Znova sa môžete prepojiť novým QR kódom alebo odkazom.",
+          confirm: "Odobrať",
+        },
       },
       error: {
         title: "Nepodarilo sa spojiť so servermi",
@@ -305,8 +316,18 @@ export const sk: Copy = {
           many: "Vybraných {count} kontaktu",
           other: "Vybraných {count} kontaktov",
         },
-        selectAll: "Vybrať všetko",
-        clearAll: "Zrušiť výber",
+        select: {
+          one: "Vybrať {count} kontakt",
+          few: "Vybrať {count} kontakty",
+          many: "Vybrať {count} kontaktu",
+          other: "Vybrať {count} kontaktov",
+        },
+        leaveOut: {
+          one: "Vynechať {count} kontakt",
+          few: "Vynechať {count} kontakty",
+          many: "Vynechať {count} kontaktu",
+          other: "Vynechať {count} kontaktov",
+        },
         leftOut: "Vynechané",
         includeA11y: "Zahrnúť kontakt {name}",
         submit: "Pokračovať",
@@ -466,9 +487,9 @@ export const sk: Copy = {
         scan: "Skenovať",
         link: "Mám odkaz",
       },
-      nicknameLabel: "Tvoja prezývka",
+      nicknameLabel: "Tvoje meno",
       nicknamePlaceholder: "Ako ťa druhá strana pozná",
-      nicknameHelper: "Uvidia ju kamaráti, ktorých si pridáš, a ľudia, ktorým ju odhalíš. Na ponukách sa nikdy neukazuje.",
+      nicknameHelper: "Uvidia ho kamaráti, ktorých si pridáš, a ľudia, ktorým ho odhalíš. Na ponukách sa nikdy neukazuje.",
       createCodeNote: "Potom dostaneš QR kód a odkaz, ktorý môžeš poslať.",
       expiryNote: "Stačí fotoaparát telefónu. Platí pre jedného človeka, jeden deň.",
       friendScans: "Druhá strana na kód namieri telefón.",
@@ -491,9 +512,9 @@ export const sk: Copy = {
       pasteLinkPlaceholder: "https://...",
       pasteSubmit: "Overiť odkaz",
       confirm: {
-        title: "Pridať kontakt {name} medzi kamarátov?",
+        title: "{name}: pridať medzi kamarátov?",
         yourNicknameLabel: "Uložiť pod menom",
-        myNicknameLabel: "Ako sa ukážeš ty",
+        myNicknameLabel: "Tvoje meno",
         addButton: "Pridať kamaráta",
       },
       waiting: {
@@ -519,16 +540,16 @@ export const sk: Copy = {
       },
     },
     clubConfirm: {
-      title: "Pridať sa do klubu {club}?",
+      title: "{club}: chceš sa pridať?",
       body: "Uvidíš ponuky zdieľané v tomto klube a môžeš doň tiež prispievať. Nikto nevidí zoznam členov, takže k ponukám z klubov pristupuj opatrnejšie než k ponukám od kamarátov.",
-      relaysHeading: "Relaye, ktoré klub pridá",
+      relaysHeading: "Servery, ktoré klub pridá",
       relaysNote:
-        "Vstupom sa aplikácia pripojí k týmto relayom, aby sa v klube dali čítať a pridávať ponuky.",
+        "Vstupom sa aplikácia pripojí k týmto serverom, aby sa v klube dali čítať a pridávať ponuky.",
       join: "Vstúpiť do klubu",
       decline: "Radšej nie",
       errors: {
         invalidLink: "Tento odkaz na klub nie je platný. Popros o nový odkaz.",
-        alreadyMember: "V klube {club} už si.",
+        alreadyMember: "{club}: tu už si.",
         expiredLink:
           "Tento odkaz na klub už nefunguje. Popros o novú pozvánku.",
       },
@@ -720,7 +741,7 @@ export const sk: Copy = {
       },
       myOffers: {
         title: "Zatiaľ bez ponúk",
-        body: "Ponúkni bitcoin, bicykel alebo pomoc s niečím, čo vieš. Uvidia to len ľudia, ktorých vyberieš.",
+        body: "Ponúkni bitcoin, bicykel alebo pomoc s niečím, čo vieš. Vyberieš si, či pôjde len kamarátom, aj ich známym, alebo do klubu.",
         action: "Nová ponuka",
       },
     },
@@ -945,7 +966,7 @@ export const sk: Copy = {
       titleLabel: "Názov",
       titlePlaceholder: "Čo ponúkaš alebo hľadáš?",
       textLabel: "Podrobnosti",
-      textPlaceholder: "Stav, kedy sa ti to hodí, alebo čokoľvek užitočné",
+      textPlaceholder: "Kedy a kde sa ti to hodí, detaily alebo čokoľvek užitočné",
       noText: "Bez textu",
       bitcoinHint: "Nepovinné. Ak cena stačí, nechaj prázdne.",
       charCount: "{used} / {max}",
@@ -1039,6 +1060,10 @@ export const sk: Copy = {
         "Cez tieto kontakty sa ponuky neposielajú. Stále ich však môžu vidieť inak, napríklad cez klub alebo iný spoločný kontakt. Vynechať neznamená zablokovať.",
       excludedFromFriends: "Túto ponuku nedostanú.",
       editExcluded: "Upraviť",
+      leftOutPage: {
+        included: "Znova zahrnuté",
+        note: "Platí to pre všetky tvoje ponuky. Vynechať neznamená zablokovať, ponuku môžu stále vidieť inak.",
+      },
       directoryLine:
         "Práve teraz overovač aj oba adresáre prevádzkuje jeden prevádzkovateľ, takže môže čítať ponuky pre kamarátov kamarátov a odhadnúť, kto ich pridal.",
       directoryDetailsLink: "Podrobnosti o súkromí",
@@ -1345,7 +1370,7 @@ export const sk: Copy = {
       askAbout: "Opýtať sa: {friend}",
       sendFriendLink: "Poslať pozvánku medzi kamarátov",
       alreadyFriends: "Pridané medzi kamarátov",
-      backToTrade: "Späť k obchodu",
+      backToChat: "Späť do chatu",
       subtitle: "Vyber, čo si vymeníte. Nič sa neposiela, kým nepotvrdia obe strany.",
       fields: {
         name: "Meno",
@@ -1395,7 +1420,7 @@ export const sk: Copy = {
         askFriendButton: "Opýtať sa kamaráta",
         askFriendPrefill:
           "Ahoj, poznáš človeka menom {name}? Premýšľam, že spolu vybavíme jednu drobnú vec.",
-        addFriendTitle: "Pridať kontakt {name} medzi kamarátov?",
+        addFriendTitle: "{name}: pridať medzi kamarátov?",
         addFriendBody: "Uvidíte si navzájom aj ponuky len pre kamarátov.",
         addFriendButton: "Pridať kamaráta",
       },
@@ -1404,7 +1429,7 @@ export const sk: Copy = {
 
   people: {
     title: "Ľudia",
-    pick: "Vyber kontakt alebo klub",
+    pick: "Vyber človeka alebo klub",
     questionsA11y: {
       one: "{count} vec čaká na potvrdenie",
       few: "{count} veci čakajú na potvrdenie",
@@ -1456,7 +1481,7 @@ export const sk: Copy = {
     },
     qrRequest: {
       lateCode:
-        "Niekto použil tvoj QR kód dlho po zobrazení a poslal toto meno. Pridaj tento kontakt len vtedy, keď vieš, o koho ide.",
+        "Niekto použil tvoj QR kód dlho po zobrazení a poslal toto meno. Pridaj tohto človeka len vtedy, keď vieš, o koho ide.",
     },
     connecting: {
       heading: "Kontakty, ktoré ťa prepájajú",
@@ -1510,10 +1535,12 @@ export const sk: Copy = {
           "Kto má tento odkaz alebo QR kód, môže vstúpiť, a odkaz zatiaľ nejde zrušiť.",
         shareLink: "Zdieľať odkaz",
         showQr: "Ukázať QR",
+        seeOffers: "Zobraziť ponuky klubu",
+        post: "Pridať ponuku do klubu",
         leave: "Opustiť klub",
       },
       leaveConfirm: {
-        title: "Opustiť klub {club}?",
+        title: "{club}: chceš odísť?",
         body: "Prestaneš vidieť ponuky z tohto klubu a tvoje ponuky sa v ňom prestanú zdieľať. Ostatní sa o tom nedozvedia.",
         confirm: "Opustiť klub",
       },
@@ -1522,7 +1549,7 @@ export const sk: Copy = {
       rename: "Premenovať",
       notAddedYou: "Zatiaľ ťa nemá medzi kamarátmi",
       nicknameLabel: "Prezývka",
-      nicknamePlaceholder: "Ako si kontakt uložíš",
+      nicknamePlaceholder: "Ako si toho človeka uložíš",
       leaveOutLabel: "Vynechať z mojich ponúk",
       leaveOutNote:
         "Prestane dostávať tvoje ponuky napriamo a ponuky nepôjdu ani cez toto číslo. Stále ich však môže vidieť cez iný spoločný kontakt alebo spoločný klub.",
@@ -1530,13 +1557,13 @@ export const sk: Copy = {
         "Pri ponuke od kamaráta uvidíš len \"Tvoj kamarát\", nikdy ktorý.",
       remove: "Odobrať kamaráta",
       removeConfirm: {
-        title: "Odobrať kontakt {name}?",
+        title: "{name}: odobrať z kamarátov?",
         body: "{name} prestane dostávať tvoje priame ponuky aj ich ďalšie úpravy. Ponuky však stále môžu prejsť cez spoločný kontakt. Znova sa môžete prepojiť novým QR kódom alebo odkazom.",
         confirm: "Odobrať",
       },
       block: "Zablokovať",
       blockConfirm: {
-        title: "Zablokovať kontakt {name}?",
+        title: "{name}: zablokovať?",
         body: "{name} zmizne z tvojich kamarátov a neprepojí sa s tebou, kým blokovanie nezrušíš v záložke Ľudia. Ponuky však stále môžu prejsť cez spoločný kontakt.",
         confirm: "Zablokovať",
       },
@@ -1548,15 +1575,15 @@ export const sk: Copy = {
       unblock: "Odblokovať",
     },
     resetCircle: {
-      action: "Obnoviť môj okruh",
+      action: "Vymeniť svoj okruh",
       description:
         "Použi, ak ti ako kamaráti začnú chodiť ponuky od cudzích ľudí.",
       confirm: {
-        title: "Obnoviť tvoj okruh?",
+        title: "Vymeniť svoj okruh?",
         body: "Vextr vytvorí nový okruh a pošle ho len tvojim súčasným kamarátom. Ktokoľvek mal starý uniknutý okruh, príde o prístup.",
-        confirm: "Obnoviť okruh",
+        confirm: "Vymeniť okruh",
       },
-      doneToast: "Okruh kamarátov obnovený.",
+      doneToast: "Okruh kamarátov vymenený.",
     },
   },
 
@@ -1630,7 +1657,7 @@ export const sk: Copy = {
         messages: "Správy",
         messagesHelper: "Nové správy v chate a návrhy obchodu",
         offers: "Nové ponuky",
-        offersHelper: "Keď sa v tvojom okruhu objavia zodpovedajúce ponuky",
+        offersHelper: "Keď v tvojom okruhu pribudnú nové ponuky",
         friends: "Kamaráti",
         friendsHelper: "Noví kamaráti a kontrola zmeny telefónu",
       },
@@ -1765,7 +1792,7 @@ export const sk: Copy = {
         },
         offers: {
           title: "Ako fungujú ponuky",
-          body: "Každá ponuka má iný skrytý obrázok, takže vyzerá ako iný človek. Ľudia, s ktorými máš viac spoločných kontaktov, však môžu aj tak uhádnuť, že ide o teba. Z fotiek sa pred nahraním zmaže poloha a zašifrujú sa.",
+          body: "Každá ponuka má inú skrytú postavu, takže vyzerá ako iný človek. Ľudia, s ktorými máš viac spoločných kontaktov, však môžu aj tak uhádnuť, že ide o teba. Z fotiek sa pred nahraním zmaže poloha a zašifrujú sa.",
         },
         reveal: {
           title: "Ako funguje odhalenie",
@@ -1778,6 +1805,7 @@ export const sk: Copy = {
       },
       privacyTitle: "Súkromie",
       privacyIntro: "Čo kto vidí a čo nevidí.",
+      privacyEarly: "Vextr je zatiaľ v ranej verzii. Kód ani protokol ešte nikto neauditoval.",
       privacyParties: {
         otherUsers: {
           title: "Ostatní ľudia používajúci Vextr",
@@ -1827,12 +1855,12 @@ export const sk: Copy = {
       action: "Zmazať účet",
       confirmTitle: "Zmazať tvoj účet?",
       confirmBody:
-        "Tým ukončíš aktívne ponuky, opustíš kluby a zmažeš dáta z tohto zariadenia. Nedá sa však zaručiť zmazanie kópií, ktoré už sú na relayoch alebo v zariadeniach iných ľudí. Bez svojich 12 slov účet znova neobnovíš.",
+        "Tým ukončíš aktívne ponuky, zrušíš potvrdenie svojho čísla a identity Nostr a zmažeš dáta z tohto zariadenia. Nedá sa však zaručiť zmazanie kópií, ktoré už sú na serveroch alebo v zariadeniach iných ľudí. Bez svojich 12 slov účet znova neobnovíš.",
       confirmInputLabel: "Pre potvrdenie napíš {word}",
       confirmWord: "ZMAZAŤ",
       confirmButton: "Zmazať účet",
       offersNotEnded:
-        "Žiadny relay neprijal správy na ukončenie tvojich ponúk. Ak účet aj tak zmažeš, môžu ostať viditeľné až 14 dní.",
+        "Žiadny server neprijal správy na ukončenie tvojich ponúk. Ak účet aj tak zmažeš, môžu ostať viditeľné až 14 dní.",
       deleteAnyway: "Aj tak zmazať",
     },
   },
@@ -1848,6 +1876,8 @@ export const sk: Copy = {
       title: "Dáta aplikácie nejdú otvoriť",
       body: "Vextr nedokázal načítať miestne dáta. Skús aplikáciu reštartovať.",
       action: "Reštartovať Vextr",
+      webBody: "Vextr nedokázal načítať miestne dáta. Skús stránku načítať znova.",
+      webAction: "Načítať znova",
     },
     offlineBanner: {
       title: "Si offline",

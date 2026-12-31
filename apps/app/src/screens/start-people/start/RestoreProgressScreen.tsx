@@ -1,8 +1,10 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Id, model, useSession } from "@/model";
+import { type Id, model, useReview, useSession } from "@/model";
 import type { RestoreStep } from "@/model/session";
+import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
@@ -14,14 +16,52 @@ import { Row } from "@/ui/Row";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { ContactsScreen } from "../bring/ContactsScreen";
+import { openedInvite } from "../parts/openedInvite";
 import { Waiting } from "../parts/Waiting";
 import { StartFrame } from "./StartFrame";
 
 const { cancelRestore, finishRestore, keepWaiting, startFresh } = model.session;
 
-const keepOnly = (chosen: readonly Id[]) => {
-  model.phone.finishReview(chosen);
-  finishRestore();
+/** An invite that was opened in this browser before the restore is shown again. */
+const useFinish = () => {
+  const router = useRouter();
+  return () => {
+    finishRestore();
+    if (openedInvite()) router.push("/invite");
+  };
+};
+
+/** Friends who are not chosen are removed, so it asks when there are some. */
+const useKeepOnly = () => {
+  const { t } = useI18n();
+  const finish = useFinish();
+  const everyone = useReview("");
+  const [chosen, setChosen] = useState<readonly Id[]>([]);
+  const [isAsking, setIsAsking] = useState(false);
+  const removed = (ids: readonly Id[]) =>
+    everyone.state === "ready" ? everyone.rows.filter(({ id, isFriend }) => isFriend && !ids.includes(id)).length : 0;
+  const confirm = (ids: readonly Id[]) => {
+    model.phone.finishReview(ids);
+    finish();
+  };
+  return {
+    keepOnly(ids: readonly Id[]) {
+      if (removed(ids) === 0) return confirm(ids);
+      setChosen(ids);
+      setIsAsking(true);
+    },
+    question: (
+      <ConfirmSheet
+        open={isAsking}
+        onClose={() => setIsAsking(false)}
+        title={t("start.loading.reviewContacts.removeConfirm.title", { count: removed(chosen) })}
+        body={t("start.loading.reviewContacts.removeConfirm.body")}
+        confirm={t("start.loading.reviewContacts.removeConfirm.confirm")}
+        danger
+        onConfirm={() => confirm(chosen)}
+      />
+    ),
+  };
 };
 
 function Found({ friends, offers, chats }: Extract<RestoreStep, { type: "found" }>) {
@@ -49,11 +89,18 @@ export function RestoreProgressScreen() {
   const { isWide } = useRoom();
   const session = useSession();
   const [isChoosing, setIsChoosing] = useState(false);
+  const finish = useFinish();
+  const { keepOnly, question } = useKeepOnly();
   if (session.state !== "restoring") return null;
   const { step } = session;
 
   if (step.type === "review contacts" && isChoosing)
-    return <ContactsScreen onBack={() => setIsChoosing(false)} onDone={keepOnly} />;
+    return (
+      <>
+        <ContactsScreen onBack={() => setIsChoosing(false)} onDone={keepOnly} />
+        {question}
+      </>
+    );
 
   const { title, body, buttons } = {
     searching: { title: t("start.loading.title"), body: t("start.loading.body"), buttons: undefined },
@@ -75,7 +122,7 @@ export function RestoreProgressScreen() {
     found: {
       title: t("start.loading.found.title"),
       body: t("start.loading.found.body"),
-      buttons: <Button label={t("start.loading.found.openMarket")} onPress={finishRestore} />,
+      buttons: <Button label={t("start.loading.found.openMarket")} onPress={finish} />,
     },
     "review contacts": {
       title: t("start.loading.reviewContacts.title"),
@@ -97,6 +144,7 @@ export function RestoreProgressScreen() {
       </View>
       {step.type === "searching" && <Waiting />}
       {step.type === "found" && <Found {...step} />}
+      {question}
     </StartFrame>
   );
 }

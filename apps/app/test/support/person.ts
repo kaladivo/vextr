@@ -54,6 +54,7 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
     openLink() {},
     callingCode: "420",
     languages: ["cs"],
+    linkLanguage: "system",
     isActive: () => isActive,
     onActive: (listener) => void listeners.push(listener),
     sleepsInBackground: false,

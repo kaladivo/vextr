@@ -1,7 +1,8 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { useDetailBack } from "@/shell/navigation";
 import { BackHeader } from "@/ui/Header";
+import { InfoRow } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { Article } from "./Article";
@@ -15,6 +16,9 @@ export function PrivacyScreen() {
       <Text variant="large" style={styles.intro}>
         {t("account.about.privacyIntro")}
       </Text>
+      <View style={styles.early}>
+        <InfoRow icon="alert">{t("account.about.privacyEarly")}</InfoRow>
+      </View>
       <Article
         title={t(`${words}.otherUsers.title`)}
         paragraphs={[t(`${words}.otherUsers.body`), t(`${words}.otherUsers.extra`)]}
@@ -32,4 +36,4 @@ export function PrivacyScreen() {
   );
 }
 
-const styles = StyleSheet.create({ intro: { paddingHorizontal: 4, paddingBottom: 18 } });
+const styles = StyleSheet.create({ intro: { paddingHorizontal: 4 }, early: { paddingBottom: 18 } });

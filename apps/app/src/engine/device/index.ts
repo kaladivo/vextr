@@ -6,6 +6,7 @@ import { run } from "@/evolu/run";
 import type { Access } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
+import { linkLanguage } from "./linkLanguage";
 import { callingCodeOf } from "./region";
 import { versionOf } from "./version";
 
@@ -40,6 +41,7 @@ export const device: Device = {
   openLink: (url) => void window.open(url, "_blank", "noopener"),
   callingCode: callingCodeOf(getLocales()[0]?.regionCode),
   languages: getLocales().map(({ languageCode }) => languageCode ?? ""),
+  linkLanguage,
   isActive: () => document.visibilityState === "visible",
   onActive(listener) {
     const tell = () => listener(document.visibilityState === "visible");

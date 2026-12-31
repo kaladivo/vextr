@@ -17,7 +17,7 @@ import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
 import { usesMouse } from "@/ui/usesMouse";
 import { AfterFriend } from "../parts/AfterFriend";
-import { openedInvite } from "../parts/openedInvite";
+import { inviteRoute, openedInvite } from "../parts/openedInvite";
 import { useWithAccount } from "../parts/useWithAccount";
 import { useFriendStatus } from "./friendWords";
 import { NewFriendFields } from "./NewFriendFields";
@@ -87,6 +87,18 @@ function CloseButton({ onClose, ...button }: Pick<ButtonProps, "kind" | "label">
   return <Button {...button} onPress={isDialog ? () => closeSheet() : onClose} />;
 }
 
+/** This browser may be new for somebody who has an account elsewhere. */
+function RestoreFirst({ link }: { readonly link: string }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  if (useSession().state !== "none") return null;
+  const restore = () => {
+    inviteRoute(link);
+    router.push("/restore");
+  };
+  return <Button kind="text" label={t("start.welcome.alreadyUse")} onPress={restore} />;
+}
+
 /** A link opens the browser, also on a phone that has the app and the account in it. */
 function OpenInApp({ link }: { readonly link: string }) {
   const { t } = useI18n();
@@ -134,6 +146,7 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
       footer={
         <>
           <Button label={t("bringPeople.clubConfirm.join")} busy={join.isWaiting && !hasFailed} onPress={join.start} />
+          <RestoreFirst link={invite.link} />
           <CloseButton kind="text" label={t("bringPeople.clubConfirm.decline")} onClose={onClose} />
         </>
       }
@@ -186,6 +199,7 @@ function FriendInvitePage({ invite, onClose }: { readonly invite: FriendInvite; 
               disabled={!friend.canAdd}
               onPress={add.start}
             />
+            <RestoreFirst link={invite.link} />
             <CloseButton kind="text" label={t("bringPeople.clubConfirm.decline")} onClose={onClose} />
           </>
         )

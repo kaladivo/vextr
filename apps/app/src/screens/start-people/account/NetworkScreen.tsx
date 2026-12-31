@@ -59,17 +59,14 @@ function Servers({ kind, servers }: { readonly kind: ServerKind; readonly server
   return (
     <View>
       <Heading kind={kind} />
-      {servers.length > 0 ? (
-        <Joined>
-          {servers.map((server) => (
-            <Server key={server.address} kind={kind} server={server} />
-          ))}
-        </Joined>
-      ) : (
-        <Text variant="meta" colour="ink2" style={styles.note}>
-          {t(kinds[kind].helper)}
-        </Text>
-      )}
+      <Text variant="meta" colour="ink2" style={styles.note}>
+        {t(kinds[kind].helper)}
+      </Text>
+      <Joined>
+        {servers.map((server) => (
+          <Server key={server.address} kind={kind} server={server} />
+        ))}
+      </Joined>
     </View>
   );
 }

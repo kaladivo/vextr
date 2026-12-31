@@ -98,8 +98,8 @@ export const createSettings = (tables: Tables): SettingsStore => ({
   local: createStore<LocalSettings>(tables._value),
 });
 
-export function preferencesOf(stored: Partial<Preferences> | null): Preferences {
-  return { appearance: "system", currency: "CZK", language: "system", ...stored };
+export function preferencesOf(stored: Partial<Preferences> | null, language: Preferences["language"] = "system"): Preferences {
+  return { appearance: "system", currency: "CZK", language, ...stored };
 }
 
 export const KNOWN_LANGUAGES: readonly Language[] = ["cs", "sk", "en"];

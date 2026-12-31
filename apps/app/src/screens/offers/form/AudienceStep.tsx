@@ -137,7 +137,7 @@ function LeftOut({
         small
         label={edit}
         spokenLabel={`${edit}, ${heading}`}
-        onPress={() => router.push("/connecting")}
+        onPress={() => router.push("/left-out")}
       />
     </View>
   );

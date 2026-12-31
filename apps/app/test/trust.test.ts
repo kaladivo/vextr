@@ -73,6 +73,20 @@ test("nobody becomes a friend by claiming a number, and a no ends the question",
   expect(friendsOf(ana)).toEqual(["Eva", "Mallory"]);
 });
 
+test("a friend by QR code can be left out of my offers", async () => {
+  const [ana, eva, petr] = [await newPerson(), await newPerson(), await newPerson()];
+  await meet(ana, eva, { host: "Ana", guest: "Eva" });
+  await meet(ana, petr, { host: "Ana", guest: "Petr" });
+  const [evaRow] = ana.people.useFriends("Eva");
+  ana.people.leaveOut(evaRow?.id ?? "", true);
+  expect(ana.offers.useAudience()).toMatchObject({ friends: 1, leftOut: [{ name: "Eva" }] });
+  publish(ana, "Bez Evy", { to: "friends" });
+  await eventually(() => titles(petr).includes("Bez Evy"), "the offer for the other friend");
+  expect(titles(eva)).toEqual([]);
+  ana.people.leaveOut(evaRow?.id ?? "", false);
+  expect(ana.offers.useAudience()).toMatchObject({ friends: 2, leftOut: [] });
+});
+
 test("adding one person looks up nobody else", async () => {
   const [ana, cyril] = [await newPerson(), await newPerson()];
   await Promise.all([confirmPhone(ana, "601100031"), confirmPhone(cyril, "601100032")]);

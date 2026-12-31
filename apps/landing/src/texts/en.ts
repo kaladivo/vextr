@@ -82,7 +82,7 @@ export const en = {
       title: "How it works in detail",
       verifier: "The verifier checks a Czech or Slovak phone number with one SMS code through Prelude, or checks a Nostr npub. It sees the identifier while checking, does not store it, and keeps only a coded limit counter. Prelude sees verified numbers and confirms the code, with no fixed deletion time.",
       directories: "Two directories each hold half of the secret behind contact circles. They never get your number or npub, but see IP addresses, lookup counts, blinded VOPRF lookups, and coded identifiers. One directory alone cannot compute a circle.",
-      circles: "Both together, or a dishonest verifier querying both within daily limits, can compute contact circles, read offers posted to them, and work out which numbers an author saved. Anyone with your confirmed number and lookup quota can see that you use Vextr or read that number’s circle.",
+      circles: "Both together, or a dishonest verifier querying both within daily limits, can compute contact circles, read offers posted to them, and work out which numbers an author saved. Anyone with lookup quota can check whether a number is confirmed in Vextr, and can read the circle of any number, confirmed or not.",
       relays: "Relays carry encrypted wraps, but see IP addresses and which addresses a connection asks for or sends to in real time. A VPN or Tor hides only the IP address.",
       photos: "Photo servers store encrypted files only, and see file size, upload time, and your IP address.",
       sync: "Your contacts, chats, offers, and settings are encrypted with your 12 recovery words before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",

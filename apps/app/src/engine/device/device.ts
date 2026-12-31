@@ -1,3 +1,4 @@
+import type { Preferences } from "@/model/account";
 import type { Access, Notice, NoticeText } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { Database } from "../storage/database";
@@ -37,6 +38,8 @@ export type Device = {
   /** Of the owner of the device, such as "420". For numbers that were saved without one. */
   readonly callingCode: string;
   readonly languages: readonly string[];
+  /** Of the page that led here, such as the Czech landing page. It counts until the person picks one. */
+  readonly linkLanguage: Preferences["language"];
   isActive(): boolean;
   /** Also runs when the network comes back. */
   onActive(listener: (isActive: boolean) => void): void;
