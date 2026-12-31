@@ -130,7 +130,20 @@ try {
   step("trade agreed");
 
   await Promise.all([ana.act((model) => model.account.setName("Ana")), cyril.act((model) => model.account.setName("Cyril"))]);
-  await ana.act((model, id) => model.reveal.ask(id, ["name", "phone"]), chat);
+  await Promise.all([ana, cyril].map(async (person) => person.act((model, value) => model.account.setPhoto(value), await takePicture(person))));
+  // Late, so that nothing else draws the component again when the photo is there.
+  await ana.page.context().route("**/*.bin", async (route) => {
+    await Bun.sleep(2000);
+    await route.continue();
+  });
+  const faces = [ana, cyril].map((person) =>
+    person.until("a face", (model, id) => {
+      const page = model.chats.useChat(id);
+      const face = (page.state === "ready" && page.chat.reveal.theirs?.photo) || null;
+      return model.photos.usePhoto(face).state === "ready";
+    }, chat),
+  );
+  await ana.act((model, id) => model.reveal.ask(id, ["name", "photo", "phone"]), chat);
   const question = await cyril.until("a question", (model, id) => {
     const page = model.chats.useChat(id);
     const found = page.state === "ready" && page.chat.reveal.question;
@@ -147,7 +160,9 @@ try {
     ),
   );
   expect(known).toEqual(["Cyril", "Ana"]);
-  step("both know each other, numbers verified");
+  await Promise.all(faces);
+  await ana.page.context().unrouteAll();
+  step("both know each other and see each other's photo, numbers verified");
 
   const messages = await ana.until("messages", (model, id) => model.chats.useMessages(id), chat);
   await ana.load();
