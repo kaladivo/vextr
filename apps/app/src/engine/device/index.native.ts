@@ -37,6 +37,7 @@ TaskManager.defineTask(TASK, async () => {
 const pictures = new Directory(Paths.cache, "pictures");
 // Photos that were picked and not sent before the app ended last time. They still have the place where they were taken.
 remove(new Directory(Paths.cache, "ImagePicker"));
+emptyTemporary();
 
 export const device: Device = {
   version: versionOf(Constants.expoConfig),
@@ -124,6 +125,7 @@ export const device: Device = {
       void Image.clearDiskCache();
       // Also what the image picker, the camera and the network left there.
       for (const entry of Paths.cache.list()) remove(entry);
+      emptyTemporary();
     },
   },
   async addToCalendar({ title, place, at }) {
@@ -157,6 +159,12 @@ function remove(entry: File | Directory) {
   }
 }
 
+/** The iOS picker for square pictures leaves a copy of the original there. */
+function emptyTemporary() {
+  const temporary = new Directory(Paths.cache.parentDirectory.parentDirectory, "tmp");
+  if (Platform.OS === "ios" && temporary.exists) for (const entry of temporary.list()) remove(entry);
+}
+
 async function cleanPhoto({ uri, width, height }: PickedPhoto, size: number): Promise<CleanPhoto | null> {
   try {
     const context = ImageManipulator.manipulate(uri);
@@ -169,6 +177,7 @@ async function cleanPhoto({ uri, width, height }: PickedPhoto, size: number): Pr
     file.delete();
     // The one of the picker still has the place where it was taken.
     if (uri.startsWith(Paths.cache.uri)) remove(new File(uri));
+    emptyTemporary();
     return { bytes, mimeType: "image/jpeg", width: saved.width, height: saved.height, blurhash };
   } catch {
     return null;
