@@ -44,7 +44,11 @@ function Trade({ chat, showsReveal }: { readonly chat: Chat; readonly showsRevea
       footer={isOpen ? <Actions chat={chat} trade={trade} /> : undefined}
     >
       <TradeTerms lines={lines} />
-      {(state === "agreed" || state === "done") && <AgreedLine isDone={state === "done"} />}
+      {waiting !== undefined ? (
+        <InfoRow icon="time">{waiting}</InfoRow>
+      ) : (
+        (state === "agreed" || state === "done") && <AgreedLine isDone={state === "done"} />
+      )}
       {state !== "done" && <SafetyLines tips={chat.safety} />}
       {isOpen && state !== "done" && state !== "nothingYet" && <SafetyRow chat={chat} />}
       {isOpen && showsReveal && <RevealBelow chat={chat} />}
@@ -116,7 +120,7 @@ function Actions({ chat, trade }: { readonly chat: Chat; readonly trade: TradeVi
       return (
         <>
           {problem && <ErrorLine>{problem}</ErrorLine>}
-          <Button label={agreeLabel} onPress={settled(agree)} />
+          <Button label={agreeLabel} onPress={agree} />
           {keep}
           {suggest}
         </>

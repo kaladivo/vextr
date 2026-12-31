@@ -239,7 +239,7 @@ export function TradeSummary({
   );
   const agree = (
     <>
-      <Button small grow label={agreeLabel} onPress={settled(onAgree)} />
+      <Button small grow label={agreeLabel} onPress={onAgree} />
       {keep}
       {suggest}
     </>
