@@ -72,7 +72,7 @@ export const cs: Texts = {
     phone: {
       title: "Telefonní číslo je dobrovolné",
       without: "Vextr můžeš používat úplně bez telefonního čísla. Přidávání kamarádů přes QR kód, odkaz nebo Nostr funguje samo o sobě, stejně jako nabídky, chat a odhalení.",
-      confirm: "České nebo slovenské číslo potvrď jen tehdy, když chceš v aplikaci Vextr najít lidi ze svých uložených kontaktů.",
+      confirm: "Své číslo potvrď jen tehdy, když chceš v aplikaci Vextr najít lidi ze svých uložených kontaktů.",
     },
     others: {
       title: "Co vidí ostatní lidé",
@@ -111,7 +111,7 @@ export const cs: Texts = {
     },
     phone: {
       question: "Potřebuji telefonní číslo?",
-      answer: "Ne. Všechno funguje i bez něj: prohlížení a přidávání nabídek, propojení přes QR kód nebo odkaz, Nostr, chat, domluva obchodu i odhalení. Potvrzení čísla slouží jen k propojení přes uložené kontakty v telefonu a SMS kódy dnes fungují pro česká a slovenská čísla. Každý, kdo má tvoje potvrzené číslo uložené, navíc může zjistit, že používáš Vextr.",
+      answer: "Ne. Všechno funguje i bez něj: prohlížení a přidávání nabídek, propojení přes QR kód nebo odkaz, Nostr, chat, domluva obchodu i odhalení. Potvrzení čísla slouží jen k propojení přes uložené kontakty v telefonu. Každý, kdo má tvoje potvrzené číslo uložené, navíc může zjistit, že používáš Vextr.",
     },
     lostPhone: {
       question: "Co když ztratím telefon?",
@@ -156,7 +156,7 @@ export const cs: Texts = {
       },
       phone: {
         title: "Kontakty z telefonu, dobrovolně",
-        text: "Jedním SMS kódem potvrdíš české nebo slovenské číslo a Vextr dohledá uložená čísla. Kohokoliv můžeš vynechat.",
+        text: "Jedním SMS kódem potvrdíš své číslo a Vextr dohledá uložená čísla. Kohokoliv můžeš vynechat.",
         leaves: "Tvoje vlastní číslo na ověřovač a k poskytovateli SMS. Uložená čísla se dohledávají zaslepeně a beze jmen.",
         picture: "Nit vede od tebe přes jedno z čísel uložených v telefonu k člověku, kterému patří.",
       },

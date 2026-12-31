@@ -70,7 +70,7 @@ export const en = {
     phone: {
       title: "A phone number is optional",
       without: "You can use Vextr without giving a phone number. Adding friends by QR code, invite link, or Nostr works on its own, and so do offers, chat, and reveal.",
-      confirm: "Confirm a Czech or Slovak number only if you want Vextr to find people from your saved phone contacts.",
+      confirm: "Confirm your number only if you want Vextr to find people from your saved phone contacts.",
     },
     others: {
       title: "What other people see",
@@ -109,7 +109,7 @@ export const en = {
     },
     phone: {
       question: "Do I need a phone number?",
-      answer: "No. Everything works without one: browsing and posting offers, friends by QR code or link, Nostr, chat, trades, and reveal. Confirming a number is only for matching saved phone contacts, and SMS codes work for Czech and Slovak numbers today. Anyone who already has your confirmed number saved can also find out that you use Vextr.",
+      answer: "No. Everything works without one: browsing and posting offers, friends by QR code or link, Nostr, chat, trades, and reveal. Confirming a number is only for matching saved phone contacts. Anyone who already has your confirmed number saved can also find out that you use Vextr.",
     },
     lostPhone: {
       question: "What if I lose my phone?",
@@ -154,7 +154,7 @@ export const en = {
       },
       phone: {
         title: "Phone contacts, optional",
-        text: "Confirm a Czech or Slovak number with one SMS code and let Vextr look up saved numbers. You can leave anyone out.",
+        text: "Confirm your number with one SMS code and let Vextr look up saved numbers. You can leave anyone out.",
         leaves: "Your own number, to the verifier and the SMS provider. Saved numbers are looked up blinded and without names.",
         picture: "A thread runs from you through one of the numbers saved in your phone to the person it belongs to.",
       },

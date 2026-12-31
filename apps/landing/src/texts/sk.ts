@@ -72,7 +72,7 @@ export const sk: Texts = {
     phone: {
       title: "Telefónne číslo je dobrovoľné",
       without: "Vextr môžeš používať úplne bez telefónneho čísla. Pridávanie kamarátov cez QR kód, odkaz alebo Nostr funguje samo o sebe, rovnako ako ponuky, chat a odhalenie.",
-      confirm: "České alebo slovenské číslo potvrď len vtedy, keď chceš v aplikácii Vextr nájsť ľudí zo svojich uložených kontaktov.",
+      confirm: "Svoje číslo potvrď len vtedy, keď chceš v aplikácii Vextr nájsť ľudí zo svojich uložených kontaktov.",
     },
     others: {
       title: "Čo vidia ostatní ľudia",
@@ -111,7 +111,7 @@ export const sk: Texts = {
     },
     phone: {
       question: "Potrebujem telefónne číslo?",
-      answer: "Nie. Všetko funguje aj bez neho: prezeranie a pridávanie ponúk, prepojenie cez QR kód alebo odkaz, Nostr, chat, dohoda obchodu aj odhalenie. Potvrdenie čísla slúži len na prepojenie cez uložené kontakty v telefóne a SMS kódy dnes fungujú pre české a slovenské čísla. Každý, kto má tvoje potvrdené číslo uložené, navyše môže zistiť, že používaš Vextr.",
+      answer: "Nie. Všetko funguje aj bez neho: prezeranie a pridávanie ponúk, prepojenie cez QR kód alebo odkaz, Nostr, chat, dohoda obchodu aj odhalenie. Potvrdenie čísla slúži len na prepojenie cez uložené kontakty v telefóne. Každý, kto má tvoje potvrdené číslo uložené, navyše môže zistiť, že používaš Vextr.",
     },
     lostPhone: {
       question: "Čo ak stratím telefón?",
@@ -156,7 +156,7 @@ export const sk: Texts = {
       },
       phone: {
         title: "Kontakty z telefónu, dobrovoľne",
-        text: "Jedným SMS kódom potvrdíš české alebo slovenské číslo a Vextr dohľadá uložené čísla. Kohokoľvek môžeš vynechať.",
+        text: "Jedným SMS kódom potvrdíš svoje číslo a Vextr dohľadá uložené čísla. Kohokoľvek môžeš vynechať.",
         leaves: "Tvoje vlastné číslo na overovač a k poskytovateľovi SMS. Uložené čísla sa dohľadávajú zaslepene a bez mien.",
         picture: "Niť vedie od teba cez jedno z čísel uložených v telefóne k človeku, ktorému patrí.",
       },
