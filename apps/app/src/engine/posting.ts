@@ -12,6 +12,7 @@ import {
   redateOffer,
   reviseOffer,
   startEpoch,
+  targetsFor,
   unixNow,
   type Audience,
   type Hex,
@@ -24,7 +25,7 @@ import { secp } from "@vextr/native-crypto";
 import { sorted } from "@/model/list";
 import { readMarks, writeMarks } from "./marks";
 import type { OffersState } from "./offersState";
-import { createLoop, groups } from "./reactive";
+import { createLoop, groups, remember } from "./reactive";
 import type { Photos } from "./photos";
 import type { Relays } from "./relays";
 import type { State } from "./state";
@@ -97,14 +98,18 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
   });
 
   /** Everybody who lost access to an offer gets no later version of it. */
+  const isOutdated = (own: OwnOffer, done: ReadonlyMap<string, number>) =>
+    needsNewGeneration(own, postingNetwork.value, offerRelays.value, recipients(currentEpoch(own.generations)?.id ?? ""), done);
+
   function startGenerations(done: ReadonlyMap<string, number>) {
-    for (const own of mine.value.values()) {
-      if (own.offer.expiresAt <= unixNow()) continue;
-      const sent = recipients(currentEpoch(own.generations)?.id ?? "");
-      if (!needsNewGeneration(own, postingNetwork.value, offerRelays.value, sent, done)) continue;
-      startGeneration(own);
-    }
+    for (const own of mine.value.values()) if (own.offer.expiresAt > unixNow() && isOutdated(own, done)) startGeneration(own);
   }
+
+  /** The keys that an offer goes to now. Remembered, because each of thousands of waiting pointers asks. */
+  const reached = computed(() => {
+    const network = postingNetwork.value;
+    return remember(({ audience }: OwnOffer) => new Set(targetsFor(audience, network).map(({ pubkey }) => pubkey)));
+  });
 
   function startGeneration({ offer, generations }: OwnOffer) {
     const { id, time, relays: named } = startEpoch(generations, offerRelays.value, unixNow());
@@ -212,7 +217,8 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     if (!own || !relays.pool()) return false;
     if (job.type === "replaced") return true;
     if (currentEpoch(own.generations)?.id !== generation.id) return false;
-    return job.type === "body" ? own.offer.revision === offer.revision && own.offer.editedAt === offer.editedAt : own.offer.status === "active";
+    if (job.type === "pointer") return own.offer.status === "active" && reached.peek()(own).has(job.target.pubkey);
+    return own.offer.revision === offer.revision && own.offer.editedAt === offer.editedAt && !isOutdated(own, doneNow());
   }
 
   let saveTimer: ReturnType<typeof setTimeout> | undefined;

@@ -84,7 +84,9 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     const { identifier, attestation, content } = next;
     const [key, named] = [keys.discovery(identifier), publicInbox.value];
     const event = buildDiscovery(secp, key, attestation, named, nextTime(identifier, named));
-    if (!wasTaken(await Promise.all(relays.publish(named, event, { lane: { inbox: key }, isWanted: () => relays.maySend() })))) return false;
+    /** Not when another device of mine gave the identifier up while this waited for its turn. */
+    const isWanted = () => relays.maySend() && announcements.value.some((one) => one.content === content);
+    if (!wasTaken(await Promise.all(relays.publish(named, event, { lane: { inbox: key }, isWanted })))) return false;
     batch(() => {
       const announced = announcedOf(identifier);
       if (announced) tables.identity.change(rowId(identifier), { announced: { ...announced, verifiedAt: attestation.verifiedAt } });

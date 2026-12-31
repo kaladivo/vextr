@@ -266,6 +266,7 @@ export function createState(config: Config) {
     identities,
     attestations,
     circleOf,
+    friendOf,
     friends,
     people,
     peopleById,

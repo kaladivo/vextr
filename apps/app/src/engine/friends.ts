@@ -40,7 +40,7 @@ type HelloRow = RowOf<"_hello">;
 
 /** Decides who becomes a friend, and keeps everyone in the possession of my current circle. */
 export function createFriends(state: State, relays: Relays, onFriend: () => void) {
-  const { tables, keys, friends, attestationsIn, tokens, epoch, sentTo, myRelays, namedInbox, attestations, peopleByPeer } = state;
+  const { tables, keys, friendOf, friends, attestationsIn, tokens, epoch, sentTo, myRelays, namedInbox, attestations, peopleByPeer } = state;
 
   const messageOf = remember(({ inbox, rumor }: HelloRow) => ({ message: parseFriendMessage(secp, rumor, keys.discovery(inbox)) }));
   /** People say hello in any order, but the first one to use a token gets it. */
@@ -187,6 +187,11 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
     return { type, relays: namedInbox.value, attestations: own, token, name, holds: friend.grant?.epoch.id ?? null };
   }
 
+  function friendNow(peer: Hex): Friend | undefined {
+    const row = tables.friend.get(rowId(peer));
+    return row && friendOf(row);
+  }
+
   async function send(friend: Friend, type: "hello" | "circle") {
     const current = epoch.value;
     const message = messageFor(friend, type);
@@ -203,9 +208,12 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
     const author = keys.discovery(friend.own);
     const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: nextTime(friend.peer) });
     const to = inboxRelaysFor(state.trusted(friend.relays), state.roles.value.inbox);
-    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery", isWanted: () => relays.maySend(author.pk) }));
+    /** Not to somebody I removed while it waited for its turn, and no circle that is over. */
+    const isWanted = () =>
+      relays.maySend(author.pk) && friendNow(friend.peer)?.removed === false && (type === "hello" || epoch.value?.id === current.id);
+    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery", isWanted }));
     sending.delete(id);
-    const now = tables.friend.get(rowId(friend.peer)) && friends.value.find(({ peer }) => peer === friend.peer);
+    const now = friendNow(friend.peer);
     if (isSent && now && !now.removed) save(markSent(now, type, current));
     if (!isSent && relays.pool()) setTimeout(loop.wake, RETRY);
   }
