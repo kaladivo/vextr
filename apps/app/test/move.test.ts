@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { insideOf, offersFor, publish } from "./support/offers";
+import { ask, chatOf, insideOf, offersFor, publish } from "./support/offers";
 import { bringPhone, confirmPhone, createPerson, eventually, lookAround, PICTURE, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -15,6 +15,20 @@ const serversOf = (person: Person) => {
   return [...directories, ...photos].map(({ address }) => address);
 };
 
+/** The host asks the guest for the number in a new chat. */
+async function seesNumber(host: Person, guest: Person, title: string) {
+  const chat = await ask(host, guest, title);
+  host.chats.accept(chat);
+  await eventually(() => chatOf(guest, chat)?.phase.type === "open", "an open chat");
+  expect(host.reveal.ask(chat, ["phone"]).ok).toBe(true);
+  const question = await eventually(() => {
+    const found = chatOf(guest, chat)?.reveal.question;
+    return found?.state === "they asked" && found;
+  }, "a question");
+  expect((await guest.reveal.accept(chat, question.id)).ok).toBe(true);
+  await eventually(() => chatOf(host, chat)?.reveal.theirs?.phone?.verified, "a verified number");
+}
+
 test("an account from before all servers moved asks for the number again and then works as before", async () => {
   const local = new Map();
   const [ana, eva] = [createPerson(servers.config), createPerson(servers.config, { local })];
@@ -28,6 +42,7 @@ test("an account from before all servers moved asks for the number again and the
   await eventually(() => ana.drafts.useDraft("new")?.draft.photos.every(({ state }) => state === "ready"), "the upload");
   publish(ana, "Kolo", { to: "friends" });
   await eventually(() => offersFor(eva)[0]?.photo, "the offer");
+  await seesNumber(eva, ana, "Stan");
 
   const config = await servers.move();
   ana.setActive(false);
@@ -44,7 +59,7 @@ test("an account from before all servers moved asks for the number again and the
     expect(person.people.usePeople().friends).toBe(1);
   }
   expect(newAna.people.usePeople().connecting).toBe(1);
-  const seen = await eventually(() => offersFor(newEva)[0]?.photo, "the offer from before");
+  const seen = await eventually(() => offersFor(newEva).find(({ title }) => title === "Kolo")?.photo, "the offer from before");
   await eventually(() => newEva.photos.usePhoto(seen).state === "ready", "its photo");
 
   await confirmPhone(newAna, "601200011");
@@ -56,4 +71,6 @@ test("an account from before all servers moved asks for the number again and the
   await bringPhone(dana, "601200013", "601200011, Ana");
   await eventually(() => friendsOf(newAna).includes("Dana") && friendsOf(dana).includes("Ana"), "a friendship after the move");
   expect(friendsOf(newAna).toSorted()).toEqual(["Dana", "Eva"]);
+  await confirmPhone(newEva, "601200012");
+  await seesNumber(newEva, newAna, "Lampa");
 }, 40_000);
