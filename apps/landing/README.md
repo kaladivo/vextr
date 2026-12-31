@@ -4,7 +4,7 @@ The page at <https://vextr.roguedave.codes>: static HTML in English, Czech and S
 
 ```sh
 bun run build      # into dist
-bun run preview    # builds and serves dist with the headers of vercel.json, on port 4173
+bun run preview    # builds and serves dist by the routes of vercel.json, on port 4173
 bun run check      # links, files, anchors, and nothing that the security policy would block
 bun run typecheck
 bun run share      # takes the pictures for shared links again, after a build
@@ -24,6 +24,6 @@ bun run share      # takes the pictures for shared links again, after a build
 
 The page is complete without JavaScript. Only the long thread and the movement are missing then.
 
-On Vercel, set the root directory to `apps/landing` and include files outside of it. The rest is in `vercel.json`.
+On Vercel, set the root directory to `apps/landing` and include files outside of it. The rest is in `vercel.json`. It uses `routes` for the same reason as [the app](../app/README.md#hosting-on-the-web): a missing file under `assets` must not stay in the cache.
 
 The fonts are Unbounded and Schibsted Grotesk under the SIL Open Font License. The licences are published under `/licences`.

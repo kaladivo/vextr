@@ -1,25 +1,27 @@
-import { headers } from "../vercel.json";
+import { routes } from "../vercel.json";
 
 const dist = `${import.meta.dir}/../dist`;
 
-const headersFor = (path: string) =>
-  Object.fromEntries(
-    headers
-      .filter(({ source }) => new RegExp(`^${source}$`).test(path))
-      .flatMap((rule) => rule.headers.map(({ key, value }) => [key, value])),
-  );
-
-/** Serves the built pages with the headers that Vercel will send. */
+/** Serves the built pages by the routes that Vercel will use. */
 const server = Bun.serve({
   port: Number(process.env.PORT ?? 4173),
   async fetch(request) {
     const { pathname } = new URL(request.url);
-    const file = Bun.file(dist + (pathname.endsWith("/") ? `${pathname}index.html` : pathname));
-    const found = await file.exists();
-    return new Response(found ? file : Bun.file(`${dist}/404.html`), {
-      status: found ? 200 : 404,
-      headers: headersFor(pathname),
-    });
+    const headers = new Headers();
+    for (const route of routes) {
+      if (route.handle) {
+        const file = Bun.file(dist + pathname);
+        if (await file.exists()) return new Response(file, { headers });
+        continue;
+      }
+      const match = new RegExp(`^${route.src}$`).exec(pathname);
+      if (!match) continue;
+      const fill = (text: string) => text.replace("$1", match[1] ?? "");
+      for (const [key, value] of Object.entries(route.headers ?? {})) headers.set(key, fill(value));
+      if (route.continue) continue;
+      return new Response(route.dest && Bun.file(dist + fill(route.dest)), { status: route.status ?? 200, headers });
+    }
+    return new Response(null, { status: 404 });
   },
 });
 
