@@ -28,7 +28,11 @@ async function givePushAddress({ page }: BrowserPerson) {
       const read = () => {
         const key = localStorage.getItem("test.key");
         if (!key) return null;
-        return { toJSON: () => ({ endpoint, keys: own }), unsubscribe: async () => localStorage.removeItem("test.key") };
+        return {
+          options: { applicationServerKey: Uint8Array.fromBase64(key, { alphabet: "base64url" }).buffer },
+          toJSON: () => ({ endpoint, keys: own }),
+          unsubscribe: async () => localStorage.removeItem("test.key"),
+        };
       };
       Object.assign(PushManager.prototype, {
         getSubscription: async () => read(),

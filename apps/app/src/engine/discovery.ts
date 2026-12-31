@@ -109,7 +109,7 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
       withdrawals.value.map(async ({ identifier, attestation, relays: holders }) => {
         const key = keys.discovery(identifier);
         const at = nextTime(identifier, []);
-        const answers = await Promise.all(relays.publish(holders, buildDiscoveryRemoval(secp, key, attestation, at), { lane: { inbox: key } }));
+        const answers = await Promise.all(relays.publish(holders, buildDiscoveryRemoval(secp, key, attestation, at), { lane: { inbox: key }, isWanted: () => relays.maySend() }));
         const left = answers.filter(({ status }) => status !== "accepted").map(({ relay }) => relay);
         // Unless the user came back in the meantime, and a newer event is out.
         const now = tables.identity.get(rowId(identifier));

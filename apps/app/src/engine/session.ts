@@ -64,6 +64,8 @@ export function createSession(parts: Parts, startViews: () => () => void) {
         return void (stage.value = { state: "none" });
       }
       await open(hexToBytes(root));
+      // Or what arrives at once would come without a notice.
+      if (!device.isActive()) await parts.notices.readAccess();
       if (settings.local.get("mayBeSent")) run();
       else await search();
     } catch (error) {
@@ -302,6 +304,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     if (relays.isPaused.peek()) intake.expect();
     relays.resume();
     await learnFromOthers();
+    relays.startSending();
     await finishWork(end);
     posting.save();
     if (!device.isActive()) relays.pause();

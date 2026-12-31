@@ -18,9 +18,9 @@ function watch(relay: { url: string }) {
   return { keys, problems, stop };
 }
 
-test("connects again after the relay hung up, without an alert", async () => {
+test("connects again after the relay hung up, without an alert, until it is stopped", async () => {
   const relay = startRelay();
-  const { keys, problems } = watch(relay);
+  const { keys, problems, stop } = watch(relay);
   await until(() => relay.asked.length === 1);
   relay.hangUp();
   await until(() => relay.asked.length === 2);
@@ -29,6 +29,9 @@ test("connects again after the relay hung up, without an alert", async () => {
   await Bun.sleep(500);
   expect(keys).toEqual([key]);
   expect(problems).toEqual([]);
+  stop();
+  relay.hangUp();
+  await Bun.sleep(500);
   expect(relay.connections).toBe(2);
 });
 
@@ -74,13 +77,4 @@ test("ignores what is not a wrap for a key", async () => {
   relay.receive(key);
   await until(() => keys.length > 0);
   expect(keys).toEqual([key]);
-});
-
-test("stops for good", async () => {
-  const relay = startRelay();
-  const { stop } = watch(relay);
-  await until(() => relay.asked.length === 1);
-  stop();
-  await Bun.sleep(500);
-  expect(relay.connections).toBe(1);
 });

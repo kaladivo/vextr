@@ -1,3 +1,4 @@
+import { base64urlnopad } from "@scure/base";
 import { fetchVapidKey } from "@vextr/service-client";
 import type { PushAddress, UnifiedPush } from "@vextr/unified-push";
 import { readConfig } from "../config";
@@ -22,10 +23,13 @@ async function subscribe() {
   const before = await pushManager.getSubscription();
   if (!isWanted) return void (await before?.unsubscribe());
   const applicationServerKey = await fetchVapidKey(readConfig().pushService);
-  const ask = () => pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
-  // It refuses while there is an address for another key.
-  const subscription = await ask().catch(() => before?.unsubscribe().then(ask)).catch(() => null);
-  const { endpoint, keys } = subscription?.toJSON() ?? {};
+  const keyBefore = before?.options.applicationServerKey;
+  if (!keyBefore || base64urlnopad.encode(new Uint8Array(keyBefore)) !== applicationServerKey) {
+    // The browser refuses while there is an address for another key.
+    await before?.unsubscribe();
+    store(null);
+  }
+  const { endpoint, keys } = (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })).toJSON();
   if (isWanted) store(endpoint && keys?.p256dh && keys.auth ? { url: endpoint, p256dh: keys.p256dh, auth: keys.auth } : null);
 }
 

@@ -9,7 +9,7 @@ import type { Reveal, RevealQuestion } from "@/model/reveal";
 import { matches } from "@/model/search";
 import type { Money } from "@/model/shared";
 import { changedTerms, NO_TERMS, safetyTips, type Trade, type TradeTerms } from "@/model/trade";
-import { isMine, type OpenChat } from "../chatsState";
+import { isMine, newestAt, type OpenChat } from "../chatsState";
 import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
 import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./offerCards";
@@ -174,7 +174,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       connections,
       offer,
       preview: preview ?? { type: "text", text: "", mine: true },
-      at: chat.messages.reduce((latest, { message }) => Math.max(latest, message.at), 0),
+      at: newestAt(chat),
       unread,
       note: chatNote({ offer, ...rest }),
     };
@@ -215,7 +215,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     markRead(chatId) {
       const chat = find(chatId);
       if (!chat || unreadIn(chat) === 0) return;
-      tables.chat.change(chatId, { readUpTo: chat.messages.reduce((latest, { message }) => Math.max(latest, message.at), 0) });
+      tables.chat.change(chatId, { readUpTo: newestAt(chat) });
     },
     useUnsent: (chatId) => useValue(unsentIn(chatId)),
     setUnsent(chatId, text) {

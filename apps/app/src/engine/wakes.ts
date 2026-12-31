@@ -2,7 +2,7 @@ import { computed, effect, signal, type ReadonlySignal } from "@preact/signals-c
 import { DAY, HOUR, unixNow, type Hex, type KeyPair } from "@vextr/core";
 import { registerWake, sealLetter, secretKeySigner, ServerError } from "@vextr/service-client";
 import { sorted } from "@/model/list";
-import type { ChatsState } from "./chatsState";
+import { newestAt, type ChatsState } from "./chatsState";
 import type { Device } from "./device/device";
 import type { Intake } from "./intake";
 import type { Notices } from "./notices";
@@ -53,9 +53,9 @@ export function createWakes(
 
   function chatKeys(): readonly KeyPair[] {
     const offers = [...mine.value.values()].flatMap(({ offer }) => (offer.status !== "ended" && offer.expiresAt > minute.value ? [offer] : []));
-    const talking = [...chats.value.values()].flatMap(({ row, me, messages }) => {
-      const at = messages.at(-1)?.message.at ?? 0;
-      return row.blocked || at < minute.value - CHAT_REST ? [] : [{ me, at }];
+    const talking = [...chats.value.values()].flatMap((chat) => {
+      const at = newestAt(chat);
+      return chat.row.blocked || at < minute.value - CHAT_REST ? [] : [{ me: chat.me, at }];
     });
     return [
       ...sorted(offers, (a, b) => b.publishedAt - a.publishedAt).slice(0, MAX_OFFERS).map(({ id }) => keys.offer(id)),

@@ -3,8 +3,8 @@ import { signal } from "@preact/signals-core";
 import { DAY, KIND, unixNow } from "@vextr/core";
 import type { SyncRelay } from "@/engine/storage/database";
 import { readInvite } from "./support/invites";
-import { createMemoryCloud } from "./support/memory";
-import { insideOf, isSent, meet, offersFor, publish, titles } from "./support/offers";
+import { copyOf, createMemoryCloud, sync } from "./support/memory";
+import { createClub, insideOf, isSent, meet, offersFor, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -50,14 +50,16 @@ test("whoever opens an invite sees all offers after the other phone woke up once
   const asked = nova.market.request(offer, "Ahoj");
   if (!asked.ok) throw new Error(asked.reason);
   await Bun.sleep(1000);
-  const again = await coldStart(ana, local);
-  await eventually(() => again.shown.length > 0, "the request");
+  /** The system says only after the request has arrived that it allows them. */
+  const notifications = { ...ana.device.notifications, access: () => Bun.sleep(1000).then(() => "allowed" as const) };
+  const again = await reopen(ana, servers.config, { overrides: { ...phone.overrides, notifications }, local, isActive: false });
+  await eventually(() => ana.shown.length > 1, "the request");
   await Bun.sleep(3000);
   // Everything has been read already, so there is nothing to wait for.
   const startedAt = Date.now();
   await again.wake();
   expect(Date.now() - startedAt).toBeLessThan(5000);
-  expect(again.shown).toEqual([{ type: "request", chatId: asked.value }]);
+  expect(ana.shown).toEqual([{ type: "new friend" }, { type: "request", chatId: asked.value }]);
 }, 60_000);
 
 test("a contact who joins sees my offers after my phone woke up once", async () => {
@@ -70,6 +72,47 @@ test("a contact who joins sees my offers after my phone woke up once", async () 
   await ana.wake();
   expect(ana.shown).toEqual([{ type: "new friend" }]);
   await eventually(() => titles(nova).includes("Kolo"), "the offer");
+}, 60_000);
+
+test.each(["is woken", "is started"])("a phone that %s sends nothing before it knows what another device changed", async (how) => {
+  const [local, cloud] = [new Map(), createMemoryCloud()];
+  const syncRelays = signal<readonly SyncRelay[]>([]);
+  const setSynced = (state: SyncRelay["state"]) => {
+    syncRelays.value = servers.config.syncRelays.map((address) => ({ address, state }));
+  };
+  const slowly = { ...phone.overrides, openDatabase: async () => ({ ...cloud.open(local), syncRelays, useSyncRelays() {} }) };
+  setSynced("synced");
+  const ana = createPerson(servers.config, { cloud, overrides: slowly });
+  const nova = await newPhone();
+  await lookAround(ana);
+  const club = createClub(ana);
+  const bike = publish(ana, "Kolo", { to: "friends" });
+  publish(ana, "Stůl", { to: "friends" });
+  ana.invites.setMyName("Ana");
+  const invite = readInvite(ana);
+  await Bun.sleep(1000);
+  ana.setActive(false);
+
+  const other = copyOf(cloud);
+  const tablet = await reopen(ana, servers.config, { ...phone, cloud: other });
+  tablet.drafts.change(bike, { audience: { to: null, clubs: [club] } });
+  expect(tablet.drafts.publish(bike).ok).toBe(true);
+  await Bun.sleep(1000);
+  tablet.setActive(false);
+  expect((await nova.invites.addFriend(invite, { nickname: "Ana", myName: "Nova" })).ok).toBe(true);
+  await Bun.sleep(500);
+
+  setSynced("syncing");
+  const woken = how === "is woken" ? ana : await reopen(ana, servers.config, { overrides: slowly, isActive: false });
+  const before = wraps();
+  const run = woken.wake();
+  await Bun.sleep(3000);
+  expect(wraps()).toBe(before);
+  sync(other, cloud);
+  setSynced("synced");
+  await run;
+  await eventually(() => titles(nova).length > 0, "the offer that is still for friends");
+  expect(titles(nova)).toEqual(["Stůl"]);
 }, 60_000);
 
 test("only somebody who opens the app renews offers", async () => {

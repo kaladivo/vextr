@@ -46,4 +46,7 @@ export function createChatsState({ tables, keys }: State, { mineByPubkey }: Offe
 }
 export type ChatsState = ReturnType<typeof createChatsState>;
 
+/** Messages arrive in any order. */
+export const newestAt = ({ messages }: Pick<OpenChat, "messages">) => messages.reduce((latest, { message }) => Math.max(latest, message.at), 0);
+
 export const isMine = ({ me }: Pick<OpenChat, "me">, { from }: Pick<ChatMessage, "from">) => from === me.pk;

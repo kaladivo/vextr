@@ -1,5 +1,5 @@
 import { effect, signal, untracked } from "@preact/signals-core";
-import { DAY, unixNow, type ChatMessage, type Friend, type Hex, type OwnOffer } from "@vextr/core";
+import { DAY, unixNow, type ChatMessage, type Hex, type OwnOffer } from "@vextr/core";
 import type { Notifications, NoticeType, Preferences } from "@/model/account";
 import type { Access, ChatNotice, Notice, NoticeText } from "@/model/app";
 import type { FriendQuestion } from "@/model/people";
@@ -88,8 +88,8 @@ export function createNotices({ settings }: State, device: Device) {
       if (known && message.at > unixNow() - NEWS_FOR) show(chatId, known.type, { type: known.notice, chatId });
     },
     /** Heard from for the first time. */
-    onFriend({ peer }: Friend) {
-      show(peer, "friends", { type: "new friend" });
+    onFriend() {
+      show("friends", "friends", { type: "new friend" });
     },
     /** Watches what is not a message. */
     start(

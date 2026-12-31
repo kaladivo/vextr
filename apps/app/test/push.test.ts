@@ -249,5 +249,19 @@ test("whoever wakes a phone through one key does not see which other keys are it
   expect([answers(), isOpen()]).toEqual([answered, false]);
   await eva.person.wake();
   await eventually(() => answers() > answered && isOpen(), "the late answers");
+
+  // Nor that a number was removed.
+  eva.person.setActive(true);
+  const { pk: byNumber } = evas.discovery("tel:+420601500021");
+  const announced = () => servers.relays.flatMap((relay) => [...relay.stored.values()]).filter(({ pubkey }) => pubkey === byNumber).map(({ id }) => id).toSorted();
+  const shown = announced();
+  expect(shown.length).toBeGreaterThan(0);
+  eva.person.account.removePhone(eva.person.account.useMe().phones[0]?.id ?? "");
+  eva.person.setActive(false);
+  await Bun.sleep(500);
+  await wakeThrough(offer);
+  expect(announced()).toEqual(shown);
+  await eva.person.wake();
+  await eventually(() => announced().join() !== shown.join(), "the withdrawal");
 }, 60_000);
 

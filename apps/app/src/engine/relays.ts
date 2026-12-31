@@ -38,6 +38,8 @@ export function createRelays(state: State, intake: Intake, device: Device) {
   const isPaused = signal(false);
   /** The push channels that this run is for. Null when nobody else could choose its moment. */
   const wokenFor = signal<ReadonlySet<string> | null>(null);
+  /** A run in the background only reads until this device knows what my other devices changed. */
+  const isOnlyReading = signal(false);
   let pool: Pool | null = null;
   let stops: (() => void)[] = [];
   let wraps: WrapSubscription | null = null;
@@ -76,6 +78,7 @@ export function createRelays(state: State, intake: Intake, device: Device) {
   }
 
   function readWoken() {
+    isOnlyReading.value = device.sleepsInBackground && !device.isActive();
     const channels = device.isActive() ? [] : (device.push?.woken() ?? []);
     wokenFor.value = channels.length > 0 ? new Set(channels) : null;
   }
@@ -129,7 +132,8 @@ export function createRelays(state: State, intake: Intake, device: Device) {
      * are mine. So a run after a push sends only what belongs to its channel, and the rest waits for the next run or
      * for the user.
      */
-    maySend: (channel?: string) => wokenFor.value === null || (channel !== undefined && wokenFor.value.has(channel)),
+    maySend: (channel?: string) =>
+      !isOnlyReading.value && (wokenFor.value === null || (channel !== undefined && wokenFor.value.has(channel))),
     open,
     follow,
     pool: () => pool,
@@ -148,11 +152,15 @@ export function createRelays(state: State, intake: Intake, device: Device) {
       pool?.pause();
       isPaused.value = true;
     },
+    /** In the background only reading, until `startSending`. */
     resume() {
       readWoken();
       device.push?.forgetWoken();
       isPaused.value = false;
       pool?.resume();
+    },
+    startSending() {
+      isOnlyReading.value = false;
     },
     /** Connects again at once instead of waiting for the next try. */
     reconnect() {
