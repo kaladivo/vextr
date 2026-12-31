@@ -1680,7 +1680,7 @@ export const cs: Copy = {
         selfHelper: "Nejvýš každých 15 minut, při občasném používání méně často.",
         distributorTitle: "Budit přes {name}",
         distributorHelper:
-          "Její server vidí tvoji IP adresu a kdy něco přijde. Náš push server zjistí, které klíče patří k tomuhle telefonu, a když push používají obě strany, i to, které klíče si spolu píšou. Ani jeden nevidí jména, čísla ani zprávy.",
+          "Server téhle aplikace vidí tvoji IP adresu a kdy něco přijde. Náš push server zjistí, které klíče patří k tomuhle telefonu, a když push používají obě strany, i to, které klíče si spolu píšou. Ani jeden nevidí jména, čísla ani zprávy.",
         noneInstalled:
           "Pro rychlejší upozornění při zavřené aplikaci si nainstaluj push aplikaci, třeba Sunup nebo ntfy.",
         sunupLink: "Sunup, bez nastavování",

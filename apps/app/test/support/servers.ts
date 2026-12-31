@@ -14,7 +14,7 @@ import type { Config, DirectoryConfig } from "@/engine/config";
 import { createPushServer } from "./push";
 
 type Options = {
-  /** The first of ten ports. Without it they are chosen freely. */
+  /** The first port, up to 21 after it are used. Without it they are chosen freely. */
   readonly port?: number;
   readonly eventInterval?: number;
   readonly syncRelays?: readonly string[];
@@ -78,7 +78,7 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
   const push = createPush(pushServer.post);
   /** The real one takes only `wss://` relays and pauses for 20 seconds. */
   const loadConfig = (env: Record<string, string | undefined>) => ({ ...push.loadConfig({ ...env, RELAY: "wss://relay.test" }), relay: urls[0] ?? "", pause: 0.5 });
-  const pushService = start({ ...push, loadConfig }, "push.localhost", 9, {});
+  const pushService = start({ ...push, loadConfig }, "push.localhost", 21, {});
 
   const config: Config = {
     verifier: theVerifier,
