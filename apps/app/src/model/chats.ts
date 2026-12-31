@@ -45,6 +45,13 @@ export type ChatRow = {
   readonly note: ChatNote;
 };
 
+/** Everything a row shows that can be searched, also the friend or the club in its title. */
+export const searchTextsOf = ({ offer, person, connections, preview }: ChatRow): readonly string[] => {
+  const [closest] = connections;
+  const connection = closest && "person" in closest ? closest.person.name : closest?.via === "club" ? closest.name : "";
+  return [offer.title, offer.text, person.known?.name ?? connection, preview.type === "text" ? preview.text : ""];
+};
+
 export type ChatList = {
   readonly isLoading: boolean;
   /** Received ones that wait for my answer. */

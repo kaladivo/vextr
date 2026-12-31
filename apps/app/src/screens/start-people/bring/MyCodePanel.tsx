@@ -11,6 +11,7 @@ import { Row, RowText } from "@/ui/Row";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
+import { nameInput } from "../parts/nameInput";
 import { MAX_NICKNAME } from "./NewFriendFields";
 
 /** My nickname. A new one makes a new code, because the name is inside. */
@@ -34,7 +35,7 @@ export function Nickname({ code }: { readonly code: MyCode }) {
             value={typed ?? ""}
             onChange={setTyped}
             maxLength={MAX_NICKNAME}
-            autoComplete="off"
+            {...nameInput}
             enterKeyHint="done"
             autoFocus
             onSubmitEditing={save}

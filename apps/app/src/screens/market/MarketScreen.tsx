@@ -1,7 +1,7 @@
-import { FlashList, type FlashListRef } from "@shopify/flash-list";
+import { FlashList } from "@shopify/flash-list";
 import { type Href, useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import {
   CHIPS,
@@ -14,6 +14,7 @@ import {
   useSetup,
 } from "@/model";
 import { Cell, listMargin, useColumns } from "@/screens/shared/useColumns";
+import { STARTS_AGAIN, useListTop } from "@/screens/shared/useListTop";
 import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Chip, ChipStrip, ChipWrap, IconChip } from "@/ui/Chip";
@@ -24,7 +25,7 @@ import { TodoDot } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { space, usePane, useRoom } from "@/ui/theme";
-import { Touch } from "@/ui/Touch";
+import { TARGET, Touch } from "@/ui/Touch";
 import { chipKeys } from "./filterWords";
 import { HiddenSnack, useHidden } from "./hiddenNotice";
 import { MarketEmpty, useHasOwnPage } from "./MarketEmpty";
@@ -38,40 +39,13 @@ const chips = Object.keys(CHIPS) as readonly ChipName[];
 const keyOf = ({ type, id }: MarketRow) => `${type} ${id}`;
 const typeOf = ({ type }: MarketRow) => type;
 
-/** The line with the number of offers says it until here. */
-const PILL_FROM = 160;
-
 export function MarketScreen() {
   const { t } = useI18n();
-  const router = useRouter();
-  const { hasRail } = useRoom();
-  const columns = useColumns();
-  const market = useMarket();
-  const filters = useFilters();
-  const { rows, empty, newOffers, refreshing, active } = market;
-  const { openId, open, hrefOf } = useDetail("offer");
-  const { open: openMine, hrefOf: hrefOfMine } = useDetail("my-offer");
-  const [search, setSearch] = useSearch(filters);
-  const { isScrolled, onScroll } = useIsScrolled();
-  const [isPastTop, setIsPastTop] = useState(false);
-  const list = useRef<FlashListRef<MarketRow>>(null);
-  const isHiding = useHidden() !== null;
-
-  const showNew = () => {
-    model.market.showNew();
-    list.current?.scrollToOffset({ offset: 0, animated: false });
-  };
-  const refresh = () => {
-    if (newOffers > 0) showNew();
-    void model.market.refresh();
-  };
-  const openOffer = ({ id, mine }: OfferCard) => (mine ? openMine(id) : open(id));
-  const openCrowd = (id: string) => router.push({ pathname: "/crowd/[id]", params: { id } });
-
+  const { empty, refreshing, active } = useMarket();
+  const [search, setSearch] = useSearch(useFilters());
   const hasPeople = empty !== "no people";
   const isFresh = empty === "no offers" || empty === "loading" || empty === "offline";
   const isPageOfItsOwn = useHasOwnPage(empty);
-  const newOfferLabel = t("market.newOffer");
   return (
     <Screen
       scrolls={false}
@@ -86,69 +60,102 @@ export function MarketScreen() {
         </>
       }
     >
-      {empty ? (
-        <>
-          {empty === "all filtered" && (
-            <View style={styles.countAlone}>
-              <Text variant="meta" colour="ink2">
-                {t("market.resultCount", { count: 0 })}
-              </Text>
-            </View>
-          )}
-          <MarketEmpty reason={empty} active={active} refreshing={refreshing} />
-        </>
-      ) : (
-        <FlashList
-          ref={list}
-          data={rows}
-          numColumns={columns}
-          extraData={openId}
-          keyExtractor={keyOf}
-          getItemType={typeOf}
-          renderItem={({ item }) => (
-            <Cell columns={columns}>
-              {item.type === "offer" ? (
-                <OfferRow
-                  offer={item.offer}
-                  href={(item.offer.mine ? hrefOfMine : hrefOf)(item.id)}
-                  selected={item.id === openId}
-                  onOpen={openOffer}
-                />
-              ) : (
-                <CrowdRow crowd={item} onOpen={openCrowd} />
-              )}
-            </Cell>
-          )}
-          ItemSeparatorComponent={MarketGap}
-          ListHeaderComponent={
-            <Cell columns={columns}>
-              <ListTop onRefresh={refresh} onShowNew={showNew} />
-            </Cell>
-          }
-          onScroll={(event) => {
-            onScroll(event);
-            setIsPastTop(event.nativeEvent.contentOffset.y > PILL_FROM);
-          }}
-          onRefresh={refresh}
-          refreshing={refreshing}
-          drawDistance={600}
-          showsVerticalScrollIndicator={hasRail}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingHorizontal: listMargin(columns),
-            paddingBottom: hasRail ? 24 : NEW_OFFER_ROOM,
-          }}
-        />
+      {empty === "all filtered" && (
+        <View style={styles.countAlone}>
+          <Text variant="meta" colour="ink2">
+            {t("market.resultCount", { count: 0 })}
+          </Text>
+        </View>
       )}
-      {newOffers > 0 && isPastTop && !hasRail && !empty && (
-        <FloatingPill label={t("market.newOffersPill", { count: newOffers })} onPress={showNew} />
-      )}
-      {!isHiding && (!empty || empty === "loading") && (
-        <NewOfferButton label={newOfferLabel} small={isScrolled} onPress={() => router.push("/new-offer")} />
-      )}
+      {empty ? <MarketEmpty reason={empty} active={active} refreshing={refreshing} /> : <Offers />}
       <HiddenSnack />
     </Screen>
+  );
+}
+
+function Offers() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { hasRail } = useRoom();
+  const columns = useColumns();
+  const { rows, newOffers, refreshing } = useMarket();
+  const { openId, open, hrefOf } = useDetail("offer");
+  const { open: openMine, hrefOf: hrefOfMine } = useDetail("my-offer");
+  const { isScrolled, onScroll } = useIsScrolled();
+  /** Where the line ends that says how many offers are new. */
+  const countEnd = useRef(0);
+  const [isPastCount, setIsPastCount] = useState(false);
+  const list = useListTop<MarketRow>(useFilters());
+  const isHiding = useHidden() !== null;
+
+  const showNew = () => {
+    model.market.showNew();
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+  const refresh = () => {
+    if (newOffers > 0) showNew();
+    void model.market.refresh();
+  };
+  const openOffer = ({ id, mine }: OfferCard) => (mine ? openMine(id) : open(id));
+  const openCrowd = (id: string) => router.push({ pathname: "/crowd/[id]", params: { id } });
+  return (
+    <>
+      <FlashList
+        ref={list}
+        maintainVisibleContentPosition={STARTS_AGAIN}
+        data={rows}
+        numColumns={columns}
+        extraData={openId}
+        keyExtractor={keyOf}
+        getItemType={typeOf}
+        renderItem={({ item }) => (
+          <Cell columns={columns}>
+            {item.type === "offer" ? (
+              <OfferRow
+                offer={item.offer}
+                href={(item.offer.mine ? hrefOfMine : hrefOf)(item.id)}
+                selected={item.id === openId}
+                onOpen={openOffer}
+              />
+            ) : (
+              <CrowdRow crowd={item} onOpen={openCrowd} />
+            )}
+          </Cell>
+        )}
+        ItemSeparatorComponent={MarketGap}
+        ListHeaderComponent={
+          <Cell columns={columns}>
+            <ListTop
+              onRefresh={refresh}
+              onShowNew={showNew}
+              onCountLayout={({ nativeEvent: { layout } }) => {
+                countEnd.current = layout.y + layout.height;
+              }}
+            />
+          </Cell>
+        }
+        onScroll={(event) => {
+          onScroll(event);
+          setIsPastCount(event.nativeEvent.contentOffset.y > countEnd.current);
+        }}
+        onRefresh={refresh}
+        refreshing={refreshing}
+        drawDistance={600}
+        showsVerticalScrollIndicator={hasRail}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          paddingHorizontal: listMargin(columns),
+          paddingBottom: hasRail ? 24 : NEW_OFFER_ROOM,
+        }}
+      />
+      {newOffers > 0 && isPastCount && !hasRail && (
+        <FloatingPill label={t("market.newOffersPill", { count: newOffers })} onPress={showNew} />
+      )}
+      {!isHiding && (
+        <NewOfferButton label={t("market.newOffer")} small={isScrolled} onPress={() => router.push("/new-offer")} />
+      )}
+    </>
   );
 }
 
@@ -207,7 +214,15 @@ function Kinds() {
 }
 
 /** Scrolls away with the list: what to set up, and how many offers there are. */
-function ListTop({ onRefresh, onShowNew }: { readonly onRefresh: () => void; readonly onShowNew: () => void }) {
+function ListTop({
+  onRefresh,
+  onShowNew,
+  onCountLayout,
+}: {
+  readonly onRefresh: () => void;
+  readonly onShowNew: () => void;
+  readonly onCountLayout: (event: LayoutChangeEvent) => void;
+}) {
   const { t } = useI18n();
   const { isWide } = useRoom();
   const { count, newOffers, refreshing, active } = useMarket();
@@ -215,7 +230,7 @@ function ListTop({ onRefresh, onShowNew }: { readonly onRefresh: () => void; rea
   return (
     <>
       {setup && !isWide && active.length === 0 && <SetupCard setup={setup} />}
-      <View style={styles.count}>
+      <View onLayout={onCountLayout} style={styles.count}>
         <Text variant="meta" colour="ink2" accessibilityLiveRegion="polite">
           {t("market.resultCount", { count })}
         </Text>
@@ -245,7 +260,14 @@ function ListTop({ onRefresh, onShowNew }: { readonly onRefresh: () => void; rea
 const styles = StyleSheet.create({
   renew: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
   kinds: { paddingHorizontal: space.margin, paddingBottom: 4, paddingTop: 4 },
-  count: { minHeight: 36, flexDirection: "row", flexWrap: "wrap", alignItems: "center", paddingLeft: 4 },
-  countAlone: { minHeight: 36, justifyContent: "center", paddingLeft: 20 },
-  new: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
+  count: {
+    minHeight: TARGET,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    alignContent: "center",
+    paddingLeft: 4,
+  },
+  countAlone: { minHeight: TARGET, justifyContent: "center", paddingLeft: 20 },
+  new: { minHeight: TARGET, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
 });

@@ -1,16 +1,16 @@
-import { selectionAsync } from "expo-haptics";
+import { AndroidHaptics, performAndroidHapticsAsync, selectionAsync } from "expo-haptics";
 import { useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture } from "react-native-gesture-handler";
 import Animated, { clamp, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useColours } from "@/ui/theme";
+import { TARGET } from "@/ui/Touch";
 
 /** Further away than this can only be typed. */
 const END = 15;
 const STEP = 0.5;
 const THUMB = 28;
-const TARGET = 44;
 const SETTLE = { duration: 140 };
 
 const near = (value: number) => {
@@ -19,7 +19,8 @@ const near = (value: number) => {
 };
 
 const tick = () => {
-  if (Platform.OS !== "web") void selectionAsync();
+  if (Platform.OS === "ios") void selectionAsync();
+  if (Platform.OS === "android") void performAndroidHapticsAsync(AndroidHaptics.Segment_Tick);
 };
 
 /** Percent below and above the market, with a mark at the market rate in the middle. */
@@ -48,7 +49,7 @@ export function PremiumSlider({
   }, [value, isDragged, place]);
 
   const send = (next: number) => {
-    tick();
+    if (Number.isInteger(next)) tick();
     onChange(next);
   };
   const moveTo = (wanted: number) => {

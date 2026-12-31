@@ -1,7 +1,8 @@
+import { impactAsync } from "expo-haptics";
 import { memo, type ReactNode, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Id, type MessageRow, model } from "@/model";
+import { type Id, type MessageRow, model, type Photo } from "@/model";
 import { Bubble, SystemLine } from "@/ui/chat/Bubble";
 import { IconButton } from "@/ui/IconButton";
 import { type Anchor, useAnchor } from "@/ui/Menu";
@@ -14,7 +15,7 @@ export type MessageActions = {
   readonly onReply: (message: MessageRow) => void;
   /** Without an anchor, as after a long press, the menu is a sheet. */
   readonly onMenu: (message: MessageRow, anchor: Anchor | null) => void;
-  readonly onOpenPhoto: (uri: string) => void;
+  readonly onOpenPhoto: (photo: Photo) => void;
 };
 
 type Props = {
@@ -22,7 +23,7 @@ type Props = {
   readonly actions: MessageActions | undefined;
   readonly chatId: Id;
   readonly message: MessageRow;
-  /** Whose words a reply repeats when they are not mine. */
+  /** Who wrote what is not mine. */
   readonly theirName: string;
   readonly showsTime: boolean;
   readonly showsDay: boolean;
@@ -56,14 +57,16 @@ function Content({ chatId, message, theirName, showsTime, maxWidth, actions }: O
 
   const isDeleted = content.type === "deleted";
   const time = showsTime ? { time: format.time(message.at) } : {};
-  if (isDeleted) return <Bubble mine={mine} quiet text={t("chats.chat.deletedPlaceholder")} {...time} />;
+  if (isDeleted) return <Bubble mine={mine} theirName={theirName} quiet text={t("chats.chat.deletedPlaceholder")} {...time} />;
 
   const openMenu = () => {
     if (Platform.OS === "web") ignoreRelease();
+    else void impactAsync();
     actions?.onMenu(message, null);
   };
   const bubble = {
     mine,
+    theirName,
     delivery,
     maxWidth,
     reactions: reactions.map(({ emoji }) => emoji),

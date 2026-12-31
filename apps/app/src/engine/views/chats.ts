@@ -1,6 +1,6 @@
 import { batch, computed } from "@preact/signals-core";
 import { MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type TimelineItem, type Trade as CoreTrade } from "@vextr/core";
-import { chatNote, nextStep, type Chat, type ChatList, type ChatOffer, type ChatPhase, type ChatRow, type ChatsModel, type Delivery, type MessageContent, type MessageRow, type Preview } from "@/model/chats";
+import { chatNote, nextStep, searchTextsOf, type Chat, type ChatList, type ChatOffer, type ChatPhase, type ChatRow, type ChatsModel, type Delivery, type MessageContent, type MessageRow, type Preview } from "@/model/chats";
 import { readAmount } from "@/model/drafts";
 import { sorted } from "@/model/list";
 import type { Page } from "@/model/market";
@@ -170,9 +170,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
   const rows = view(() => sorted(started.value.map(rowOf), (a, b) => b.at - a.at));
 
   const listOf = viewOf((search: string): ChatList => {
-    const found = rows.value.filter(({ offer, person, preview }) =>
-      matches(search, [offer.title, offer.text, person.known?.name ?? "", preview.type === "text" ? preview.text : ""]),
-    );
+    const found = rows.value.filter((row) => matches(search, searchTextsOf(row)));
     return {
       isLoading: false,
       requests: found.filter(({ note }) => note === "new request"),

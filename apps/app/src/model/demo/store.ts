@@ -38,6 +38,8 @@ export function later(milliseconds: number, happen: () => void) {
   timers.add(timer);
 }
 
+export const isIdle = () => timers.size === 0;
+
 export function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => later(milliseconds, resolve));
 }

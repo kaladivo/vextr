@@ -97,7 +97,7 @@ export const device: Device = {
       if (first) read(first);
       Notifications.addNotificationResponseReceivedListener(read);
     },
-    canBeLate: Platform.OS === "ios",
+    canBeLate: true,
   },
   photos: {
     clean: cleanPhoto,

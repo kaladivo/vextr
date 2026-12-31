@@ -21,12 +21,15 @@ import {
 } from "@/model";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
+import { useKeyboardIsOpen } from "@/ui/keyboard";
 import { AnswerRow } from "@/ui/Row";
 import { Note } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
+import { useIsInFront } from "@/ui/sheet/removal";
 import { PaneContext, useColours, usePane, useRoom } from "@/ui/theme";
+import { useAndroidBack } from "@/ui/useAndroidBack";
 import { audienceWords, summaryWords } from "../words";
 import { AudienceStep } from "./AudienceStep";
 import { KindStep } from "./KindStep";
@@ -99,25 +102,23 @@ export function OfferForm({
   const scroll = useRef<ScrollViewInstance>(null);
 
   const problems = problemsOf(page, open);
-  const next = STEPS.find((step) => step !== open && !answered.has(step));
+  const next = STEPS.find((step) => step !== open && (!answered.has(step) || problemsOf(page, step).length > 0));
   const isLast = next === undefined;
   const change = (changes: Partial<OfferDraft>) => model.drafts.change(id, changes);
 
   const show = (step: Step) => {
-    setAnswered(new Set([...answered, open]));
     setOpen(step);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
+  const goTo = (step: Step) => {
+    setAnswered(new Set([...answered, open]));
+    show(step);
+  };
   const goOn = () => {
-    setTried(new Set([...tried, open]));
+    // An answer that another one made wrong opens with its error.
+    setTried(new Set([...tried, open, ...(next && answered.has(next) ? [next] : [])]));
     if (problems.length > 0) return;
-    if (next) return show(next);
-    const wrong = page.problems[0];
-    if (wrong) {
-      const step = stepOf(wrong.step);
-      setTried(new Set([...tried, step]));
-      return show(step);
-    }
+    if (next) return goTo(next);
     const outcome = model.drafts.publish(id);
     if (outcome.ok) onPublished(outcome.value);
   };
@@ -126,11 +127,19 @@ export function OfferForm({
   const changeKind = (changes: Partial<OfferDraft>) => {
     change(changes);
     const { type, side } = { ...draft, ...changes };
-    if (type && side && next && !answered.has("kind")) show(next);
+    if (type && side && next && !answered.has("kind")) goTo(next);
   };
 
   const Fields = fields[open];
   const place = STEPS.indexOf(open);
+  /** The places that are found while typing need the room of the button. */
+  const isFinding = useKeyboardIsOpen() && open === "where";
+  useAndroidBack(() => {
+    const previous = start ? undefined : STEPS[place - 1];
+    if (previous) show(previous);
+    else onClose();
+  }, useIsInFront());
+
   const isBeside = width >= BESIDE_FROM && !isLow;
   const form = (
     <Screen
@@ -138,14 +147,16 @@ export function OfferForm({
       scrollRef={scroll}
       header={<BackHeader title={title} icon="close" onBack={onClose} />}
       footer={
-        <View>
-          <Button
-            label={isLast ? finishLabel : t("common.actions.continue")}
-            disabled={open === "kind" && problems.length > 0}
-            onPress={goOn}
-          />
-          {isLast && !start && <Note>{t("newOffer.publish.backgroundNote")}</Note>}
-        </View>
+        isFinding ? undefined : (
+          <View>
+            <Button
+              label={isLast ? finishLabel : t("common.actions.continue")}
+              disabled={open === "kind" && problems.length > 0}
+              onPress={goOn}
+            />
+            {isLast && !start && <Note>{t("newOffer.publish.backgroundNote")}</Note>}
+          </View>
+        )
       }
     >
       <Answers steps={STEPS.slice(0, place)} answered={answered} draft={draft} onOpen={show} />

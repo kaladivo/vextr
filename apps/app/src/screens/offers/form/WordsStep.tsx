@@ -1,4 +1,5 @@
-import { StyleSheet } from "react-native";
+import { useRef } from "react";
+import { StyleSheet, type TextInputInstance } from "react-native";
 import { useI18n } from "@/i18n";
 import { MAX_DESCRIPTION, MAX_TITLE } from "@/model";
 import { Field } from "@/ui/Field";
@@ -13,6 +14,7 @@ const SHOWN_FROM = 0.8;
 
 export function WordsStep({ id, draft: { type, title, text, photos }, change, problems }: StepProps) {
   const { t } = useI18n();
+  const details = useRef<TextInputInstance>(null);
   const isBitcoin = type === "bitcoin";
   const isMissing = problems.some(({ reason }) => reason === "no text");
   return (
@@ -32,6 +34,8 @@ export function WordsStep({ id, draft: { type, title, text, photos }, change, pr
             invalid={isMissing || title.length > MAX_TITLE}
             autoCapitalize="sentences"
             enterKeyHint="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => details.current?.focus()}
           />
         )}
         <Field
@@ -40,8 +44,9 @@ export function WordsStep({ id, draft: { type, title, text, photos }, change, pr
           value={text}
           onChange={(next) => change({ text: next })}
           invalid={isMissing || text.length > MAX_DESCRIPTION}
+          ref={details}
           multiline
-          numberOfLines={3}
+          minLines={3}
         />
       </Joined>
       <Count used={title.length} max={MAX_TITLE} />

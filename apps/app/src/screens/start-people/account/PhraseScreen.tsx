@@ -11,14 +11,15 @@ import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { useColours, useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
-import { useNoScreenshots } from "./noScreenshots";
+import { useNoScreenshots } from "../parts/noScreenshots";
 import { useIsAway } from "./useIsAway";
+import { useScreenReader } from "./useScreenReader";
 
 function Word({ number, word }: { readonly number: number; readonly word: string }) {
   const isAway = useIsAway();
   const colours = useColours();
   return (
-    <View role="listitem" style={styles.word}>
+    <View role="listitem" accessible aria-label={isAway ? `${number}` : `${number}, ${word}`} style={styles.word}>
       <Text variant="meta" colour="ink2" style={styles.number}>
         {number}
       </Text>
@@ -33,12 +34,13 @@ function Word({ number, word }: { readonly number: number; readonly word: string
   );
 }
 
-/** Numbered down the columns, as people write a list. */
+/** Numbered down the columns, as people write a list. A phone that reads aloud goes along the rows, so it gets one. */
 function Words({ words }: { readonly words: readonly string[] }) {
   const { isNarrow } = useRoom();
-  useNoScreenshots();
+  const isReadAloud = useScreenReader();
+  useNoScreenshots("phrase");
   const half = words.length / 2;
-  const columns = isNarrow ? [words] : [words.slice(0, half), words.slice(half)];
+  const columns = isNarrow || isReadAloud ? [words] : [words.slice(0, half), words.slice(half)];
   return (
     <Tile style={styles.words}>
       {columns.map((column, index) => (

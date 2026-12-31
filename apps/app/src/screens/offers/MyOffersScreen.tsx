@@ -9,6 +9,7 @@ import { MarketHeader } from "@/screens/market/MarketHeader";
 import { MarketGap } from "@/screens/market/MarketRows";
 import { ModelOfferCard } from "@/screens/shared/ModelOfferCard";
 import { Cell, listMargin, useColumns } from "@/screens/shared/useColumns";
+import { STARTS_AGAIN, useListTop } from "@/screens/shared/useListTop";
 import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Crowd } from "@/ui/art/Crowd";
@@ -52,6 +53,7 @@ export function MyOffersScreen() {
   const { openId, open, hrefOf } = useDetail("my-offer");
   const { isScrolled, onScroll } = useIsScrolled();
   const rows = rowsOf(offers, search);
+  const list = useListTop<Row>(`${offers.active[0]?.id} ${search}`);
   const isEmpty = hasNone(offers);
   const newOffer = () => router.push("/new-offer");
   return (
@@ -76,6 +78,8 @@ export function MyOffersScreen() {
         </View>
       ) : (
         <FlashList
+          ref={list}
+          maintainVisibleContentPosition={STARTS_AGAIN}
           data={rows}
           numColumns={columns}
           extraData={openId}

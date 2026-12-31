@@ -4,6 +4,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type ChatList, type ChatRow, type Id, model, useChats } from "@/model";
+import { STARTS_AGAIN, useListTop } from "@/screens/shared/useListTop";
 import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Crowd } from "@/ui/art/Crowd";
@@ -15,6 +16,7 @@ import { radius, space, useColours, useRoom } from "@/ui/theme";
 import { ChatLine, RequestCard } from "./ChatRows";
 import { ChatsHeader } from "./ChatsHeader";
 import { DeclineSheet } from "./DeclineSheet";
+import { celebrate } from "./useTrade";
 
 type Item =
   | { readonly type: "heading"; readonly id: "requests" | "chats" }
@@ -38,13 +40,16 @@ export function ChatsScreen() {
   const { t } = useI18n();
   const { isWide } = useRoom();
   const [search, setSearch] = useState("");
-  const list = useChats(useDeferredValue(search));
+  const applied = useDeferredValue(search);
+  const list = useChats(applied);
+  const rows = useListTop<Item>(applied);
   const { openId, open, hrefOf } = useDetail("chat");
   const [declining, setDeclining] = useState<Id | null>(null);
   const { requests, chats, isLoading, empty } = list;
   const items = useMemo(() => itemsOf(requests, chats), [requests, chats]);
   const accept = (id: Id) => {
     model.chats.accept(id);
+    celebrate();
     open(id);
   };
   const isBare = isLoading || empty === "no chats";
@@ -62,6 +67,8 @@ export function ChatsScreen() {
         <NoRows list={list} onClear={() => setSearch("")} />
       ) : (
         <FlashList
+          ref={rows}
+          maintainVisibleContentPosition={STARTS_AGAIN}
           data={items}
           extraData={openId}
           keyExtractor={keyOf}

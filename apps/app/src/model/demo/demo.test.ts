@@ -8,7 +8,7 @@ import type { Model } from "../model";
 import type { Id } from "../shared";
 import { NO_TERMS } from "../trade";
 import { createDemo, loadScenario, scenarios, type Scenario } from ".";
-import { getState } from "./store";
+import { getState, isIdle } from "./store";
 
 const demo = createDemo("market");
 
@@ -23,7 +23,11 @@ function read<T>(hook: () => T): T {
   return results[0] as T;
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
+/** Until everything that takes time has happened. */
+async function settle() {
+  do await new Promise((resolve) => setTimeout(resolve));
+  while (!isIdle());
+}
 
 function load(scenario: Scenario): Model {
   loadScenario(scenario, 0);

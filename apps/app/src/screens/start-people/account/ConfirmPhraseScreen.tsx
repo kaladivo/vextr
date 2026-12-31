@@ -10,11 +10,14 @@ import { BackHeader } from "@/ui/Header";
 import { Joined } from "@/ui/Joined";
 import { ErrorLine, Intro } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
+import { useNoScreenshots } from "../parts/noScreenshots";
+import { secretInput } from "../parts/secretInput";
 
 export function ConfirmPhraseScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const goBack = useGoBack("/account/phrase");
+  useNoScreenshots("confirm phrase");
   const [positions] = useState(model.account.pickWordsToCheck);
   const [typed, setTyped] = useState<Readonly<Record<number, string>>>({});
   const [wrong, setWrong] = useState<readonly number[]>([]);
@@ -64,10 +67,7 @@ export function ConfirmPhraseScreen() {
             }}
             invalid={wrong.includes(position)}
             autoFocus={index === 0}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="off"
-            spellCheck={false}
+            {...secretInput}
             enterKeyHint={index < positions.length - 1 ? "next" : "done"}
             submitBehavior="submit"
             onSubmitEditing={() => submit(index)}

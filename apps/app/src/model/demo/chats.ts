@@ -1,5 +1,5 @@
 import { MAX_TEXT, OFFER_LIMITS } from "@vextr/core";
-import { chatNote, nextStep, type Chat, type ChatList, type ChatRow, type ChatsModel, type Delivery, type MessageRow } from "../chats";
+import { chatNote, nextStep, searchTextsOf, type Chat, type ChatList, type ChatRow, type ChatsModel, type Delivery, type MessageRow } from "../chats";
 import { readAmount } from "../drafts";
 import { reversed, sorted } from "../list";
 import type { Page } from "../market";
@@ -40,9 +40,7 @@ export function rowOf(chat: StoredChat): ChatRow {
 
 function chatList({ chats: all, isLoading }: DemoState, search: string): ChatList {
   const found = sorted(
-    all.map(rowOf).filter(({ offer, person, preview }) =>
-      matches(search, [offer.title, offer.text, person.known?.name ?? "", preview.type === "text" ? preview.text : ""]),
-    ),
+    all.map(rowOf).filter((row) => matches(search, searchTextsOf(row))),
     (a, b) => b.at - a.at,
   );
   const empty = isLoading || found.length > 0 ? null : all.length === 0 ? "no chats" : "nothing found";

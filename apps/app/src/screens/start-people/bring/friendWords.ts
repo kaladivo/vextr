@@ -12,6 +12,6 @@ export const useFriendProblemWords = () => {
       "own code": t("bringPeople.qr.errors.ownCode"),
       "already friends": t("bringPeople.qr.alreadyFriends"),
       blocked: t("bringPeople.qr.errors.blocked"),
-      "no name": t("bringPeople.qr.nicknameHelper"),
+      "no name": t("bringPeople.qr.confirm.nicknameHelper"),
     })[problem];
 };

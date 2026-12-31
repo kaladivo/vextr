@@ -3,6 +3,10 @@ import { Platform, Pressable, type ScrollViewInstance, StyleSheet, useWindowDime
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "@/i18n";
 import { type Photo, useOffer, usePhoto } from "@/model";
+import { type Box, fit } from "@/screens/shared/photos/fit";
+import { LightStatusBar } from "@/screens/shared/photos/LightStatusBar";
+import { SwipeToClose } from "@/screens/shared/photos/SwipeToClose";
+import { ZoomablePhoto } from "@/screens/shared/photos/ZoomablePhoto";
 import { usePhotoSource } from "@/screens/shared/usePhotoSource";
 import { useGoBack } from "@/shell/navigation";
 import { IconButton } from "@/ui/IconButton";
@@ -14,7 +18,6 @@ import { Touch } from "@/ui/Touch";
 import { usesMouse } from "@/ui/usesMouse";
 import { OfferPhoto } from "./offer/OfferPhoto";
 import { PhotoPager } from "./offer/PhotoPager";
-import { ZoomablePhoto } from "./offer/ZoomablePhoto";
 
 type Props = { readonly id: string; readonly index?: string };
 
@@ -25,6 +28,7 @@ export function OfferPhotosScreen({ id, index }: Props) {
   const photos = page.state === "ready" ? page.offer.photos : [];
   return (
     <RoutePortal onRequestClose={close}>
+      <LightStatusBar />
       <ThemeProvider mode="dark">
         <Viewer
           key={photos.length > 0 ? "photos" : "waiting"}
@@ -50,7 +54,6 @@ function Viewer({
   readonly onClose: () => void;
 }) {
   const { t } = useI18n();
-  const colours = useColours();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [index, setIndex] = useState(start);
@@ -70,7 +73,7 @@ function Viewer({
 
   const box = { width: width - SIDE * 2, height: height - top - bottom };
   return (
-    <View style={[styles.viewer, { backgroundColor: colours.page }]}>
+    <SwipeToClose enabled={!isZoomed} onClose={onClose}>
       <PhotoPager
         photos={photos}
         index={index}
@@ -137,7 +140,7 @@ function Viewer({
           ))}
         </View>
       )}
-    </View>
+    </SwipeToClose>
   );
 }
 
@@ -149,15 +152,6 @@ const useKeys = (actions: Readonly<Record<string, () => void>>) => {
     window.addEventListener("keydown", listen);
     return () => window.removeEventListener("keydown", listen);
   });
-};
-
-type Box = { readonly width: number; readonly height: number };
-
-/** The largest size with the shape of the photo. */
-const fit = ({ width, height }: Photo, box: Box): Box => {
-  if (width <= 0 || height <= 0) return box;
-  const scale = Math.min(box.width / width, box.height / height);
-  return { width: width * scale, height: height * scale };
 };
 
 function OnePhoto({
@@ -214,7 +208,6 @@ function Thumbnail({
 }
 
 const styles = StyleSheet.create({
-  viewer: { flex: 1, overflow: "hidden" },
   page: { alignItems: "center", justifyContent: "center" },
   head: { position: "absolute", left: 20, right: 20, flexDirection: "row", alignItems: "center" },
   counter: { flex: 1 },

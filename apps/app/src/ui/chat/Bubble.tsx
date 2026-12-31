@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import { keepTogether, useI18n } from "@/i18n";
+import { Platform, StyleSheet, View } from "react-native";
+import { type I18n, keepTogether, useI18n } from "@/i18n";
 import type { Delivery } from "@/model/chats";
 import { Icon } from "../Icon";
 import { Photo, type PhotoSource } from "../Photo";
@@ -11,6 +11,8 @@ import { Touch, type TouchProps } from "../Touch";
 
 export type BubbleProps = {
   readonly mine: boolean;
+  /** Who wrote it when it is not mine, for screen readers. Without it the person is hidden. */
+  readonly theirName?: string;
   /** The message. A photo can come with or without it. */
   readonly text?: string;
   /** Small, below the text. */
@@ -32,31 +34,20 @@ export type BubbleProps = {
   readonly maxWidth?: number;
 } & Pick<TouchProps, "accessibilityActions" | "onAccessibilityAction">;
 
-function Status({ delivery, time }: { readonly delivery: Delivery | null; readonly time?: string | undefined }) {
-  const { t } = useI18n();
-  if (delivery === "failed")
-    return (
-      <View style={styles.status}>
-        <Icon name="alert" size={16} colour="bad" />
-        <Text variant="meta" strong colour="bad">
-          {t(usesMouse ? "chats.chat.status.failedMouse" : "chats.chat.status.failed")}
-        </Text>
-      </View>
-    );
-  if (delivery === "waiting")
-    return (
-      <View style={styles.status}>
-        <Icon name="time" size={14} colour="ink2" />
-        <Text variant="time" colour="ink2">
-          {t("everywhere.queuedWrites.label")}
-        </Text>
-      </View>
-    );
-  const text = delivery === "sending" ? t("chats.chat.status.sending") : time;
-  return text === undefined ? null : (
+const statusWords = ({ t }: I18n, delivery: Delivery | null, time: string | undefined) => {
+  if (delivery === "failed") return t(usesMouse ? "chats.chat.status.failedMouse" : "chats.chat.status.failed");
+  if (delivery === "waiting") return t("everywhere.queuedWrites.label");
+  return delivery === "sending" ? t("chats.chat.status.sending") : time;
+};
+
+function Status({ delivery, words }: { readonly delivery: Delivery | null; readonly words: string | undefined }) {
+  const hasFailed = delivery === "failed";
+  return words === undefined ? null : (
     <View style={styles.status}>
-      <Text variant="time" colour="ink2">
-        {text}
+      {hasFailed && <Icon name="alert" size={16} colour="bad" />}
+      {delivery === "waiting" && <Icon name="time" size={14} colour="ink2" />}
+      <Text variant={hasFailed ? "meta" : "time"} strong={hasFailed} colour={hasFailed ? "bad" : "ink2"}>
+        {words}
       </Text>
     </View>
   );
@@ -65,6 +56,7 @@ function Status({ delivery, time }: { readonly delivery: Delivery | null; readon
 /** Mine is soft and right, theirs is a tile and left. The bubble and the line below it are one target. */
 export function Bubble({
   mine,
+  theirName,
   text,
   note,
   quiet = false,
@@ -79,7 +71,22 @@ export function Bubble({
   accessibilityActions,
   onAccessibilityAction,
 }: BubbleProps) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const colours = useColours();
+  const status = statusWords(i18n, delivery, time);
+  const author = mine ? t("chats.chat.you") : (theirName ?? t("chats.hiddenName"));
+  const label = [
+    author,
+    quote && `${t("chats.chat.replyingTo", { sender: quote.sender })}, ${quote.text}`,
+    photo?.label,
+    text,
+    note,
+    ...reactions,
+    status,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const ink = mine ? "onsoft" : "ink";
   const ink2 = mine ? "onsoft2" : "ink2";
   const content = (
@@ -116,18 +123,24 @@ export function Bubble({
           <Text variant="meta">{reactions.join(" ")}</Text>
         </View>
       )}
-      <Status delivery={delivery} time={time} />
+      <Status delivery={delivery} words={status} />
     </>
   );
   const style = [styles.message, { maxWidth }, mine ? styles.mine : styles.theirs];
-  if (!onPress && !onLongPress) return <View style={style}>{content}</View>;
+  if (!onPress && !onLongPress)
+    return (
+      // A browser reads what is inside a group as well.
+      <View accessible role="group" aria-label={Platform.OS === "web" ? author : label} style={style}>
+        {content}
+      </View>
+    );
   return (
     <Touch
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
-      aria-label={[quote?.sender, text, photo?.label, time].filter(Boolean).join(", ")}
+      aria-label={label}
       style={style}
     >
       {content}

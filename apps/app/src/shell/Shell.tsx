@@ -30,8 +30,8 @@ const screens: Readonly<Record<Section, ReactNode>> = {
 export const usePlaces = (section: Section | null, go: (href: Href) => void): readonly Destination[] => {
   const { t } = useI18n();
   const badges = useBadges();
-  const spoken = (label: string, count: number) =>
-    count > 0 ? `${label}, ${t("chats.unreadA11y", { count })}` : label;
+  const spoken = (label: string, badge: "chats.unreadA11y" | "people.questionsA11y", count: number) =>
+    count > 0 ? `${label}, ${t(badge, { count })}` : label;
   return [
     {
       icon: "market",
@@ -44,7 +44,7 @@ export const usePlaces = (section: Section | null, go: (href: Href) => void): re
     {
       icon: "chats",
       label: t("nav.chats"),
-      spokenLabel: spoken(t("nav.a11y.chatsTab"), badges.chats),
+      spokenLabel: spoken(t("nav.a11y.chatsTab"), "chats.unreadA11y", badges.chats),
       chosen: section === "chats",
       badge: badges.chats,
       href: "/chats",
@@ -53,7 +53,7 @@ export const usePlaces = (section: Section | null, go: (href: Href) => void): re
     {
       icon: "people",
       label: t("nav.people"),
-      spokenLabel: t("nav.a11y.peopleTab"),
+      spokenLabel: spoken(t("nav.a11y.peopleTab"), "people.questionsA11y", badges.people),
       chosen: section === "people",
       badge: badges.people,
       href: "/people",

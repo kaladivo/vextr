@@ -21,7 +21,7 @@ export function RequestField({
       onChange={onChange}
       invalid={invalid}
       multiline
-      numberOfLines={4}
+      minLines={4}
       autoFocus
       onKeyPress={({ nativeEvent }) => {
         const { key, ctrlKey, metaKey } = nativeEvent as { key: string; ctrlKey?: boolean; metaKey?: boolean };

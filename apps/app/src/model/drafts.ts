@@ -142,9 +142,9 @@ export function draftOf(
   };
 }
 
-/** Reads "1 500,50" as "1500.50". Null when it is not an amount. */
+/** Reads "1 500,50" as "1500.50" and "12." as "12". Null when it is not an amount. */
 export function readAmount(typed: string): Decimal | null {
-  const text = typed.replace(/\s/g, "").replace(",", ".");
+  const text = typed.replace(/\s/g, "").replace(",", ".").replace(/\.$/, "");
   if (!/^\d{1,12}(\.\d{1,2})?$/.test(text)) return null;
   return text.replace(/^0+(?=\d)/, "");
 }

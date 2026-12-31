@@ -1,46 +1,65 @@
-import { Image } from "expo-image";
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "@/i18n";
+import { type Photo, usePhoto } from "@/model";
+import { fit } from "@/screens/shared/photos/fit";
+import { LightStatusBar } from "@/screens/shared/photos/LightStatusBar";
+import { SwipeToClose } from "@/screens/shared/photos/SwipeToClose";
+import { ZoomablePhoto } from "@/screens/shared/photos/ZoomablePhoto";
 import { IconButton } from "@/ui/IconButton";
+import { Portal } from "@/ui/sheet/Portal";
+import { ThemeProvider } from "@/ui/theme";
+import { usesMouse } from "@/ui/usesMouse";
 
-/** One photo as large as the screen. Two fingers zoom on iPhone. */
-export function PhotoViewer({
-  uri,
-  label,
-  onClose,
-}: {
-  readonly uri: string | null;
-  readonly label: string;
-  readonly onClose: () => void;
-}) {
+type Props = { readonly photo: Photo; readonly onClose: () => void };
+
+/** One photo of a chat over everything else, dark in both themes. */
+export function PhotoViewer({ photo, onClose }: Props) {
+  return (
+    <>
+      <LightStatusBar />
+      <Portal onRequestClose={onClose}>
+        <ThemeProvider mode="dark">
+          <Viewer photo={photo} onClose={onClose} />
+        </ThemeProvider>
+      </Portal>
+    </>
+  );
+}
+
+function Viewer({ photo, onClose }: Props) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  if (uri === null) return null;
+  const window = useWindowDimensions();
+  const [isZoomed, setIsZoomed] = useState(false);
+  const loaded = usePhoto(photo);
   return (
-    <Modal transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={styles.page}>
-        <ScrollView maximumZoomScale={4} centerContent bouncesZoom showsVerticalScrollIndicator={false}>
-          <Pressable onPress={onClose} accessible={false} tabIndex={-1}>
-            <Image
-              source={{ uri }}
-              accessibilityLabel={label}
-              alt={label}
-              contentFit="contain"
-              style={{ width, height }}
-            />
-          </Pressable>
-        </ScrollView>
-        <View style={[styles.close, { top: insets.top + 8 }]}>
-          <IconButton icon="close" background="page" label={t("common.actions.close")} onPress={onClose} />
-        </View>
+    <SwipeToClose enabled={!isZoomed} onClose={onClose}>
+      <Pressable
+        accessible={false}
+        tabIndex={-1}
+        onPress={usesMouse ? onClose : undefined}
+        style={styles.page}
+      >
+        <Pressable accessible={false} tabIndex={-1} onPress={() => {}}>
+          <ZoomablePhoto
+            uri={loaded.state === "ready" ? loaded.uri : null}
+            blurhash={photo.blurhash}
+            label={t("chats.reveal.fields.photo")}
+            onZoom={setIsZoomed}
+            {...fit(photo, window)}
+          />
+        </Pressable>
+      </Pressable>
+      <View style={[styles.close, { top: insets.top + 12 }]}>
+        <IconButton icon="close" background="tile" label={t("common.actions.close")} onPress={onClose} />
       </View>
-    </Modal>
+    </SwipeToClose>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#000000" },
-  close: { position: "absolute", right: 16 },
+  page: { flex: 1, alignItems: "center", justifyContent: "center" },
+  close: { position: "absolute", right: 20 },
 });

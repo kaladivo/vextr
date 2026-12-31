@@ -289,8 +289,11 @@ test("uploads are limited by count and bytes per IP, in parallel and after a res
   expect(await codeOf(upload(300, "192.0.2.2"))).toBe("rate_limited");
 });
 
-/** Raw requests on their own connections, which never read more than the start of the answer. */
-async function openMany(of: typeof node, count: number, request: string) {
+/**
+ * Raw requests on their own connections, which never read more than the start of the answer. Waits for the number of
+ * answers that has to come at once.
+ */
+async function openMany(of: typeof node, count: number, request: string, answers: number) {
   const statuses: string[] = [];
   const sockets = await Promise.all(
     Array.from({ length: count }, async () => {
@@ -305,41 +308,44 @@ async function openMany(of: typeof node, count: number, request: string) {
       return socket;
     }),
   );
-  await Bun.sleep(500);
+  while (statuses.length < answers) await Bun.sleep(20);
   const count429 = statuses.filter((status) => status === "429").length;
   return { statuses, count429, close: () => sockets.forEach((socket) => socket.destroy()) };
 }
 
 test("slow downloads are capped and leave the rest of the server reachable", async () => {
-  const busy = createMedia();
-  const { sha256: hash } = await busy.mediaClient().upload(new Uint8Array(5_000_000), newKey());
+  // Larger than what the system buffers of a connection, or a download would be over without a reader.
+  const size = 30_000_000;
+  const busy = createMedia({ MEDIA_MAX_BLOB_BYTES: String(size) });
+  const { sha256: hash } = await busy.mediaClient().upload(new Uint8Array(size), newKey());
   const url = `https://media.test/${hash}`;
-  const downloads = await openMany(busy, 200, `GET /${hash} HTTP/1.1\r\nHost: media.test\r\n\r\n`);
+  const request = `GET /${hash} HTTP/1.1\r\nHost: media.test\r\n\r\n`;
+  const downloads = await openMany(busy, 200, request, 200);
   const { status } = await busy.fetchFrom()(url);
   const upload = await busy.mediaClient().upload(randomBytes(10), newKey());
   downloads.close();
   await Bun.sleep(200);
-  // A few of the 100 that fit can already be over.
-  expect(downloads.count429).toBeGreaterThan(90);
-  expect(downloads.count429).toBeLessThanOrEqual(100);
+  expect(downloads.count429).toBe(100);
   expect(status).toBe(429);
   expect(upload.size).toBe(10);
-  expect(await busy.mediaClient().download(hash)).toHaveLength(5_000_000);
-});
+  // The client tries again when the server needs longer to notice the closed connections.
+  expect(await busy.mediaClient().download(hash)).toHaveLength(size);
+}, 60_000);
 
 test("open uploads are capped per IP and in total, and the refused ones are not counted", async () => {
   const busy = createMedia();
   const Authorization = await token(newKey(), uploadTags("0".repeat(64)));
-  const start = (ip: string) =>
+  const start = (ip: string, refused: number) =>
     openMany(
       busy,
       10,
       `PUT /upload HTTP/1.1\r\nHost: media.test\r\nX-Forwarded-For: ${ip}\r\nContent-Length: 10000\r\nAuthorization: ${Authorization}\r\n\r\nabc`,
+      refused,
     );
   const uploads = [
-    await start("192.0.2.1"),
-    await start("192.0.2.2"),
-    await start("192.0.2.3"),
+    await start("192.0.2.1", 4),
+    await start("192.0.2.2", 4),
+    await start("192.0.2.3", 10),
   ];
   expect(uploads.map((upload) => upload.count429)).toEqual([4, 4, 10]);
   expect(
@@ -348,7 +354,7 @@ test("open uploads are capped per IP and in total, and the refused ones are not 
   for (const upload of uploads) upload.close();
   await Bun.sleep(200);
   await busy.mediaClient("192.0.2.1").upload(randomBytes(10), newKey());
-});
+}, 60_000);
 
 test("a nearly full disk gives up old blobs, then refuses uploads and tells the operator", async () => {
   const full = createMedia({ MEDIA_MIN_FREE_BYTES: "1000000000000000" });

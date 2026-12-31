@@ -1,5 +1,6 @@
-import { Fragment, type ReactNode, useEffect, useId, useSyncExternalStore } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { type ReactNode, useEffect, useId, useSyncExternalStore } from "react";
+import { StyleSheet, View } from "react-native";
+import { useAndroidBack } from "../useAndroidBack";
 
 type Props = { readonly children: ReactNode; readonly onRequestClose: () => void };
 
@@ -18,22 +19,13 @@ const subscribe = (listener: () => void) => {
   return () => void listeners.delete(listener);
 };
 
-const useBack = (onRequestClose: () => void) =>
-  useEffect(() => {
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      onRequestClose();
-      return true;
-    });
-    return () => subscription.remove();
-  }, [onRequestClose]);
-
 /**
  * Draws the children in the PortalHost at the root of the app. A Modal would be simpler, but it is a window of its own,
  * where the keyboard does not report its height.
  */
 export function Portal({ children, onRequestClose }: Props) {
   const id = useId();
-  useBack(onRequestClose);
+  useAndroidBack(onRequestClose);
   useEffect(() => {
     const others = entries.filter((entry) => entry.id !== id);
     const isNew = others.length === entries.length;
@@ -49,17 +41,28 @@ export function Portal({ children, onRequestClose }: Props) {
 
 /** The route is presented over the screen below it already. */
 export function RoutePortal({ children, onRequestClose }: Props) {
-  useBack(onRequestClose);
+  useAndroidBack(onRequestClose);
   return <View style={styles.fill}>{children}</View>;
 }
 
-export function PortalHost() {
+/**
+ * Around the whole app. TalkBack finds only what is on top. Android would collapse these views while they are not hidden
+ * and attach their content anew, which takes the focus away from a field.
+ */
+export function PortalHost({ children }: { readonly children: ReactNode }) {
   const shown = useSyncExternalStore(subscribe, () => entries);
-  return shown.map(({ id, node }) => (
-    <Fragment key={id}>
-      <View style={StyleSheet.absoluteFill}>{node}</View>
-    </Fragment>
-  ));
+  return (
+    <>
+      <View collapsable={false} style={styles.fill} aria-hidden={shown.length > 0}>
+        {children}
+      </View>
+      {shown.map(({ id, node }, index) => (
+        <View key={id} collapsable={false} style={StyleSheet.absoluteFill} aria-hidden={index < shown.length - 1}>
+          {node}
+        </View>
+      ))}
+    </>
+  );
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

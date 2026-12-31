@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { type ReactNode, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { StyleSheet, type TextInputInstance, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { languageWords, paymentWords } from "@/i18n/words";
 import {
@@ -14,7 +14,7 @@ import {
   useClubs,
   useHiddenCircles,
 } from "@/model";
-import { AmountField, groupDigits } from "@/screens/shared/AmountField";
+import { AmountField } from "@/screens/shared/AmountField";
 import { useFitsTwo } from "@/screens/shared/useFitsTwo";
 import { ChoiceRows } from "@/screens/shared/ChoiceRows";
 import { PlaceField } from "@/screens/shared/PlaceField";
@@ -46,6 +46,7 @@ export function FilterFields({ filters, onChange, twoColumns = false, onLeave }:
   const clubs = useClubs();
   const hiddenCircles = useHiddenCircles();
   const fitsTwo = useFitsTwo();
+  const max = useRef<TextInputInstance>(null);
   const { savedOnly, connection, near, price, how, sort, club } = filters;
   const set = (changes: Partial<Filters>) => onChange({ ...filters, ...changes });
   const setPrice = (changes: Partial<Filters["price"]>) => set({ price: { ...price, ...changes } });
@@ -104,12 +105,14 @@ export function FilterFields({ filters, onChange, twoColumns = false, onLeave }:
         <PriceLimit
           label={t("market.filters.price.min")}
           value={price.min}
-          onChange={(min) => setPrice({ min, freeOnly: false })}
+          next={max}
+          onChange={(limit) => setPrice({ min: limit, freeOnly: false })}
         />
         <PriceLimit
           label={t("market.filters.price.max")}
+          ref={max}
           value={price.max}
-          onChange={(max) => setPrice({ max, freeOnly: false })}
+          onChange={(limit) => setPrice({ max: limit, freeOnly: false })}
         />
       </Joined>
       <View style={styles.free}>
@@ -244,17 +247,21 @@ function PriceLimit({
   label,
   value,
   onChange,
+  ...fields
 }: {
   readonly label: string;
   readonly value: number | null;
   readonly onChange: (value: number | null) => void;
+  readonly ref?: RefObject<TextInputInstance | null>;
+  readonly next?: RefObject<TextInputInstance | null>;
 }) {
   const { t } = useI18n();
   const [typed, setTyped] = useState("");
   // "Clear all" and "Free only" empty the field from outside.
-  const shown = read(typed) === value ? typed : value === null ? "" : groupDigits(String(value));
+  const shown = read(typed) === value ? typed : value === null ? "" : String(value);
   return (
     <AmountField
+      {...fields}
       label={label}
       value={shown}
       placeholder={t("market.filters.price.any")}

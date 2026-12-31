@@ -18,6 +18,7 @@ import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
 import { ChatConnections } from "./Connections";
 import { DeclineSheet } from "./DeclineSheet";
 import { OfferTile } from "./OfferTile";
+import { celebrate } from "./useTrade";
 
 const DAY = 24 * 60 * 60;
 
@@ -38,7 +39,14 @@ export function RequestPage({ chat, hasAside }: PageProps) {
           <>
             <View style={styles.answers}>
               <Button kind="quiet" grow label={t("chats.request.decline")} onPress={() => setIsAsking(true)} />
-              <Button grow label={t("chats.request.accept")} onPress={() => model.chats.accept(id)} />
+              <Button
+                grow
+                label={t("chats.request.accept")}
+                onPress={() => {
+                  model.chats.accept(id);
+                  celebrate();
+                }}
+              />
             </View>
             <Note>{t("chats.request.acceptNote")}</Note>
           </>
@@ -107,6 +115,7 @@ function Page({
     <>
       <ScrollView
         {...scrollProps}
+        keyboardShouldPersistTaps="handled"
         style={styles.fill}
         contentContainerStyle={[styles.content, hasAside && styles.atBottom]}
         showsVerticalScrollIndicator={isWide}
@@ -124,6 +133,7 @@ function Page({
               <Bubble
                 key={id}
                 mine={mine}
+                theirName={chat.person.known?.name ?? t("chats.hiddenName")}
                 text={content.text}
                 delivery={delivery}
                 time={mine ? `${t("chats.chat.status.sent")} · ${format.when(at)}` : format.time(at)}

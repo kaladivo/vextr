@@ -2,6 +2,7 @@ import { type Href, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { type I18n, i18nFor, useI18n } from "@/i18n";
 import { model, type Notice, type NoticeText, useOpenedNotice } from "@/model";
+import { removeSheets } from "@/ui/sheet";
 
 const describe =
   ({ t }: I18n) =>
@@ -57,6 +58,7 @@ export const useNotices = () => {
   useEffect(() => {
     if (!opened) return;
     model.app.forgetOpenedNotice();
+    removeSheets();
     router.navigate(pageOf(opened));
   }, [opened, router]);
 };

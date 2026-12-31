@@ -21,10 +21,12 @@ import { needsAnotherDoor, useSmsProblemWords } from "./smsWords";
 const countryNames = { CZ: "bringPeople.phone.countries.cz", SK: "bringPeople.phone.countries.sk" } as const;
 
 /** In threes, but only while typing at the end, or the caret would jump. */
-const grouped = (next: string, before: string) =>
-  next.length > before.length && next.startsWith(before) && !next.startsWith("+")
-    ? next.replace(/\D/g, "").replace(/(\d{3})(?=\d)/g, "$1 ")
+const grouped = (next: string, before: string) => {
+  const [digits, known] = [next.replace(/\D/g, ""), before.replace(/\D/g, "")];
+  return digits.length > known.length && digits.startsWith(known) && !next.startsWith("+")
+    ? digits.replace(/(\d{3})(?=\d)/g, "$1 ")
     : next;
+};
 
 function Countries({ chosen, onChoose }: { readonly chosen: Country; readonly onChoose: (country: Country) => void }) {
   const { t } = useI18n();
@@ -153,7 +155,6 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
               inputMode="tel"
               autoComplete="tel-national"
               textContentType="telephoneNumber"
-              enterKeyHint="send"
               autoFocus={isWide}
               editable={!sending}
               invalid={numberProblem !== null}

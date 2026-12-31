@@ -35,8 +35,8 @@ export function Portal({ children, onRequestClose }: Props) {
 /** A route on web is a dialog, too, so it needs the same treatment. */
 export const RoutePortal = Portal;
 
-export function PortalHost() {
-  return null;
+export function PortalHost({ children }: { readonly children: ReactNode }) {
+  return children;
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

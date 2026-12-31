@@ -2,8 +2,11 @@ import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { useIsFocused } from "expo-router";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Keyboard,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
+  type ScrollViewInstance,
   StyleSheet,
   type TextInputInstance,
   useWindowDimensions,
@@ -11,7 +14,7 @@ import {
 } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
-import { type Chat, type MessageRow, model, useMessages } from "@/model";
+import { type Chat, type MessageRow, model, type Photo, useMessages } from "@/model";
 import { TradeBlock, TradeStrip } from "@/ui/chat/Trade";
 import { TradeDock } from "@/ui/chat/TradeDock";
 import { IconButton } from "@/ui/IconButton";
@@ -28,6 +31,8 @@ import type { TradeActions } from "./useTradeActions";
 
 /** Messages closer together than this share one time. */
 const PAUSE = 10 * 60;
+/** Pixels are rounded, so the end is a little more than nothing. */
+const END = 4;
 /** Scrolled up on purpose, and so far up that the way back needs a button. */
 const AWAY = 60;
 const FAR = 500;
@@ -52,7 +57,6 @@ export function Conversation({
   readonly trade: TradeActions;
   readonly hasAside: boolean;
 }) {
-  const { t } = useI18n();
   const { id, phase } = chat;
   const messages = useMessages(id);
   const isFocused = useIsFocused();
@@ -62,7 +66,7 @@ export function Conversation({
   const [isTyping, setIsTyping] = useState(false);
   const [distance, setDistance] = useState<"end" | "away" | "far">("end");
   const [chosen, setChosen] = useState<Chosen | null>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<Photo | null>(null);
 
   const last = messages.at(-1);
   const lastId = last?.id;
@@ -95,10 +99,29 @@ export function Conversation({
     [setReplyTo],
   );
 
+  // The back button of Android hides the keyboard and leaves the field active.
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const listener = Keyboard.addListener("keyboardDidHide", Keyboard.dismiss);
+    return () => listener.remove();
+  }, []);
+
+  const isAtEnd = useRef(true);
+  const lastOffset = useRef(0);
   const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
-    const left = contentSize.height - layoutMeasurement.height - contentOffset.y;
-    setDistance(left > FAR ? "far" : left > AWAY ? "away" : "end");
+    const { y } = contentOffset;
+    const left = contentSize.height - layoutMeasurement.height - y;
+    // Only a scroll up leaves the end. The keyboard, the trade and new messages change the heights and not the offset.
+    if (left <= END) isAtEnd.current = true;
+    else if (y < lastOffset.current) isAtEnd.current = false;
+    lastOffset.current = y;
+    setDistance(isAtEnd.current || left <= AWAY ? "end" : left > FAR ? "far" : "away");
+  };
+  const keepEnd = (animated: boolean) => {
+    if (!isAtEnd.current) return;
+    const scroller = list.current?.getNativeScrollRef() as ScrollViewInstance | null | undefined;
+    scroller?.scrollToEnd({ animated });
   };
 
   const isOpen = phase.type === "open";
@@ -114,6 +137,7 @@ export function Conversation({
               actions={isOpen ? actions : undefined}
               paddingTop={paddingTop}
               onScroll={onScroll}
+              onResize={keepEnd}
             />
           )}
         </Dock>
@@ -130,7 +154,7 @@ export function Conversation({
         )}
       </View>
       <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
-      <PhotoViewer uri={photo} label={t("chats.reveal.fields.photo")} onClose={() => setPhoto(null)} />
+      {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />}
     </>
   );
 }
@@ -196,6 +220,7 @@ function Messages({
   actions,
   paddingTop,
   onScroll,
+  onResize,
 }: {
   readonly list: RefObject<FlashListRef<MessageRow> | null>;
   readonly messages: readonly MessageRow[];
@@ -203,6 +228,7 @@ function Messages({
   readonly actions: MessageActions | undefined;
   readonly paddingTop: number;
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  readonly onResize: (animated: boolean) => void;
 }) {
   const i18n = useI18n();
   const pane = usePane();
@@ -230,6 +256,9 @@ function Messages({
       maintainVisibleContentPosition={position}
       onScroll={onScroll}
       scrollEventThrottle={32}
+      onContentSizeChange={() => onResize(false)}
+      // A frame later Android has the new height, too. Only the keyboard of iOS moves the screen smoothly.
+      onLayout={() => requestAnimationFrame(() => onResize(Platform.OS === "ios"))}
       drawDistance={600}
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
@@ -239,7 +268,7 @@ function Messages({
   );
 }
 
-const position = { startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 };
+const position = { startRenderingFromBottom: true };
 
 function ToNewest({ onPress }: { readonly onPress: () => void }) {
   const colours = useColours();

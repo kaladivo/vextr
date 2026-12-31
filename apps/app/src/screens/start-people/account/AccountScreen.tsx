@@ -1,5 +1,6 @@
 import type { Href } from "expo-router";
 import { usePathname } from "expo-router";
+import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Me, useAbout, useBackedUp, useMe, usePreferences } from "@/model";
@@ -9,7 +10,7 @@ import { BackHeader, MainHeader } from "@/ui/Header";
 import { Icon, type IconName } from "@/ui/Icon";
 import { Joined } from "@/ui/Joined";
 import { TodoDot } from "@/ui/Notes";
-import { SettingsRow } from "@/ui/Row";
+import { arrow, Row, SettingsRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { radius, useRoom } from "@/ui/theme";
@@ -104,6 +105,19 @@ function BackupState() {
   );
 }
 
+/** With large text the value goes under the name, which would break in the middle of a word next to it. */
+function ValueRow(row: ComponentProps<typeof SettingsRow>) {
+  const { isNarrow } = useRoom();
+  if (!isNarrow) return <SettingsRow {...row} />;
+  const { icon, label, value, ...rest } = row;
+  return (
+    <Row {...rest} compact leading={<Icon name={icon} size={20} colour="ink2" />} trailing={arrow}>
+      <Text strong>{label}</Text>
+      {typeof value === "string" ? <Text colour="ink2">{value}</Text> : value}
+    </Row>
+  );
+}
+
 export function AccountScreen() {
   const { t } = useI18n();
   const { hasRail } = useRoom();
@@ -132,20 +146,20 @@ export function AccountScreen() {
     >
       <MeCard />
       <Joined>
-        <SettingsRow {...page("key", t("account.recovery.title"), "/account/phrase")} value={<BackupState />} />
+        <ValueRow {...page("key", t("account.recovery.title"), "/account/phrase")} value={<BackupState />} />
         <SettingsRow {...page("bell", t("account.notifications.title"), "/account/notifications")} />
         <SettingsRow {...page("server", t("account.network.title"), "/account/network")} />
       </Joined>
       <Joined>
-        <SettingsRow
+        <ValueRow
           {...page("half", t("account.preferences.appearance"), "/account/preference/appearance")}
           value={preferenceWords(preferences.appearance)}
         />
-        <SettingsRow
+        <ValueRow
           {...page("cash", t("account.preferences.currency"), "/account/preference/currency")}
           value={preferenceWords(preferences.currency)}
         />
-        <SettingsRow
+        <ValueRow
           {...page("words", t("account.preferences.language"), "/account/preference/language")}
           value={preferenceWords(preferences.language)}
         />

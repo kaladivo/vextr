@@ -67,7 +67,8 @@ test("a crowded circle is one row and the other rows keep their object", () => {
 test("amounts are read as people type them", () => {
   assert.equal(readAmount("1 500,50"), "1500.50");
   assert.equal(readAmount("0012"), "12");
-  for (const wrong of ["", "-1", "1.234.567", "12,345", "abc"]) assert.equal(readAmount(wrong), null, wrong);
+  assert.equal(readAmount("1 200."), "1200");
+  for (const wrong of ["", "-1", "1.234.567", "12,345", "abc", ".", "1.."]) assert.equal(readAmount(wrong), null, wrong);
 });
 
 test("an empty draft names a problem in every step that needs an answer", () => {

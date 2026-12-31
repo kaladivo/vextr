@@ -13,6 +13,8 @@ import { useI18n } from "@/i18n";
 import { Button } from "@/ui/Button";
 import { Text, useTypeStyle } from "@/ui/Text";
 import { radius, useColours } from "@/ui/theme";
+import { useInputColours } from "@/ui/useInputColours";
+import { secretInput } from "../parts/secretInput";
 
 /** Cuts the text around the first place of a word. */
 const around = (text: string, word: string) => {
@@ -35,6 +37,7 @@ export function PhraseField({
 }) {
   const { t } = useI18n();
   const colours = useColours();
+  const inputColours = useInputColours();
   const typeStyle = useTypeStyle("offerTitle");
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
@@ -71,15 +74,9 @@ export function PhraseField({
           aria-label={t("start.restore.label")}
           aria-invalid={invalid}
           placeholder={t("start.restore.placeholder")}
-          placeholderTextColor={colours.ink2}
-          autoCapitalize="none"
-          autoComplete="off"
-          autoCorrect={false}
-          spellCheck={false}
-          importantForAutofill="no"
+          {...secretInput}
+          {...inputColours}
           maxFontSizeMultiplier={2}
-          selectionColor={colours.ink}
-          cursorColor={colours.ink}
           style={[textStyle, styles.field, { color: colours.ink }]}
         />
       </View>
