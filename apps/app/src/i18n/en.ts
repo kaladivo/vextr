@@ -1830,6 +1830,21 @@ export const en = {
         "No server accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 14 days.",
       deleteAnyway: "Delete anyway",
     },
+    eraseAccount: {
+      body:
+        "Enter your Vextr recovery key to end your active offers, withdraw your confirmed number or Nostr identity, and delete your photos from the photo servers. If the account is open in this browser, it is removed from here too.",
+      confirmBody:
+        "This ends your active offers, withdraws any confirmed number or Nostr identity, and deletes your photos from the servers. You cannot take it back.",
+      limits:
+        "Relays, sync servers, and other devices cannot be forced to delete copies they already hold. What servers keep of your offers, chats, and photos stays encrypted. On a phone, delete the Vextr app too.",
+      lostKey:
+        "Lost your recovery key? Nobody can delete the account for you, and your offers end by themselves within 14 days after you last opened Vextr. Write to mail@davenov.com if you have questions.",
+      unreachable: "No server answered, so nothing was deleted. Check your internet connection and try again.",
+      nothingFound: "Servers have nothing stored for this key, so there was nothing to delete. Check that it is the right key.",
+      incomplete: "Some servers did not answer, so not everything could be deleted. Try again in a moment.",
+      doneTitle: "Account deleted",
+      doneBody: "Your active offers have ended, your confirmed number and Nostr identity are withdrawn, and your photos are deleted from the photo servers.",
+    },
   },
 
   everywhere: {

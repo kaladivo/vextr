@@ -1,5 +1,5 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
-import { bytesToHex, DAY, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, recoveryKeyToRoot, unixNow, type MediaFile } from "@vextr/core";
+import { bytesToHex, DAY, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, recoveryKeyToRoot, unixNow, type MediaFile, type OwnOffer } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import type { Blocked } from "@/model/app";
 import { done, fail } from "@/model/outcome";
@@ -11,7 +11,7 @@ import { forgetSigner } from "./nostr";
 import type { Parts } from "./parts";
 import { inLastDay } from "./posting";
 import { until } from "./reactive";
-import { clearTables, loadTables } from "./storage/tables";
+import { clearTables, loadTables, rowId } from "./storage/tables";
 
 const ROOT = "vextr.root";
 const SYNC_TIMEOUT = 20_000;
@@ -182,9 +182,15 @@ export function createSession(parts: Parts, startViews: () => () => void) {
 
   // Leaving
 
+  /** An end that no relay took yet is still to be sent. */
+  function isVisible(own: OwnOffer): boolean {
+    const { sent, total } = posting.progressOf(own);
+    return own.offer.status !== "ended" || (total > 0 && sent === 0);
+  }
+
   /** Readers stop seeing my offers once a relay has the end of each. */
   async function endOffers(): Promise<boolean> {
-    const all = [...parts.offers.mine.peek().values()].filter(({ offer }) => offer.status !== "ended");
+    const all = [...parts.offers.mine.peek().values()].filter(isVisible);
     for (const { offer } of all) posting.revise(offer.id, { status: "ended" }, inLastDay());
     const active = all.filter(({ offer }) => offer.expiresAt > unixNow());
     const isEnded = () => active.every(({ offer }) => {
@@ -200,14 +206,14 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     );
 
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
-  async function removeAccount() {
+  async function withdraw(): Promise<boolean> {
+    const uploaded = [...tables._picture.rows().values()].map(({ file }) => file);
+    const offered = [...parts.offers.mine.peek().values()].flatMap(({ offer }) => offer.images);
     batch(() => {
       for (const { id } of state.identities.peek()) tables.identity.change(id, { removed: true });
-      photos.discard([...tables._picture.rows().values()].flatMap(({ id, file }) => (tables._discarded.get(id) ? [] : [file])));
-      photos.discard(sentPictures());
+      photos.discard([...uploaded, ...offered, ...sentPictures()].filter(({ encryptedHash }) => !tables._discarded.get(rowId(encryptedHash))));
     });
-    await until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
-    await leave();
+    return until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
   }
 
   function leave(): Promise<void> {
@@ -302,8 +308,24 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async deleteAccount(anyway: boolean) {
       const isEnded = await endOffers();
       if (!isEnded && !anyway) return fail("offers not ended");
-      await removeAccount();
+      await withdraw();
+      await leave();
       return done;
+    },
+    isOpen(recoveryKey: string): boolean {
+      const [root, opened] = [recoveryKeyToRoot(recoveryKey), state.root.peek()];
+      return root !== null && opened !== null && bytesToHex(root) === bytesToHex(opened);
+    },
+    /** Deletes the account also when it was never used on this device. False when a server did not answer. */
+    async erase(): Promise<boolean> {
+      if (stage.peek().state !== "ready") run();
+      const isEnded = await endOffers();
+      const isWithdrawn = await withdraw();
+      // Or another device of this account would go on with its offers.
+      await state.requiredDatabase().saved();
+      const isShared = await until(() => isSynced(syncRelays.value), END_TIMEOUT);
+      await leave();
+      return isEnded && isWithdrawn && isShared;
     },
   };
 }

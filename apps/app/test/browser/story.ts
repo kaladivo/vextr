@@ -64,6 +64,24 @@ async function typeRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   await page.waitForURL("**/restore/progress");
 }
 
+/** The page for people without the app, opened in the browser of somebody else. Gives what is left of the key. */
+async function eraseAccount({ page }: BrowserPerson, recoveryKey: string) {
+  const address = new URL("/delete-account", page.url()).href;
+  // WebKit sometimes goes back to the page that was open.
+  await page.goto("about:blank");
+  await page.goto(address);
+  const field = page.getByLabel("Obnovovací klíč");
+  await field.fill(recoveryKey);
+  await page.getByRole("button", { name: "Smazat účet" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Smazat účet" }).click();
+  await page.getByText("Účet je smazaný").waitFor({ timeout: 60_000 });
+  return page.evaluate(async (key) => {
+    const names = (await indexedDB.databases()).map(({ name }) => name);
+    const kept = [location.href, document.body.innerHTML, JSON.stringify([localStorage, sessionStorage, history.state, names])];
+    return { fields: document.querySelectorAll("input").length, isKept: kept.some((text) => text.includes(key)), root: localStorage.getItem("vextr.root") };
+  }, recoveryKey);
+}
+
 try {
   const [ana, ben, cyril] = await Promise.all([web.open("ana"), web.open("ben"), web.open("cyril")]);
   step("three browsers opened");
@@ -198,6 +216,14 @@ try {
   for (const person of [ana, cyril])
     await person.until("the message of the second device", (model, id) => model.chats.useMessages(id).some(({ content }) => content.type === "text" && content.text === "Píšu z notebooku"), chat);
   step("a second device was restored from the recovery key and both devices work");
+
+  await Promise.all([ana, second].map(({ page }) => page.close()));
+  const cyrilsRoot = await cyril.page.evaluate(() => localStorage.getItem("vextr.root"));
+  expect(await eraseAccount(cyril, recoveryKey)).toEqual({ fields: 0, isKept: false, root: cyrilsRoot });
+  await ben.until("the end of the offer", (model) => model.market.useMarket().rows.length === 0);
+  await cyril.load();
+  await cyril.until("his own account", (model) => model.account.useMe().name === "Cyril");
+  step("Ana's account was deleted with nothing but its recovery key, in a browser with another account");
 
   for (const person of [ana, ben, cyril, second]) if (person.errors.length > 0) console.log(person.name, "errors:", person.errors);
   process.exitCode = 0;

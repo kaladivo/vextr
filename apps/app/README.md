@@ -18,6 +18,7 @@ The web app runs at <https://web.vextr.app>. On Vercel, set the root directory t
 - **Every page is `index.html`.** Under `_expo` and `assets` a missing file stays a 404, and a browser asks for it again the next time. This needs `routes`. With `headers`, Vercel lets browsers keep the 404 for a year, too.
 - **The cache.** Everything under `_expo/static` and `assets` has a hash in its name and is kept for a year. A browser asks for the rest every time.
 - **The service worker.** `bun run build:web` runs `scripts/serviceWorker.ts` after the export. See [below](#the-installed-app-and-its-service-worker).
+- **Deleting an account without the app.** `/delete-account` takes a recovery key. The stores ask for such an address, `vextr.app/delete-account` leads to it, and search engines are told to leave it out.
 - **Bun.** Vercel picks Bun 1.4 because of `bun.lock`.
 - **The security policy.** The secret behind the recovery key is in the local storage of the browser, so only scripts of this site run, without `eval`. `wasm-unsafe-eval` is for SQLite and the QR reader. The app may connect to any `https:` and `wss:` address, because people choose their own relays and servers.
 
