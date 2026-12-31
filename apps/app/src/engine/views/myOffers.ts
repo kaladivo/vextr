@@ -1,5 +1,5 @@
 import { batch, computed } from "@preact/signals-core";
-import { isMutual, reviseOffer, type OwnOffer } from "@vextr/core";
+import { isMutual, reviseOffer, type MediaFile, type OwnOffer } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { OfferCard, Page } from "@/model/market";
 import { hasReceivers, type AudienceFacts, type MyOffer, type MyOfferCard, type MyOffers, type OffersModel, type Publishing } from "@/model/offers";
@@ -15,12 +15,14 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
   const { clubs, clubCircle, people, minute } = state;
   const clubRows = computed(() => sorted(clubs.value.map((club) => ({ circle: clubCircle(club).key.pk, name: club.name })), byName));
 
+  const isMissing = ({ encryptedHash }: MediaFile) => photos.pictureOf(encryptedHash) !== undefined && !photos.hasUploaded(encryptedHash);
+
   function publishingOf(own: OwnOffer): Publishing {
     if (statusOf(own.offer, minute.value) === "active" && !hasReceivers(own.audience, facts.value)) return { state: "nobody yet" };
     const { sent, total, missing, isWaiting, at } = posting.progressOf(own);
     // Until the first message is planned there is no generation, and a total of zero.
     const isDone = total > 0 && sent === total;
-    if (isDone) return { state: "sent", at };
+    if (isDone) return own.offer.status === "active" && own.offer.images.some(isMissing) ? { state: "photos missing" } : { state: "sent", at };
     if (relays.isOffline.value) return { state: "waiting for connection" };
     const isSilent = missing.length > 0 && missing.every((relay) => posting.silent.value.has(relay));
     if (isSilent) return { state: "some servers silent", servers: missing.map((relay) => new URL(relay).host), isRetrying: isWaiting };

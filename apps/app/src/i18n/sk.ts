@@ -1096,6 +1096,8 @@ export const sk: Copy = {
         partialFailure: "Niektoré servery neodpovedali",
         retrying: "Skúšame znova",
         waitingConnection: "Čaká na pripojenie",
+        photosMissing: "Nahrávame fotky",
+        photosMissingNote: "Ponuka je odoslaná a fotky sa doplnia, hneď ako sa nahrajú.",
         nobodyYet: "Zatiaľ ju nikto nedostane",
         nobodyYetNote: "Odošle sa sama, keď si pridáš kamaráta.",
       },

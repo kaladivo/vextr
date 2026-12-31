@@ -1056,6 +1056,8 @@ export const en = {
         partialFailure: "Some servers did not answer",
         retrying: "Retrying",
         waitingConnection: "Waiting for connection",
+        photosMissing: "Uploading photos",
+        photosMissingNote: "The offer is out. Its photos show up for others once they are uploaded.",
         nobodyYet: "Nobody gets it yet",
         nobodyYetNote: "It goes out automatically once you add a friend.",
       },

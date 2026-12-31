@@ -123,6 +123,7 @@ function Progress({ offer }: { readonly offer: MyOffer }) {
     sending: undefined,
     sent: undefined,
     "waiting for connection": undefined,
+    "photos missing": undefined,
   }[status.state];
   return (
     <View style={styles.progress}>

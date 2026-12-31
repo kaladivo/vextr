@@ -10,6 +10,8 @@ export type Publishing =
   /** Tries again by itself. `isRetrying` is true while it does. */
   | { readonly state: "some servers silent"; readonly servers: readonly string[]; readonly isRetrying: boolean }
   | { readonly state: "waiting for connection" }
+  /** Sent, but no server has one of its photos yet. Known only on the device that added it. */
+  | { readonly state: "photos missing" }
   /** Nobody could receive it. It goes out by itself as soon as somebody can. */
   | { readonly state: "nobody yet" };
 
