@@ -30,7 +30,7 @@ export function createWakes(
   { inboxes }: Intake,
   notices: Notices,
   { clockError }: { readonly clockError: ReadonlySignal<number | null> },
-  { push, onActive }: Device,
+  { push, showsLetters, onActive }: Device,
 ) {
   const { settings, keys, tables, minute, config } = state;
   const stored = () => settings.local.get("push") ?? { distributor: null, registered: {} };
@@ -64,6 +64,8 @@ export function createWakes(
   }
   const channels = view((): readonly { readonly name: string; readonly keys: readonly KeyPair[] }[] => {
     if (!distributor.value) return [];
+    // Friends and their offers would be a notice without a reason. Subscribed even without chats, to see that it works.
+    if (showsLetters) return notices.chosen().isOn ? [{ name: CHATS, keys: notices.wantsChats() ? chatKeys() : [] }] : [];
     const friends = inboxes.value.map(({ key }) => ({ name: key.pk, keys: [key] }));
     const own = notices.wantsChats() ? chatKeys() : [];
     return own.length > 0 ? [...friends, { name: CHATS, keys: own }] : friends;
@@ -92,7 +94,8 @@ export function createWakes(
     return all.find(({ pk }) => pk === pubkey);
   }
 
-  const letterFor = remember((address: Address) => sealLetter("wake", address));
+  const letterText = () => (showsLetters && notices.textOf({ type: "something new" })?.title) || "wake";
+  const letterFor = remember((address: Address) => sealLetter(letterText(), address));
   const tell = (key: KeyPair, url: string, letter: Uint8Array | null) =>
     registerWake(config.pushService, { url, letter }, secretKeySigner(key.sk), unixNow() + (clockError.peek() ?? 0));
 
@@ -146,10 +149,14 @@ export function createWakes(
     isEnded: computed(() => Object.keys(stored().registered).length === 0),
     look,
     choose: (next: string | null) => settings.local.set("push", { ...stored(), distributor: next }),
-    /** Sends a push to this phone, past the push service, which has to know its address for the real ones. */
+    /**
+     * Sends a push to this phone, past the push service, which has to know its address for the real ones. A browser
+     * cannot do that, so there an address is enough.
+     */
     async try(): Promise<boolean> {
       const startedAt = unixNow();
-      await until(() => Object.keys(addresses.value).length > 0, TRY_TIMEOUT);
+      const hasAddress = await until(() => Object.keys(addresses.value).length > 0, TRY_TIMEOUT);
+      if (showsLetters) return hasAddress;
       const [address] = Object.values(addresses.peek());
       const isKnown = await until(() => Object.keys(stored().registered).length > 0, TRY_TIMEOUT);
       if (!isKnown || !address || !(await post(address.url, letterFor(address)))) return false;

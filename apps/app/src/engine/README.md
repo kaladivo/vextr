@@ -22,6 +22,7 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 - `BROWSER=webkit bun test/browser/reload.ts [folder]` reloads the page soon after a change, 50 times in a minute, and fails when a change is lost.
 - `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.
 - `bun test/browser/versions.ts [folder]` starts the web app without a network, deploys new versions under it and switches its service worker off.
+- `bun test/browser/push.ts [folder]` lets a push arrive in Chromium. The push server is ours, because a browser without a window of its own has none.
 
 All of them use the ports from 47100. `FIRST_PORT` moves a run to others, and its build only works there.
 

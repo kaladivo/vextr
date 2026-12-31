@@ -68,6 +68,7 @@ export function createNotices({ settings }: State, device: Device) {
     access,
     opened,
     chosen,
+    textOf,
     /** Whether the system allows it is asked only after the start, so it does not count here. */
     wantsChats: () => chosen().isOn && IN_CHATS.some((type) => chosen().types[type]),
     readAccess,

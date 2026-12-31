@@ -10,6 +10,7 @@ import { SwitchRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Tile } from "@/ui/Tile";
 import { View } from "react-native";
+import { BrowserPart } from "./BrowserPart";
 import { ClosedPart } from "./ClosedPart";
 
 const isWeb = Platform.OS === "web";
@@ -69,8 +70,8 @@ export function NotificationsScreen() {
           />
         ))}
       </Tile>
-      {waking && <ClosedPart waking={waking} />}
-      {(isWeb || (canBeLate && !waking)) && (
+      {waking && (isWeb ? <BrowserPart waking={waking} isOn={isOn} /> : <ClosedPart waking={waking} />)}
+      {!waking && (isWeb || canBeLate) && (
         <InfoRow icon="time">
           {t(isWeb ? "account.notifications.browserNote" : "account.notifications.lateNote")}
         </InfoRow>

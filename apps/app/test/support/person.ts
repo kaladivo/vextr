@@ -98,6 +98,7 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
     },
     addToCalendar: async () => "added",
     push: push ?? null,
+    showsLetters: false,
     runInBackground(work) {
       wake = work;
       push?.onWake(work);

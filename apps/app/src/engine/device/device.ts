@@ -80,6 +80,8 @@ export type Device = {
   addToCalendar(event: { readonly title: string; readonly place: string | null; readonly at: number }): Promise<"added" | "denied" | "unavailable">;
   /** Null where nothing can wake the app. */
   readonly push: UnifiedPush | null;
+  /** A push does not start the app. Its letter is what the browser shows. */
+  readonly showsLetters: boolean;
   /** The system calls `run` when something wakes the app, and from time to time while the app is in the background. */
   runInBackground(run: () => Promise<void>): void;
 };

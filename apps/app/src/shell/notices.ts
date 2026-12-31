@@ -42,6 +42,8 @@ const describe = (notice: Notice, language: Preferences["language"]): NoticeText
         title: t("account.notifications.push.friendChangeTitle"),
         body: t("account.notifications.push.friendChangeBody", { name: notice.name }),
       };
+    case "something new":
+      return { title: t("account.notifications.push.somethingNew"), body: "" };
   }
 };
 
@@ -57,6 +59,8 @@ const pageOf = (notice: Notice): Href => {
     case "new friend":
     case "friend check":
       return "/people";
+    case "something new":
+      return "/chats";
     default:
       return { pathname: "/chat/[id]", params: { id: notice.chatId } };
   }

@@ -193,9 +193,9 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 
 Phones check relays in the background when the system allows it. On iOS that can take hours. A run ends when nothing is left to read or to send, after 60 seconds at most. So it also answers a new friend and posts the offers to them. It renews nothing, and after a push it sends only what belongs to the key that the push was for (section 5). The reminder that offers end in a day is planned ahead on the phone.
 
-A device can also register its `D`, `O` and `R` keys at a push service (SERVICES.md), never `M`, `B`, a circle or a club. A phone uses one push address for each `D` key and one for all chats: the newest 20 offers that have not ended, and the newest 20 chats with a message in the last 14 days, also about offers that have ended. It registers again every 3 days, also in the background. A browser has only one address. The service reads new wraps from an open relay and sends a push that says nothing about them.
+A device can also register its `D`, `O` and `R` keys at a push service (SERVICES.md), never `M`, `B`, a circle or a club. A phone uses one push address for each `D` key and one for all chats: the newest 20 offers that have not ended, and the newest 20 chats with a message in the last 14 days, also about offers that have ended. It registers again every 3 days, also in the background. A browser has only one address and registers only the chats, while the app is open. The service reads new wraps from an open relay and sends a push that says nothing about them.
 
-A phone then reads its relays and writes the notification itself. In a browser only a worker wakes up, which cannot read relays, so it would show a fixed text that the page had sealed for it. The web app does not do that yet. Senders do nothing, and the app has to work without any push.
+A phone then reads its relays and writes the notification itself. In a browser only a worker wakes up, which cannot read relays, so it shows a fixed text that the page has sealed for it, and nothing while the page is visible. It has no `D` keys at the service, because a notification for every offer of a friend would say nothing. Senders do nothing, and the app has to work without any push.
 
 ## 10. Client limits
 

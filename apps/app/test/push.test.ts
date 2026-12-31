@@ -116,6 +116,25 @@ test("the push service knows only what is of use, and forgets it", async () => {
   expect(servers.pushServer.posted.length).toBe(before);
 }, 60_000);
 
+test("a browser that shows the letters itself is woken only for chats, and by nothing while notifications are off", async () => {
+  const phone = servers.pushServer.createPhone();
+  const local = new Map();
+  const person = createPerson(servers.config, { overrides: { showsLetters: true }, push: phone, local });
+  const browser = { person, phone, local };
+  await lookAround(person);
+  await person.account.setNotifications(true);
+  person.account.setWaking(DISTRIBUTOR);
+  expect(await person.account.tryWaking()).toEqual({ ok: true, value: undefined });
+  expect(registered(browser)).toEqual([]);
+
+  publish(person, "Kolo", { to: "friends" });
+  await isRegistered(browser, 1);
+  expect(channels(browser)).toBe(1);
+  await person.account.setNotifications(false);
+  await isRegistered(browser, 0);
+  expect(channels(browser)).toBe(0);
+}, 60_000);
+
 test("registers again after three days, also when the system starts the app, and not before", async () => {
   const ana = await newPhone();
   await isRegistered(ana, 1);

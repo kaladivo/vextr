@@ -5,9 +5,11 @@ import { openEvolu } from "@/evolu/database";
 import { run } from "@/evolu/run";
 import type { Access } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
+import { GENERAL, type Opened } from "@/serviceWorker/notices";
 import type { CleanPhoto, Device } from "./device";
 import { linkLanguage } from "./linkLanguage";
 import { versionOf } from "./version";
+import { webPush } from "./webPush";
 
 const LOCK = "vextr";
 const EVENT_LENGTH = 3_600_000;
@@ -59,21 +61,16 @@ export const device: Device = {
       if ("Notification" in globalThis) await Notification.requestPermission();
       return notificationAccess();
     },
-    show(id, { title, body }, notice) {
-      const shown = new Notification(title, { body, tag: id });
-      shownNotices.add(shown);
-      shown.addEventListener("click", () => {
-        focus();
-        for (const listener of openedListeners) listener(notice);
-        shown.close();
-      });
-    },
+    // By the service worker, because browsers on phones do not take notices from a page.
+    show: (id, { title, body }, notice) =>
+      void navigator.serviceWorker?.ready.then(async (worker) => {
+        await worker.showNotification(title, { body, tag: id, data: notice });
+        await closeNotices(GENERAL);
+      }),
     plan() {},
-    clear() {
-      for (const shown of shownNotices) shown.close();
-      shownNotices.clear();
-    },
-    onOpened: (listener) => void openedListeners.add(listener),
+    clear: () => void closeNotices(),
+    onOpened: (listener) =>
+      navigator.serviceWorker?.addEventListener("message", ({ data }: MessageEvent<Opened>) => listener(data.opened)),
     canBeLate: false,
   },
   photos: {
@@ -117,7 +114,8 @@ export const device: Device = {
     link.click();
     return "added";
   },
-  push: null,
+  push: webPush,
+  showsLetters: true,
   /** A hidden tab keeps its connections. */
   runInBackground() {},
 };
@@ -129,8 +127,6 @@ addEventListener("pagehide", () => {
 });
 
 const pictures = new Map<string, string>();
-const shownNotices = new Set<Notification>();
-const openedListeners = new Set<Parameters<Device["notifications"]["onOpened"]>[0]>();
 
 const ACCESS: Record<PermissionState, Access> = { prompt: "not asked", granted: "allowed", denied: "denied" };
 
@@ -148,6 +144,18 @@ async function askForCamera(): Promise<Access> {
   } catch {
     return "denied";
   }
+}
+
+/** Whoever looks at the app sees what is new. */
+function forgetGeneral() {
+  if (document.visibilityState === "visible") void closeNotices(GENERAL);
+}
+document.addEventListener("visibilitychange", forgetGeneral);
+forgetGeneral();
+
+async function closeNotices(tag?: string) {
+  const worker = await navigator.serviceWorker?.getRegistration();
+  for (const notice of (await worker?.getNotifications({ tag })) ?? []) notice.close();
 }
 
 function notificationAccess(): Access {

@@ -154,6 +154,7 @@ export const device: Device = {
     return "added";
   },
   push: unifiedPush,
+  showsLetters: false,
   runInBackground(work) {
     backgroundWork = work;
     void BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 15 });

@@ -1644,7 +1644,15 @@ export const en = {
         tryFailed:
           "No wake-up arrived. Check {name} and battery settings for Vextr, then try again.",
       },
+      browser: {
+        title: "Also when Vextr is closed",
+        helper:
+          "You only see “Something new in Vextr”, for requests and in chats. The push server of your browser sees your IP address and when something arrives. Our push server learns which keys of your chats belong together, and which of them chat with each other when both sides use push. Neither sees names, numbers or messages.",
+        failed:
+          "Could not turn this on. Check your connection and whether your browser allows push, then try again.",
+      },
       push: {
+        somethingNew: "Something new in Vextr",
         newRequestTitle: "New request",
         newRequestBody: "Someone answered your offer.",
         newMessageTitle: "New message",
@@ -1848,7 +1856,7 @@ export const en = {
         },
         push: {
           title: "Push servers",
-          body: "Only when you let another app wake Vextr. Its server sees your IP address and when something arrives. Our push server keeps a list of your keys for up to 15 days, and can tell which keys chat with each other when both sides use push. Neither sees names, numbers, or messages. But the same person runs the verifier today, and could connect the keys with your number.",
+          body: "Only when you let another app wake Vextr, or your browser tell you about news while Vextr is closed. The server of that app or browser sees your IP address and when something arrives. Our push server keeps a list of your keys for up to 15 days, and can tell which keys chat with each other when both sides use push. Neither sees names, numbers, or messages. But the same person runs the verifier today, and could connect the keys with your number.",
         },
         sync: {
           title: "Sync relays",

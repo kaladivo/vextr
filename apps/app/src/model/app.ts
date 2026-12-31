@@ -33,7 +33,9 @@ export type Notice =
   /** `ending`: so many offers of mine end within a day. */
   | { readonly type: "offers" | "ending"; readonly count: number }
   | { readonly type: "new friend" }
-  | { readonly type: "friend check"; readonly name: string };
+  | { readonly type: "friend check"; readonly name: string }
+  /** From a browser that was woken without the app. */
+  | { readonly type: "something new" };
 export type ChatNotice = "request" | "message" | "trade" | "agreed" | "reveal" | "revealed";
 
 export type NoticeText = { readonly title: string; readonly body: string };

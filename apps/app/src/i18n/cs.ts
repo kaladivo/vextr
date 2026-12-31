@@ -1695,7 +1695,15 @@ export const cs: Copy = {
         tryFailed:
           "Probuzení nedorazilo. Zkontroluj {name} a nastavení baterie pro Vextr, pak to zkus znovu.",
       },
+      browser: {
+        title: "I když je Vextr zavřený",
+        helper:
+          "U žádostí a chatů uvidíš jen „V aplikaci Vextr je něco nového“. Push server tvého prohlížeče vidí tvoji IP adresu a kdy něco přijde. Náš push server zjistí, které klíče tvých chatů patří k sobě, a když push používají obě strany, i to, které klíče si spolu píšou. Ani jeden nevidí jména, čísla ani zprávy.",
+        failed:
+          "Nepodařilo se to zapnout. Zkontroluj připojení a jestli tvůj prohlížeč povoluje push, pak to zkus znovu.",
+      },
       push: {
+        somethingNew: "V aplikaci Vextr je něco nového",
         newRequestTitle: "Nová žádost",
         newRequestBody: "Někdo odpověděl na tvoji nabídku.",
         newMessageTitle: "Nová zpráva",
@@ -1900,7 +1908,7 @@ export const cs: Copy = {
         },
         push: {
           title: "Push servery",
-          body: "Jen když necháš Vextr budit jinou aplikací. Její server vidí tvoji IP adresu a kdy něco přijde. Náš push server si nechává seznam tvých klíčů až 15 dní, a když push používají obě strany, pozná, které klíče si spolu píšou. Jména, čísla ani zprávy nevidí ani jeden. Ověřovací server ale dnes provozuje stejný člověk a mohl by si klíče spojit s tvým číslem.",
+          body: "Jen když necháš Vextr budit jinou aplikací, nebo když ti prohlížeč smí dát vědět, i když je Vextr zavřený. Server té aplikace nebo prohlížeče vidí tvoji IP adresu a kdy něco přijde. Náš push server si nechává seznam tvých klíčů až 15 dní, a když push používají obě strany, pozná, které klíče si spolu píšou. Jména, čísla ani zprávy nevidí ani jeden. Ověřovací server ale dnes provozuje stejný člověk a mohl by si klíče spojit s tvým číslem.",
         },
         sync: {
           title: "Synchronizační servery",
