@@ -225,6 +225,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     return inTurn(async () => {
       await database.peek()?.destroy();
       forget();
+      device.notifications.clear();
       await Promise.all([device.secrets.remove(ROOT), forgetSigner(device)]);
     });
   }

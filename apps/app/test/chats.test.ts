@@ -74,4 +74,7 @@ test("an app that the system starts without a screen waits for the account and t
   woken.app.setNoticeText(() => ({ title: "", body: "" }));
   await check();
   expect(woken.shown).toEqual([{ type: "message", chatId: chat }]);
+
+  expect((await woken.account.deleteAccount({ anyway: true })).ok).toBe(true);
+  expect(woken.shown).toEqual([]);
 }, 20_000);

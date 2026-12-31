@@ -91,6 +91,7 @@ export const device: Device = {
         content: { title, body, data: { notice } },
         trigger: Platform.OS === "android" ? { channelId: CHANNEL } : null,
       }),
+    clear: () => void Notifications.dismissAllNotificationsAsync(),
     onOpened(listener) {
       const read = ({ notification }: Notifications.NotificationResponse) => {
         const { notice } = notification.request.content.data as { readonly notice?: Notice };

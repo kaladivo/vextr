@@ -59,11 +59,16 @@ export const device: Device = {
     },
     show(id, { title, body }, notice) {
       const shown = new Notification(title, { body, tag: id });
+      shownNotices.add(shown);
       shown.addEventListener("click", () => {
         focus();
         for (const listener of openedListeners) listener(notice);
         shown.close();
       });
+    },
+    clear() {
+      for (const shown of shownNotices) shown.close();
+      shownNotices.clear();
     },
     onOpened: (listener) => void openedListeners.add(listener),
     canBeLate: false,
@@ -120,6 +125,7 @@ addEventListener("pagehide", () => {
 });
 
 const pictures = new Map<string, string>();
+const shownNotices = new Set<Notification>();
 const openedListeners = new Set<Parameters<Device["notifications"]["onOpened"]>[0]>();
 
 const ACCESS: Record<PermissionState, Access> = { prompt: "not asked", granted: "allowed", denied: "denied" };

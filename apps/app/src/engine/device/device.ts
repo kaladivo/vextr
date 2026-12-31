@@ -56,6 +56,7 @@ export type Device = {
     ask(): Promise<Access>;
     /** One with the same `id` replaces the one before. */
     show(id: string, text: NoticeText, notice: Notice): void;
+    clear(): void;
     onOpened(listener: (notice: Notice) => void): void;
     readonly canBeLate: boolean;
   };

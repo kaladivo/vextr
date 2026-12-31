@@ -64,6 +64,7 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
       access: async () => "allowed",
       ask: async () => "allowed",
       show: (_, __, notice) => void shown.push(notice),
+      clear: () => void shown.splice(0),
       onOpened() {},
       canBeLate: false,
     },
