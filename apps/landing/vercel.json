@@ -19,8 +19,8 @@
       },
       "continue": true
     },
-    { "src": "/(cs|sk)", "status": 308, "headers": { "Location": "/$1/" } },
-    { "src": "/((?:cs|sk)/)?", "dest": "/$1index.html" },
+    { "src": "/(cs|sk|network|cs/sit|sk/siet)", "status": 308, "headers": { "Location": "/$1/" } },
+    { "src": "/((?:cs|sk|network|cs/sit|sk/siet)/)?", "dest": "/$1index.html" },
     {
       "src": "/assets/.*",
       "headers": { "Cache-Control": "public, max-age=31536000, immutable" },

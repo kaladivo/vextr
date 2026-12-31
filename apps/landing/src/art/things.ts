@@ -23,5 +23,9 @@ export const bike =
 const picture =
   '<path fill-rule="evenodd" d="M4 4H20A2 2 0 0 1 22 6V18A2 2 0 0 1 20 20H4A2 2 0 0 1 2 18V6A2 2 0 0 1 4 4ZM4.5 17H19.5L14.5 10L11 14.5L8.5 12ZM8 7A1.8 1.8 0 1 0 8 10.6A1.8 1.8 0 0 0 8 7Z"/>';
 
-export const server = (left: string, right: string, sign: IconName | "picture") =>
-  `<svg viewBox="0 0 92 78" aria-hidden="true"><path d="M46 0H8A8 8 0 0 0 0 8V70A8 8 0 0 0 8 78H46Z" fill="${left}"/><path d="M46 0H84A8 8 0 0 1 92 8V70A8 8 0 0 1 84 78H46Z" fill="${right}"/><rect x="12" y="54" width="68" height="12" rx="4" fill="#141414" opacity=".32"/><circle cx="20" cy="60" r="3" fill="#FCCD6C"/><circle cx="30" cy="60" r="3" fill="#F2E3C2"/><g transform="translate(30 11) scale(1.35)" color="#FFF8EA" fill="#FFF8EA">${sign === "picture" ? picture : draw(icons[sign])}</g></svg>`;
+/** A box of 92 x 78 with a sign on it. */
+export const serverBox = (left: string, right: string, sign: IconName | "picture") =>
+  `<path d="M46 0H8A8 8 0 0 0 0 8V70A8 8 0 0 0 8 78H46Z" fill="${left}"/><path d="M46 0H84A8 8 0 0 1 92 8V70A8 8 0 0 1 84 78H46Z" fill="${right}"/><rect x="12" y="54" width="68" height="12" rx="4" fill="#141414" opacity=".32"/><circle cx="20" cy="60" r="3" fill="#FCCD6C"/><circle cx="30" cy="60" r="3" fill="#F2E3C2"/><g transform="translate(30 11) scale(1.35)" color="#FFF8EA" fill="#FFF8EA">${sign === "picture" ? picture : draw(icons[sign])}</g>`;
+
+export const server = (...box: Parameters<typeof serverBox>) =>
+  `<svg viewBox="0 0 92 78" aria-hidden="true">${serverBox(...box)}</svg>`;

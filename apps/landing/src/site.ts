@@ -1,5 +1,6 @@
 export const site = "https://vextr.app";
 export const app = "https://web.vextr.app";
+export const email = "mail@davenov.com";
 
 const repository = "https://github.com/kaladivo/vextr";
 

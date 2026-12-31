@@ -32,24 +32,32 @@ export const startCrowd = () => {
     return !!person && isInside(person.pin) && (!person.via || isInside(person.via.pin));
   };
 
+  /** Moves a label over the person at `x`, or as near as the window allows. Returns how far it is off. */
+  const place = (label: HTMLElement, x: number) => {
+    const room = Math.max(0, innerWidth / 2 - label.offsetWidth / 2 - EDGE) / scale();
+    const left = Math.min(FIELD_MIDDLE + room, Math.max(FIELD_MIDDLE - room, x));
+    label.style.left = `${left}px`;
+    return (x - left) * scale();
+  };
+
   const placeTip = (x: number) => {
     const half = tip.offsetWidth / 2;
-    const room = Math.max(0, innerWidth / 2 - half - EDGE) / scale();
-    const left = Math.min(FIELD_MIDDLE + room, Math.max(FIELD_MIDDLE - room, x));
-    const tail = (x - left) * scale();
-    tip.style.left = `${left}px`;
+    const tail = place(tip, x);
     tip.style.setProperty("--tail", `${Math.max(20 - half, Math.min(half - 20, tail))}px`);
   };
 
   const hideCovered = () => {
     const covers = [tip, viaName, you].map((label) => label.getBoundingClientRect());
     for (const offer of offers) {
+      const person = people[Number(offer.dataset.person)];
+      if (!person) continue;
+      place(offer, person.pin[0]);
       const box = offer.getBoundingClientRect();
       const isCovered = covers.some(
         (cover) =>
           box.right > cover.left - 4 && box.left < cover.right + 4 && box.bottom > cover.top && box.top < cover.bottom,
       );
-      offer.classList.toggle("covered", isCovered || box.left < 4 || box.right > innerWidth - 4);
+      offer.classList.toggle("covered", isCovered || !isInside(person.pin));
     }
   };
 

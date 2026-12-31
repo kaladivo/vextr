@@ -8,7 +8,7 @@ const bind = (text: string) =>
     .replace(/(?<=^|[\s(„“])([aikosuvzAIKOSUVZ]) /g, "$1\u00A0")
     .replace(/(\d) (?=\d{3}|%|€|Kč)/g, "$1\u00A0")
     .replace(/, (velikost|veľkosť|size) L/g, ", $1\u00A0L")
-    .replace(/NIP-/g, "NIP\u2011")
+    .replace(/\b(NIP|BIP|AES|256)-/g, "$1\u2011")
     .replace(/sign-up/g, "sign\u2011up");
 
 /** Texts as they stand in the page. */
