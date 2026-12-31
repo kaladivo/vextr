@@ -1,9 +1,9 @@
 export const en = {
   meta: {
     title: "Vextr: bitcoin for cash, things, and services among friends",
-    description: "Buy and sell bitcoin privately for cash or bank transfer, plus things and services with people you know. Choose how you connect and reveal only when you both agree.",
+    description: "Buy and sell bitcoin privately for cash, plus things and services with people you know. Choose how you connect and reveal only when you both agree.",
     shareTitle: "Vextr: trade bitcoin privately, on your own terms",
-    shareDescription: "Bitcoin for cash or bank transfer, plus things and services among friends on Nostr and Evolu. Open source, no fees, Vextr never holds money.",
+    shareDescription: "Bitcoin for cash, plus things and services among friends on Nostr and Evolu. Open source, no fees, Vextr never holds money.",
     shareLine: "Bitcoin for cash, things, and services among friends",
     shareAlt: "Hidden paper-cut figures standing behind a friendly market stall with bitcoin, books, a plant, a teapot, and scissors, next to the Vextr name.",
   },
@@ -21,7 +21,7 @@ export const en = {
   },
   hero: {
     title: "Trade bitcoin privately. On your own terms.",
-    lead: "Buy and sell bitcoin for cash or bank transfer, plus things and services, with people you know.",
+    lead: "Buy and sell bitcoin for cash, plus things and services, with people you know.",
     direct: "Choose how you connect and pay each other directly.",
     openApp: "Open Vextr",
     how: "How it works",
@@ -31,7 +31,7 @@ export const en = {
   },
   market: {
     title: "A local market among friends",
-    text: "Exchange bitcoin for cash or bank transfer, or offer things and services. You pay each other directly. Vextr never holds money.",
+    text: "Exchange bitcoin for cash, or offer things and services. You pay each other directly. Vextr never holds money.",
     examples: "Example offers",
   },
   how: {
@@ -118,7 +118,7 @@ export const en = {
     },
     safety: {
       question: "How do I stay safe when meeting?",
-      answer: "Ask a shared friend before you meet. Choose a busy public place during daylight, count cash together before sending bitcoin or handing it over, and tell someone you trust where you are going. For remote trades, deal only with people you already know or confirm through a shared friend.",
+      answer: "Ask a shared friend before you meet. Choose a busy public place during daylight, count cash together before sending bitcoin or handing it over, and tell someone you trust where you are going. If you trade things or services at a distance, deal only with people you already know or confirm through a shared friend.",
     },
   },
   closing: {
@@ -298,7 +298,6 @@ export const en = {
     today: "Today",
     thisWeek: "This week",
     cash: "Cash",
-    cashOrTransfer: "Cash or bank transfer",
     cashAndLightning: "Cash and Lightning",
     evening: "Bitcoin for cash, any evening after five at a quiet café by the park.",
     saving: "Buying a little bitcoin every month. I come to you.",

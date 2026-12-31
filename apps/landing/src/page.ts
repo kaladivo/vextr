@@ -39,7 +39,7 @@ const offersOf = (t: Texts) => {
       rate: t.offers.marketRate,
       text: t.offers.saving,
       place: "Bratislava",
-      payment: t.offers.cashOrTransfer,
+      payment: t.offers.cash,
       age: t.offers.today,
     },
   };

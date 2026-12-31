@@ -3,9 +3,9 @@ import type { Texts } from "./index";
 export const sk: Texts = {
   meta: {
     title: "Vextr: bitcoin za hotovosť, veci a služby medzi kamarátmi",
-    description: "Kupuj a predávaj bitcoin súkromne za hotovosť alebo prevod, k tomu veci a služby s ľuďmi, ktorých poznáš. Sieť si postavíš po svojom a identitu odhalíte len spoločne.",
+    description: "Kupuj a predávaj bitcoin súkromne za hotovosť, k tomu veci a služby s ľuďmi, ktorých poznáš. Sieť si postavíš po svojom a identitu odhalíte len spoločne.",
     shareTitle: "Vextr: bitcoin súkromne, podľa tvojich pravidiel",
-    shareDescription: "Bitcoin za hotovosť alebo prevod, k tomu veci a služby medzi kamarátmi na Nostr a Evolu. Otvorený kód, bez poplatkov, Vextr nedrží peniaze.",
+    shareDescription: "Bitcoin za hotovosť, k tomu veci a služby medzi kamarátmi na Nostr a Evolu. Otvorený kód, bez poplatkov, Vextr nedrží peniaze.",
     shareLine: "Bitcoin za hotovosť, veci a služby medzi kamarátmi",
     shareAlt: "Skryté papierové postavy za trhovým stánkom s bitcoinom, knihami, rastlinou, kanvicou a nožnicami vedľa názvu Vextr.",
   },
@@ -23,7 +23,7 @@ export const sk: Texts = {
   },
   hero: {
     title: "Bitcoin súkromne, podľa tvojich pravidiel.",
-    lead: "Kupuj a predávaj bitcoin za hotovosť alebo prevod, k tomu veci a služby s ľuďmi, ktorých poznáš.",
+    lead: "Kupuj a predávaj bitcoin za hotovosť, k tomu veci a služby s ľuďmi, ktorých poznáš.",
     direct: "Sieť si postavíš po svojom a platíte si napriamo.",
     openApp: "Otvoriť Vextr",
     how: "Ako to funguje",
@@ -33,7 +33,7 @@ export const sk: Texts = {
   },
   market: {
     title: "Miestny trh medzi kamarátmi",
-    text: "Zameň bitcoin v hotovosti alebo prevodom, prípadne ponúkni veci a služby. Platíte si napriamo. Vextr peniaze nikdy nedrží.",
+    text: "Zameň bitcoin za hotovosť alebo ponúkni veci a služby. Platíte si napriamo. Vextr peniaze nikdy nedrží.",
     examples: "Ukážkové ponuky",
   },
   how: {
@@ -120,7 +120,7 @@ export const sk: Texts = {
     },
     safety: {
       question: "Ako zostať pri stretnutí v bezpečí?",
-      answer: "Pred stretnutím sa opýtaj spoločného kontaktu. Vyber rušné verejné miesto za svetla, prepočítajte hotovosť spolu pred odoslaním bitcoinu alebo jej odovzdaním a povedz niekomu blízkemu, kam ideš. Na diaľku obchoduj len s ľuďmi, ktorých poznáš alebo si ich overíš cez spoločný kontakt.",
+      answer: "Pred stretnutím sa opýtaj spoločného kontaktu. Vyber rušné verejné miesto za svetla, prepočítajte hotovosť spolu pred odoslaním bitcoinu alebo jej odovzdaním a povedz niekomu blízkemu, kam ideš. S vecami a službami na diaľku obchoduj len s ľuďmi, ktorých poznáš alebo si ich overíš cez spoločný kontakt.",
     },
   },
   closing: {
@@ -300,7 +300,6 @@ export const sk: Texts = {
     today: "Dnes",
     thisWeek: "Tento týždeň",
     cash: "Hotovosť",
-    cashOrTransfer: "Hotovosť alebo prevod",
     cashAndLightning: "Hotovosť a Lightning",
     evening: "Bitcoin za hotovosť, ktorýkoľvek večer po piatej v pokojnej kaviarni pri parku.",
     saving: "Každý mesiac kupujem trochu bitcoinu. Prídem za tebou.",
