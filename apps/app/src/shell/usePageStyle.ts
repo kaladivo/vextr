@@ -5,7 +5,8 @@ const styles = `
 a { color: inherit; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 input:focus-visible, textarea:focus-visible, :is(h1, h2, h3, [role=heading]):focus-visible { outline: none; }
-* { scrollbar-width: thin; overscroll-behavior-y: contain; }
+* { scrollbar-width: thin; }
+html, body { overscroll-behavior-y: contain; }
 [data-testid=skip]:not(:focus) { opacity: 0 !important; pointer-events: none; }
 [data-buttons=row] > * { flex: 1 1 auto !important; min-height: 48px !important; }
 [data-buttons=row] > :first-child:nth-last-child(n + 3) { flex-basis: 100% !important; }

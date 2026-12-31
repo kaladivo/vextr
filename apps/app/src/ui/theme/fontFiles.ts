@@ -1,9 +1,9 @@
 import { fonts } from "./type";
 
-/** Latin letters only, cut from the static files of Google Fonts. The licences are next to them. */
+/** The same letters as on a phone, packed for a browser. */
 export const fontFiles = {
-  [fonts.title]: require("../../../assets/fonts/Unbounded_700Bold.ttf"),
-  [fonts.quietTitle]: require("../../../assets/fonts/Unbounded_600SemiBold.ttf"),
-  [fonts.text]: require("../../../assets/fonts/SchibstedGrotesk_400Regular.ttf"),
-  [fonts.strong]: require("../../../assets/fonts/SchibstedGrotesk_600SemiBold.ttf"),
+  [fonts.title]: require("../../../assets/fonts/Unbounded_700Bold.woff2"),
+  [fonts.quietTitle]: require("../../../assets/fonts/Unbounded_600SemiBold.woff2"),
+  [fonts.text]: require("../../../assets/fonts/SchibstedGrotesk_400Regular.woff2"),
+  [fonts.strong]: require("../../../assets/fonts/SchibstedGrotesk_600SemiBold.woff2"),
 };

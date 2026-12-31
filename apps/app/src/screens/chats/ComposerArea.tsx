@@ -11,7 +11,6 @@ import { Composer } from "@/ui/chat/Composer";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { IconButton } from "@/ui/IconButton";
-import { useKeyboardIsOpen } from "@/ui/keyboard";
 import { ErrorLine } from "@/ui/Notes";
 import { Photo } from "@/ui/Photo";
 import { Text } from "@/ui/Text";
@@ -39,7 +38,6 @@ export function ComposerArea({
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const { isLow } = useRoom();
-  const isKeyboardOpen = useKeyboardIsOpen();
   const [problem, setProblem] = useState<string | null>(null);
   const [isPicking, setIsPicking] = useState(false);
   const noCamera = t("everywhere.errors.cameraDenied");
@@ -87,9 +85,8 @@ export function ComposerArea({
   };
 
   const sender = replyTo?.mine ? t("chats.chat.you") : (person.known?.name ?? t("chats.hiddenName"));
-  const bottom = isKeyboardOpen ? 0 : insets.bottom;
   return (
-    <View style={{ paddingBottom: bottom }}>
+    <View style={{ paddingBottom: insets.bottom }}>
       {isDragging && <DropHere />}
       {replyTo && (
         <ReplyBar

@@ -18,6 +18,7 @@ import { type Chat, type MessageRow, model, type Photo, useMessages } from "@/mo
 import { TradeBlock, TradeStrip } from "@/ui/chat/Trade";
 import { TradeDock } from "@/ui/chat/TradeDock";
 import { IconButton } from "@/ui/IconButton";
+import { chatScroll, OnKeyboard, useCovered } from "@/ui/keyboard";
 import { Snack } from "@/ui/Messages";
 import { space, useColours, usePane, useRoom } from "@/ui/theme";
 import { ComposerArea } from "./ComposerArea";
@@ -58,6 +59,7 @@ export function Conversation({
   readonly hasAside: boolean;
 }) {
   const { id, phase } = chat;
+  const colours = useColours();
   const messages = useMessages(id);
   const isFocused = useIsFocused();
   const list = useRef<FlashListRef<MessageRow>>(null);
@@ -106,22 +108,23 @@ export function Conversation({
     return () => listener.remove();
   }, []);
 
+  const covered = useCovered();
   const isAtEnd = useRef(true);
   const lastOffset = useRef(0);
   const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     const { y } = contentOffset;
-    const left = contentSize.height - layoutMeasurement.height - y;
-    // Only a scroll up leaves the end. The keyboard, the trade and new messages change the heights and not the offset.
+    const left = contentSize.height + covered() - layoutMeasurement.height - y;
+    // Only a scroll up leaves the end. The trade and new messages change the heights and not the offset.
     if (left <= END) isAtEnd.current = true;
     else if (y < lastOffset.current) isAtEnd.current = false;
     lastOffset.current = y;
     setDistance(isAtEnd.current || left <= AWAY ? "end" : left > FAR ? "far" : "away");
   };
-  const keepEnd = (animated: boolean) => {
+  const keepEnd = () => {
     if (!isAtEnd.current) return;
     const scroller = list.current?.getNativeScrollRef() as ScrollViewInstance | null | undefined;
-    scroller?.scrollToEnd({ animated });
+    scroller?.scrollToEnd({ animated: false });
   };
 
   const isOpen = phase.type === "open";
@@ -141,10 +144,12 @@ export function Conversation({
             />
           )}
         </Dock>
-        {distance === "far" && <ToNewest onPress={() => list.current?.scrollToEnd({ animated: true })} />}
-        {trade.notice && <Snack key={trade.notice.text} text={trade.notice.text} onEnd={trade.forgetNotice} />}
       </View>
-      <View style={styles.column}>
+      <OnKeyboard style={[styles.column, { backgroundColor: colours.page }]}>
+        <View pointerEvents="box-none" style={styles.above}>
+          {distance === "far" && <ToNewest onPress={() => list.current?.scrollToEnd({ animated: true })} />}
+          {trade.notice && <Snack key={trade.notice.text} text={trade.notice.text} onEnd={trade.forgetNotice} />}
+        </View>
         {isOpen ? (
           <ComposerArea chat={chat} draft={draft} fieldRef={field} onFocusChange={setIsTyping} />
         ) : (
@@ -152,7 +157,7 @@ export function Conversation({
             <ClosedStatus phase={phase} />
           </View>
         )}
-      </View>
+      </OnKeyboard>
       <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />}
     </>
@@ -228,7 +233,7 @@ function Messages({
   readonly actions: MessageActions | undefined;
   readonly paddingTop: number;
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
-  readonly onResize: (animated: boolean) => void;
+  readonly onResize: () => void;
 }) {
   const i18n = useI18n();
   const pane = usePane();
@@ -237,6 +242,7 @@ function Messages({
   const maxWidth = hasRail ? Math.min(460, pane.width * 0.78) : 290;
   return (
     <FlashList
+      {...chatScroll}
       ref={list}
       data={messages}
       extraData={`${maxWidth} ${theirName}`}
@@ -256,9 +262,9 @@ function Messages({
       maintainVisibleContentPosition={position}
       onScroll={onScroll}
       scrollEventThrottle={32}
-      onContentSizeChange={() => onResize(false)}
-      // A frame later Android has the new height, too. Only the keyboard of iOS moves the screen smoothly.
-      onLayout={() => requestAnimationFrame(() => onResize(Platform.OS === "ios"))}
+      onContentSizeChange={onResize}
+      // A frame later Android has the new height, too.
+      onLayout={() => requestAnimationFrame(onResize)}
       drawDistance={600}
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
@@ -290,6 +296,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: "100%", maxWidth: 776, alignSelf: "center" },
   closed: { paddingHorizontal: space.margin, paddingTop: 8, paddingBottom: 24 },
+  above: { position: "absolute", bottom: "100%", left: 0, right: 0 },
   strip: { gap: 2 },
   inStrip: { marginHorizontal: space.margin },
   newest: { position: "absolute", right: 12, bottom: 8, borderRadius: 26, borderWidth: 4 },
