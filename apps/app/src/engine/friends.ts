@@ -39,7 +39,7 @@ const CIRCLE_SPREAD = 3 * 60_000;
 type HelloRow = RowOf<"_hello">;
 
 /** Decides who becomes a friend, and keeps everyone in the possession of my current circle. */
-export function createFriends(state: State, relays: Relays) {
+export function createFriends(state: State, relays: Relays, onFriend: (friend: Friend) => void) {
   const { tables, keys, friends, attestationsIn, tokens, epoch, sentTo, myRelays, namedInbox, attestations, peopleByPeer } = state;
 
   const messageOf = remember(({ inbox, rumor }: HelloRow) => ({ message: parseFriendMessage(secp, rumor, keys.discovery(inbox)) }));
@@ -144,7 +144,9 @@ export function createFriends(state: State, relays: Relays) {
       if (!friend) continue;
       const { own, message, rumor } = hello;
       const next = message.type === "hello" ? receiveHello(friend, own, message, rumor.created_at) : receiveGrant(friend, own, message, rumor.created_at);
-      if (next !== friend) save(next);
+      if (next === friend) continue;
+      save(next);
+      if (friend.heardAt === null) onFriend(friend);
     }
   }
 

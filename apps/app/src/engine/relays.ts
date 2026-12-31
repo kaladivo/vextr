@@ -1,4 +1,4 @@
-import { effect, signal } from "@preact/signals-core";
+import { computed, effect, signal } from "@preact/signals-core";
 import {
   createPool,
   DAY,
@@ -29,6 +29,10 @@ const PROBE_AFTER = 30 * DAY;
 export function createRelays(state: State, intake: Intake, device: Device) {
   const status = signal<readonly RelayStatus[]>([]);
   const isOffline = signal(false);
+  /** A relay that cannot be reached is not waited for. */
+  const isBusy = computed(() =>
+    status.value.some(({ state: connection, queued, synced }) => connection === "connecting" || (connection === "connected" && (queued > 0 || !synced))),
+  );
   let pool: Pool | null = null;
   let stops: (() => void)[] = [];
   let wraps: WrapSubscription | null = null;
@@ -106,6 +110,7 @@ export function createRelays(state: State, intake: Intake, device: Device) {
   return {
     status,
     isOffline,
+    isBusy,
     open,
     follow,
     pool: () => pool,

@@ -1,7 +1,8 @@
+import { OFFER_LIFETIME } from "@vextr/core";
 import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, possibleDraft, previewOf, type DraftPage, type DraftPhoto, type DraftsModel, type OfferDraft } from "../drafts";
 import { succeed } from "../outcome";
 import type { Id, PickedPhoto } from "../shared";
-import { avatar, DAY, newId, now } from "./data/make";
+import { avatar, newId, now } from "./data/make";
 import { audienceFacts, publishOffer } from "./offers";
 import { keepPhoto, photoOf, uriOf } from "./photos";
 import type { DemoState, StoredMyOffer } from "./state";
@@ -101,7 +102,7 @@ export const drafts: DraftsModel = {
       photos,
       audience: draft.audience,
       publishing: { state: "waiting for connection" },
-      endsAt: now() + 14 * DAY,
+      endsAt: now() + OFFER_LIFETIME,
     };
     update({ myOffers: [offer, ...state.myOffers.filter((other) => other !== before)] });
     discard(id);

@@ -155,12 +155,13 @@ test("an ended offer stays ended when an old version comes back", () => {
   expect(ended.expiresAt).toBe(renewed.expiresAt);
   const stored = store([ended, renewed, bike]);
   expect(visibleOffer(stored, received, NOW)).toBeNull();
-  expect(stored.forgetAt).toBe(NOW + 24 * DAY);
+  expect(stored.forgetAt).toBe(NOW + 38 * DAY);
   // Another phone of the author, which did not know of the end, renewed it twice.
   const late = reviseOffer(reviseOffer(renewed, {}, NOW + 12 * DAY), {}, NOW + 13 * DAY);
   expect(late.revision).toBeGreaterThan(ended.revision);
   for (const list of [[late, ended], [ended, late]]) expect(store(list.map((offer) => version(offer, offer.editedAt))).version?.offer).toEqual(ended);
-  expect([isRenewalDue(bike, NOW), isRenewalDue(bike, NOW + 8 * DAY), isRenewalDue(ended, NOW + 23 * DAY)]).toEqual([
+  expect([isRenewalDue(bike, NOW), isRenewalDue(bike, NOW + 13 * DAY), isRenewalDue(bike, NOW + 15 * DAY), isRenewalDue(ended, NOW + 37 * DAY)]).toEqual([
+    false,
     false,
     true,
     false,
@@ -171,7 +172,7 @@ test("a paused offer hides until it is active again", () => {
   const paused = reviseOffer(bike, { status: "paused" }, NOW + DAY);
   expect(paused.expiresAt).toBe(bike.expiresAt);
   expect(visibleOffer(store([paused, bike]), received, NOW + DAY)).toBeNull();
-  expect(isRenewalDue(paused, NOW + 13 * DAY)).toBe(false);
+  expect(isRenewalDue(paused, NOW + 27 * DAY)).toBe(false);
   // An edit does not wake it up, and it can rest for longer than readers keep it.
   const edited = reviseOffer(paused, { title: "Kolo" }, NOW + 40 * DAY);
   expect(edited).toMatchObject({ status: "paused", expiresAt: bike.expiresAt });
@@ -377,7 +378,8 @@ test("posting resumes where it stopped", () => {
   const larger = { ...network, friends: [...network.friends, friend] };
   expect(summary(edited, larger)).toEqual(pointers(1));
 
-  const later = NOW + 30 * DAY;
+  expect(summary(edited, network, NOW + 20 * DAY)).toEqual([]);
+  const later = NOW + 21 * DAY;
   const renewed = { ...edited, offer: { ...edited.offer, expiresAt: later + DAY } };
   expect(summary(renewed, network, later)).toEqual([["body", 2], ...pointers(3)]);
   const ended = { ...edited, offer: reviseOffer(edited.offer, { status: "ended" }, NOW) };

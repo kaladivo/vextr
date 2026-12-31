@@ -11,7 +11,8 @@ import { randomBelow, type Hex, type Secp } from "./secp";
 import { DAY, POINTER_LIFETIME } from "./time";
 import { wrapRumor } from "./wrap";
 
-const RENEW_POINTER = 30 * DAY;
+/** So a pointer has 14 days left, as many as the offer, when the author was last here. */
+const RENEW_POINTER = 21 * DAY;
 
 /** One body key of an offer. Its pointers name the relays. */
 export type Generation = OwnEpoch;

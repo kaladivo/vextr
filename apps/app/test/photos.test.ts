@@ -20,6 +20,7 @@ const newPerson = async (photoServers = servers.config.photoServers) => {
 const goTo = (time: number) => setSystemTime(time * 1000);
 
 const ask = (id: string) => fetch(`${servers.config.photoServers[0]}/${id}`, { method: "HEAD" });
+const deletedAt = async (id: string) => Date.parse((await ask(id)).headers.get("sunset") ?? "") / 1000;
 const isKept = async (id: string) => (await ask(id)).ok;
 async function until(id: string, isThere: boolean) {
   const end = Date.now() + 8000;
@@ -103,14 +104,14 @@ test("photos of an offer that comes back are still there", async () => {
   const [start, old, local] = [unixNow(), copyOf(ana.cloud), new Map()];
   for (const day of [16, 30, 45, 60, 75, 90, 105]) {
     goTo(start + day * DAY);
-    await reopen(ana, servers.config, { local });
+    const again = await reopen(ana, servers.config, { local });
     await Bun.sleep(400);
+    expect(await deletedAt(active)).toBeGreaterThan(again.offers.useMyOffers().active[0]?.endsAt ?? Infinity);
   }
   expect([offer, resting].map((id) => offerOf(ana, id).status)).toEqual(["active", "paused"]);
   expect(await Promise.all([active, paused].map(isKept))).toEqual([true, true]);
   // The server keeps a photo for 90 days after it was uploaded last.
-  const endsAt = Date.parse((await ask(active)).headers.get("sunset") ?? "") / 1000;
-  expect(endsAt).toBeGreaterThan(start + 120 * DAY);
+  expect(await deletedAt(active)).toBeGreaterThan(start + 120 * DAY);
   ana.offers.resume(resting);
   expect(offerOf(ana, resting)).toEqual({ status: "active", photos: [paused] });
 

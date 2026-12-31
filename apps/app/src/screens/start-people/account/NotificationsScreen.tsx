@@ -12,6 +12,8 @@ import { Tile } from "@/ui/Tile";
 import { View } from "react-native";
 
 const isWeb = Platform.OS === "web";
+/** A browser shows nothing at a later time by itself. */
+const TYPES = NOTICE_TYPES.filter((type) => type !== "ending" || !isWeb);
 
 function DeniedBanner() {
   const { t } = useI18n();
@@ -53,12 +55,12 @@ export function NotificationsScreen() {
         />
       </Tile>
       <Tile>
-        {NOTICE_TYPES.map((type) => (
+        {TYPES.map((type) => (
           <SwitchRow
             key={type}
             background="none"
             title={t(`account.notifications.types.${type}`)}
-            note={t(`account.notifications.types.${type}Helper`)}
+            note={type === "messages" ? undefined : t(`account.notifications.types.${type}Helper`)}
             on={types[type] && isOn}
             disabled={!isOn}
             onChange={(on) => model.account.setNoticeType(type, on)}
