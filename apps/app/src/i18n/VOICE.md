@@ -76,6 +76,7 @@ The website and the app use the same word for the same thing. Write what people 
 | connect Nostr | připojit Nostr | pripojiť Nostr | The opposite of "odpojit". People "se propojí" |
 | invite link | odkaz s pozvánkou | odkaz s pozvánkou | Not "pozvánkový odkaz" |
 | make an offer | cena dohodou | cena dohodou | |
+| gives away (a thing for free) | daruje | daruje | Not "prodává" or "predáva". Somebody who wants a thing for free "hledá", "hľadá", and does not buy it |
 
 - **Nostr** takes endings: "z Nostru, na Nostru", in Slovak "z Nostru, na Nostri". So does npub: "podle npubu, čísla a npuby". In front of a noun Nostr stays as it is: "Nostr účet".
 - **Vextr** takes none. After a preposition say "v aplikaci Vextr".

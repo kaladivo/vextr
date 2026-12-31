@@ -7,7 +7,7 @@ import { NO_TERMS, type TradeTerms } from "@/model/trade";
 import { createFormat } from "./format";
 import { agreeWords, termLines, termWords } from "./tradeWords";
 import { createTranslate, type Language, keepTogether } from "./translate";
-import { reachWords } from "./words";
+import { reachWords, sideWord } from "./words";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
 
@@ -118,6 +118,15 @@ test("a card names two people in common and counts the rest", () => {
   const five = [eva, jana, lucie, contact("taxi"), contact("boss")];
   reads([myNumber, ...five], "Has your number +5 shared numbers", "Má tvoje číslo +5 společných kontaktů", "Má tvoje číslo +5 spoločných kontaktov");
   reads([bitcoiners], "In Brno Bitcoin klub", "Společný klub: Brno Bitcoin klub", "Spoločný klub: Brno Bitcoin klub");
+});
+
+test("nobody sells or buys what is free", () => {
+  const words = (offer: Parameters<typeof sideWord>[1]) => [en, cs, sk].map((language) => sideWord(language, offer));
+  const free = { type: "free" } as const;
+  assert.deepEqual(words({ type: "item", side: "sell", price: free }), ["Gives away", "Daruje", "Daruje"]);
+  assert.deepEqual(words({ type: "item", side: "buy", price: free }), ["Needs", "Hledá", "Hľadá"]);
+  assert.deepEqual(words({ type: "service", side: "sell", price: free }), ["Offers", "Nabízí", "Ponúka"]);
+  assert.deepEqual(words({ type: "item", side: "sell", price: { type: "ask" } }), ["Sells", "Prodává", "Predáva"]);
 });
 
 test("the number of a friend in common is not counted as one more person", () => {

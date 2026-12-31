@@ -127,6 +127,7 @@ export const cs: Copy = {
       buys: "Kupuje",
       offers: "Nabízí",
       needs: "Hledá",
+      givesAway: "Daruje",
     },
   },
 

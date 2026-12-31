@@ -136,6 +136,7 @@ export const en = {
       buys: "Buys",
       offers: "Offers",
       needs: "Needs",
+      givesAway: "Gives away",
     },
   },
 

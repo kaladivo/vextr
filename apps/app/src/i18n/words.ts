@@ -42,9 +42,10 @@ export const bitcoinQuestions = ({ t, format }: I18n, { pays, currency }: { read
 export const languageWords = ({ t, format }: I18n, items: readonly OfferLanguage[]) =>
   format.terms(items.map((language) => t(languages[language])));
 
-/** Sells, Buys, Offers or Needs. */
-export const sideWord = ({ t }: I18n, { type, side }: Pick<OfferSummary, "type" | "side">) => {
+/** Sells, Buys, Offers, Needs or Gives away. */
+export const sideWord = ({ t }: I18n, { type, side, price }: Pick<OfferSummary, "type" | "side" | "price">) => {
   if (type === "service") return t(side === "sell" ? "common.side.offers" : "common.side.needs");
+  if (price.type === "free") return t(side === "sell" ? "common.side.givesAway" : "common.side.needs");
   return t(side === "sell" ? "common.side.sells" : "common.side.buys");
 };
 
