@@ -1151,6 +1151,7 @@ export const en = {
         confirm: "Cancel request",
       },
       declinedTitle: "Request declined",
+      showAll: "Show all requests ({count})",
       declinedWithReason: "Reason: {reason}",
       declinedNoReason: "The other person declined this request.",
       cooldownNote: {

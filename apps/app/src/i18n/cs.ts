@@ -1195,6 +1195,7 @@ export const cs: Copy = {
         confirm: "Zrušit žádost",
       },
       declinedTitle: "Žádost odmítnuta",
+      showAll: "Zobrazit všechny žádosti ({count})",
       declinedWithReason: "Důvod: {reason}",
       declinedNoReason: "Druhá strana tuhle žádost odmítla.",
       cooldownNote: {

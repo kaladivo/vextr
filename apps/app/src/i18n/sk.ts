@@ -1195,6 +1195,7 @@ export const sk: Copy = {
         confirm: "Zrušiť žiadosť",
       },
       declinedTitle: "Žiadosť odmietnutá",
+      showAll: "Zobraziť všetky žiadosti ({count})",
       declinedWithReason: "Dôvod: {reason}",
       declinedNoReason: "Druhá strana túto žiadosť odmietla.",
       cooldownNote: {
