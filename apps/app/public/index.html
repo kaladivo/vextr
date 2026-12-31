@@ -64,6 +64,14 @@
       :is(h1, h2, h3, [role="heading"]):focus-visible {
         outline: none;
       }
+      @media (pointer: coarse) {
+        button,
+        [role="button"],
+        [role="tab"] {
+          -webkit-user-select: none;
+          user-select: none;
+        }
+      }
       * {
         scrollbar-width: thin;
       }

@@ -71,7 +71,15 @@ const lookForVersion = ({ page }: BrowserPerson) =>
   });
 
 try {
-  const [one, two, three, broken, off] = await Promise.all([release("one"), release("two"), release("three"), release("broken"), release("off", "off")]);
+  const [one, incomplete, three, broken, off] = await Promise.all([
+    release("one"),
+    release("incomplete"),
+    release("three"),
+    release("broken"),
+    release("off", "off"),
+  ]);
+  const worker = Bun.file(join(incomplete, "sw.js"));
+  await worker.write((await worker.text()).replace("FILES=[", 'FILES=["/assets/missing.png",'));
   await Bun.write(join(broken, "sw.js"), BROKEN);
 
   const ana = await web.open("ana");
@@ -100,32 +108,41 @@ try {
   console.log("a second start asks only for the page");
 
   await ana.page.clock.install();
-  await visit(ana, "/account/me");
-  const name = ana.page.getByRole("textbox").first();
-  await name.fill("An");
+  await visit(ana, "/my-offers");
+  const search = ana.page.getByRole("searchbox");
+  await search.fill("Kolo");
   ana.host.deploy(one);
   await lookForVersion(ana);
   await isKept(ana, one);
   await ana.page.clock.fastForward(QUIET);
   await ana.page.waitForTimeout(1000);
   expect(await running(ana)).toBe("");
-  await expect(name.inputValue()).resolves.toBe("An");
+  await expect(search.inputValue()).resolves.toBe("Kolo");
   console.log("an open page with something typed stays as it is");
 
-  await visit(ana, "/chats");
-  expect(await running(ana)).toBe("one");
-  ana.host.deploy(two);
-  await lookForVersion(ana);
-  await isKept(ana, two);
+  await search.fill("");
   await ana.page.waitForTimeout(1000);
-  expect(await running(ana)).toBe("one");
+  expect(await running(ana)).toBe("");
   await ana.page.clock.fastForward(QUIET);
-  await ana.page.waitForFunction(() => document.querySelector('script[src*="two.js"]') !== null);
-  await ana.page.waitForURL("**/chats");
+  await ana.page.waitForFunction(() => document.querySelector('script[src*="one.js"]') !== null);
+  await ana.page.waitForURL("**/my-offers");
   await visit(ana);
   await hasAccount(ana);
   console.log("a quiet page starts the new version by itself, at the same address and with the account");
 
+  ana.host.deploy(incomplete);
+  await visit(ana, "/my-offers");
+  expect(await running(ana)).toBe("incomplete");
+  await search.waitFor();
+  await ana.page.evaluate(() => document.body.setAttribute("data-stays", ""));
+  await lookForVersion(ana).catch(() => {});
+  await ana.page.clock.fastForward(QUIET);
+  await ana.page.waitForTimeout(1000);
+  expect(await ana.page.locator("body[data-stays]").count()).toBe(1);
+  await isKept(ana, one);
+  console.log("a version that cannot be kept opens from the network, and does not load itself again and again");
+
+  await visit(ana);
   await ana.page.goto("about:blank");
   ana.host.deploy(three);
   await ana.page.goBack();

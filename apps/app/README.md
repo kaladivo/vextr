@@ -34,7 +34,7 @@ The policy allows one inline script by its hash, which picks light or dark befor
 - **The page** comes from the network. The kept one opens after two seconds without an answer, without a network, or when the host fails.
 - **Files with a hash** come from the browser. The files of the version before stay, too, for a tab that is still open with it.
 - **A new version** is kept completely or not at all. A page that is not of the same version as the files stops it.
-- **An open app** looks for a new version when it comes back into view and every hour. It loads it after five minutes without a touch or a key, and only when nothing is typed or open (`src/shell/newVersion.ts`). The next start has it anyway. A tab that misses a script loads the page again (`src/shell/reloadForNewVersion.ts`).
+- **An open app** looks for a new version when it comes back into view and every hour. It loads it after five minutes without a touch or a key, and only where nobody loses anything: on a list, a chat or an offer, with nothing typed or open and everything saved (`src/shell/newVersion.ts`). The next start has it anyway. A tab that misses a script loads the page again (`src/shell/reloadForNewVersion.ts`).
 
 **To switch the service worker off for everybody**, put `SERVICE_WORKER=off` in front of `bun run build:web` in `vercel.json` and deploy. `sw.js` then deletes what was kept and removes itself, also when the worker before it breaks every page. This happens the next time somebody opens Vextr, and the page after that comes without it. Accounts are not touched. Take the variable out and deploy to bring it back. Do not delete `sw.js` instead: some browsers would go on with the old one.
 

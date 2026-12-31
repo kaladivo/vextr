@@ -12,7 +12,6 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "launch_handler": { "client_mode": "navigate-existing" },
   "theme_color": "#FFFFFF",
   "background_color": "#141414",
   "categories": ["shopping", "finance", "social"],

@@ -42,8 +42,8 @@ export type AppModel = {
   retryConnection(): void;
   takeOver(): void;
   restart(): void;
-  /** Waits until everything I changed is on the disk. A browser may close the page right after. */
-  saved(): Promise<void>;
+  /** Waits until everything I changed is on the disk. A browser may close the page right after. False when the disk is full. */
+  saved(): Promise<boolean>;
 
   /** For scanning QR codes. */
   useCamera(): Access;

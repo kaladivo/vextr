@@ -15,10 +15,18 @@ async function start() {
 // Some browsers have none in a private window, and others refuse it there.
 if (version && "serviceWorker" in navigator) addEventListener("load", () => void start().catch(() => {}));
 
-/** Whether another version waits in this browser, with all its files. */
+/** The last version of which this browser has all files. */
+async function lastKept(): Promise<string | undefined> {
+  for (const name of (await caches.keys()).toReversed()) if (await caches.match("/", { cacheName: name })) return name;
+}
+const keptAtStart = version && "caches" in globalThis ? lastKept().catch(() => undefined) : undefined;
+
+/**
+ * Whether another version came since this page started. One from before would not open by loading the page again: the
+ * host has a newer one, and this browser has no room for it.
+ */
 export async function hasNewVersion(): Promise<boolean> {
-  if (!version || !("caches" in globalThis)) return false;
-  for (const name of (await caches.keys()).toReversed())
-    if (await caches.match("/", { cacheName: name })) return name !== version;
-  return false;
+  if (!keptAtStart) return false;
+  const last = await lastKept();
+  return last !== undefined && last !== version && last !== (await keptAtStart);
 }
