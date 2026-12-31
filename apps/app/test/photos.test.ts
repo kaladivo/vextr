@@ -159,6 +159,34 @@ test("a photo server that deletes nothing is not asked all the time", async () =
   }
 });
 
+test("a deletion that waited while the photo server moved goes to the new address", async () => {
+  const old = startPhotoServer(() => new Response(null, { status: 401 }));
+  const moved = startPhotoServer(() => new Response(null, { status: 204 }));
+  const local = new Map();
+  const ana = createPerson({ ...servers.config, photoServers: [old.url] }, { local });
+  await lookAround(ana);
+  const [photo = ""] = await addPhotos(ana);
+  ana.drafts.removePhoto("new", photo);
+  await eventually(() => old.deletions() === 1, "the refused deletion");
+  ana.setActive(false);
+
+  await reopen(ana, { ...servers.config, photoServers: [moved.url], movedPhotoServers: { [old.url]: moved.url } }, { local });
+  await eventually(() => moved.deletions() === 1, "the deletion at the new address");
+  old.stop();
+  moved.stop();
+});
+
+test("deleting the account deletes no photo a second time", async () => {
+  const server = startPhotoServer(() => new Response(null, { status: 204 }));
+  const ana = await newPerson([server.url]);
+  const [removed = ""] = await addPhotos(ana, "new", 2);
+  ana.drafts.removePhoto("new", removed);
+  await eventually(() => server.deletions() === 1, "the deletion");
+  expect((await ana.account.deleteAccount()).ok).toBe(true);
+  expect(server.deletions()).toBe(2);
+  server.stop();
+});
+
 test("a photo server that refuses a photo gets it once, until the user tries again", async () => {
   let uploads = 0;
   let isWilling = false;
