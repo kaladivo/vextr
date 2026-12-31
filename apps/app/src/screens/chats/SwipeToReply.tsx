@@ -5,6 +5,7 @@ import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Icon } from "@/ui/Icon";
+import { noCallout } from "@/ui/noCallout";
 
 const ENOUGH = 48;
 const FURTHEST = 72;
@@ -40,12 +41,12 @@ export function SwipeToReply({ onReply, children }: { readonly onReply: () => vo
   const messageStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pulled.get() }] }));
   const iconStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, pulled.get() / ENOUGH) }));
   return (
-    <GestureDetector gesture={pan}>
+    <GestureDetector gesture={pan} touchAction="pan-y">
       <View>
         <Animated.View style={[styles.icon, iconStyle]} pointerEvents="none" aria-hidden>
           <Icon name="reply" size={22} colour="ink2" />
         </Animated.View>
-        <Animated.View style={messageStyle}>{children}</Animated.View>
+        <Animated.View style={[noCallout, messageStyle]}>{children}</Animated.View>
       </View>
     </GestureDetector>
   );

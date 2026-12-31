@@ -89,7 +89,7 @@ const footer = (language: Language, t: Texts, place: Place) => `<footer>${logo(l
 
 const icons = `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export const head = ({ style, fonts }: Pick<Assets, "style" | "fonts">) => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+export const head = ({ style, fonts }: Pick<Assets, "style" | "fonts">) => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="dark light"><meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 ${each(fonts, (font) => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`)}<link rel="stylesheet" href="${style}">${icons}`;
 

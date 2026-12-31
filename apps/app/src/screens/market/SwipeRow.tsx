@@ -12,6 +12,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Icon, type IconName } from "@/ui/Icon";
+import { noCallout } from "@/ui/noCallout";
 import { Text } from "@/ui/Text";
 import { radius, useColours } from "@/ui/theme";
 
@@ -87,7 +88,7 @@ export function SwipeRow({
 
   if (!canSwipe) return children;
   return (
-    <View>
+    <View style={noCallout}>
       <Animated.View aria-hidden style={[styles.behind, { backgroundColor: colours.soft }, rightSide]}>
         <Icon name={right.icon} size={24} colour="onsoft" />
         <Text strong colour="onsoft">
@@ -98,7 +99,7 @@ export function SwipeRow({
         <Text strong>{left.label}</Text>
         <Icon name={left.icon} size={24} />
       </Animated.View>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View style={[styles.card, { backgroundColor: colours.page }, card]}>{children}</Animated.View>
       </GestureDetector>
     </View>
