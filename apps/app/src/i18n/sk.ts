@@ -296,7 +296,7 @@ export const sk: Copy = {
     contacts: {
       explainer: {
         title: "Nájdi ľudí, ktorých poznáš",
-        body: "Vextr zistí, kto z tvojich kontaktov ho už používa, a prepojí ťa cez spoločné kontakty. Mená sa nikdy neposielajú a servery nevidia, na ktoré čísla sa pýtaš.",
+        body: "Vextr zistí, kto z tvojich kontaktov ho už používa, a prepojí ťa cez spoločné kontakty. Mená sa pri kontrole nikdy neposielajú a servery nevidia, na ktoré čísla sa pýtaš.",
         allow: "Povoliť kontakty",
         skip: "Preskočiť",
       },
