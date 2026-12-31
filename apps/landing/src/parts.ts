@@ -16,7 +16,7 @@ export type Side = keyof Texts["sides"];
 type Kind = "bitcoin" | "item" | "service";
 
 /** The pages that exist in every language. */
-export const places = ["front", "network", "friends"] as const;
+export const places = ["front", "network", "friends", "rules", "privacy"] as const;
 type Place = (typeof places)[number];
 
 export const each = <T>(items: readonly T[], show: (item: T, index: number) => string) => items.map(show).join("");
@@ -113,7 +113,7 @@ const header = (language: Language, t: Texts, place: Place) => {
 <header>${logo(language)}<nav class="links" aria-label="${t.nav.main}"><a href="${path}#how">${t.nav.how}</a><a href="${addressOf(language, "network")}"${place === "network" ? ' aria-current="page"' : ""}>${t.nav.network}</a><a href="${path}#privacy">${t.nav.privacy}</a><a href="${path}#open">${t.nav.open}</a><a href="${path}#questions">${t.nav.questions}</a></nav><nav class="languages" aria-label="${t.nav.language}">${languageLinks(language, place)}</nav>${openApp(language, t.nav.openApp, "tiled")}</header>`;
 };
 
-const footer = (language: Language, t: Texts, place: Place) => `<footer>${logo(language)}<div class="languages">${languageLinks(language, place)}</div><p class="quiet">${t.footer.tagline}</p><nav class="project" aria-label="${t.nav.project}"><a href="${addressOf(language, "network")}">${t.footer.network}</a><a href="${addressOf(language, "friends")}">${t.footer.friends}</a><a href="${source.code}">${t.footer.code}</a><a href="${source.protocol}">${t.footer.protocol}</a><a href="${source.ownServer}">${t.footer.ownServer}</a></nav></footer>`;
+const footer = (language: Language, t: Texts, place: Place) => `<footer>${logo(language)}<div class="languages">${languageLinks(language, place)}</div><p class="quiet">${t.footer.tagline}</p><nav class="project" aria-label="${t.nav.project}"><a href="${addressOf(language, "network")}">${t.footer.network}</a><a href="${addressOf(language, "friends")}">${t.footer.friends}</a><a href="${addressOf(language, "rules")}">${t.footer.rules}</a><a href="${addressOf(language, "privacy")}">${t.footer.privacy}</a><a href="${source.code}">${t.footer.code}</a><a href="${source.protocol}">${t.footer.protocol}</a><a href="${source.ownServer}">${t.footer.ownServer}</a></nav></footer>`;
 
 // ---------- documents ----------
 

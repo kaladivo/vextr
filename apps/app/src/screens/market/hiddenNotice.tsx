@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useI18n } from "@/i18n";
-import { type Id, model } from "@/model";
+import { type Id, model, useHiddenCircles, useHiddenOffers } from "@/model";
 import { Snack } from "@/ui/Messages";
 
 /** What was hidden last. It outlives the page that hid it, so that the market can offer to take it back. */
@@ -36,6 +36,9 @@ const takeBack = ({ what, id }: Hidden) => {
   else model.market.hideCircle(id, false);
   forget();
 };
+
+/** Hidden circles and offers, to know whether there is something on their page. */
+export const useHiddenCount = () => useHiddenCircles().length + useHiddenOffers().length;
 
 export const useHidden = () => useSyncExternalStore(subscribe, () => hidden);
 

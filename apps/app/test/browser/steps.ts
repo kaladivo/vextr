@@ -4,6 +4,8 @@ import type { BrowserPerson } from "./web";
 export async function start(person: BrowserPerson) {
   await person.until("no account", (model) => model.session.useSession().state === "none");
   await person.act((model) => model.session.lookAround());
+  await person.until("the rules", (model) => model.session.useSession().state === "rules");
+  await person.act((model) => model.session.agreeToRules());
   await person.until("an account", (model) => model.session.useSession().state === "ready");
 }
 

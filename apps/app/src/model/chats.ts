@@ -147,8 +147,15 @@ export type ChatsModel = {
   decline(chatId: Id, reason: string | null): void;
   cancelRequest(chatId: Id): void;
   leave(chatId: Id): void;
-  /** Only this chat. The person has another key for every offer. */
+  /**
+   * Hides their offer, too. The person has another key for every offer, so only somebody who proved a number or an npub
+   * here is also blocked as a friend, and in other chats where they proved it.
+   */
   block(chatId: Id): void;
+  /** It stays closed. Their offer is shown again. */
+  unblock(chatId: Id): void;
+  /** Blocks this chat and reports their offer. Nobody is told. `unblock` takes it back. */
+  report(chatId: Id): void;
 
   sendText(chatId: Id, text: string, replyTo: Id | null): Outcome<Reason<"empty" | "too long">>;
   sendPhoto(chatId: Id, photo: PickedPhoto): Promise<Outcome<Reason<PhotoProblem>>>;

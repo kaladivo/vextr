@@ -17,6 +17,7 @@ export function WordsStep({ id, draft: { type, title, text, photos }, change, pr
   const details = useRef<TextInputInstance>(null);
   const isBitcoin = type === "bitcoin";
   const isMissing = problems.some(({ reason }) => reason === "no text");
+  const forbidden = problems.find((problem) => problem.reason === "forbidden");
   return (
     <>
       {isBitcoin && (
@@ -52,6 +53,7 @@ export function WordsStep({ id, draft: { type, title, text, photos }, change, pr
       <Count used={title.length} max={MAX_TITLE} />
       <Count used={text.length} max={MAX_DESCRIPTION} />
       {isMissing && <ErrorLine>{t("newOffer.details.missingTextError")}</ErrorLine>}
+      {forbidden && <ErrorLine>{t("newOffer.details.forbiddenWordError", { word: forbidden.word })}</ErrorLine>}
       <PhotoGrid draftId={id} photos={photos} hasFailed={photos.some(({ state }) => state === "failed")} />
     </>
   );

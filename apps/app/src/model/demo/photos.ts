@@ -42,6 +42,7 @@ export const photos: PhotosModel = {
     setLoaded(photo, LOADING);
     later(1000, () => setLoaded(photo, { state: "ready", uri: pictureUri("boots") ?? "" }));
   },
+  addressesOf: ({ id }) => [`https://photos.example/${id}.bin`],
   /** Only the sample pictures can be there the second time. */
   retry(photo) {
     setLoaded(photo, LOADING);

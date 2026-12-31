@@ -20,6 +20,7 @@ export type StoredOffer = OfferCard & {
   readonly photos: readonly Photo[];
   readonly endsAt: Seconds;
   readonly hidden: boolean;
+  readonly reported?: boolean;
   readonly coolingDownUntil: Seconds | null;
 };
 

@@ -88,10 +88,11 @@ export default function RootLayout() {
 }
 
 /** The route the app opens with, and where it goes when a page is not for this moment. */
-const starts = { opening: "welcome", none: "welcome", restoring: "restore/progress", ready: "(tabs)" } as const;
+const starts = { opening: "welcome", none: "welcome", restoring: "restore/progress", rules: "rules", ready: "(tabs)" } as const;
 
 /** Pages that need an account. */
 const pages = [
+  "account/contact",
   "account/delete",
   "account/help",
   "account/index",
@@ -103,6 +104,7 @@ const pages = [
   "account/notifications",
   "account/privacy",
   "account/recovery-key",
+  "account/safety",
   "blocked",
   "bring/code",
   "bring/contacts",
@@ -120,7 +122,7 @@ const pages = [
   "crowd/[id]",
   "friend/[id]",
   "friends",
-  "hidden-circles",
+  "hidden",
   "left-out",
   "my-offer/[id]/edit",
   "my-offer/[id]/index",
@@ -176,6 +178,9 @@ function Navigator() {
           </Stack.Protected>
           <Stack.Protected guard={state === "restoring"} redirectTo={start}>
             <Stack.Screen name="restore/progress" />
+          </Stack.Protected>
+          <Stack.Protected guard={state === "rules"} redirectTo={start}>
+            <Stack.Screen name="rules" options={{ animation: "fade" }} />
           </Stack.Protected>
           <Stack.Screen name="invite" options={isWide ? sheetRoute : fromBelow} />
         </Stack>
