@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { StyleSheet } from "react-native";
 import {
   GestureDetector,
-  useExclusiveGestures,
+  useCompetingGestures,
   usePanGesture,
   usePinchGesture,
   useSimultaneousGestures,
@@ -87,7 +87,7 @@ export function ZoomablePhoto({
       settle(DOUBLE_TAP_ZOOM, (event.x - width / 2) * closer, (event.y - height / 2) * closer);
     },
   });
-  const gesture = useExclusiveGestures(useSimultaneousGestures(pinch, pan), doubleTap);
+  const gesture = useCompetingGestures(useSimultaneousGestures(pinch, pan), doubleTap);
   const moved = useAnimatedStyle(() => ({
     transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: zoom.get() }],
   }));
