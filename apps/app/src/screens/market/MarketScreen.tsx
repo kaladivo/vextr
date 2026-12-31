@@ -20,6 +20,7 @@ import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Chip, ChipStrip, ChipWrap, IconChip } from "@/ui/Chip";
 import { IconButton } from "@/ui/IconButton";
+import { listKeyboard } from "@/ui/keyboard";
 import { FloatingPill } from "@/ui/Messages";
 import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { TodoDot } from "@/ui/Notes";
@@ -47,7 +48,7 @@ export function MarketScreen() {
   const { empty, refreshing, active } = useMarket();
   const [search, setSearch] = useSearch(useFilters());
   const hasPeople = empty !== "no people";
-  const isFresh = empty === "no offers" || empty === "loading" || empty === "offline";
+  const isFresh = empty === "no offers" || empty === "waiting for friends" || empty === "loading" || empty === "offline";
   const isPageOfItsOwn = useHasOwnPage(empty);
   return (
     <Screen
@@ -133,7 +134,9 @@ function Offers() {
         }
         onScroll={(event) => {
           onScroll(event);
-          setIsPastCount(event.nativeEvent.contentOffset.y > countEnd.current);
+          const isPast = event.nativeEvent.contentOffset.y > countEnd.current;
+          setIsPastCount(isPast);
+          model.market.hold(isPast);
         }}
         onLayout={onLayout}
         onContentSizeChange={onContentSizeChange}
@@ -141,7 +144,7 @@ function Offers() {
         refreshing={refreshing}
         drawDistance={600}
         showsVerticalScrollIndicator={hasRail}
-        keyboardDismissMode="on-drag"
+        {...listKeyboard}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: listMargin(columns),
@@ -226,14 +229,14 @@ function ListTop({
 }) {
   const { t } = useI18n();
   const { isWide } = useRoom();
-  const { count, newOffers, refreshing, active } = useMarket();
+  const { count, newOffers, loading, refreshing, active } = useMarket();
   const setup = useSetup();
   return (
     <>
       {setup && !isWide && active.length === 0 && <SetupCard setup={setup} />}
       <View onLayout={onCountLayout} style={styles.count}>
         <Text variant="meta" colour="ink2" accessibilityLiveRegion="polite">
-          {t("market.resultCount", { count })}
+          {loading ? `${t("market.resultCount", { count })} · ${t("market.loadingMore")}` : t("market.resultCount", { count })}
         </Text>
         <View style={styles.renew}>
           {newOffers > 0 && (

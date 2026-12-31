@@ -169,10 +169,19 @@ export function createNostr(state: State, relays: Relays, friends: Friends, dire
 
   const follows = createFollows(state, relays, { pubkey: () => pubkey.peek(), signer: reachSigner });
   const chosen = signal<ReadonlySet<string>>(new Set());
+  const isFriend = (id: string) => {
+    const friend = state.peopleById.value.get(id)?.friend;
+    return friend ? isMutual(friend) : false;
+  };
+  const blocked = computed(() => new Set(state.friends.value.flatMap((friend) => (friend.blocked && friend.identifier ? [friend.identifier] : []))));
+  /** Somebody can become a friend or be blocked after I chose them. */
+  const toAdd = computed(() => {
+    const list = follows.list.value;
+    return list.state === "ready" ? list.all.filter(({ id, identifier }) => chosen.value.has(id) && !isFriend(id) && !blocked.value.has(identifier)) : [];
+  });
 
   async function addChosen() {
-    const list = follows.list.peek();
-    const wanted = list.state === "ready" ? list.all.filter(({ id }) => chosen.peek().has(id)) : [];
+    const wanted = toAdd.peek();
     if (wanted.length === 0) return fail("nobody chosen");
     batch(() => {
       for (const { identifier, name } of wanted) friends.addContact(identifier, name);
@@ -207,7 +216,9 @@ export function createNostr(state: State, relays: Relays, friends: Friends, dire
     isExtensionHere,
     identity,
     follows,
+    blocked,
     chosen,
+    toAdd,
     addChosen,
     lookUp,
     /** Not when I removed them, or when the verifier was never asked about them. */
@@ -216,10 +227,7 @@ export function createNostr(state: State, relays: Relays, friends: Friends, dire
       const contact = tables.contact.get(id);
       return contact?.hashes != null && (!contact.leftOut || state.peopleById.value.get(id)?.friend != null);
     },
-    isFriend: (id: string) => {
-      const friend = state.peopleById.value.get(id)?.friend;
-      return friend ? isMutual(friend) : false;
-    },
+    isFriend,
     startSigner: () =>
       void signIn("signer", (show) =>
         remote((options) => {

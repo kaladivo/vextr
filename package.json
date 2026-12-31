@@ -6,6 +6,9 @@
   "packageManager": "bun@1.4.5",
   "workspaces": ["apps/*", "packages/*", "services/*"],
   "scripts": {
+    "dev": "bun apps/app/test/dev/stack.ts",
+    "dev:servers": "bun apps/app/test/dev/stack.ts --servers",
+    "dev:people": "bun apps/app/test/dev/people.ts",
     "typecheck": "bun run --workspaces --if-present typecheck",
     "test": "bun run --workspaces --if-present test",
     "lint": "oxlint --deny-warnings",

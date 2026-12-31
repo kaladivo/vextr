@@ -161,7 +161,7 @@ test("a lookup goes on after lost answers without paying twice", async () => {
   expect(found.map((contact) => contact.answers.length)).toEqual(contacts.map(() => 3));
   // Three chunks at three servers, plus the three lost answers.
   expect(evaluations).toBe(12);
-  for (const source of lossy) expect(await remainingAt(source)).toBe(975);
+  for (const source of lossy) expect(await remainingAt(source)).toBe(976);
 });
 
 test("no server charges while another is down", async () => {
@@ -171,7 +171,7 @@ test("no server charges while another is down", async () => {
   for (let attempt = 0; attempt < 3; attempt++)
     await expect(collect(lookUpContacts(halfDown, [newPhone()]))).rejects.toThrow("Network");
   for (const source of halfDown.filter(({ directory }) => directory.domain !== "two.test"))
-    expect(await remainingAt(source)).toBe(1000);
+    expect(await remainingAt(source)).toBe(1001);
 });
 
 test("a newcomer pays nothing while the verifier is over the daily limit", async () => {
@@ -195,7 +195,7 @@ test("a newcomer pays nothing while the verifier is over the daily limit", async
   const { atVerifier, lookup } = await lookUpAs(newKey());
   for (let attempt = 0; attempt < 3; attempt++)
     expect(await codeOf(lookup())).toBe("verifier_daily_limit");
-  expect(atVerifier && (await remainingAt(atVerifier))).toBe(1000);
+  expect(atVerifier && (await remainingAt(atVerifier))).toBe(1001);
 });
 
 test("a directory that lies about its keys or its results is caught", async () => {

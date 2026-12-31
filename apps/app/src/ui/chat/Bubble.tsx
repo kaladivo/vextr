@@ -36,18 +36,29 @@ export type BubbleProps = {
   readonly maxWidth?: number;
 } & Pick<TouchProps, "accessibilityActions" | "onAccessibilityAction">;
 
-const statusWords = ({ t }: I18n, delivery: Delivery | null, time: string | undefined) => {
-  if (delivery === "failed") return t(usesMouse ? "chats.chat.status.failedMouse" : "chats.chat.status.failed");
-  if (delivery === "waiting") return t("everywhere.queuedWrites.label");
-  return delivery === "sending" ? t("chats.chat.status.sending") : time;
+/** Undefined when it is out. */
+export const deliveryWords = ({ t }: I18n, delivery: Delivery | null) => {
+  switch (delivery) {
+    case "failed":
+      return t(usesMouse ? "chats.chat.status.failedMouse" : "chats.chat.status.failed");
+    case "waiting":
+      return t("everywhere.queuedWrites.label");
+    case "sending":
+    case "late":
+      return t(`chats.chat.status.${delivery}`);
+    case "not saved":
+      return t("chats.chat.status.notSaved");
+    default:
+      return undefined;
+  }
 };
 
 function Status({ delivery, words }: { readonly delivery: Delivery | null; readonly words: string | undefined }) {
-  const hasFailed = delivery === "failed";
+  const hasFailed = delivery === "failed" || delivery === "not saved";
   return words === undefined ? null : (
     <View style={styles.status}>
       {hasFailed && <Icon name="alert" size={16} colour="bad" />}
-      {delivery === "waiting" && <Icon name="time" size={14} colour="ink2" />}
+      {(delivery === "waiting" || delivery === "late") && <Icon name="time" size={14} colour="ink2" />}
       <Text variant={hasFailed ? "meta" : "time"} strong={hasFailed} colour={hasFailed ? "bad" : "ink2"}>
         {words}
       </Text>
@@ -78,7 +89,7 @@ export function Bubble({
   const { t } = i18n;
   const colours = useColours();
   const contentId = useId();
-  const status = statusWords(i18n, delivery, time);
+  const status = deliveryWords(i18n, delivery) ?? time;
   const author = mine ? t("chats.chat.you") : (theirName ?? t("chats.hiddenName"));
   const label = [
     author,
@@ -175,14 +186,34 @@ export function Bubble({
   );
 }
 
-/** A line from the app itself, in the middle: "Request accepted". */
-export function SystemLine({ children, done = false }: { readonly children: ReactNode; readonly done?: boolean }) {
+/** A line from the app itself, in the middle: "Request accepted". `delivery` is for one that I caused. */
+export function SystemLine({
+  children,
+  done = false,
+  delivery = null,
+  onRetry,
+}: {
+  readonly children: ReactNode;
+  readonly done?: boolean;
+  readonly delivery?: Delivery | null;
+  readonly onRetry?: () => void;
+}) {
+  const words = deliveryWords(useI18n(), delivery);
   return (
-    <View style={styles.system}>
-      {done && <Icon name="check" size={16} colour="ok" />}
-      <Text variant="meta" colour="ink2" centred>
-        {children}
-      </Text>
+    <View style={styles.systemLines}>
+      <View style={styles.system}>
+        {done && words === undefined && <Icon name="check" size={16} colour="ok" />}
+        <Text variant="meta" colour="ink2" centred>
+          {children}
+        </Text>
+      </View>
+      {delivery === "failed" ? (
+        <Touch onPress={onRetry}>
+          <Status delivery={delivery} words={words} />
+        </Touch>
+      ) : (
+        <Status delivery={delivery} words={words} />
+      )}
     </View>
   );
 }
@@ -209,12 +240,12 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   status: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 4, paddingHorizontal: 4, paddingLeft: 14 },
+  systemLines: { alignItems: "center", marginVertical: 6 },
   system: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    marginVertical: 6,
     paddingHorizontal: 16,
   },
 });

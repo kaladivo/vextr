@@ -13,6 +13,7 @@ export interface ServerConfig {
 
 /** What every service that answers blind lookups needs. */
 export interface LookupConfig extends ServerConfig {
+  /** One is for the person's own number. */
   lookupQuota: number;
   lookupsPerWeek: number;
   concurrentBatches: number;
@@ -42,7 +43,7 @@ export function readServerConfig(env: Environment): ServerConfig {
 
 export const readLookupConfig = (env: Environment): LookupConfig => ({
   ...readServerConfig(env),
-  lookupQuota: integer(env, "LOOKUP_QUOTA", 1000),
+  lookupQuota: integer(env, "LOOKUP_QUOTA", 1001),
   lookupsPerWeek: integer(env, "LOOKUPS_PER_WEEK", 250),
   concurrentBatches: integer(env, "CONCURRENT_BATCHES", 2),
 });

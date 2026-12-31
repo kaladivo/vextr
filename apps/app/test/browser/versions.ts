@@ -156,10 +156,15 @@ try {
   ana.host.goUp();
   console.log("after a deployment while the app was closed a step back in the history is new, and so is the start without a network");
 
+  await ana.page.goto(`${ana.host.origin}/account/privacy`);
+  await ana.page.getByRole("heading").first().waitFor();
   const second = await ana.page.context().newPage();
   await second.goto(`${ana.host.origin}/market`);
-  await second.getByRole("button", { name: "Použít tady" }).waitFor();
-  console.log("a second tab still says that Vextr is open in the first one");
+  await second.getByRole("button", { name: "Použít tady" }).click();
+  await second.waitForURL("**/market");
+  await ana.page.getByRole("button", { name: "Použít tady" }).click();
+  await ana.page.waitForURL("**/account/privacy");
+  console.log("a second tab takes the app only when it is asked, and the first one comes back to its page");
   await second.close();
 
   ana.host.deploy(broken);

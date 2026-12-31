@@ -4,6 +4,10 @@ import { Platform } from "react-native";
 import { useI18n } from "@/i18n";
 import { agreeWords, termLines, tradeState } from "@/i18n/tradeWords";
 import { type Chat, model, type Seconds, useRate } from "@/model";
+import { useIsSettled } from "@/ui/useIsSettled";
+
+/** Nobody reads new terms faster, in milliseconds. */
+const READING = 1500;
 
 const DEFAULT_CURRENCY = "CZK";
 
@@ -38,6 +42,7 @@ export const useTrade = (chat: Chat) => {
   const { trade } = chat;
   const rate = useRate(currencyOf(chat));
   const [problem, setProblem] = useState<string | null>(null);
+  const isRead = useIsSettled(trade.state === "none" ? "" : trade.id, READING);
   const terms = trade.state === "none" ? null : trade.terms;
   const time = terms?.time ?? null;
   const isOver = useHasPassed(time);
@@ -55,9 +60,9 @@ export const useTrade = (chat: Chat) => {
     forgetProblem: () => setProblem(null),
     agree: () => {
       if (trade.state === "none") return;
-      const agreed = model.chats.agree(chat.id, trade.id);
-      setProblem(agreed.ok ? null : t("chats.trade.termsChanged"));
-      if (agreed.ok) celebrate();
+      const isAgreed = isRead() && model.chats.agree(chat.id, trade.id).ok;
+      setProblem(isAgreed ? null : t("chats.trade.termsChanged"));
+      if (isAgreed) celebrate();
     },
     keepAgreed: agreedBefore ? () => void model.chats.propose(chat.id, agreedBefore) : undefined,
   };

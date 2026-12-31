@@ -42,7 +42,8 @@ export async function fetchDirectoryDocument(address: ServerAddress): Promise<Di
   const { domain, baseUrl, fetch } = resolveAddress(address);
   const signal = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
   const url = `${baseUrl}/.well-known/featherbook.json`;
-  const response = await expectOk(domain, await fetch(url, { signal }));
+  // Or the browser would answer for a server that is down.
+  const response = await expectOk(domain, await fetch(url, { signal, cache: "no-store" }));
   const document = (await response.json()) as DirectoryDocument;
   if (document.version !== PROTOCOL_VERSION || document.oprf.suite !== OPRF_SUITE)
     throw new UntrustedAnswerError(domain, "speaks another protocol version");

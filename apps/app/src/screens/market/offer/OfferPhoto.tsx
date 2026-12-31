@@ -14,7 +14,7 @@ export function OfferPhoto({
   style,
 }: {
   readonly photo: ModelPhoto;
-  readonly label: string;
+  readonly label?: string;
   readonly style: StyleProp<ViewStyle>;
 }) {
   const loaded = usePhoto(photo);

@@ -122,6 +122,14 @@ export function createIntake(
   const positions = new Map<string, { readonly latest: SyncPosition; readonly stored: SyncPosition | undefined }>();
   const newPositions = new Map<string, SyncPosition & { readonly relay: string; readonly key: Hex }>();
   const opened = new Set<string>();
+  /** Changes with every flush, because `positions` is no signal. */
+  const flushes = signal(0);
+  /** Circles that no relay has answered for yet, on any day. */
+  const unreadCircles = computed(() => {
+    void flushes.value;
+    const isRead = ({ key, relays }: Source) => relays.length === 0 || relays.some((relay) => readPositions().has(`${relay} ${key}`));
+    return sources.value.filter((source) => source.purpose.type === "circle" && !isRead(source)).length;
+  });
   /** Keys that a relay answered for since the last `expect`. */
   const answered = new Set<Hex>();
   const isCaughtUp = signal(false);
@@ -150,6 +158,7 @@ export function createIntake(
       // Together with the messages, so a position is never on the disk before them.
       for (const position of newPositions.values()) tables._cursor.put(rowId(position.relay, position.key), position);
       newPositions.clear();
+      flushes.value++;
     });
     if (!isCaughtUp.peek()) isCaughtUp.value = sources.peek().every((source) => source.relays.length === 0 || answered.has(source.key));
   }
@@ -319,6 +328,7 @@ export function createIntake(
     flush,
     /** Every key was read from at least one relay. */
     isCaughtUp,
+    unreadCircles,
     /** Everything is asked for again. */
     expect() {
       answered.clear();

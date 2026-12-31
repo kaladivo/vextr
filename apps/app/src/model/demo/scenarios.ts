@@ -87,7 +87,7 @@ function full(): DemoState {
       { type: "new key", id: "question-eva", friend: { id: "marek", name: "Marek Šimek" }, source: "phone" },
       { type: "late code", id: "question-late", name: "Terka z práce" },
     ],
-    lookup: { state: "finished", onVextr: PEOPLE.filter(({ friend }) => friend?.sources.includes("phone")), connecting: 212 },
+    lookup: { state: "finished", onVextr: PEOPLE.filter(({ friend }) => friend?.sources.includes("phone")), connecting: PEOPLE.filter(({ connects }) => connects).length },
     nostr: { state: "signed in", via: "signer", npub: MY_NPUB },
     follows: { state: "ready", all: FOLLOWS },
     myCode: {

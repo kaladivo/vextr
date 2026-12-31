@@ -17,6 +17,7 @@ import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
 import { type Chat, type MessageRow, model, type Photo, type PickedPhoto, useMessages } from "@/model";
 import { LightStatusBar } from "@/screens/shared/photos/LightStatusBar";
+import { Button } from "@/ui/Button";
 import { TradeBlock, TradeStrip } from "@/ui/chat/Trade";
 import { TradeDock } from "@/ui/chat/TradeDock";
 import { IconButton } from "@/ui/IconButton";
@@ -67,6 +68,7 @@ export function Conversation({
 }) {
   const { id, phase, unread } = chat;
   const colours = useColours();
+  const { t } = useI18n();
   const messages = useMessages(id);
   const isFocused = useIsFocused();
   const list = useRef<FlashListRef<MessageRow>>(null);
@@ -172,6 +174,9 @@ export function Conversation({
         ) : (
           <View style={styles.closed}>
             <ClosedStatus phase={phase} />
+            {phase.type === "blocked" && (
+              <Button kind="quiet" label={t("people.blocked.unblock")} onPress={() => model.chats.unblock(id)} />
+            )}
           </View>
         )}
       </OnKeyboard>
@@ -213,7 +218,7 @@ function Dock({
     );
   const strip = (
     <View style={styles.strip}>
-      <TradeStrip state={summary.state} changed={changed} canWait={summary.canWait} onReview={onReview} />
+      <TradeStrip state={summary.state} unsent={summary.unsent} changed={changed} canWait={summary.canWait} onReview={onReview} />
       {isOpen && reveal.question.state === "they asked" && (
         <View style={styles.inStrip}>
           <RevealLine chat={chat} />
@@ -331,7 +336,7 @@ function ToNewest({ onPress }: { readonly onPress: () => void }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: "100%", maxWidth: 776, alignSelf: "center" },
-  closed: { paddingHorizontal: space.margin, paddingTop: space.seam, paddingBottom: 24 },
+  closed: { gap: 8, paddingHorizontal: space.margin, paddingTop: space.seam, paddingBottom: 24 },
   // Its box would keep what is pinned from staying in view.
   header: { display: "contents" },
   sending: { gap: 6 },

@@ -69,7 +69,7 @@ const usePhoneDoor = (): Pick<Door, "result" | "isRunning"> & { readonly to: Hre
   const contacts = useContacts("");
   if (step === "code") return { result: null, to: "/bring/code" };
   if (step === "number") return { result: null, to: "/bring/phone" };
-  if (lookup.state === "running" || lookup.state === "waiting")
+  if (lookup.state === "running" || lookup.state === "waiting" || lookup.state === "limit reached")
     return {
       result: t("bringPeople.lookup.progress", { done: lookup.done, total: lookup.total }),
       isRunning: true,

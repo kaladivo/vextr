@@ -70,6 +70,7 @@ export function RequestPage({ chat, hasAside }: PageProps) {
         title={t("chats.request.cancelConfirm.title")}
         body={t("chats.request.cancelConfirm.body")}
         confirm={t("chats.request.cancelConfirm.confirm")}
+        keep={t("chats.request.cancelConfirm.keep")}
         danger
         onConfirm={() => model.chats.cancelRequest(id)}
       />

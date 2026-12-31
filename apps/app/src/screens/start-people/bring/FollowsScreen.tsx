@@ -29,7 +29,7 @@ function FollowRow({ item: { id, name, npub, chosen, isAdded, isFriend } }: List
       <PersonRow
         picture={<Initials name={name} />}
         name={name}
-        note={t(isFriend ? "common.connection.directFriend" : "people.friendDetail.notAddedYou")}
+        note={t(isFriend ? "common.connection.directFriend" : "people.friendDetail.noAnswerYet")}
       />
     );
   return (

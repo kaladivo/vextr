@@ -101,6 +101,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       chats.start(),
       prices.start(),
       startViews(),
+      effect(() => {
+        if (directories.isClockRight.value) void renew();
+      }),
       () => clearInterval(timer),
       () => clearInterval(renewal),
     ];
@@ -124,6 +127,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     await opened.catchUp();
     if (database.peek() !== opened || stage.peek().state !== "ready") return;
     directories.renew();
+    if (directories.isClockRight.peek()) posting.redate();
     await photos.prolong([...posting.renew().flatMap(({ images }) => images), ...pausedPictures()]);
   }
 
@@ -205,6 +209,15 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     [...parts.chatsState.chats.peek().values()].flatMap((chat) =>
       chat.messages.flatMap(({ message }) => (isMine(chat, message) ? (photoIn(message) ?? []) : [])),
     );
+
+  /** Or those I talk to would go on writing to nobody. */
+  async function leaveChats(): Promise<void> {
+    const talks = () => [...parts.chatsState.chats.value.values()].filter(({ state: { phase } }) => phase === "accepted" || phase === "left");
+    batch(() => {
+      for (const { id, state: { phase, request } } of talks()) if (phase === "accepted" && request) parts.chats.say(id, { type: "leave", re: request.id });
+    });
+    await until(() => relays.isOffline.value || talks().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
+  }
 
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
   async function withdraw(): Promise<boolean> {
@@ -309,7 +322,8 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async deleteAccount(anyway: boolean) {
       const isEnded = await endOffers();
       if (!isEnded && !anyway) return fail("offers not ended");
-      await withdraw();
+      await Promise.all([withdraw(), leaveChats()]);
+      if (!discovery.isWithdrawn.peek() && !anyway) return fail("number not withdrawn");
       await leave();
       return done;
     },
@@ -321,7 +335,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async erase(): Promise<boolean> {
       if (stage.peek().state !== "ready") run();
       const isEnded = await endOffers();
-      const isWithdrawn = await withdraw();
+      const [isWithdrawn] = await Promise.all([withdraw(), leaveChats()]);
       // Or another device of this account would go on with its offers.
       await state.requiredDatabase().saved();
       const isShared = await until(() => isSynced(syncRelays.value), END_TIMEOUT);

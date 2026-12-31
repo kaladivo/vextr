@@ -86,25 +86,20 @@ function Page({
 }) {
   const { t } = useI18n();
   const router = useRouter();
-  const label = t("offerDetail.photoA11y", { index: index + 1, total });
   const isShown = useIsShown(photo);
   const isBehindCounter = !isShown && total > 1;
-  const picture = (
-    <OfferPhoto
-      photo={photo}
-      label={label}
-      style={[styles.page, { minHeight: height }, isBehindCounter && styles.aboveCounter]}
-    />
-  );
-  if (!isShown) return picture;
   return (
-    <Touch
-      aria-label={label}
-      onPress={() => router.push({ pathname: "/offer/[id]/photos", params: { id: offerId, index } })}
-      style={styles.page}
-    >
-      {picture}
-    </Touch>
+    <View style={styles.page}>
+      <OfferPhoto photo={photo} style={[styles.page, { minHeight: height }, isBehindCounter && styles.aboveCounter]} />
+      {isShown && (
+        <Touch
+          aria-label={t("offerDetail.photoA11y", { index: index + 1, total })}
+          background="none"
+          onPress={() => router.push({ pathname: "/offer/[id]/photos", params: { id: offerId, index } })}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+    </View>
   );
 }
 

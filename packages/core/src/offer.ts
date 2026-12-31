@@ -8,7 +8,7 @@ import type { RelayUrl } from "./net/url";
 import { check, parsed, readHex, readIntText, readOneOf, readText } from "./parse";
 import type { Hex } from "./secp";
 import { expirationTag, listTag, readExpiration, readRelays, relayTags } from "./tags";
-import { DAY } from "./time";
+import { DAY, HOUR } from "./time";
 import { fitsWrap } from "./wrap";
 
 export const OFFER_LIFETIME = 14 * DAY;
@@ -106,6 +106,18 @@ export function reviseOffer<T extends Offer>(offer: T, changes: Partial<T>, now:
     expiresAt: isActive ? Math.max(offer.expiresAt, now + OFFER_LIFETIME) : offer.expiresAt,
   };
 }
+
+/** Written while the clock ran ahead. Readers refuse a version that ends so late. */
+export const isAhead = ({ status, expiresAt }: Offer, now: number): boolean => status !== "ended" && expiresAt > now + OFFER_LIFETIME + HOUR;
+
+/** The next version of an offer that `isAhead`, with the right time. No reader has the old one, so the expiry may move back. */
+export const redateOffer = <T extends Offer>(offer: T, now: number): T => ({
+  ...offer,
+  revision: offer.revision + 1,
+  publishedAt: Math.min(offer.publishedAt, now),
+  editedAt: now,
+  expiresAt: now + OFFER_LIFETIME,
+});
 
 /** False when a text is too long or a value is out of range. Readers would drop such an offer. */
 export function isValidOffer(offer: Offer): boolean {

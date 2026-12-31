@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Crowd, type OfferCard, useCrowd } from "@/model";
+import { type Crowd, type OfferCard, useCrowd, useFriend } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
@@ -63,6 +63,7 @@ function Top({
   const { t } = useI18n();
   const router = useRouter();
   const [isAsking, setIsAsking] = useState(false);
+  const isFriend = useFriend(person.id).state === "ready";
   const circle = offers.flatMap(({ connections }) => connections).find((item) => item.via === "contact");
   return (
     <View style={styles.top}>
@@ -79,7 +80,11 @@ function Top({
             small
             grow
             label={t("market.popularCircle.manageInPeople")}
-            onPress={() => router.push("/connecting")}
+            onPress={() =>
+              isFriend
+                ? router.push({ pathname: "/friend/[id]", params: { id: person.id } })
+                : router.push({ pathname: "/connecting", params: { name: person.name } })
+            }
           />
           <Button
             kind="raised"

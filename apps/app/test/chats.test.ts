@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { chatOf, meet, openChat } from "./support/offers";
+import { signal } from "@preact/signals-core";
+import type { StorageHealth } from "@/engine/storage/database";
+import { createMemoryCloud } from "./support/memory";
+import { ask, chatOf, meet, openChat } from "./support/offers";
 import { createPerson, eventually, lookAround, reopen } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -77,4 +80,61 @@ test("an app that the system starts without a screen waits for the account and t
 
   expect((await woken.account.deleteAccount({ anyway: true })).ok).toBe(true);
   expect(woken.shown).toEqual([]);
+}, 40_000);
+
+test("a request that I declined or that nobody can answer any more is not unread", async () => {
+  const [ana, ben] = [createPerson(servers.config), createPerson(servers.config)];
+  await Promise.all([ana, ben].map(lookAround));
+  await meet(ana, ben);
+  const [declined, ended] = [await ask(ana, ben, "Kolo"), await ask(ana, ben, "Stůl")];
+  expect(ana.app.useBadges().chats).toBe(2);
+  ana.chats.decline(declined, null);
+  expect(ana.app.useBadges().chats).toBe(1);
+  ana.offers.end(chatOf(ana, ended)?.offer.id ?? "");
+  expect(ana.app.useBadges().chats).toBe(0);
 }, 20_000);
+
+test("somebody can ask again after their chat is unblocked", async () => {
+  const { ana, chat } = await startChat();
+  ana.chats.block(chat);
+  expect(chatOf(ana, chat)?.phase).toEqual({ type: "blocked" });
+  ana.chats.unblock(chat);
+  expect(chatOf(ana, chat)?.phase).toEqual({ type: "left", by: "me" });
+});
+
+test("a device without room takes no message and sends the others once there is room", async () => {
+  const cloud = createMemoryCloud();
+  const health = signal<StorageHealth>("fine");
+  const openDatabase = async () => ({ ...cloud.open(), health, saved: async () => health.value !== "full" });
+  const { ana, ben, chat } = await startChat({ cloud, overrides: { openDatabase } });
+  const lastOf = (person: typeof ana) => person.chats.useMessages(chat).at(-1);
+  health.value = "full";
+  expect(ana.chats.sendText(chat, "Ahoj", null)).toEqual({ ok: false, reason: "no room" });
+  expect(ana.chats.propose(chat, { price: { amount: "100", currency: "CZK" }, sats: null, rate: null, place: "", time: null, payments: [] }).ok).toBe(true);
+  expect(chatOf(ana, chat)?.unsent.trade).toBe("not saved");
+  // Long enough for the pause between two tries to grow.
+  await Bun.sleep(7000);
+  expect(lastOf(ana)?.delivery).toBe("not saved");
+  health.value = "fine";
+  await eventually(() => chatOf(ben, chat)?.trade.state === "proposed", "the proposal", 2000);
+  await eventually(() => chatOf(ana, chat)?.unsent.trade === null, "it is out");
+}, 30_000);
+
+test("nothing looks agreed before it is sent", async () => {
+  const { ana, ben, chat } = await startChat();
+  expect(ben.chats.propose(chat, { price: { amount: "100", currency: "CZK" }, sats: null, rate: null, place: "", time: null, payments: [] }).ok).toBe(true);
+  const trade = await eventually(() => {
+    const found = chatOf(ana, chat)?.trade;
+    return found?.state === "proposed" && found;
+  }, "a proposal");
+  await Promise.all(servers.relays.map((relay) => relay.stop()));
+  expect(ana.chats.agree(chat, trade.id).ok).toBe(true);
+  expect(chatOf(ana, chat)).toMatchObject({ trade: { state: "agreed" }, unsent: { trade: "sending" } });
+  await eventually(() => chatOf(ana, chat)?.unsent.trade === "waiting", "no connection", 10_000);
+  expect(ana.chats.useMessages(chat).at(-1)).toMatchObject({ content: { event: "agreed" }, delivery: "waiting" });
+  for (const relay of servers.relays) relay.restart();
+  ana.app.retryConnection();
+  ben.app.retryConnection();
+  await eventually(() => chatOf(ben, chat)?.trade.state === "agreed", "an agreement", 25_000);
+  expect(chatOf(ana, chat)?.unsent.trade).toBeNull();
+}, 60_000);

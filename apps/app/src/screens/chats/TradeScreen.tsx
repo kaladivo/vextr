@@ -5,6 +5,7 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
 import { type Chat, model } from "@/model";
 import { Button } from "@/ui/Button";
+import { deliveryWords } from "@/ui/chat/Bubble";
 import { TradeTerms } from "@/ui/chat/Trade";
 import { ErrorLine, InfoRow } from "@/ui/Notes";
 import { arrow, Row } from "@/ui/Row";
@@ -24,8 +25,10 @@ export function TradeScreen({ id, reveal }: { readonly id: string; readonly reve
 
 /** All terms, what they were before, and what matters for them. */
 function Trade({ chat, showsReveal }: { readonly chat: Chat; readonly showsReveal: boolean }) {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const trade = useTrade(chat);
+  const waiting = deliveryWords(i18n, chat.unsent.trade);
   const { state, lines } = trade;
   const isOpen = chat.phase.type === "open";
   const intros = {
@@ -44,7 +47,11 @@ function Trade({ chat, showsReveal }: { readonly chat: Chat; readonly showsRevea
       footer={isOpen ? <Actions chat={chat} trade={trade} /> : undefined}
     >
       <TradeTerms lines={lines} />
-      {(state === "agreed" || state === "done") && <AgreedLine isDone={state === "done"} />}
+      {waiting !== undefined ? (
+        <InfoRow icon="time">{waiting}</InfoRow>
+      ) : (
+        (state === "agreed" || state === "done") && <AgreedLine isDone={state === "done"} />
+      )}
       {state !== "done" && <SafetyLines tips={chat.safety} />}
       {isOpen && state !== "done" && state !== "nothingYet" && <SafetyRow chat={chat} />}
       {isOpen && showsReveal && <RevealBelow chat={chat} />}
@@ -116,7 +123,7 @@ function Actions({ chat, trade }: { readonly chat: Chat; readonly trade: TradeVi
       return (
         <>
           {problem && <ErrorLine>{problem}</ErrorLine>}
-          <Button label={agreeLabel} onPress={settled(agree)} />
+          <Button label={agreeLabel} onPress={agree} />
           {keep}
           {suggest}
         </>

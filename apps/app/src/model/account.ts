@@ -67,7 +67,8 @@ export type AccountModel = {
   exportDiagnostics(): Promise<Outcome<Reason<"failed">, string>>;
   /**
    * Ends the offers, leaves the clubs and removes everything here. `offers not ended`: no server took the last message.
+   * `number not withdrawn`: some server goes on showing that my number or npub is on Vextr.
    * Ask, then call it with `anyway`, and the offers stay visible until they expire, at most 14 days.
    */
-  deleteAccount(options?: { readonly anyway: boolean }): Promise<Outcome<Reason<"offers not ended">>>;
+  deleteAccount(options?: { readonly anyway: boolean }): Promise<Outcome<Reason<"offers not ended" | "number not withdrawn">>>;
 };

@@ -96,6 +96,15 @@ export function StatusRow({
         </Row>
       );
     }
+    case "photos missing": {
+      const words = t("newOffer.publish.status.photosMissing");
+      const note = t("newOffer.publish.status.photosMissingNote");
+      return (
+        <Row {...row} aria-label={`${words}. ${note}`} leading={<Icon name="time" size={18} colour="ink2" />}>
+          <RowText title={words} note={note} large={false} selected={selected} />
+        </Row>
+      );
+    }
     case "sent": {
       const words = t("newOffer.publish.status.sent");
       return (

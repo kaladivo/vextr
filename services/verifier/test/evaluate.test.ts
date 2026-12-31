@@ -52,7 +52,7 @@ test("blinding, noble's own proof check and finalizing give the attested hash", 
   const blindedInput = voprf.blind(input);
   const request: Batch = { scheme: "tel", blinded: [toBase64(blindedInput.blinded)] };
   const answer = await directory.evaluate(request, attestation, key);
-  expect(answer.remaining).toBe(999);
+  expect(answer.remaining).toBe(1000);
   const output = voprf.finalize(
     input,
     blindedInput.blind,
@@ -85,7 +85,7 @@ test("only its own attestations count", async () => {
   const key = newKey();
   const evaluate = (event: NostrEvent) => directory.evaluate(payload(1), event, key);
   const own = deriveIdentity(node.config.seed);
-  expect((await evaluate(forgeAttestation(own, key.pubkey, {}))).remaining).toBe(999);
+  expect((await evaluate(forgeAttestation(own, key.pubkey, {}))).remaining).toBe(1000);
   const foreign = [
     forgeAttestation(randomBytes(32), key.pubkey, {}),
     forgeAttestation(randomBytes(32), key.pubkey, { domain: "other.test" }),
@@ -113,7 +113,7 @@ test("who gets a number takes over its lookups and renewals from the former hold
     expect(await errorOf(renewal)).toBe("invalid_attestation");
     // The same number has one quota, so verifying again does not fill it up at once.
     const answer = await send({ ...payload(1), attestation: newer }, next);
-    expect((await answer.json()) as EvaluateResponse).toMatchObject({ remaining: 994 });
+    expect((await answer.json()) as EvaluateResponse).toMatchObject({ remaining: 995 });
   } finally {
     node.timeShift = 0;
   }
@@ -132,7 +132,7 @@ test("a signature is good for one request, one key and one use", async () => {
   await node.restart();
   expect(await errorOf(await sendAgain(body))).toBe("invalid_challenge");
   const { remaining } = await directory.evaluate(payload(1), attestation, key);
-  expect(remaining).toBe(997);
+  expect(remaining).toBe(998);
 });
 
 test("malformed batches are refused", async () => {
@@ -155,6 +155,7 @@ test("malformed batches are refused", async () => {
 
 test("the quota holds for parallel requests, other keys and restarts, and refills", async () => {
   const { directory, key, phone, attestation } = await verifiedUser();
+  await directory.evaluate(payload(1), attestation, key);
   const ask = () => directory.evaluate(payload(100), attestation, key);
   expect(await outcomes(Array.from({ length: 12 }, ask))).toEqual({ ok: 10, quota_exceeded: 2 });
   await node.restart();
@@ -189,21 +190,21 @@ test("repeating a batch within an hour is free, a refused batch costs nothing", 
   const broken = { ...batch, blinded: [...batch.blinded, invalid] };
   expect(await codeOf(directory.evaluate(broken, attestation, key))).toBe("invalid_request");
 
-  expect(await remaining(batch)).toBe(995);
-  expect(await remaining(batch)).toBe(995);
+  expect(await remaining(batch)).toBe(996);
+  expect(await remaining(batch)).toBe(996);
   await node.restart();
-  expect(await remaining(batch)).toBe(995);
-  expect(await remaining({ ...batch, scheme: "nostr" })).toBe(990);
-  expect(await remaining(payload(5))).toBe(985);
+  expect(await remaining(batch)).toBe(996);
+  expect(await remaining({ ...batch, scheme: "nostr" })).toBe(991);
+  expect(await remaining(payload(5))).toBe(986);
 
   const other = await verifiedUser();
-  expect((await directory.evaluate(batch, other.attestation, other.key)).remaining).toBe(995);
+  expect((await directory.evaluate(batch, other.attestation, other.key)).remaining).toBe(996);
 
   try {
     node.timeShift = HOUR;
     node.cleanUp();
     const answer = await send({ ...batch, attestation }, key);
-    expect((await answer.json()) as EvaluateResponse).toMatchObject({ remaining: 980 });
+    expect((await answer.json()) as EvaluateResponse).toMatchObject({ remaining: 981 });
   } finally {
     node.timeShift = 0;
   }

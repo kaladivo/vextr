@@ -1,5 +1,5 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
-import { MAX_TEXT, proveRequest } from "@vextr/core";
+import { isMutual, MAX_TEXT, proveRequest } from "@vextr/core";
 import { activeFilters, applyFilters, knownFilters, noFilters, type Filters } from "@/model/filters";
 import { crowdOf, toRows, type Crowd, type HiddenCircle, type HiddenOffer, type Market, type MarketEmpty, type MarketModel, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "@/model/market";
 import { fail, succeed } from "@/model/outcome";
@@ -10,7 +10,8 @@ import { rowId, type StoredRoute } from "../storage/tables";
 import type { ChatsView } from "./chats";
 import { circleOf, type OfferCards, type TheirOffer } from "./offerCards";
 
-const FIRST_LOAD = 15_000;
+/** Without anything new, for example because a relay is dead. */
+const LOADING_PAUSE = 15_000;
 const REFRESH = 10_000;
 
 export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: ChatsView) {
@@ -18,19 +19,22 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
   const { tables, settings, people, peopleByIdentifier } = state;
   const { visible, theirs, mine } = cards;
 
+  const isMyClub = (circle: string | null) => state.clubs.value.some((club) => state.clubCircle(club).key.pk === circle);
   const filters = computed((): Filters => {
     const saved = settings.local.get("filters");
-    return saved ? knownFilters(saved) : noFilters(preferencesOf(settings.shared.get("preferences")).currency);
+    return saved ? knownFilters({ ...saved, club: isMyClub(saved.club) ? saved.club : null }) : noFilters(preferencesOf(settings.shared.get("preferences")).currency);
   });
 
   /** Offers that came later wait until the user asks for them, so that the list does not jump. */
-  const shownUntil = signal(Number.POSITIVE_INFINITY);
+  const shownAt = signal(0);
   const isLoading = signal(true);
+  const isHeld = signal(false);
+  const shownUntil = computed(() => (isLoading.value && !isHeld.value ? Number.POSITIVE_INFINITY : shownAt.value));
   const isRefreshing = signal(false);
   const shown = computed(() => visible.value.filter(({ seenAt }) => seenAt <= shownUntil.value).map(({ card }) => card));
   const arrived = computed(() => visible.value.filter(({ seenAt, card }) => seenAt > shownUntil.value && card.status === "active").length);
   const showNew = () => {
-    shownUntil.value = Date.now();
+    shownAt.value = Date.now();
   };
 
   // Crowds
@@ -52,7 +56,8 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
     if (shown.value.some(({ status }) => status === "active")) return "all filtered";
     if (relays.isOffline.value) return "offline";
     if (isLoading.value) return "loading";
-    return people.value.some(({ friend, connects }) => friend || connects) || state.clubs.value.length > 0 ? "no offers" : "no people";
+    if (state.clubs.value.length > 0 || people.value.some(({ friend, connects }) => connects || (friend && isMutual(friend)))) return "no offers";
+    return people.value.some(({ friend }) => friend) ? "waiting for friends" : "no people";
   }
 
   const market = view((): Market => ({
@@ -60,6 +65,7 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
     count: matching.value.length,
     empty: matching.value.length === 0 ? emptyReason() : null,
     newOffers: arrived.value,
+    loading: isLoading.value && !relays.isOffline.value,
     refreshing: isRefreshing.value,
     active: activeFilters(filters.value),
   }));
@@ -126,7 +132,7 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
   const setup = view((): SetupCard | null => {
     const lookup = directories.lookup.value;
     if (lookup.state === "running" || lookup.state === "waiting") {
-      return { type: "lookup", done: lookup.done, total: lookup.total, isWaiting: lookup.state === "waiting" };
+      return { type: "lookup", state: lookup.state, done: lookup.done, total: lookup.total, moreAt: null };
     }
     const hasPeople = people.value.some(({ friend, connects }) => friend || connects);
     const [hasOffers, hasChats] = [mine.value.length > 0, tables.chat.rows().size > 0];
@@ -138,6 +144,9 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
     ];
     const dismissed = settings.local.get("dismissed") ?? [];
     const [due] = cardsDue.find(([type, isDue]) => isDue && !dismissed.includes(type)) ?? [];
+    if (lookup.state === "limit reached" && (!due || due === "first offer")) {
+      return { type: "lookup", state: lookup.state, done: lookup.done, total: lookup.total, moreAt: lookup.moreAt };
+    }
     return due ? { type: due } : null;
   });
 
@@ -158,6 +167,10 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
       });
     },
     showNew,
+    hold(next) {
+      if (next && shownUntil.peek() === Number.POSITIVE_INFINITY) showNew();
+      isHeld.value = next;
+    },
 
     useCrowd: (personId) => useValue(crowdOfPerson(personId)),
     useOffer: (id) => useValue(offerPage(id)),
@@ -210,23 +223,39 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
   return {
     model,
     arrived,
-    /** The first load goes straight to the list. */
+    /** The first load and a new circle go straight to the list. */
     start() {
-      shownUntil.value = Number.POSITIVE_INFINITY;
-      isLoading.value = true;
       let hasStopped = false;
-      void until(() => intake.isCaughtUp.value && offers.bodies.value.every(({ offer }) => offers.storedOf(offer) !== null), FIRST_LOAD).then(() => {
+      const isComplete = () =>
+        intake.isCaughtUp.value && intake.unreadCircles.value === 0 && offers.bodies.value.every(({ offer }) => offers.storedOf(offer) !== null);
+      const stored = () => tables._arrival.rows().size + tables._version.rows().size;
+      async function untilLoaded(): Promise<void> {
+        const before = stored();
+        if ((await until(isComplete, LOADING_PAUSE)) || hasStopped || stored() === before) return;
+        return untilLoaded();
+      }
+      async function load() {
+        isLoading.value = true;
+        await untilLoaded();
         if (hasStopped) return;
-        isLoading.value = false;
-        showNew();
-      });
-      const stop = effect(() => {
-        // An empty list has nothing that could jump.
-        if (!isLoading.value && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) showNew();
-      });
+        batch(() => {
+          if (!isHeld.peek()) showNew();
+          isLoading.value = false;
+        });
+      }
+      void load();
+      const stops = [
+        effect(() => {
+          if (intake.unreadCircles.value > 0 && !isLoading.peek()) void load();
+        }),
+        effect(() => {
+          // An empty list has nothing that could jump.
+          if (!isLoading.value && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) showNew();
+        }),
+      ];
       return () => {
         hasStopped = true;
-        stop();
+        for (const stop of stops) stop();
       };
     },
   };

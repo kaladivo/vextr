@@ -192,6 +192,8 @@ test("the highest number is the current proposal, whatever the clocks say", () =
   for (const order of permutations([late, early, rival])) {
     expect(state([request, accept, ...order]).trade?.id).toBe(lowest);
   }
+  // The one that lost is no line of the chat, where it could stand last.
+  expect(state([request, accept, early, rival]).timeline.filter(({ type }) => type === "proposed").map(({ message }) => message.id)).toEqual([lowest]);
 });
 
 test("values are due only after a yes to my own question", () => {

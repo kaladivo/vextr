@@ -51,7 +51,11 @@ function Content({ chatId, message, theirName, showsTime, maxWidth, actions }: O
 
   if (content.type === "event") {
     const isDone = content.event === "agreed" ? content.isCurrent : content.event !== "proposed";
-    return <SystemLine done={isDone}>{eventWords(i18n, content, mine)}</SystemLine>;
+    return (
+      <SystemLine done={isDone} delivery={delivery} onRetry={() => model.chats.retry(chatId, id)}>
+        {eventWords(i18n, content, mine)}
+      </SystemLine>
+    );
   }
 
   const isDeleted = content.type === "deleted";

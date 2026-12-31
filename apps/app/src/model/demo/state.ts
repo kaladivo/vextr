@@ -29,7 +29,7 @@ export type StoredMyOffer = Omit<MyOfferCard, "newRequests" | "publishing" | "au
   readonly publishing: Publishing;
 };
 
-export type StoredChat = Omit<Chat, "next" | "safety"> & {
+export type StoredChat = Omit<Chat, "next" | "safety" | "unsent"> & {
   readonly messages: readonly MessageRow[];
 };
 

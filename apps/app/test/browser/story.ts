@@ -52,6 +52,16 @@ async function saveRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   return asked;
 }
 
+/** Whoever resumes an offer that goes to nobody is asked who gets it, and saving the answer resumes it. */
+async function resumeForFriends({ page }: BrowserPerson, id: string) {
+  await page.goto(new URL(`/my-offer/${id}`, page.url()).href);
+  const resume = page.getByRole("button", { name: "Obnovit", exact: true });
+  await resume.click();
+  await page.getByRole("radio", { name: /^Kamarádi,/ }).click();
+  await resume.click();
+  await page.getByRole("button", { name: "Pozastavit", exact: true }).waitFor();
+}
+
 /** On a phone the chat hides the list it was opened from. Gives the colour of the list, and the one of the page. */
 async function goDarkInChat({ page }: BrowserPerson) {
   const size = page.viewportSize();
@@ -165,6 +175,21 @@ try {
     return page.state === "ready" && page.chat.trade.state === "agreed";
   }, chat);
   step("trade agreed");
+
+  const club = await ben.act((model) => model.clubs.create("Kolaři"));
+  await ben.act((model, value) => model.drafts.change("new", value), { ...offer, title: "Helma", audience: { to: null, clubs: [club.ok ? club.value : ""] } });
+  const helmet = await ben.act((model) => model.drafts.publish("new"));
+  if (!club.ok || !helmet.ok) throw new Error("no offer for the club");
+  await ben.act((model, id) => model.clubs.leave(id), club.value);
+  // A browser loses what was written in the last moment before a page closes.
+  await Bun.sleep(1000);
+  await resumeForFriends(ben, helmet.value);
+  await ana.until("the offer for friends", (model) => model.market.useMarket().rows.length === 2);
+  await ben.load();
+  await ben.until("his offer after a reload", (model, id) => model.offers.useMyOffer(id).state === "ready", helmet.value);
+  await ben.act((model, id) => model.offers.end(id), helmet.value);
+  await ana.until("only her own offer", (model) => model.market.useMarket().rows.length === 1);
+  step("Ben left the club that his offer was for, and resumed it for his friends");
 
   await Promise.all([ana.act((model) => model.account.setName("Ana")), cyril.act((model) => model.account.setName("Cyril"))]);
   await Promise.all([ana, cyril].map(async (person) => person.act((model, value) => model.account.setPhoto(value), await takePicture(person))));

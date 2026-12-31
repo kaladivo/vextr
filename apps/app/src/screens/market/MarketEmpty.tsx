@@ -29,6 +29,7 @@ const onlySearches = (active: readonly ActiveFilter[]) => active.every(({ type }
 
 const copies = {
   "no people": "noPeople",
+  "waiting for friends": "waiting",
   "no offers": "noOffers",
   "all filtered": "allFiltered",
   offline: "offline",
@@ -60,6 +61,7 @@ export function MarketEmpty({
   const copy = foundNothing ? "nothingFound" : copies[reason];
   const act = {
     "no people": () => router.push("/bring/qr"),
+    "waiting for friends": () => router.push("/bring/qr"),
     "no offers": () => router.push("/new-offer"),
     "all filtered": () =>
       model.market.setFilters(foundNothing ? { ...filters, search: "" } : noFilters(filters.price.currency)),
@@ -101,7 +103,7 @@ export function MarketEmpty({
         </View>
       )}
       {reason === "no people" && <Stall scene="empty" />}
-      {!hasRail && (reason === "no offers" || reason === "all filtered") && <Crowd picture="two" height={190} />}
+      {!hasRail && (reason === "no offers" || reason === "waiting for friends" || reason === "all filtered") && <Crowd picture="two" height={190} />}
       {!hasRail && reason === "offline" && <Crowd picture="alone" height={190} />}
       <View style={styles.words}>
         <Text variant={isLoading ? "heading" : "empty"}>{t(`market.empty.${copy}.title`)}</Text>

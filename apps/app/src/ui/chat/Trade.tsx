@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
+import type { Delivery } from "@/model/chats";
 import type { TradeTerm } from "@/model/trade";
 import { Button } from "../Button";
 import { Icon, type IconName } from "../Icon";
@@ -13,6 +14,7 @@ import { radius, useColours, useTextScale } from "../theme";
 import { Tile } from "../Tile";
 import { Touch } from "../Touch";
 import { useIsSettled } from "../useIsSettled";
+import { deliveryWords } from "./Bubble";
 
 export type TradeState = "nothingYet" | "theyProposed" | "youProposed" | "agreed" | "changed" | "done";
 
@@ -40,9 +42,20 @@ const icons: Readonly<Record<TradeTerm, IconName>> = {
 
 const appearing = FadeIn.duration(160);
 
-function StateLine({ state }: { readonly state: TradeState }) {
-  const { t } = useI18n();
-  const text = t(`chats.trade.states.${state}`);
+/** `unsent`: what I last did has not left this device, so nothing is agreed yet. */
+function StateLine({ state, unsent }: { readonly state: TradeState; readonly unsent: Delivery | null }) {
+  const i18n = useI18n();
+  const text = i18n.t(`chats.trade.states.${state}`);
+  const waiting = deliveryWords(i18n, unsent);
+  if (waiting !== undefined)
+    return (
+      <View style={styles.state}>
+        <Icon name="time" size={14} colour="ink2" />
+        <Text variant="meta" colour="ink2" style={styles.shrink}>
+          {waiting}
+        </Text>
+      </View>
+    );
   if (state === "agreed" || state === "done")
     return (
       <Animated.View entering={appearing} style={styles.state}>
@@ -165,6 +178,7 @@ export function RevealRow({
 
 type TradeSummaryProps = {
   readonly state: TradeState;
+  readonly unsent?: Delivery | null;
   readonly lines: readonly TermLine[];
   /** "Agree to 10 000 Kč, Mon 4 Jan, 17:30" */
   readonly agreeLabel: string;
@@ -214,6 +228,7 @@ const explanations = {
 /** The trade as one row of a Joined group. */
 export function TradeSummary({
   state,
+  unsent = null,
   lines,
   agreeLabel,
   onAgree,
@@ -239,7 +254,7 @@ export function TradeSummary({
   );
   const agree = (
     <>
-      <Button small grow label={agreeLabel} onPress={settled(onAgree)} />
+      <Button small grow label={agreeLabel} onPress={onAgree} />
       {keep}
       {suggest}
     </>
@@ -294,7 +309,7 @@ export function TradeSummary({
         <View style={styles.head}>
           <Title />
           <View style={styles.opens}>
-            {!isEmpty && <StateLine state={state} />}
+            {!isEmpty && <StateLine state={state} unsent={unsent} />}
             {arrow}
           </View>
         </View>
@@ -328,11 +343,13 @@ function TradeTile({ children }: { readonly children: ReactNode }) {
 /** The short form of the block: the word Trade, what changed, and Review. It has no Agree, because it does not show all the terms. */
 export function TradeStrip({
   state,
+  unsent = null,
   changed,
   canWait = false,
   onReview,
 }: {
   readonly state: TradeState;
+  readonly unsent?: Delivery | null;
   /** The labels of the terms that changed, for example "Time". */
   readonly changed: readonly string[];
   /** Something else in this chat waits for an answer first. */
@@ -355,7 +372,7 @@ export function TradeStrip({
             </Text>
           </View>
         ) : (
-          state !== "nothingYet" && <StateLine state={state} />
+          state !== "nothingYet" && <StateLine state={state} unsent={unsent} />
         )}
       </View>
       <View style={styles.stripButton}>
