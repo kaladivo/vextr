@@ -1539,6 +1539,7 @@ export const en = {
         confirm: "Remove",
       },
       block: "Block",
+      namesake: "{name} is among your friends more than once. If it is the same person, remove or block the other entries too.",
       blockConfirm: {
         title: "Block {name}?",
         body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Offers can still pass through a shared contact.",

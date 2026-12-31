@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Friend, type FriendSource, model, useFriend } from "@/model";
+import { type Friend, type FriendSource, model, useFriend, useFriends } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
@@ -68,11 +68,17 @@ function LeaveOut({ friend: { id, leftOut } }: { readonly friend: Friend }) {
   );
 }
 
+const isSameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 function Leaving({ friend: { id, name } }: { readonly friend: Friend }) {
   const { t } = useI18n();
   const router = useRouter();
   const { isWide } = useRoom();
   const [asks, setAsks] = useState<"remove" | "block" | null>(null);
+  // Nothing ties a friend from a link to a saved number, so one person can be here twice.
+  const hasNamesake = useFriends(name).some((other) => other.id !== id && isSameName(other.name, name));
+  const bodyOf = (question: "removeConfirm" | "blockConfirm") =>
+    [t(`people.friendDetail.${question}.body`, { name }), hasNamesake && t("people.friendDetail.namesake", { name })].filter(Boolean).join("\n\n");
   const small = isWide && { small: true, grow: true };
   const act = (action: (id: string) => void) => () => {
     router.dismissTo("/people");
@@ -94,7 +100,7 @@ function Leaving({ friend: { id, name } }: { readonly friend: Friend }) {
         open={asks === "remove"}
         onClose={() => setAsks(null)}
         title={t("people.friendDetail.removeConfirm.title", { name })}
-        body={t("people.friendDetail.removeConfirm.body", { name })}
+        body={bodyOf("removeConfirm")}
         confirm={t("people.friendDetail.removeConfirm.confirm")}
         danger
         onConfirm={act(model.people.remove)}
@@ -103,7 +109,7 @@ function Leaving({ friend: { id, name } }: { readonly friend: Friend }) {
         open={asks === "block"}
         onClose={() => setAsks(null)}
         title={t("people.friendDetail.blockConfirm.title", { name })}
-        body={t("people.friendDetail.blockConfirm.body", { name })}
+        body={bodyOf("blockConfirm")}
         confirm={t("people.friendDetail.blockConfirm.confirm")}
         danger
         onConfirm={act(model.people.block)}

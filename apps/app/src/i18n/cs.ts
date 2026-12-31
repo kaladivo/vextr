@@ -1589,6 +1589,7 @@ export const cs: Copy = {
         confirm: "Odebrat",
       },
       block: "Zablokovat",
+      namesake: "{name} je mezi tvými kamarády víckrát. Pokud je to tentýž člověk, odeber nebo zablokuj i další záznamy.",
       blockConfirm: {
         title: "{name}: zablokovat?",
         body: "{name} zmizí z tvých kamarádů a nepropojí se s tebou, dokud blokování nezrušíš v záložce Lidé. Nabídky ale pořád můžou projít přes společný kontakt.",
