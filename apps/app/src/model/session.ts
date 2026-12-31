@@ -20,19 +20,12 @@ export type RestoreStep =
   /** After `startFresh`, because blocks and left out contacts are lost. Use the contact picker, then `finishReview` and `finishRestore`. */
   | { readonly type: "review contacts" };
 
-export type PhraseFailure =
-  | { readonly reason: "wrong count"; readonly count: number }
-  /** The first word that is not in the list. */
-  | { readonly reason: "unknown word"; readonly word: string }
-  /** All words exist, but not together in this order. */
-  | Reason<"wrong words">;
-
 export type SessionModel = {
   useSession(): Session;
   /** Makes an account without asking for anything. */
   lookAround(): void;
   /** Accepts any spacing and letter case. */
-  restore(phrase: string): Promise<Outcome<PhraseFailure>>;
+  restore(recoveryKey: string): Promise<Outcome<Reason<"invalid">>>;
   keepWaiting(): void;
   startFresh(): void;
   finishRestore(): void;

@@ -73,7 +73,7 @@ export type Page<Name extends string, Value> =
   { readonly state: "loading" | "gone" } | ({ readonly state: "ready" } & { readonly [name in Name]: Value });
 
 export type SetupCard =
-  | { readonly type: "bring people" | "recovery phrase" | "notifications" | "first offer" }
+  | { readonly type: "bring people" | "recovery key" | "notifications" | "first offer" }
   | { readonly type: "lookup"; readonly done: number; readonly total: number; readonly isWaiting: boolean };
 
 export type HiddenCircle = { readonly connection: Connection; readonly offers: number };

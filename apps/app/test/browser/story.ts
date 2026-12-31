@@ -30,11 +30,11 @@ async function takePicture({ page }: BrowserPerson) {
   });
 }
 
-/** The page with the 12 words, as somebody uses it. Gives what a password manager can read. */
-async function saveWords({ page }: BrowserPerson) {
-  await page.goto(new URL("/account/phrase", page.url()).href);
+/** The page with the recovery key, as somebody uses it. Gives what a password manager can read. */
+async function saveRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
+  await page.goto(new URL("/account/recovery-key", page.url()).href);
   const press = (name: string) => page.getByRole("button", { name }).click();
-  await press("Ukázat slova");
+  await page.getByText(recoveryKey, { exact: true }).waitFor();
   await press("Kopírovat");
   await page.getByRole("button", { name: "Zkopírováno" }).waitFor();
   const entry = page.evaluate(
@@ -50,6 +50,18 @@ async function saveWords({ page }: BrowserPerson) {
   await press("Mám uloženo");
   await page.waitForURL("**/account");
   return asked;
+}
+
+/** A wrong one first, then the right one as somebody may have written it down. */
+async function typeRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
+  await page.goto(new URL("/restore", page.url()).href);
+  const field = page.getByLabel("Obnovovací klíč");
+  await field.fill(recoveryKey.slice(0, -1));
+  await field.press("Enter");
+  await page.getByRole("alert").waitFor();
+  await field.fill(` ${recoveryKey.toUpperCase()} `);
+  await field.press("Enter");
+  await page.waitForURL("**/restore/progress");
 }
 
 try {
@@ -143,31 +155,34 @@ try {
   await ana.until("the chat after a reload", (model, value) => model.chats.useMessages(value.chat).length >= value.count, { chat, count: messages.length });
   step("Ana reloaded the page, everything is there");
 
-  const phrase = await ana.act((model) => model.account.readPhrase());
-  if (!phrase.ok) throw new Error(phrase.reason);
-  const words = phrase.value.join(" ");
-  expect(await saveWords(ana)).toEqual({ entry: [expect.stringMatching(/^Vextr [0-9A-F]{4}$/), words], path: "/account/phrase", forms: 0 });
+  const recoveryKey = await ana.until("the recovery key", (model) => model.account.useRecoveryKey());
+  expect(await saveRecoveryKey(ana, recoveryKey)).toEqual({
+    entry: [expect.stringMatching(/^Vextr [0-9A-F]{4}$/), recoveryKey],
+    path: "/account/recovery-key",
+    forms: 0,
+  });
   // WebKit loses what was written in the last moment before a page closes.
   await Bun.sleep(1000);
   await ana.load();
-  await ana.until("the saved words", (model) => model.account.useBackedUp());
-  step("Ana copied her words, asked the browser to save them and said that she has them");
+  await ana.until("the saved recovery key", (model) => model.account.useBackedUp());
+  step("Ana copied her recovery key, asked the browser to save it and said that she has it");
 
   const second = await web.open("second");
   await second.until("no account", (model) => model.session.useSession().state === "none");
-  await second.act((model, typed) => model.session.restore(typed), phrase.value.map((word, i) => `${i + 1}. ${word.toUpperCase()}`).join("\n"));
-  const found = await second.until("the account", (model) => {
-    const session = model.session.useSession();
-    return session.state === "restoring" && session.step.type !== "searching" && session.step;
-  }, undefined, 30_000);
-  expect(found).toEqual({ type: "found", friends: 1, offers: 1, chats: 1 });
-  await second.act((model) => model.session.finishRestore());
+  await typeRecoveryKey(second, recoveryKey);
+  for (const found of ["1 kamarád", "1 nabídka", "1 chat"]) await second.page.getByText(found, { exact: true }).waitFor({ timeout: 30_000 });
+  await second.page.getByRole("button", { name: "Otevřít trh" }).click();
+  await second.page.waitForURL("**/market");
+  // WebKit loses what was written in the last moment before a page closes.
+  await Bun.sleep(1000);
+  await second.load();
+  await second.until("the account", (model) => model.session.useSession().state === "ready");
   await second.until("the messages", (model, value) => model.chats.useMessages(value.chat).length >= value.count, { chat, count: messages.length });
   await ben.until("still one offer", (model) => model.market.useMarket().rows.length === 1);
   await second.act((model, id) => model.chats.sendText(id, "Píšu z notebooku", null), chat);
   for (const person of [ana, cyril])
     await person.until("the message of the second device", (model, id) => model.chats.useMessages(id).some(({ content }) => content.type === "text" && content.text === "Píšu z notebooku"), chat);
-  step("a second device was restored from the 12 words and both devices work");
+  step("a second device was restored from the recovery key and both devices work");
 
   for (const person of [ana, ben, cyril, second]) if (person.errors.length > 0) console.log(person.name, "errors:", person.errors);
   process.exitCode = 0;

@@ -110,7 +110,7 @@ export const en = {
     },
     lostPhone: {
       question: "What if I lose my phone?",
-      answer: "Your 12 recovery words bring back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Save the 12 words in a password manager when Vextr reminds you. Without them, nobody can recover your account.",
+      answer: "Your recovery key brings back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Save your recovery key in a password manager when Vextr reminds you. Without it, nobody can recover your account.",
     },
     apps: {
       question: "Is there an iPhone or Android app?",
@@ -192,13 +192,13 @@ export const en = {
       cannot: "Cannot see",
       device: {
         title: "Your device",
-        holds: "Your 12 recovery words, keys, contacts, offers, chats, and settings.",
+        holds: "Your recovery key, contacts, offers, chats, and settings.",
         sees: "Everything in your account.",
         cannot: "Who is behind an offer before you both reveal.",
       },
       sync: {
         title: "Sync servers, Evolu",
-        holds: "Encrypted copies of your contacts, offers, chats, and settings. Only your 12 words open them.",
+        holds: "Encrypted copies of your contacts, offers, chats, and settings. Only your recovery key opens them.",
         sees: "Your internet address, when you sync, and rough data size.",
         cannot: "Any name, phone number, message, or offer.",
       },
@@ -256,7 +256,7 @@ export const en = {
     standards: {
       title: "Open standards, open source",
       nostr: "Offers, chats, and friend messages travel as NIP-59 gift wraps with NIP-44 encryption. Offers use NIP-99 with NIP-69 tags for bitcoin, chats use NIP-17, signers NIP-07 and NIP-46.",
-      evolu: "A local database on your device, and end-to-end encrypted sync with a key from your 12 BIP-39 words.",
+      evolu: "A local database on your device, and end-to-end encrypted sync derived from your recovery key.",
       blossom: "Storage for photos, encrypted with AES-256-GCM on your device before upload.",
       voprf: "Blinded lookups by RFC 9497 for discovery hashes and the two halves of each circle key.",
       sameServers: "People find each other only when they use the same verifier, and through saved numbers only with the same directories, too.",

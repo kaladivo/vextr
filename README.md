@@ -70,7 +70,7 @@ bun run preview:web
 
 ## How it works
 
-- Your account is 12 words. All keys of the app come from them. None comes from your nostr identity, and you only need one if you want to add people you follow or have in a private contact list, such as the one of Linky.
+- Your account is one recovery key, which looks like `vextr1…`. All keys of the app come from it. None comes from your nostr identity, and you only need one if you want to add people you follow or have in a private contact list, such as the one of Linky.
 - Offers, requests and chats are NIP-59 gift wraps. A relay sees the key a message is for, but the message does not say who wrote it. The relay also sees IP addresses and which keys one connection asks for.
 - Every offer has its own key. So does every request you send.
 - An offer goes to a set of circles, each with its own key. Your friends share one with you. Everyone who confirmed their own number and saved the same contact can find the circle of that contact. A club has one, too, and its link is the invitation.

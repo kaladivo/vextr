@@ -112,7 +112,7 @@ export const cs: Texts = {
     },
     lostPhone: {
       question: "Co když ztratím telefon?",
-      answer: "Tvých 12 obnovovacích slov vrátí účet v novém zařízení. Kamarádi, nabídky a chaty se obnoví jen do té míry, jak se stihly synchronizovat. Ulož si těch 12 slov do správce hesel, až ti to Vextr připomene. Bez nich účet nikdo neobnoví.",
+      answer: "Tvůj obnovovací klíč vrátí účet v novém zařízení. Kamarádi, nabídky a chaty se obnoví jen do té míry, jak se stihly synchronizovat. Ulož si obnovovací klíč do správce hesel, až ti to Vextr připomene. Bez něj účet nikdo neobnoví.",
     },
     apps: {
       question: "Existuje aplikace pro iPhone nebo Android?",
@@ -194,13 +194,13 @@ export const cs: Texts = {
       cannot: "Nevidí",
       device: {
         title: "Tvoje zařízení",
-        holds: "Tvých 12 obnovovacích slov, klíče, kontakty, nabídky, chaty a nastavení.",
+        holds: "Tvůj obnovovací klíč, kontakty, nabídky, chaty a nastavení.",
         sees: "Všechno v tvém účtu.",
         cannot: "Kdo stojí za nabídkou před společným odhalením.",
       },
       sync: {
         title: "Synchronizační servery, Evolu",
-        holds: "Zašifrované kopie kontaktů, nabídek, chatů a nastavení. Otevře je jen tvých 12 slov.",
+        holds: "Zašifrované kopie kontaktů, nabídek, chatů a nastavení. Otevře je jen tvůj obnovovací klíč.",
         sees: "Tvoji internetovou adresu, čas synchronizace a přibližnou velikost dat.",
         cannot: "Žádné jméno, telefonní číslo, zprávu ani nabídku.",
       },
@@ -258,7 +258,7 @@ export const cs: Texts = {
     standards: {
       title: "Otevřené standardy, otevřený kód",
       nostr: "Nabídky, chaty i zprávy mezi kamarády chodí jako NIP-59 gift wrapy s šifrováním NIP-44. Nabídky používají NIP-99 s tagy NIP-69 pro bitcoin, chaty NIP-17, podepisovače NIP-07 a NIP-46.",
-      evolu: "Místní databáze v zařízení a koncově šifrovaná synchronizace s klíčem z tvých 12 slov BIP-39.",
+      evolu: "Místní databáze v zařízení a koncově šifrovaná synchronizace odvozená z tvého obnovovacího klíče.",
       blossom: "Úložiště fotek, které se před nahráním zašifrují v zařízení pomocí AES-256-GCM.",
       voprf: "Zaslepené dotazy podle RFC 9497 pro dohledávací hashe a obě půlky klíče okruhu.",
       sameServers: "Lidé se navzájem najdou, jen když používají stejný ověřovač, a přes uložená čísla jen se stejnými adresáři.",

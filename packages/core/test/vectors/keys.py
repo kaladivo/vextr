@@ -22,6 +22,13 @@ def hkdf(ikm,info):return H(H(b"vextr/v1",ikm),info.encode()+b"\x01")
 pk=lambda sk:mul(int.from_bytes(sk,'big'))[0].to_bytes(32,'big').hex()
 def key(s,l):
   sk=hkdf(s,l);assert 0<int.from_bytes(sk,'big')<N;return {"label":l,"secretKey":sk.hex(),"publicKey":pk(sk)}
+def bech32(prefix,data):
+  c="qpzry9x8gf2tvdw0s3jn54khce6mua7l";n=len(data)*8;p=-n%5;v=int.from_bytes(data,'big')<<p
+  words=[v>>i&31 for i in range(n+p-5,-1,-5)];r=1
+  for w in [ord(x)>>5 for x in prefix]+[0]+[ord(x)&31 for x in prefix]+words+[0]*6:
+    t=r>>25;r=(r&0x1ffffff)<<5^w
+    for i,k in enumerate([0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3]):r^=k if t>>i&1 else 0
+  return prefix+"1"+"".join(c[w] for w in words+[(r^1)>>i&31 for i in range(25,-1,-5)])
 root=bytes(range(16));e="00112233445566778899aabbccddeeff";o="ffeeddccbbaa99887766554433221100";g="0123456789abcdef0123456789abcdef"
 offer=key(root,"offer/"+o)
 labels=["discovery/tel:+420777123456","discovery/nostr:"+"ab"*32,"discovery/qr","mailbox/"+e,"offer/"+o,"body/"+o+"/"+g,"request/"+offer["publicKey"]]
@@ -32,7 +39,7 @@ seed=hkdf(root,"circle/"+e);m=key(root,"mailbox/"+e);fs=hkdf(seed,"circle/"+m["p
 da,db=key(root,"discovery/qr"),key(bytes(16),"discovery/qr");n=lambda k:int.from_bytes(bytes.fromhex(k["secretKey"]),'big')
 shared=H(b"nip44-v2",mul(n(m)*n(db)%N)[0].to_bytes(32,'big'))
 h=bytes.fromhex
-json.dump({"root":root.hex(),"evolu":hkdf(root,"evolu").hex(),"keys":[key(root,l) for l in labels],
+json.dump({"root":root.hex(),"recoveryKey":bech32("vextr",root),"evolu":hkdf(root,"evolu").hex(),"keys":[key(root,l) for l in labels],
 "contactCircle":{"outputs":[o1.hex(),o2.hex()],"secret":kx.hex(),"publicKey":ck["publicKey"],"macKey":mk.hex(),
  "pointerMac":H(mk,h(offer["publicKey"])+h(body["publicKey"])+h(ck["publicKey"])+b"contact").hex(),
  "requestMac":H(mk,h(offer["publicKey"])+h(req["publicKey"])+h(ck["publicKey"])).hex()},

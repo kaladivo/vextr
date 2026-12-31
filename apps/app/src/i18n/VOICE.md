@@ -22,11 +22,11 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
    - Good: `That code expired. Request a new code.`
    - Bad: `OTP verification failed (error 400).`
 
-5. **Serious on money and safety, light elsewhere.** Drop all jokes near funds, recovery words, or meeting people. Elsewhere, a warm line is welcome sparingly.
+5. **Serious on money and safety, light elsewhere.** Drop all jokes near funds, recovery keys, or meeting people. Elsewhere, a warm line is welcome sparingly.
    - Good: `Meet in a busy public place during daylight.`
    - Bad: `Don't get rugged at the coffee shop.`
 
-6. **No jargon on main screens.** Use "relay", "verifier", "directory", "key", and "Nostr" only where the user chose them (Nostr setup, Network settings, privacy details).
+6. **No jargon on main screens.** Use "relay", "verifier", "directory", "key" (except "recovery key"), and "Nostr" only where the user chose them (Nostr setup, Network settings, privacy details).
    - Good: `Some servers did not answer. Retrying.`
    - Bad: `Gift-wrap publish failed on 2 relays.`
 
@@ -46,7 +46,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
 - **Verifier**: the server that confirms phone numbers and Nostr accounts. Use where a person confirms a number, in Network settings and privacy details.
 - **Directory**: a server that holds one part of the secret of contact circles and blind-checks contacts. It never gets a number. Use in Network settings and privacy details.
 - **Relay**: a server that carries encrypted offers, messages, or sync data. Use in Network settings and privacy details.
-- **Recovery phrase**: the 12 words that restore an account. "12 words" works in short prompts. People save them, best in a password manager.
+- **Recovery key**: the 38-character string starting with `vextr1` that restores an account. People save it in a password manager as their Vextr password. Czech: "obnovovací klíč", Slovak: "obnovovací kľúč". Never confuse it with an nsec or with the words that protect bitcoin.
 - **Reveal**: the mutual exchange of chosen identity fields inside a chat.
 
 **Words we never use:** counterparty, trustless, anonymous (as a blanket guarantee), delete forever, vouch, KYC, onboarding, wallet, seed phrase, crypto, blockchain, user (say "person" or "someone"), or outside project and company names other than Prelude and Linky.

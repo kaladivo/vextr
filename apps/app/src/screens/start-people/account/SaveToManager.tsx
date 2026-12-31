@@ -6,13 +6,13 @@ import { Button } from "@/ui/Button";
 import { InfoRow } from "@/ui/Notes";
 import { entryName } from "../parts/entryName";
 
-type Props = { readonly words: readonly string[] };
+type Props = { readonly recoveryKey: string };
 
 /**
- * Browsers and extensions offer to save a form that is sent and then goes away. The words are in it only for that
- * moment, and nothing is sent. Nobody tells the page whether they were saved.
+ * Browsers and extensions offer to save a form that is sent and then goes away. The key is in it only for that
+ * moment, and nothing is sent. Nobody tells the page whether it was saved.
  */
-function SaveButton({ words }: Props) {
+function SaveButton({ recoveryKey }: Props) {
   const { t } = useI18n();
   const [isAsked, setIsAsked] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -22,7 +22,7 @@ function SaveButton({ words }: Props) {
   const ask = () => {
     // The form is back for whoever asks again.
     flushSync(() => setIsAsked(false));
-    for (const [input, value] of [[username.current, entryName(words)], [password.current, words.join(" ")]] as const) {
+    for (const [input, value] of [[username.current, entryName(recoveryKey)], [password.current, recoveryKey]] as const) {
       if (!input) return;
       input.value = value;
       // Extensions keep only what was typed.
@@ -30,7 +30,7 @@ function SaveButton({ words }: Props) {
     }
     form.current?.requestSubmit();
     flushSync(() => setIsAsked(true));
-    // Chromium waits for a new page. This is the same one, and its address stays without the words.
+    // Chromium waits for a new page. This is the same one, and its address stays without the key.
     window.history.replaceState(window.history.state, "");
   };
 

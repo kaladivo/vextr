@@ -144,27 +144,18 @@ export const cs: Copy = {
     restore: {
       title: "Obnovit účet",
       body:
-        "Zadej svých 12 slov pro Vextr, nebo je nech vyplnit správcem hesel. Slova, která chrání tvoje bitcoiny, sem nikdy nepiš.",
-      label: "Obnovovací fráze",
-      placeholder: "12 slov oddělených mezerou",
+        "Vlož svůj obnovovací klíč pro Vextr, nebo ho nech vyplnit správcem hesel. Klíč nsec ani slova, která chrání tvoje bitcoiny, sem nepatří.",
+      label: "Obnovovací klíč",
+      placeholder: "vextr1...",
       helper: "Dokud se nenačtou tvoje uložená data, nic se nikam neposílá.",
       lostDevice: "Na ztraceném zařízení účet zůstává. Vextr ho na dálku odhlásit neumí.",
-      wordCount: "{count} z 12 slov",
       show: "Ukázat",
       hide: "Skrýt",
       paste: "Vložit",
       submit: "Obnovit",
       errors: {
-        wrongCount: {
-          one: "Zadej všech 12 slov. Zatím máš {count} slovo.",
-          few: "Zadej všech 12 slov. Zatím máš {count} slova.",
-          many: "Zadej všech 12 slov. Zatím máš {count} slova.",
-          other: "Zadej všech 12 slov. Zatím máš {count} slov.",
-        },
-        wrongWords:
-          "Tahle slova netvoří platnou obnovovací frázi. Zkontroluj překlepy a pořadí, pak to zkus znovu.",
-        wordNotInList:
-          "Slovo \"{word}\" není v seznamu obnovovacích slov. Zkontroluj pravopis a zkus to znovu.",
+        invalid:
+          "Tohle není platný obnovovací klíč. Zkontroluj, že máš vložený celý klíč začínající na vextr1 bez překlepů, a zkus to znovu.",
       },
     },
     loading: {
@@ -195,7 +186,7 @@ export const cs: Copy = {
       },
       nothingFound: {
         title: "Zatím nic nenalezeno",
-        body: "Synchronizační servery pro tahle slova zatím nic nenašly. Pokud Vextr používáš jinde, zkus ještě počkat. Začátek načisto neobnoví staré nabídky, chaty, kluby, blokování ani vynechané kontakty a staré nabídky můžou zůstat viditelné až 14 dní bez odpovědi.",
+        body: "Synchronizační servery pro tenhle obnovovací klíč zatím nic nenašly. Pokud Vextr používáš jinde, zkus ještě počkat. Začátek načisto neobnoví staré nabídky, chaty, kluby, blokování ani vynechané kontakty a staré nabídky můžou zůstat viditelné až 14 dní bez odpovědi.",
         keepWaiting: "Počkat déle",
         startFresh: "Začít načisto",
       },
@@ -766,10 +757,10 @@ export const cs: Copy = {
         body: "Přidej lidi přes QR kód nebo odkaz, vstup do klubu, nebo propoj kontakty z telefonu, ať máš bohatší trh.",
         action: "Přidat lidi",
       },
-      recoveryPhrase: {
-        title: "Ulož si svých 12 slov",
-        body: "Ulož si je do správce hesel, ať o účet nepřijdeš, kdyby se něco stalo s tímhle zařízením.",
-        action: "Uložit slova",
+      recoveryKey: {
+        title: "Ulož si obnovovací klíč",
+        body: "Ulož si ho do správce hesel, ať o účet nepřijdeš, kdyby se něco stalo s tímhle zařízením.",
+        action: "Uložit klíč",
       },
       notifications: {
         title: "Zapni si oznámení",
@@ -1643,16 +1634,15 @@ export const cs: Copy = {
       },
     },
     recovery: {
-      title: "Obnovovací fráze",
+      title: "Obnovovací klíč",
       backedUp: "Uloženo",
       notBackedUp: "Neuloženo",
-      introTitle: "Ulož si svých 12 slov",
+      introTitle: "Ulož si obnovovací klíč",
       introBody:
-        "Ulož si těch 12 slov do správce hesel nebo na jiné bezpečné místo. Nikdo je za tebe neumí resetovat a kdokoliv je má, má i tvůj účet.",
-      showWords: "Ukázat slova",
+        "Ulož si tenhle klíč do správce hesel jako heslo pro Vextr. Nikdo ho neumí resetovat a kdokoliv ho má, má i tvůj účet.",
       saveToManager: "Uložit do správce hesel",
       managerPrompted:
-        "Prohlížeč dostal žádost o uložení. Potvrď jeho výzvu. Pokud se žádná neobjevila, zkopíruj si slova ručně.",
+        "Prohlížeč dostal žádost o uložení. Potvrď jeho výzvu, nebo si klíč zkopíruj ručně.",
       savedConfirm: "Mám uloženo",
     },
     notifications: {
@@ -1810,7 +1800,7 @@ export const cs: Copy = {
         },
         recovery: {
           title: "Jak funguje obnova",
-          body: "Tvých 12 slov obnoví účet a tvoje kamarády, nabídky i chaty do té míry, jak se stihly synchronizovat. Ulož si je do správce hesel. Nikdo je neumí resetovat a kdokoliv je má, má i tvůj účet.",
+          body: "Tvůj obnovovací klíč obnoví účet a tvoje kamarády, nabídky i chaty do té míry, jak se stihly synchronizovat. Ulož si ho do správce hesel. Nikdo ho neumí resetovat a kdokoliv ho má, má i tvůj účet.",
         },
       },
       privacyTitle: "Soukromí",
@@ -1847,7 +1837,7 @@ export const cs: Copy = {
         },
         sync: {
           title: "Synchronizační relaye",
-          body: "Tvoje kontakty, chaty, nabídky a nastavení se před synchronizací zašifrují tvými 12 obnovovacími slovy. Synchronizační relaye obsah nikdy nevidí, jen tvoji IP adresu, časování a přibližnou velikost dat.",
+          body: "Tvoje kontakty, chaty, nabídky a nastavení se před synchronizací zašifrují tvým obnovovacím klíčem. Synchronizační relaye obsah nikdy nevidí, jen tvoji IP adresu, časování a přibližnou velikost dat.",
         },
       },
       version: "Verze {version}",
@@ -1863,7 +1853,7 @@ export const cs: Copy = {
       action: "Smazat účet",
       confirmTitle: "Smazat tvůj účet?",
       confirmBody:
-        "Tím ukončíš aktivní nabídky, zrušíš potvrzení svého čísla a identity Nostr a smažeš data z tohoto zařízení. Nelze ale zaručit smazání kopií, které už jsou na serverech nebo v zařízeních jiných lidí. Bez svých 12 slov účet znovu neobnovíš.",
+        "Tím ukončíš aktivní nabídky, zrušíš potvrzení svého čísla a identity Nostr a smažeš data z tohoto zařízení. Nelze ale zaručit smazání kopií, které už jsou na serverech nebo v zařízeních jiných lidí. Bez svého obnovovacího klíče účet znovu neobnovíš.",
       confirmInputLabel: "Pro potvrzení napiš {word}",
       confirmWord: "SMAZAT",
       confirmButton: "Smazat účet",
@@ -1907,8 +1897,8 @@ export const cs: Copy = {
     },
     temporaryStorage: {
       title: "Dočasné úložiště prohlížeče",
-      body: "Anonymní okno může po zavření smazat tvoje data. Ulož si svých 12 slov, nebo přejdi do běžného okna.",
-      action: "Uložit slova",
+      body: "Anonymní okno může po zavření smazat tvoje data. Ulož si svůj obnovovací klíč, nebo přejdi do běžného okna.",
+      action: "Uložit klíč",
     },
     shortcuts: {
       title: "Klávesové zkratky",
