@@ -86,7 +86,8 @@ export async function openEvolu(
   let reading: Promise<void> | null = null;
   let readAgain = false;
   let stopSync: (() => void) | undefined;
-  let askedAt = 0;
+  /** When each sync relay was last sent something before the last question, by transport. */
+  let sentBefore: ReadonlyMap<string, number | null> = new Map();
 
   function mutate(kind: Write["kind"], table: string, id: string, values: Write["values"]) {
     const row = `${table} ${id}`;
@@ -164,10 +165,12 @@ export async function openEvolu(
     syncState.subscribe(readSyncState),
   ];
 
+  const relayStates = () => syncStateToRelaySyncStates(syncState.get(), evolu.name, appOwner.id);
+
   function readSyncState() {
-    syncRelays.value = syncStateToRelaySyncStates(syncState.get(), evolu.name, appOwner.id).map((relay) => ({
+    syncRelays.value = relayStates().map((relay) => ({
       address: relay.transport.label.replace(/\/$/, ""),
-      state: stateOf(relay, askedAt),
+      state: stateOf(relay, sentBefore.get(relay.transport.id)),
     }));
   }
 
@@ -200,7 +203,7 @@ export async function openEvolu(
       readSyncState();
     },
     syncAgain() {
-      askedAt = Date.now();
+      sentBefore = new Map(relayStates().map(({ transport, route }) => [transport.id, route.lastSentAt]));
       evolu.requestSync(appOwner.id);
       readSyncState();
     },
@@ -235,9 +238,9 @@ export class StorageRefused extends Error {
   }
 }
 
-function stateOf(relay: Parameters<typeof relaySyncStateToStatus>[0], askedAt: number): SyncRelay["state"] {
+function stateOf(relay: Parameters<typeof relaySyncStateToStatus>[0], sentBefore: number | null | undefined): SyncRelay["state"] {
   const { type } = relaySyncStateToStatus(relay);
-  if (type === "Synced") return (relay.route.lastSentAt ?? 0) >= askedAt ? "synced" : "syncing";
+  if (type === "Synced") return relay.route.lastSentAt === sentBefore ? "syncing" : "synced"; // Not by time, because the clock can be set back.
   if (type === "Error") return "error";
   if (type === "Disconnected") return "unreachable";
   return relay.transport.connection.type === "Connecting" ? "connecting" : "syncing";

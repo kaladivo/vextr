@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -105,7 +105,7 @@ test("what a full disk refused is saved later, with the newest values", async ()
   await again.close();
 });
 
-test("a phone that slept sends nothing to somebody whom another device left out in the meantime", async () => {
+test("a phone that slept, and whose clock was set back, sends nothing to somebody whom another device left out in the meantime", async () => {
   const [servers, { url }] = [await startServers(), await startSyncRelay()];
   const connection = await startHoldableConnection(url);
   const newDevice = (address: string) => {
@@ -141,6 +141,8 @@ test("a phone that slept sends nothing to somebody whom another device left out 
   await Bun.sleep(500);
 
   expect(phone.isSynced()).toBe(true);
+  const now = Date.now;
+  const clock = spyOn(Date, "now").mockImplementation(() => now() - 15_000);
   const run = ana.wake();
   await Bun.sleep(3000);
   expect(titles(nova)).toEqual([]);
@@ -149,6 +151,7 @@ test("a phone that slept sends nothing to somebody whom another device left out 
   await eventually(() => titles(nova).length > 0, "the offer that is still for friends");
   await Bun.sleep(1000);
   expect(titles(nova)).toEqual(["Stůl"]);
+  clock.mockRestore();
   connection.stop();
   await servers.stop();
 }, 60_000);
