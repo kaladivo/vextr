@@ -84,7 +84,8 @@ What to type to get a certain answer:
 | Reveal | `useChat`, `useMyDetails` | `reveal`: `ask`, `accept`, `askInstead`, `decline`, `addAsFriend` |
 | People | `usePeople`, `useFriends`, `useConnecting`, `useBlocked`, `useClubs` | `people`: `answer`, `leaveOut`, `unblock`, `resetCircle` |
 | Friend | `useFriend` | `people`: `rename`, `leaveOut`, `remove`, `block`, `answer` |
-| Clubs, join, share | `useClubs`, `useClub` | `clubs`: `create`, `join`, `leave`; `invites.read` |
+| Clubs, join, share | `useClubs`, `useClub` | `clubs`: `create`, `join`, `leave`; `invites.read`; `market.setFilters`; `drafts.change` |
+| Left out | `useAudience` | `people.leaveOut` |
 | Me, phone numbers | `useMe` | `account`: `setName`, `setPhoto`, `setMainPhone`, `removePhone` |
 | Recovery phrase | `useBackedUp` | `account`: `readPhrase`, `pickWordsToCheck`, `checkWords` |
 | Notifications | `useNotifications` | `account`: `setNotifications`, `setNoticeType`; `app.openSystemSettings` |

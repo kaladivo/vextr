@@ -19,6 +19,7 @@ import { ChatConnections } from "./Connections";
 import { DeclineSheet } from "./DeclineSheet";
 import { OfferTile } from "./OfferTile";
 import { celebrate } from "./useTrade";
+import { chatName } from "./words";
 
 const DAY = 24 * 60 * 60;
 
@@ -133,7 +134,7 @@ function Page({
               <Bubble
                 key={id}
                 mine={mine}
-                theirName={chat.person.known?.name ?? t("chats.hiddenName")}
+                theirName={chatName(i18n, chat)}
                 text={content.text}
                 delivery={delivery}
                 time={mine ? `${t("chats.chat.status.sent")} · ${format.when(at)}` : format.time(at)}

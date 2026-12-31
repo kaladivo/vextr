@@ -30,7 +30,7 @@ export function createNotices({ settings }: State, device: Device) {
   function show(id: string, type: NoticeType, notice: Notice) {
     const { isOn, types } = chosen();
     if (!isOn || !types[type] || access.peek() !== "allowed" || device.isActive() || !describe) return;
-    const { language } = preferencesOf(settings.shared.get("preferences"));
+    const { language } = preferencesOf(settings.shared.get("preferences"), device.linkLanguage);
     device.notifications.show(id, describe(notice, language), notice);
   }
   const readAccess = async () => {

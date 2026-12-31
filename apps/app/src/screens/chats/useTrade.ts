@@ -24,10 +24,10 @@ const useHasPassed = (time: Seconds | null) => {
   const [now, setNow] = useState(Date.now);
   const left = time === null ? 0 : time * 1000 - now;
   useEffect(() => {
-    if (left <= 0) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(left, LONGEST));
+    if (time === null || left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(time * 1000 - Date.now(), LONGEST));
     return () => clearTimeout(timer);
-  }, [left]);
+  }, [time, left]);
   return left <= 0;
 };
 

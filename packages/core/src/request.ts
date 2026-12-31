@@ -85,6 +85,6 @@ export function requestText(route: RequestRoute, nameOf: (id: Identifier | Hex) 
     case "club":
       return `Member of ${nameOf(route.club)}`;
     case "unproven":
-      return "Could read your offer";
+      return "No proven connection";
   }
 }
