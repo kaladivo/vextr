@@ -41,6 +41,7 @@ export function SwipeToClose({
     <GestureDetector gesture={pan}>
       <View style={[styles.page, { backgroundColor: colours.page }]}>
         <Animated.View style={[styles.fill, moved]}>{children}</Animated.View>
+        <View testID="status-bar" />
       </View>
     </GestureDetector>
   );

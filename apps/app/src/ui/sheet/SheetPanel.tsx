@@ -246,7 +246,9 @@ function SheetBody({
           if (!hasRail || !hasTyped()) close();
         }}
         style={[StyleSheet.absoluteFill, { backgroundColor: colours.scrim }, scrimStyle]}
-      />
+      >
+        <View testID="status-bar" />
+      </Animated.View>
       <Animated.View
         onLayout={onLayout}
         role="dialog"
