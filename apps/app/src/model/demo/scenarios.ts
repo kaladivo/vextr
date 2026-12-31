@@ -20,6 +20,7 @@ const newcomer = (): DemoState => ({
   session: { state: "ready" },
   camera: "not asked",
   openedNotice: null,
+  unsent: {},
   verification: { step: "number", sending: false, problem: null, sendAgainAt: null },
   contacts: "not asked",
   people: [],

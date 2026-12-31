@@ -95,6 +95,7 @@ export function ZoomablePhoto({
     <GestureDetector gesture={gesture}>
       <Animated.View role="img" aria-label={label} style={[styles.photo, { width, height }, moved]}>
         <Image
+          cachePolicy="memory"
           source={uri === null ? null : { uri }}
           placeholder={blurhash === null ? null : { blurhash }}
           placeholderContentFit="cover"

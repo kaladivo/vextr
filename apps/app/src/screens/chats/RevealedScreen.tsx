@@ -43,7 +43,7 @@ function Revealed({ chat }: { readonly chat: Chat }) {
   const i18n = useI18n();
   const { t } = i18n;
   const { hasRail, isShort } = useRoom();
-  const { id, person, reveal } = chat;
+  const { id, person, reveal, unread } = chat;
   const { theirs, sent } = reveal;
   const fallback = { pathname: "/chat/[id]", params: { id } } as const;
   const goBack = useGoBack(fallback);
@@ -53,6 +53,9 @@ function Revealed({ chat }: { readonly chat: Chat }) {
   useEffect(() => {
     if (isOpen) seen.add(id);
   }, [id, isOpen]);
+  useEffect(() => {
+    if (unread > 0) model.chats.markRead(id);
+  }, [id, unread]);
 
   const name = theirs?.name ?? null;
   const title = !theirs

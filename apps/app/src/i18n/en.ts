@@ -1344,6 +1344,7 @@ export const en = {
         "Your details have been sent. Theirs have not arrived yet.",
       revealed: {
         title: "Identities revealed",
+        preview: "Details exchanged",
         verified: "Verified",
         notVerified: "Not verified",
         selfChosenNote: "Name and photo are always self-chosen.",
@@ -1642,8 +1643,10 @@ export const en = {
       priceSourcesHelper: "Provide live bitcoin exchange rates.",
       status: {
         connected: "Connected",
+        idle: "Not in use now",
         connecting: "Connecting",
         offline: "Unreachable",
+        refused: "Did not accept the last photo",
         error: "Error",
       },
       recommendedTag: "Recommended",

@@ -1,9 +1,10 @@
 import { effect, signal } from "@preact/signals-core";
 import { DAY, unixNow, type ChatMessage } from "@vextr/core";
-import type { Notifications, NoticeType } from "@/model/account";
+import type { Notifications, NoticeType, Preferences } from "@/model/account";
 import type { Access, Notice, NoticeText } from "@/model/app";
 import type { FriendQuestion } from "@/model/people";
 import type { Device } from "./device/device";
+import { preferencesOf } from "./settings";
 import type { State } from "./state";
 
 const DEFAULTS: Pick<Notifications, "isOn" | "types"> = { isOn: false, types: { requests: true, messages: true, offers: true, friends: true } };
@@ -23,12 +24,14 @@ const NOTICE_OF: Partial<Record<ChatMessage["type"], { readonly notice: "request
 export function createNotices({ settings }: State, device: Device) {
   const access = signal<Access>("not asked");
   const opened = signal<Notice | null>(null);
-  let describe: ((notice: Notice) => NoticeText) | null = null;
+  let describe: ((notice: Notice, language: Preferences["language"]) => NoticeText) | null = null;
   const chosen = () => settings.local.get("notifications") ?? DEFAULTS;
 
   function show(id: string, type: NoticeType, notice: Notice) {
     const { isOn, types } = chosen();
-    if (isOn && types[type] && access.peek() === "allowed" && !device.isActive() && describe) device.notifications.show(id, describe(notice), notice);
+    if (!isOn || !types[type] || access.peek() !== "allowed" || device.isActive() || !describe) return;
+    const { language } = preferencesOf(settings.shared.get("preferences"));
+    device.notifications.show(id, describe(notice, language), notice);
   }
   const readAccess = async () => {
     access.value = await device.notifications.access();

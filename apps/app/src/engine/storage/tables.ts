@@ -136,8 +136,10 @@ const LOCAL = {
   _wrap: { at: number() },
   _cursor: { relay: text(), key: text(), at: number(), missingBefore: maybe(number()) },
   _draft: { draft: json<OfferDraft>() },
-  /** Pictures this device added, as data URIs, until servers have them. `uploads` are those that do. */
-  _picture: { file: json<MediaFile>(), uri: text(), uploads: json<readonly string[]>() },
+  /** What I typed in a chat and have not sent. The id is the one of the chat. */
+  _unsent: { text: text() },
+  /** Pictures this device added, as data URIs, until servers have them. `uploads` are those that do, `refused` those that never will. */
+  _picture: { file: json<MediaFile>(), uri: text(), uploads: json<readonly string[]>(), refused: maybe(json<readonly string[]>()) },
   /** Pictures of mine that nobody needs any more since `at`. `servers` are those that still have to delete it. */
   _discarded: { hash: text(), servers: json<readonly string[]>(), at: number() },
 } as const satisfies Record<string, Columns>;

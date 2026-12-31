@@ -1,3 +1,4 @@
+import type { Preferences } from "./account";
 import type { Id } from "./shared";
 
 export type AppStatus = {
@@ -21,6 +22,7 @@ export type Blocked =
   /** Solved by `restart`, if at all. */
   | "storage failed";
 
+/** Unread messages, and questions about people. */
 export type Badges = { readonly chats: number; readonly people: number };
 
 export type Access = "not asked" | "allowed" | "denied";
@@ -40,6 +42,8 @@ export type AppModel = {
   retryConnection(): void;
   takeOver(): void;
   restart(): void;
+  /** Waits until everything I changed is on the disk. A browser may close the page right after. */
+  saved(): Promise<void>;
 
   /** For scanning QR codes. */
   useCamera(): Access;
@@ -47,7 +51,7 @@ export type AppModel = {
   openSystemSettings(): void;
 
   /** Call it once while the app loads, outside of components, because notifications are also written in the background. */
-  setNoticeText(describe: (notice: Notice) => NoticeText): void;
+  setNoticeText(describe: (notice: Notice, language: Preferences["language"]) => NoticeText): void;
   /** The notification that opened the app. Navigate, then call `forgetOpenedNotice`. */
   useOpenedNotice(): Notice | null;
   forgetOpenedNotice(): void;

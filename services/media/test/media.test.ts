@@ -4,7 +4,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { DAY, type Environment } from "@vextr/server-kit";
 import { codeOf, errorOf, newKey, outcomes, refusal, TestServer } from "@vextr/server-kit/testing";
-import type { BlobDescriptor, EventTemplate, Signer } from "@vextr/service-client";
+import { BlossomClient, type BlobDescriptor, type EventTemplate, type Signer } from "@vextr/service-client";
 import { readdirSync, statfsSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
@@ -186,14 +186,16 @@ test("authorization is checked in every part", async () => {
   expect(await status(`Nostr ${plainBase64}`)).toBe(200);
 });
 
-test("the clock of a phone may be 10 minutes wrong, as at the other servers", async () => {
+test("a phone with a wrong clock uploads once it knows the right time", async () => {
   const other = createMedia();
-  const uploadAt = (minutes: number) => {
-    other.timeShift = minutes * 60;
-    return other.mediaClient().upload(randomBytes(10), newKey());
+  const address = { domain: other.config.domain, fetch: other.fetchFrom() };
+  const uploadAt = (seconds: number, clockError = 0) => {
+    other.timeShift = seconds;
+    return new BlossomClient(address, clockError).upload(randomBytes(10), newKey());
   };
-  for (const minutes of [-9, 9]) await uploadAt(minutes);
-  for (const minutes of [-11, 11]) expect(await codeOf(uploadAt(minutes))).toBe("wrong_clock");
+  for (const seconds of [-50, 9 * 60]) await uploadAt(seconds);
+  for (const seconds of [-70, 11 * 60]) expect(await codeOf(uploadAt(seconds))).toBe("wrong_clock");
+  for (const seconds of [-DAY, DAY]) await uploadAt(seconds, seconds);
 });
 
 test("an interrupted upload leaves nothing behind", async () => {

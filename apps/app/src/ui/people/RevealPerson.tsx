@@ -167,6 +167,7 @@ export function RevealPerson({ look, size, theirs, yours, photo = "none", starts
           ]}
         >
           <Image
+            cachePolicy="memory"
             source={photo.uri === null ? null : { uri: photo.uri }}
             placeholder={photo.blurhash ? { blurhash: photo.blurhash } : null}
             contentFit="cover"

@@ -7,6 +7,7 @@ import type { Access } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
 import { callingCodeOf } from "./region";
+import { versionOf } from "./version";
 
 const LOCK = "vextr";
 const EVENT_LENGTH = 3_600_000;
@@ -14,7 +15,7 @@ const JPEG = "image/jpeg";
 
 /** The browser. Its local storage is readable for every script on this page and for people with access to the computer. */
 export const device: Device = {
-  version: Constants.expoConfig?.version ?? "",
+  version: versionOf(Constants.expoConfig),
   secrets: {
     read: async (name) => localStorage.getItem(name),
     write: async (name, value) => localStorage.setItem(name, value),
@@ -58,11 +59,16 @@ export const device: Device = {
     },
     show(id, { title, body }, notice) {
       const shown = new Notification(title, { body, tag: id });
+      shownNotices.add(shown);
       shown.addEventListener("click", () => {
         focus();
         for (const listener of openedListeners) listener(notice);
         shown.close();
       });
+    },
+    clear() {
+      for (const shown of shownNotices) shown.close();
+      shownNotices.clear();
     },
     onOpened: (listener) => void openedListeners.add(listener),
     canBeLate: false,
@@ -119,6 +125,7 @@ addEventListener("pagehide", () => {
 });
 
 const pictures = new Map<string, string>();
+const shownNotices = new Set<Notification>();
 const openedListeners = new Set<Parameters<Device["notifications"]["onOpened"]>[0]>();
 
 const ACCESS: Record<PermissionState, Access> = { prompt: "not asked", granted: "allowed", denied: "denied" };

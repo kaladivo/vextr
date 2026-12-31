@@ -31,7 +31,6 @@ export type StoredMyOffer = Omit<MyOfferCard, "newRequests" | "publishing" | "au
 
 export type StoredChat = Omit<Chat, "next" | "safety"> & {
   readonly messages: readonly MessageRow[];
-  readonly unread: number;
 };
 
 /** A saved contact, a friend, or both. */
@@ -47,6 +46,8 @@ export type StoredPerson = NamedPerson & {
 
 export type DemoState = {
   readonly status: AppStatus;
+  /** Typed text, by chat. */
+  readonly unsent: Readonly<Record<Id, string>>;
   readonly session: Session;
   readonly camera: Access;
   readonly openedNotice: Notice | null;

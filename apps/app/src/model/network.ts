@@ -8,7 +8,8 @@ export type ServerRow = {
   readonly address: string;
   /** Without them. */
   readonly name: string;
-  readonly status: "connected" | "connecting" | "unreachable" | "error";
+  /** `idle`: nothing needs it now. `refused`: it answers, but did not take the last photo. */
+  readonly status: "connected" | "idle" | "connecting" | "unreachable" | "refused" | "error";
   readonly recommended: boolean;
   /** Two directories have to stay. */
   readonly canRemove: boolean;

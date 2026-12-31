@@ -74,10 +74,11 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return answers.every(Boolean);
   }
 
-  const isClockWrong = signal(false);
+  const clockError = signal<number | null>(null);
+  const isClockWrong = computed(() => Math.abs(clockError.value ?? 0) > MAX_CLOCK_ERROR);
   async function checkClock(): Promise<boolean> {
     const time = await clientOf(verifier).time();
-    isClockWrong.value = Math.abs(time - unixNow()) > MAX_CLOCK_ERROR;
+    clockError.value = time - unixNow();
     return true;
   }
 
@@ -349,6 +350,8 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   return {
     states,
+    /** Seconds that this device is behind the verifier. Null before it answered. */
+    clockError,
     /** This device is minutes away from the time of the verifier. */
     isClockWrong,
     clientOf,

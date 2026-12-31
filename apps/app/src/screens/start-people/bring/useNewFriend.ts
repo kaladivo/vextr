@@ -27,6 +27,7 @@ export const useNewFriend = (invite: FriendInvite | null, onAdded: (friend: Name
       if (!invite) return;
       setIsAdding(true);
       const outcome = await model.invites.addFriend(invite.link, names);
+      await model.app.saved();
       setIsAdding(false);
       if (!outcome.ok) return setFailure(outcome.reason);
       setNickname(null);

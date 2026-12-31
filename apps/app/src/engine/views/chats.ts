@@ -94,6 +94,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       reveal: shown,
       next: phase.type === "open" ? nextStep(trade, shown) : null,
       safety: safetyTips(offer, offer.mine, trade.state === "none" ? NO_TERMS : trade.terms),
+      unread: chat.row.blocked ? 0 : unreadIn(chat),
     };
   };
 
@@ -127,7 +128,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     }));
 
   function previewOf({ content, mine }: Shown): Preview | null {
-    if (content.type === "event") return null;
+    if (content.type === "event") return content.event === "revealed" ? { type: "revealed", mine } : null;
     return content.type === "request" || content.type === "text" ? { type: "text", text: content.text, mine } : { type: content.type, mine };
   }
 
@@ -165,16 +166,16 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     chat.messages.filter(({ message }) => !isMine(chat, message) && COUNTED.includes(message.type) && message.at > (chat.row.readUpTo ?? 0)).length;
 
   function rowOf(chat: OpenChat): ChatRow {
-    const { id, person, connections, offer, ...rest } = chatOf(chat);
-    const last = shownIn(chat).findLast(({ content }) => content.type !== "event");
+    const { id, person, connections, offer, unread, ...rest } = chatOf(chat);
+    const preview = shownIn(chat).reduce<Preview | null>((last, shown) => previewOf(shown) ?? last, null);
     return {
       id,
       person,
       connections,
       offer,
-      preview: (last && previewOf(last)) ?? { type: "text", text: "", mine: true },
+      preview: preview ?? { type: "text", text: "", mine: true },
       at: chat.messages.reduce((latest, { message }) => Math.max(latest, message.at), 0),
-      unread: chat.row.blocked ? 0 : unreadIn(chat),
+      unread,
       note: chatNote({ offer, ...rest }),
     };
   }
@@ -195,6 +196,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     return chat?.state.request ? { state: "ready", chat: chatOf(chat) } : { state: "gone" };
   });
 
+  const unsentIn = viewOf((chatId: string) => tables._unsent.get(chatId)?.text ?? "");
+
   // Actions
 
   const find = (id: string) => chatsState.chats.peek().get(id);
@@ -213,6 +216,11 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       const chat = find(chatId);
       if (!chat || unreadIn(chat) === 0) return;
       tables.chat.change(chatId, { readUpTo: chat.messages.reduce((latest, { message }) => Math.max(latest, message.at), 0) });
+    },
+    useUnsent: (chatId) => useValue(unsentIn(chatId)),
+    setUnsent(chatId, text) {
+      if (text) tables._unsent.put(chatId, { text });
+      else tables._unsent.remove(chatId);
     },
 
     accept: (chatId) => say(chatId, ({ isAuthor, state: { phase } }, re) => (isAuthor && phase === "requested" ? { type: "accept", re } : null)),
@@ -291,8 +299,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
   return {
     model,
     rows,
-    /** Chats with something new. */
-    unread: computed(() => rows.value.filter(({ unread }) => unread > 0).length),
+    /** Messages in all chats. */
+    unread: computed(() => rows.value.reduce((count, { unread }) => count + unread, 0)),
     /** Messages that wait for a connection. */
     queued: computed(() => started.value.reduce((count, chat) => count + sending.unsent(chat).length, 0)),
   };

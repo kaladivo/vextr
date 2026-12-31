@@ -25,6 +25,8 @@ import { usePhotoProblemWords } from "../parts/usePhotoProblemWords";
 import { viaKeys } from "./nostrWords";
 import { PhoneStatus } from "./PhoneStatus";
 
+/** Each saved name goes to the other devices, so not every letter does. */
+const SAVE_AFTER = 500;
 const ADD_PHONE = "/bring/phone?from=account";
 
 function MyPhoto({ hasPhoto }: { readonly hasPhoto: boolean }) {
@@ -73,12 +75,16 @@ function MyName({ name }: { readonly name: string }) {
   const { t } = useI18n();
   const [typed, setTyped] = useState(name);
   const [isTooLong, setIsTooLong] = useState(false);
-  const save = () => {
-    if (typed.trim() !== name) setIsTooLong(!model.account.setName(typed).ok);
+  const save = (text = typed) => {
+    if (text.trim() !== name) setIsTooLong(!model.account.setName(text).ok);
   };
+  const saveNow = useEffectEvent(save);
+  useEffect(() => {
+    const timer = setTimeout(() => saveNow(typed), SAVE_AFTER);
+    return () => clearTimeout(timer);
+  }, [typed]);
   // A page that closes takes the field away without a blur.
-  const saveOnLeave = useEffectEvent(save);
-  useEffect(() => () => saveOnLeave(), []);
+  useEffect(() => () => saveNow(), []);
   return (
     <View>
       <Field
@@ -93,8 +99,8 @@ function MyName({ name }: { readonly name: string }) {
         {...nameInput}
         autoComplete="name"
         enterKeyHint="done"
-        onBlur={save}
-        onSubmitEditing={save}
+        onBlur={() => save()}
+        onSubmitEditing={() => save()}
         trailing={<Icon name="edit" size={18} colour="ink2" />}
       />
       {isTooLong && <ErrorLine>{t("everywhere.errors.tooLong")}</ErrorLine>}

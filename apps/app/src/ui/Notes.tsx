@@ -129,7 +129,7 @@ export function TodoDot() {
 }
 
 /** The state of a server. Always next to the same state in words. */
-export function StatusDot({ colour }: { readonly colour: "ok" | "warn" | "bad" }) {
+export function StatusDot({ colour }: { readonly colour: "ok" | "warn" | "bad" | "ink2" }) {
   const colours = useColours();
   return <View style={[styles.dot, { backgroundColor: colours[colour] }]} />;
 }

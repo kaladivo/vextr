@@ -73,7 +73,10 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
 
   const loop = createLoop(async () => {
     if (!relays.pool()) return true;
-    for (const chat of chats.value.values()) emptyDeleted(chat);
+    for (const chat of chats.value.values()) {
+      emptyDeleted(chat);
+      if (chat.state.phase !== "accepted" || chat.row.blocked) tables._unsent.remove(chat.id);
+    }
     if (!(await state.requiredDatabase().saved())) return false;
     for (const chat of chats.value.values()) {
       for (const row of unsent(chat)) {

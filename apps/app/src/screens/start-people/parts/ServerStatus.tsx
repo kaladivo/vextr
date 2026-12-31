@@ -4,11 +4,13 @@ import type { ServerRow } from "@/model";
 import { StatusDot } from "@/ui/Notes";
 import { Text } from "@/ui/Text";
 
-const colours = { connected: "ok", connecting: "warn", unreachable: "bad", error: "bad" } as const;
+const colours = { connected: "ok", idle: "ink2", connecting: "warn", unreachable: "bad", refused: "warn", error: "bad" } as const;
 const words = {
   connected: "account.network.status.connected",
+  idle: "account.network.status.idle",
   connecting: "account.network.status.connecting",
   unreachable: "account.network.status.offline",
+  refused: "account.network.status.refused",
   error: "account.network.status.error",
 } as const;
 

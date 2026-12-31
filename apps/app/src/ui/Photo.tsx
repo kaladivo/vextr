@@ -29,6 +29,7 @@ export function Photo({
       style={[styles.box, { backgroundColor: colours.raised }, style]}
     >
       <Image
+        cachePolicy="memory"
         source={source.uri === null ? null : { uri: source.uri }}
         placeholder={source.blurhash ? { blurhash: source.blurhash } : null}
         placeholderContentFit="cover"

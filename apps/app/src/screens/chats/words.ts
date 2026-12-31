@@ -66,6 +66,8 @@ export const previewWords = (i18n: I18n, preview: Preview) => {
       return t("chats.reveal.fields.photo");
     case "deleted":
       return t("chats.chat.deletedPlaceholder");
+    case "revealed":
+      return t("chats.reveal.revealed.preview");
   }
 };
 
