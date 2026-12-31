@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createFormat } from "@/i18n/format";
+import { termWords } from "@/i18n/tradeWords";
+import { createTranslate } from "@/i18n/translate";
 import { NO_TERMS, type TradeTerms } from "@/model/trade";
 import { readTyped, type TypedTerms, typedFrom } from "./typedTerms";
 
@@ -47,4 +50,12 @@ test("a change of the place keeps the price as it was agreed", () => {
   const withoutRate = { price: crowns("5000") };
   assert.equal(typedFrom({ terms: { ...NO_TERMS, ...withoutRate }, isProposed: true }).rate, "");
   assert.deepEqual(type({ place: "Brno" }, withoutRate, true).terms, { ...NO_TERMS, ...withoutRate, place: "Brno" });
+});
+
+test("in the conversation a proposal of payments alone keeps the money and the network apart", () => {
+  const t = createTranslate("en");
+  const words = (payments: TradeTerms["payments"]) =>
+    termWords({ language: "en", t, format: createFormat("en", t) }, { ...NO_TERMS, payments }).replaceAll("\u00a0", " ");
+  assert.equal(words(["cash", "bank", "lightning"]), "Cash or bank transfer · Lightning");
+  assert.equal(words(["cash", "bank"]), "Cash or bank transfer");
 });

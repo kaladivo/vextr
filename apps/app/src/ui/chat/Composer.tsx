@@ -45,7 +45,7 @@ export function Composer({
   const typeStyle = useTypeStyle("large");
   const line = typeStyle.lineHeight ?? type.large.line;
   const textScale = Math.min(useTextScale(), type.large.cap);
-  // A field of iOS does not grow with its placeholder.
+  // An empty field of iOS can stay too low for large letters.
   const lowest = Math.max(48, TARGET, line * (scalesItself ? textScale : 1) + PADDING * 2);
   const label = placeholder ?? t("chats.chat.composerPlaceholder");
   return (

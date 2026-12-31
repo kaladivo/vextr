@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { offers as demoOffers } from "@/model/demo/data/offers";
 import { NO_TERMS, type TradeTerms } from "@/model/trade";
 import { createFormat } from "./format";
-import { termLines, termWords } from "./tradeWords";
+import { termLines } from "./tradeWords";
 import { createTranslate, type Language, keepTogether } from "./translate";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
@@ -68,10 +68,4 @@ test("a first proposal says the exact bitcoin and what the offer says instead", 
   assert.equal(plain(payment?.value ?? ""), "Cash or bank transfer");
   assert.equal(network?.value, "Lightning");
   assert.equal(linesFor({ price: { amount: "3000", currency: "CZK" } })[0]?.was, undefined);
-});
-
-test("a proposal of payments alone keeps the money and the network apart", () => {
-  const words = (payments: TradeTerms["payments"]) => termWords(en, { ...NO_TERMS, payments });
-  assert.equal(plain(words(["cash", "bank", "lightning"])), "Cash or bank transfer · Lightning");
-  assert.equal(plain(words(["cash", "bank"])), "Cash or bank transfer");
 });
