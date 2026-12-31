@@ -137,7 +137,7 @@ export const cs: Texts = {
     description: "Jak v aplikaci Vextr roste tvoje síť, co jednotlivé servery ukládají a co vidí, jak funguje odhalení identity a na jakých otevřených standardech to stojí.",
     back: "Zpět na úvod",
     relay: "Relay",
-    limitsLink: "Tři ze serverů dnes běží u jednoho provozovatele. Podívej se na aktuální omezení.",
+    limitsLink: "Ověřovací server, oba adresáře i náš push server dnes běží u jednoho provozovatele. Podívej se na aktuální omezení.",
     ways: {
       title: "Jak si postavíš síť",
       text: "Žádný server nedostane čitelný seznam toho, kdo koho zná. Vyber si jednu cestu, nebo zkombinuj všechny tři.",
@@ -169,6 +169,7 @@ export const cs: Texts = {
     places: {
       title: "Kde jsou tvoje data",
       text: "Každá část dělá jen jednu věc. Tvoji IP adresu vidí i server, ze kterého se webová aplikace načte.",
+      pushOnly: "Jen když necháš Vextr budit prohlížečem nebo jinou aplikací",
       optional: "Jen když si potvrdíš číslo nebo npub",
       phoneOnly: "Jen když si potvrdíš číslo",
       holds: "Uloženo",
@@ -204,6 +205,18 @@ export const cs: Texts = {
         sees: "Tvoji IP adresu a kdy se aplikace ptá na kurz.",
         cannot: "Tvůj účet, nabídky ani chaty.",
       },
+      push: {
+        title: "Náš push server",
+        holds: "Hashe klíčů, na které tvoje zařízení čeká, a zašifrovaná adresa, přes kterou se budí. Nejvýše 15 dní od chvíle, kdy je aplikace naposledy obnovila.",
+        sees: "Tvoji IP adresu, které klíče patří k tvému zařízení, kdy něco přijde, a když push používají obě strany, i to, které klíče si spolu píšou.",
+        cannot: "Žádné jméno, telefonní číslo, zprávu ani nabídku.",
+      },
+      waker: {
+        title: "Server prohlížeče nebo aplikace, která Vextr budí",
+        holds: "Adresa, přes kterou se tvoje zařízení budí. Jak dlouho, záleží na tom, kdo server provozuje.",
+        sees: "Tvoji IP adresu, že používáš Vextr a kdy něco přijde.",
+        cannot: "Co přišlo ani od koho, žádné jméno ani telefonní číslo.",
+      },
       verifier: {
         title: "Ověřovací server",
         holds: "Žádná čísla ani npuby, jen počítadla proti zneužití pod hashem.",
@@ -234,7 +247,7 @@ export const cs: Texts = {
     },
     limits: {
       title: "Aktuální omezení",
-      operator: "Ověřovací server i oba adresáře dnes běží u jednoho provozovatele, takže by mohl číst nabídky sdílené přes telefonní kontakty a zjistit, jaká čísla má autor uložená.",
+      operator: "Ověřovací server, oba adresáře i náš push server dnes běží u jednoho provozovatele, takže by mohl číst nabídky sdílené přes telefonní kontakty a zjistit, jaká čísla má autor uložená. Pokud používáš push, mohl by si i spojit klíče tvého zařízení s tvým číslem.",
       early: "Vextr je zatím v rané verzi. Kód ani protokol ještě nikdo neauditoval.",
     },
     standards: {

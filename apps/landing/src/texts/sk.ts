@@ -137,7 +137,7 @@ export const sk: Texts = {
     description: "Ako v aplikácii Vextr rastie tvoja sieť, čo jednotlivé servery ukladajú a čo vidia, ako funguje odhalenie identity a na akých otvorených štandardoch to stojí.",
     back: "Späť na úvod",
     relay: "Relay",
-    limitsLink: "Tri zo serverov dnes bežia u jedného prevádzkovateľa. Pozri si aktuálne obmedzenia.",
+    limitsLink: "Overovací server, oba adresáre aj náš push server dnes bežia u jedného prevádzkovateľa. Pozri si aktuálne obmedzenia.",
     ways: {
       title: "Ako si postavíš sieť",
       text: "Žiadny server nedostane čitateľný zoznam toho, kto koho pozná. Vyber si jednu cestu, alebo skombinuj všetky tri.",
@@ -169,6 +169,7 @@ export const sk: Texts = {
     places: {
       title: "Kde sú tvoje dáta",
       text: "Každá časť robí len jednu vec. Tvoju IP adresu vidí aj server, z ktorého sa webová aplikácia načíta.",
+      pushOnly: "Len keď necháš Vextr budiť prehliadačom alebo inou aplikáciou",
       optional: "Len keď si potvrdíš číslo alebo npub",
       phoneOnly: "Len keď si potvrdíš číslo",
       holds: "Uložené",
@@ -204,6 +205,18 @@ export const sk: Texts = {
         sees: "Tvoju IP adresu a kedy sa aplikácia pýta na kurz.",
         cannot: "Tvoj účet, ponuky ani chaty.",
       },
+      push: {
+        title: "Náš push server",
+        holds: "Hashe kľúčov, na ktoré tvoje zariadenie čaká, a zašifrovaná adresa, cez ktorú sa budí. Najviac 15 dní od chvíle, keď ich aplikácia naposledy obnovila.",
+        sees: "Tvoju IP adresu, ktoré kľúče patria k tvojmu zariadeniu, kedy niečo príde, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu.",
+        cannot: "Žiadne meno, telefónne číslo, správu ani ponuku.",
+      },
+      waker: {
+        title: "Server prehliadača alebo aplikácie, ktorá Vextr budí",
+        holds: "Adresa, cez ktorú sa tvoje zariadenie budí. Ako dlho, záleží na tom, kto server prevádzkuje.",
+        sees: "Tvoju IP adresu, že používaš Vextr a kedy niečo príde.",
+        cannot: "Čo prišlo ani od koho, žiadne meno ani telefónne číslo.",
+      },
       verifier: {
         title: "Overovací server",
         holds: "Žiadne čísla ani npuby, len počítadlá proti zneužitiu pod hashom.",
@@ -234,7 +247,7 @@ export const sk: Texts = {
     },
     limits: {
       title: "Aktuálne obmedzenia",
-      operator: "Overovací server aj oba adresáre dnes bežia u jedného prevádzkovateľa, takže by mohol čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené.",
+      operator: "Overovací server, oba adresáre aj náš push server dnes bežia u jedného prevádzkovateľa, takže by mohol čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené. Ak používaš push, mohol by si aj spojiť kľúče tvojho zariadenia s tvojím číslom.",
       early: "Vextr je zatiaľ v ranej verzii. Kód ani protokol ešte nikto neauditoval.",
     },
     standards: {

@@ -136,7 +136,7 @@ export const en = {
     description: "How your network grows in Vextr, what each server holds and can see, how identity reveal works, and which open standards power it.",
     back: "Back to the front page",
     relay: "Relay",
-    limitsLink: "One operator runs three of the servers today. See today’s limits.",
+    limitsLink: "One operator runs the verifier, both directories, and our push server today. See today’s limits.",
     ways: {
       title: "How your network grows",
       text: "No server gets a readable list of who knows whom. Pick one way or mix all three.",
@@ -168,6 +168,7 @@ export const en = {
     places: {
       title: "Where your data goes",
       text: "Every part has one narrow job. The server that loads the web app also sees your internet address.",
+      pushOnly: "Only if your browser or another app may wake Vextr",
       optional: "Only if you confirm a phone number or npub",
       phoneOnly: "Only if you confirm a phone number",
       holds: "Holds",
@@ -203,6 +204,18 @@ export const en = {
         sees: "Your internet address, and when the app asks for the rate.",
         cannot: "Your account, offers, or chats.",
       },
+      push: {
+        title: "Our push server",
+        holds: "The keys your device waits on, scrambled, and the encrypted address that wakes it. For up to 15 days after the app last renewed them.",
+        sees: "Your internet address, which keys belong to your device, when something arrives, and which keys chat with each other when both sides use push.",
+        cannot: "Any name, phone number, message, or offer.",
+      },
+      waker: {
+        title: "The server of your browser or push app",
+        holds: "The address that wakes your device. How long it stays is up to whoever runs the server.",
+        sees: "Your internet address, that you use Vextr, and when something arrives.",
+        cannot: "What arrived, who it is from, or any name or phone number.",
+      },
       verifier: {
         title: "The verifier",
         holds: "No numbers or npubs on disk, only scrambled counters that stop misuse.",
@@ -233,7 +246,7 @@ export const en = {
     },
     limits: {
       title: "Today’s limits",
-      operator: "One operator runs the verifier and both directories today, so together they could read offers shared through phone contacts and see which numbers an author saved.",
+      operator: "One operator runs the verifier, both directories, and our push server today. That operator could read offers shared through phone contacts and see which numbers an author saved. If you use push, they could also connect the keys of your device with your number.",
       early: "Vextr is early software. Nobody has audited the code or the protocol yet.",
     },
     standards: {
