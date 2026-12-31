@@ -87,8 +87,12 @@ export function createState(config: Config) {
     const [inbox, market] = [union("inbox"), union("market")];
     return { inbox: inbox.length > 0 ? inbox : config.roles.inbox, market: market.length > 0 ? market : config.roles.market };
   });
-  /** Named in what I send, so that others know where I read. */
-  const myRelays = computed(() => [...new Set([...roles.value.market.slice(0, NAMED_RELAYS), ...ownRelays.value])].slice(0, MAX_RELAYS));
+  /** Named in what strangers read. A relay of my own would show them that all my offers are from one person. */
+  const offerRelays = computed(() => roles.value.market.slice(0, NAMED_RELAYS));
+  /** Named in my discovery events, which everyone can read. */
+  const publicInbox = computed(() => roles.value.inbox.slice(0, MAX_RELAYS));
+  /** Named to friends, so that they also reach me where I read. */
+  const myRelays = computed(() => [...new Set([...offerRelays.value, ...ownRelays.value])].slice(0, MAX_RELAYS));
   const inboxRelays = computed(() => [...new Set([...roles.value.inbox, ...ownRelays.value])].slice(0, MAX_RELAYS));
   /** Chosen by me or a directory. A relay that somebody else names would learn my address, so it is never contacted. */
   const trustedRelays = computed(
@@ -234,6 +238,8 @@ export function createState(config: Config) {
     attesters,
     ownRelays,
     roles,
+    offerRelays,
+    publicInbox,
     myRelays,
     inboxRelays,
     trustedRelays,

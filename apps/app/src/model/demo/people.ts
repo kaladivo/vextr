@@ -52,7 +52,7 @@ const changePerson = (id: Id, change: Partial<StoredPerson>) =>
 /** A saved number stays in the phone. */
 const remove = (id: Id) =>
   update(({ people: all }) => ({
-    people: all.flatMap((person) => (person.id !== id ? [person] : person.number === null ? [] : [{ ...person, friend: null }])),
+    people: all.flatMap((person) => (person.id !== id ? [person] : person.number === null ? [] : [{ ...person, friend: null, leftOut: true }])),
   }));
 
 export const people: PeopleModel = {

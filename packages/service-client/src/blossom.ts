@@ -11,6 +11,8 @@ const AUTH_LIFETIME = 5 * 60;
 /** Servers refuse tokens from the future, and phone clocks can be ahead. */
 const CLOCK_MARGIN = 60;
 const HASH_CHUNK = 64 * 1024;
+/** For a whole picture over a slow connection. */
+const TRANSFER_TIMEOUT_MS = 60_000;
 
 /** Works with any Blossom server that takes encrypted blobs, not only with ours. */
 export class BlossomClient {
@@ -70,7 +72,10 @@ export class BlossomClient {
   }
 
   private request(url: string, init?: RequestInit): Promise<Response> {
-    return retryWhenBusy(async () => expectOk(this.domain, await this.address.fetch(url, init)));
+    return retryWhenBusy(async () => {
+      const signal = AbortSignal.timeout(TRANSFER_TIMEOUT_MS);
+      return expectOk(this.domain, await this.address.fetch(url, { ...init, signal }));
+    });
   }
 
   private async authorize(action: "upload" | "delete", hash: string, key: Signer): Promise<string> {

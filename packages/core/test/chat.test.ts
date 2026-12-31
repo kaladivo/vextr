@@ -228,8 +228,17 @@ test("refusing, asking again, and asking at the same time", () => {
   const ok = say(guest, 5, { type: "reveal-ok", re: ask.id, reveal: reveal("Ben") });
   expect(state([...base, ask, no]).reveal).toMatchObject({ open: null, refused: true, due: null });
   expect(state([...base, ask, no, second]).reveal).toMatchObject({ open: { id: second.id }, refused: false });
-  // The guest's two phones answered differently. The values are already out, so yes counts.
-  expect(state([...base, ask, no, ok]).reveal).toMatchObject({ refused: false, due: { id: ask.id } });
+  // Whoever said no cannot take a yes from it later, or with an earlier time.
+  const early = say(guest, 2, { type: "reveal-ok", re: ask.id, reveal: reveal("Ben") });
+  for (const yes of [ok, early]) {
+    expect(state([...base, ask, no, yes]).reveal).toMatchObject({ refused: true, open: null, due: null, received: [] });
+    expect(state([...base, ask, no, yes, second]).reveal).toMatchObject({ open: { id: second.id }, due: null });
+  }
+  // A yes to an older question gets nothing.
+  expect(state([...base, ask, second, ok]).reveal).toMatchObject({ open: { id: second.id }, due: null });
+  // After a complete exchange, a no changes nothing.
+  const mine = say(owner, 6, { type: "reveal-ok", re: ask.id, reveal: reveal("Ana") });
+  expect(state([...base, ask, ok, mine, no]).reveal).toMatchObject({ received: [{ ask: ask.id }], sent: ["name"] });
 
   const crossing = say(guest, 2, { type: "reveal-ask", re: request.id, fields: ["phone"] });
   const views = [owner, guest].map((me) => state([...base, ask, crossing], me).reveal.open);

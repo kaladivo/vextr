@@ -1,13 +1,12 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, hexToBytes, randomBytes } from "@noble/hashes/utils.js";
-import type { ChallengeResponse } from "@vextr/service-client/wire";
+import { CHALLENGE_LIFETIME, type ChallengeResponse } from "@vextr/service-client/wire";
 import { timingSafeEqual } from "node:crypto";
-import { MINUTE, type Clock } from "../clock";
+import type { Clock } from "../clock";
 import { ApiError } from "../http/errors";
 import type { UsedIds } from "../store/usedIds";
 
-const LIFETIME = 5 * MINUTE;
 const NONCE_BYTES = 16;
 const BODY_BYTES = NONCE_BYTES + 4;
 const MAC_BYTES = 32;
@@ -22,7 +21,7 @@ export class Challenges {
   ) {}
 
   issue(): ChallengeResponse {
-    const expiresAt = this.clock() + LIFETIME;
+    const expiresAt = this.clock() + CHALLENGE_LIFETIME;
     const expiry = new Uint8Array(4);
     new DataView(expiry.buffer).setUint32(0, expiresAt);
     const body = concatBytes(randomBytes(NONCE_BYTES), expiry);

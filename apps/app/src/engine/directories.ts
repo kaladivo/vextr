@@ -2,6 +2,7 @@ import { batch, computed, effect, signal } from "@preact/signals-core";
 import {
   bytesToHex,
   DAY,
+  MINUTE,
   telIdentifier,
   unixNow,
   type Hex,
@@ -34,6 +35,8 @@ const SEND_AGAIN = 60;
 const RENEW_BEFORE = 60 * DAY;
 /** What a directory answers at most at once. */
 const BATCH = 100;
+/** Relays and the apps of others refuse messages from the future. */
+const MAX_CLOCK_ERROR = 10 * MINUTE;
 type LookupProblem = { readonly type: "no answer" } | { readonly type: "limit"; readonly isMine: boolean; readonly moreAt: number | null } | { readonly type: "verify again" };
 export type ServerState = "connected" | "connecting" | "unreachable" | "error";
 
@@ -74,6 +77,13 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return answers.every((answer) => answer.length > 0);
   }
 
+  const isClockWrong = signal(false);
+  async function checkClock(): Promise<boolean> {
+    const time = await clientOf(verifier).time();
+    isClockWrong.value = Math.abs(time - unixNow()) > MAX_CLOCK_ERROR;
+    return true;
+  }
+
   // My number
 
   const step = signal<{ readonly sending: boolean; readonly checking: boolean; readonly problem: CodeProblem | null; readonly sendAgainAt: number | null }>({
@@ -101,8 +111,8 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     settings.local.set("verified", null);
     setStep({ sending: true, problem: null });
     try {
-      const { session, expires_at: expiresAt } = await clientOf(verifier).verifyPhone(identifier, [keyFor(identifier)]);
-      settings.local.set("verifying", { number: numberOf(identifier), session, expiresAt, sendAgainAt: unixNow() + SEND_AGAIN });
+      const { session } = await clientOf(verifier).verifyPhone(identifier, [keyFor(identifier)]);
+      settings.local.set("verifying", { number: numberOf(identifier), session, sendAgainAt: unixNow() + SEND_AGAIN });
       setStep({ sending: false, sendAgainAt: null });
     } catch (error) {
       const wait = error instanceof ServerError ? error.retryAfter : undefined;
@@ -116,7 +126,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     const verifying = settings.local.get("verifying");
     const identifier = verifying && telIdentifier(verifying.number);
     if (!verifying || !identifier || step.peek().checking) return;
-    if (!verifying.session || verifying.expiresAt <= unixNow()) return setStep({ problem: "expired" });
+    if (!verifying.session) return setStep({ problem: "expired" });
     setStep({ checking: true, problem: null });
     try {
       const [attestation] = await clientOf(verifier).confirm(verifying.session, code, [keyFor(identifier).pubkey]);
@@ -169,6 +179,11 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return [...tables.contact.rows().values()].filter(({ identifier, leftOut }) => identifier.startsWith("tel:") && !leftOut && !mine.has(identifier));
   });
   const unanswered = computed(() => selected.value.filter((contact) => questionsAbout([contact]).length > 0));
+  const wanted = computed(() => {
+    if (settings.local.get("isLookingUp")) return unanswered.value;
+    const added = settings.local.get("added") ?? [];
+    return unanswered.value.filter(({ identifier }) => added.includes(identifier));
+  });
 
   function sourcesFor(scheme: "tel" | "nostr", questions: readonly Question[]): LookupSource[] | null {
     const mine = attestations.value.find(({ attestation }) => attestation.scheme === scheme) ?? (scheme === "nostr" ? attestations.value[0] : undefined);
@@ -225,20 +240,30 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     }
   }
 
+  /** Each server is asked only about those it has not answered yet, so it learns nothing about the others. */
+  async function lookUpMissing<Row extends { readonly identifier: Identifier }>(rows: readonly Row[], missingIn: (rows: readonly Row[]) => readonly Question[]) {
+    const alike = new Map<string, Row[]>();
+    for (const row of rows) {
+      const key = missingIn([row]).map(({ config }) => config.domain).join();
+      alike.set(key, alike.get(key) ?? []);
+      alike.get(key)?.push(row);
+    }
+    for (const some of alike.values()) await lookUp(some.map(({ identifier }) => identifier), "tel", missingIn(some));
+  }
+
   const isLimited = () => problem.value?.type === "limit" && problem.value.moreAt !== null && problem.value.moreAt > unixNow();
 
   const lookingUp = createLoop(async () => {
     if (isLimited()) return false;
-    const isWanted = settings.local.get("isLookingUp") ?? false;
+    const isWanted = settings.local.get("isLookingUp") || settings.local.get("added") !== null;
     const mine = identities.value.filter(({ identifier }) => identifier.startsWith("tel:"));
-    const contacts = isWanted ? unanswered.value : [];
     if (attestations.value.length === 0) {
       if (isWanted) problem.value = { type: "verify again" };
       return true;
     }
     try {
-      await lookUp(mine.map(({ identifier }) => identifier), "tel", circleQuestions(mine));
-      await lookUp(contacts.map(({ identifier }) => identifier), "tel", questionsAbout(contacts));
+      await lookUpMissing(mine, circleQuestions);
+      await lookUpMissing(wanted.value, questionsAbout);
       problem.value = null;
       if (!isWanted) return true;
       if ((await discovery.look()) === null) return false;
@@ -248,9 +273,12 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
           settings.shared.set("directories", next);
           settings.shared.set("nextDirectories", null);
         }
-        settings.local.set("isLookingUp", unanswered.value.length > 0);
+        if (wanted.value.length > 0) return;
+        if (settings.local.get("isLookingUp")) settings.shared.set("wantsLookup", null);
+        settings.local.set("isLookingUp", null);
+        settings.local.set("added", null);
       });
-      return unanswered.value.length === 0;
+      return wanted.value.length === 0;
     } catch (error) {
       problem.value = lookupProblemOf(error);
       if (problem.value.type === "no answer") void refresh();
@@ -280,9 +308,17 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     };
   });
 
+  /** The whole address book. */
   function startLookup() {
+    settings.shared.set("wantsLookup", true);
     settings.local.set("isLookingUp", true);
     problem.value = null;
+    lookingUp.wake();
+  }
+
+  function lookUpAdded(identifiers: readonly Identifier[]) {
+    if (identifiers.length === 0) return;
+    settings.local.set("added", [...new Set([...(settings.local.get("added") ?? []), ...identifiers])]);
     lookingUp.wake();
   }
 
@@ -296,10 +332,12 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return null;
   }
 
-  const refreshing = createLoop(async () => (await Promise.all([refresh(), renew()])).every(Boolean), { retry: 10_000 });
+  const refreshing = createLoop(async () => (await Promise.all([refresh(), checkClock(), renew()])).every(Boolean), { retry: 10_000 });
 
   return {
     states,
+    /** This device is minutes away from the time of the verifier. */
+    isClockWrong,
     clientOf,
     keyFor,
     refresh: refreshing.wake,
@@ -316,16 +354,17 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     lookup,
     selected,
     startLookup,
+    lookUpAdded,
     /** After a restore: goes on where another device stopped. */
     resumeLookup() {
-      if (unanswered.peek().length > 0 && attestations.peek().length > 0) startLookup();
+      if (settings.shared.get("wantsLookup") && attestations.peek().length > 0) startLookup();
     },
     lookUpNostr: (identifiers: readonly Identifier[]) => lookUp(identifiers, "nostr", [{ config: verifier, purpose: "discovery" }]),
     hashOf,
     start: () =>
       effect(() => {
         const isMissing = identities.value.some(({ identifier, outputs }) => identifier.startsWith("tel:") && !outputs) && attestations.value.length > 0;
-        if (isMissing || settings.local.get("isLookingUp")) lookingUp.wake();
+        if (isMissing || settings.local.get("isLookingUp") || settings.local.get("added")) lookingUp.wake();
       }),
     stop() {
       lookingUp.stop();
@@ -346,8 +385,9 @@ const numberOf = (identifier: TelIdentifier) => identifier.slice("tel:".length);
 
 const rolesOf = ({ relays }: DirectoryDocument): RelayRoles => ({ inbox: relays.discovery, market: relays.offers });
 
-/** `fetch` throws a TypeError when there is no connection. */
-export const isNetworkProblem = (error: unknown) => error instanceof TypeError || (error instanceof ServerError && error.status >= 500 && error.code === "unknown");
+/** `fetch` throws a TypeError when there is no connection, and a TimeoutError when the server stays silent. */
+export const isNetworkProblem = (error: unknown) =>
+  error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError") || (error instanceof ServerError && error.status >= 500 && error.code === "unknown");
 
 const PROBLEMS: Partial<Record<ErrorCode | "unknown", CodeProblem>> = {
   country_not_supported: "country not supported",

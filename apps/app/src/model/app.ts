@@ -7,6 +7,8 @@ export type AppStatus = {
   readonly queued: number;
   /** `temporary`: a private window that may lose everything. `full`: nothing new can be saved. */
   readonly storage: "fine" | "temporary" | "full";
+  /** Others do not get what this device sends while its time is wrong. */
+  readonly wrongClock: boolean;
   /** Set when no screen can work. Show it instead of all of them. */
   readonly blocked: Blocked | null;
 };

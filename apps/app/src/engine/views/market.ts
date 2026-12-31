@@ -180,7 +180,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
           relays: offer.version.offer.relays,
           routes: offer.received.readers.map(({ route }) => route),
         });
-        chats.say(id, { type: "request", text: trimmed, relays: state.myRelays.value, proof });
+        chats.say(id, { type: "request", text: trimmed, relays: state.offerRelays.value, proof });
       });
       relays.follow();
       return succeed(id);

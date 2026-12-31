@@ -59,7 +59,12 @@ export type Subscription = {
 /** A function is called when the event is about to be sent. Use it for wraps, whose date must be fresh. */
 export type EventSource = NostrEvent | (() => NostrEvent);
 
-export type PublishOptions = { readonly lane: Lane; readonly urgent?: boolean };
+export type PublishOptions = {
+  readonly lane: Lane;
+  readonly urgent?: boolean;
+  /** Asked right before each try. After a no, the relay does not get the event, and the result is `rejected`. */
+  readonly isWanted?: (relay: RelayUrl) => boolean;
+};
 
 export type Pool = {
   /** Returns a function that ends the subscription. */
@@ -271,12 +276,12 @@ export function createPool(options: PoolOptions): Pool {
 
   return {
     subscribe,
-    publish(relays, event, { lane, urgent = false }) {
+    publish(relays, event, { lane, urgent = false, isWanted = () => true }) {
       const build = toBuilder(event);
       return relays.map((relay) => {
         const connection = connectionTo(relay, lane);
         return connection
-          ? connection.publish(build, urgent)
+          ? connection.publish(() => (isWanted(relay) ? build() : null), urgent)
           : Promise.resolve({ relay, status: "failed", reason: state === "closed" ? "closed" : "too many relays" });
       });
     },

@@ -42,7 +42,7 @@ export function createMemoryCloud() {
           if (name.startsWith("_")) tableOf(name).delete(id);
           else write(name, id, { isDeleted: 1 });
         },
-        saved: async () => {},
+        saved: async () => true,
         onChanges: (listener) => void listeners.add(listener),
         catchUp: async () => {},
         useSyncRelays(addresses) {

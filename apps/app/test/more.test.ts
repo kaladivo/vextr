@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
 import { createLocalSigner, nobleSecp, toNpub } from "@vextr/core";
 import { readInvite } from "./support/invites";
+import { publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -25,25 +26,6 @@ async function meet(host: Person, guest: Person) {
   expect((await guest.invites.addFriend(link, { nickname: "Host", myName: "Guest" })).ok).toBe(true);
   await eventually(() => host.people.usePeople().friends > 0 && guest.people.usePeople().friends > 0, "a friendship by QR code");
 }
-
-function publish(person: Person, title: string, audience: { to: "friends" | "friends of friends" | null; clubs?: readonly string[] }): string {
-  person.drafts.change("new", {
-    type: "service",
-    side: "sell",
-    title,
-    price: { mode: "free", amount: "", min: "", max: "", currency: "CZK", per: null, premium: 0 },
-    remote: true,
-    audience: { clubs: [], ...audience },
-  });
-  const published = person.drafts.publish("new");
-  if (!published.ok) throw new Error(JSON.stringify(published.problems));
-  return published.value;
-}
-
-const titles = (person: Person) => {
-  person.market.showNew();
-  return person.market.useMarket().rows.flatMap((row) => (row.type === "offer" && !row.offer.mine ? [row.offer.title] : []));
-};
 
 test("friends by QR code see offers, pauses, edits and ends", async () => {
   const [host, guest] = [await newPerson(), await newPerson()];
@@ -146,7 +128,8 @@ test("members of a club see its offers until they leave", async () => {
   if (!created.ok) throw new Error(created.reason);
   const club = host.clubs.useClub(created.value);
   const link = club.state === "ready" ? club.club.link : "";
-  expect(guest.invites.read(link)).toMatchObject({ type: "club", name: "Cyklisti", problem: null });
+  const hosts = servers.config.roles.market.slice(0, 2).map((relay) => new URL(relay).host);
+  expect(guest.invites.read(link)).toMatchObject({ type: "club", name: "Cyklisti", relays: hosts, problem: null });
   expect(guest.clubs.join(link)).toEqual({ ok: true, value: created.value });
   expect(guest.clubs.join(link)).toEqual({ ok: false, reason: "already in" });
   publish(host, "Přilba", { to: null, clubs: [created.value] });

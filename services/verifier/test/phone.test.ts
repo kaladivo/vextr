@@ -97,13 +97,20 @@ test("a confirmed code yields one attestation per key", async () => {
   }
 });
 
-test("a finished session cannot be used again, not even in parallel", async () => {
+test("a finished session only repeats its answer, for an app that did not get it", async () => {
   const directory = await client();
   const key = newKey();
   const { session } = await directory.verifyPhone(newPhone(), [key]);
   const confirm = () => directory.confirm(session, FAKE_CODE, [key.pubkey]);
-  expect(await outcomes([confirm(), confirm(), confirm()])).toEqual({ ok: 1, session_expired: 2 });
-  expect(await codeOf(confirm())).toBe("session_expired");
+  const answer = await confirm();
+  expect(await Promise.all([confirm(), confirm()])).toEqual([answer, answer]);
+  expect(await codeOf(directory.confirm(session, "999999", [key.pubkey]))).toBe("session_expired");
+  node.timeShift += 601;
+  try {
+    expect(await codeOf(confirm())).toBe("session_expired");
+  } finally {
+    node.timeShift = 0;
+  }
 });
 
 test("a session allows five attempts, also in parallel and after a restart", async () => {

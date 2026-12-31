@@ -7,6 +7,7 @@ import {
   jobWrap,
   needsNewGeneration,
   planPosting,
+  randomBelow,
   reviseOffer,
   startEpoch,
   unixNow,
@@ -22,7 +23,7 @@ import { sorted } from "@/model/list";
 import { readMarks, writeMarks } from "./marks";
 import type { OffersState } from "./offersState";
 import { createLoop, groups } from "./reactive";
-import { Outdated, type Relays } from "./relays";
+import type { Relays } from "./relays";
 import type { State } from "./state";
 import { rowId, type RowOf, type StoredTarget } from "./storage/tables";
 
@@ -48,7 +49,7 @@ type Taken = { readonly key: string; readonly job: Job; readonly relay: string; 
 
 /** Brings every offer of mine to everyone who should see it: what should be there, minus what is there. */
 export function createPosting(state: State, { mine }: OffersState, relays: Relays) {
-  const { tables, myRelays, postingNetwork, epoch, minute, trusted } = state;
+  const { tables, offerRelays, postingNetwork, epoch, minute, trusted } = state;
   /** Two devices post at the same time, so each one keeps its own marks. */
   const device = rowId(crypto.getRandomValues(new Uint8Array(16)).join());
 
@@ -97,8 +98,8 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     for (const own of mine.value.values()) {
       if (own.offer.expiresAt <= unixNow()) continue;
       const sent = recipients(currentEpoch(own.generations)?.id ?? "");
-      if (!needsNewGeneration(own, postingNetwork.value, myRelays.value, sent, done)) continue;
-      const { id, time, relays: named } = startEpoch(own.generations, myRelays.value, unixNow());
+      if (!needsNewGeneration(own, postingNetwork.value, offerRelays.value, sent, done)) continue;
+      const { id, time, relays: named } = startEpoch(own.generations, offerRelays.value, unixNow());
       tables.generation.put(rowId(id), { offerId: own.offer.id, generationId: id, time, relays: named });
     }
   }
@@ -109,7 +110,7 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
   };
 
   /** On the disk before anything is sent, or a crash would leave people with a key that nobody remembers. */
-  async function record(jobs: readonly Job[]) {
+  async function record(jobs: readonly Job[]): Promise<boolean> {
     const added = new Map<Hex, { readonly offerId: Hex; readonly targets: StoredTarget[] }>();
     const known = new Map<Hex, ReadonlySet<Hex>>();
     for (const job of jobs) {
@@ -122,7 +123,6 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
       entry.targets.push(owner === pubkey ? [type, pubkey] : [type, pubkey, owner]);
       added.set(id, entry);
     }
-    if (added.size === 0) return;
     const at = unixNow();
     batch(() => {
       for (const [generationId, { offerId, targets }] of added) {
@@ -130,7 +130,7 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
         tables.batch.put(rowId(generationId, first?.[1] ?? "", String(at), device), { offerId, generationId, at, targets });
       }
     });
-    await state.requiredDatabase().saved();
+    return state.requiredDatabase().saved();
   }
 
   const loop = createLoop(async () => {
@@ -143,31 +143,31 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
       return left.length > 0 ? [{ ...job, relays: left }] : [];
     });
     if (jobs.length === 0) return true;
-    await record(jobs);
+    if (!(await record(jobs))) return false;
     for (const job of jobs) send(job);
     return true;
   }, { delay: 100 });
 
   function send(job: Job) {
-    const wrap = () => {
-      if (!isCurrent(job)) throw new Outdated();
-      return jobWrap(secp, state.requiredRoot(), job, unixNow());
-    };
+    const wrap = () => jobWrap(secp, state.requiredRoot(), job, unixNow());
+    const before = stored.peek();
+    /** Not when the offer has changed, or when another device of mine was faster. */
+    const isWanted = (relay: string) => isCurrent(job) && stored.peek().get(doneKey(job, relay)) === before.get(doneKey(job, relay));
     // The text goes first, so that nobody holds a pointer to nothing.
-    const results = relays.publish(job.relays, wrap, { lane: "market", urgent: job.type === "body" });
+    const results = relays.publish(job.relays, wrap, { lane: "market", urgent: job.type === "body", isWanted });
     for (const [i, relay] of job.relays.entries()) {
       const key = doneKey(job, relay);
       inFlight.add(key);
-      void results[i]?.then(({ status }) => finish({ key, job, relay, at: unixNow() }, status));
+      void results[i]?.then(({ status }) => finish({ key, job, relay, at: unixNow() }, status, isWanted(relay)));
     }
   }
 
-  function finish(result: Taken, status: "accepted" | "rejected" | "failed") {
+  function finish(result: Taken, status: "accepted" | "rejected" | "failed", isWanted: boolean) {
     inFlight.delete(result.key);
     if (status === "accepted") taken.set(result.key, result);
-    if (status === "rejected" && isCurrent(result.job)) refused.set(result.key, result.at);
+    if (status === "rejected" && isWanted) refused.set(result.key, result.at);
     if (status === "accepted") setSilent(result.relay, false);
-    if (status === "failed" && isCurrent(result.job)) setSilent(result.relay, true);
+    if (status === "failed" && isWanted) setSilent(result.relay, true);
     progressTimer ??= setTimeout(showProgress, SHOW_EVERY);
     if (taken.size > 0) saveTimer ??= setTimeout(save, SAVE_EVERY);
     // The end of an old text waits for the new pointers.
@@ -240,10 +240,10 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     });
   }
 
-  function revise(id: Hex, changes: Partial<Pick<Offer, "status">>) {
+  function revise(id: Hex, changes: Partial<Pick<Offer, "status">>, at = unixNow()) {
     const own = mine.peek().get(id);
     if (!own || own.offer.status === "ended") return;
-    store(reviseOffer(own.offer, changes, unixNow()), own.audience);
+    store(reviseOffer(own.offer, changes, at), own.audience);
     loop.wake();
   }
 
@@ -275,12 +275,12 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     save,
     start: () =>
       effect(() => {
-        void [mine.value, postingNetwork.value, myRelays.value, stored.value, epoch.value];
+        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value];
         loop.wake();
       }),
     /** Once an hour. */
     renew() {
-      for (const { offer } of mine.peek().values()) if (isRenewalDue(offer, unixNow())) revise(offer.id, {});
+      for (const { offer } of mine.peek().values()) if (isRenewalDue(offer, unixNow())) revise(offer.id, {}, inLastDay());
     },
     stop() {
       loop.stop();
@@ -292,5 +292,8 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
   };
 }
 export type Posting = ReturnType<typeof createPosting>;
+
+/** When several offers change at once, the same second in all of them would show that one person wrote them. */
+export const inLastDay = () => unixNow() - randomBelow(DAY);
 
 const pointerKey = (generationId: Hex, pubkey: Hex, relay: string) => `${generationId}/${pubkey}/${relay}`;

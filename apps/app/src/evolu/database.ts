@@ -17,12 +17,17 @@ import type { RawRow, RawValue } from "@/engine/storage/columns";
 import type { Database, StorageHealth, SyncRelay } from "@/engine/storage/database";
 import { schema } from "./schema";
 
+type Write = { readonly kind: "upsert" | "update"; readonly table: string; readonly values: Readonly<Record<string, RawValue>> };
+
 /** The mutations of Evolu with the table chosen at runtime. */
 type Mutate = (
   table: string,
   values: Readonly<Record<string, RawValue>>,
   options: { readonly onSuccess: () => void; readonly onError: () => void },
 ) => void;
+
+/** A full disk is tried again this often. */
+const RETRY_WRITES = 10_000;
 
 const createQuery = createQueryBuilder(schema);
 const isLocal = (table: string) => table.startsWith("_");
@@ -54,6 +59,7 @@ export async function openEvolu(
 ): Promise<Database> {
   const appOwner = createAppOwner(OwnerSecret.orThrow(secret));
   const { evoluError, syncState } = run.deps;
+  const refused = refusal(evoluError);
   const evolu = await run.ok(
     createEvolu(schema, {
       appName: AppName.orThrow(appName),
@@ -63,34 +69,57 @@ export async function openEvolu(
       onDatabaseDeleted: () => {},
     }),
   );
-  await Promise.race([evolu.loadQuery(headQuery), refusal(evoluError)]);
+  await Promise.race([evolu.loadQuery(headQuery), refused]);
 
   const listeners = new Set<(table: string, rows: readonly RawRow[]) => void>();
   const health = signal<StorageHealth>((await evolu.devicePersistence) === "NotPersisted" ? "temporary" : "fine");
   const syncRelays = signal<readonly SyncRelay[]>([]);
   /** Rows with a deletion on record, which a new value alone does not take back. */
   const deleted = new Set<string>();
-  const waiting: (() => void)[] = [];
-  let unsaved = 0;
+  /** By row. Each write of a row carries all of it that is not on the disk yet. */
+  const unsaved = new Map<string, Write>();
+  const waiting: ((isSaved: boolean) => void)[] = [];
+  let running = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let writes = 0;
   let position = (await evolu.loadQuery(headQuery, { cache: false }))[0]?.position ?? 0;
   let reading: Promise<void> | null = null;
   let readAgain = false;
   let stopSync: (() => void) | undefined;
 
-  function settled(next: StorageHealth) {
-    if (health.peek() !== "temporary") health.value = next;
-    unsaved--;
-    if (unsaved === 0) for (const resolve of waiting.splice(0)) resolve();
+  function mutate(kind: Write["kind"], table: string, id: string, values: Write["values"]) {
+    const row = `${table} ${id}`;
+    const before = unsaved.get(row);
+    const write = { kind: before?.kind === "upsert" ? "upsert" : kind, table, values: { ...before?.values, ...values, id } } as const;
+    unsaved.set(row, write);
+    save(row, write);
   }
 
-  function mutate(kind: "upsert" | "update", table: string, values: Readonly<Record<string, RawValue>>) {
-    unsaved++;
+  function save(row: string, write: Write) {
+    running++;
     writes++;
-    (evolu[kind] as unknown as Mutate)(table, values, { onSuccess: () => settled("fine"), onError: () => settled("full") });
+    const onSuccess = () => {
+      if (unsaved.get(row) === write) unsaved.delete(row);
+      settled();
+    };
+    (evolu[write.kind] as unknown as Mutate)(write.table, write.values, { onSuccess, onError: settled });
   }
 
-  const saved = () => (unsaved === 0 ? Promise.resolve() : new Promise<void>((resolve) => waiting.push(resolve)));
+  function settled() {
+    running--;
+    if (running > 0) return;
+    const isSaved = unsaved.size === 0;
+    if (health.peek() !== "temporary") health.value = isSaved ? "fine" : "full";
+    if (!isSaved) retryTimer ??= setTimeout(retry, RETRY_WRITES);
+    for (const resolve of waiting.splice(0)) resolve(isSaved);
+  }
+
+  function retry() {
+    retryTimer = undefined;
+    for (const [row, write] of unsaved) save(row, write);
+  }
+
+  const saved = async () => (running === 0 ? unsaved.size === 0 : new Promise<boolean>((resolve) => waiting.push(resolve)));
 
   async function load(table: string, ids?: readonly string[]): Promise<readonly RawRow[]> {
     const query = ids && ids.length <= MAX_IDS ? someRows(table, ids) : allRows(table);
@@ -144,6 +173,7 @@ export async function openEvolu(
   async function end() {
     for (const stop of stops) stop();
     stopSync?.();
+    clearTimeout(retryTimer);
     listeners.clear();
   }
 
@@ -151,11 +181,11 @@ export async function openEvolu(
     load: async (table) => (await load(table)).filter(({ isDeleted }) => isDeleted !== 1),
     write(table, id, values) {
       const wasDeleted = deleted.delete(`${table} ${id}`);
-      mutate("upsert", table, { ...values, ...(wasDeleted && { isDeleted: 0 }), id });
+      mutate("upsert", table, id, { ...values, ...(wasDeleted && { isDeleted: 0 }) });
     },
     remove(table, id) {
       if (!isLocal(table)) deleted.add(`${table} ${id}`);
-      mutate("update", table, { id, isDeleted: 1 });
+      mutate("update", table, id, { isDeleted: 1 });
     },
     saved,
     onChanges: (listener) => void listeners.add(listener),
@@ -183,13 +213,13 @@ export async function openEvolu(
 
 /** A database that cannot be opened never answers a query. Evolu says why in a store of its own. */
 function refusal(errors: { get(): EvoluError | null; subscribe(listener: () => void): () => void }): Promise<never> {
+  const earlier = errors.get();
   return new Promise((_, reject) => {
     const check = () => {
       const error = errors.get();
-      if (error) reject(new StorageRefused(error.type === "UnsupportedDbVersionError" ? "app too old" : "storage failed"));
+      if (error && error !== earlier) reject(new StorageRefused(error.type === "UnsupportedDbVersionError" ? "app too old" : "storage failed"));
     };
     errors.subscribe(check);
-    check();
   });
 }
 

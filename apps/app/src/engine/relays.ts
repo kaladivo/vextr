@@ -42,9 +42,7 @@ export function createRelays(state: State, intake: Intake, device: Device) {
       isOwnRelay: (relay) => state.trustedRelays.peek().has(relay),
       limitsOf: (relay) => state.settings.local.get("probes")?.[relay]?.limits,
       timing: eventInterval === undefined ? {} : { eventInterval },
-      onError: (error) => {
-        if (!(error instanceof Outdated)) console.error(error instanceof Error ? error.name : "error in a relay callback");
-      },
+      onError: (error) => console.error(error instanceof Error ? error.name : "error in a relay callback"),
     });
     pool = opened;
     wraps = subscribeWraps(opened, intake.sources.peek(), intake.handlers);
@@ -133,8 +131,5 @@ export function createRelays(state: State, intake: Intake, device: Device) {
   };
 }
 export type Relays = ReturnType<typeof createRelays>;
-
-/** Thrown while a message is built that is no longer to be sent. The pool then drops it. */
-export class Outdated extends Error {}
 
 export const wasTaken = (results: readonly PublishResult[]) => results.some(({ status }) => status === "accepted");

@@ -27,6 +27,9 @@ type Body = Record<string, unknown>;
 
 /** `/verify`, `/confirm` and `/renew`: everything that ends in an attestation. */
 export class Verification {
+  /** By session and code, until the session ends. Only in memory, for apps that lost the answer on the way. */
+  private readonly confirmed = new Map<string, { answer: AttestationsResponse; expiresAt: number }>();
+
   constructor(
     private readonly domain: string,
     private readonly challenges: Challenges,
@@ -55,10 +58,17 @@ export class Verification {
     const wrongCode = new ApiError(400, "invalid_code", "Wrong code");
     if (typeof code !== "string" || !/^\d{6}$/.test(code)) throw wrongCode;
 
+    const now = this.clock();
+    for (const [key, { expiresAt }] of this.confirmed) if (expiresAt <= now) this.confirmed.delete(key);
+    const known = this.confirmed.get(`${token} ${code}`);
+    if (known) return known.answer;
+
     const session = this.sessions.attempt(token);
     if (!(await this.requirePhoneCodes().check(session.smsReference, code))) throw wrongCode;
     this.sessions.finish(session);
-    return { attestations: this.attester.attest(session.identifier, session.pubkeys) };
+    const answer = { attestations: this.attester.attest(session.identifier, session.pubkeys) };
+    this.confirmed.set(`${token} ${code}`, { answer, expiresAt: session.expiresAt });
+    return answer;
   }
 
   renew(body: Body): AttestationsResponse {

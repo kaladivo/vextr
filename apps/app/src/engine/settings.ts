@@ -1,4 +1,4 @@
-import type { Hex, RelayLimits, RelayRoles } from "@vextr/core";
+import type { Hex, Identifier, RelayLimits, RelayRoles } from "@vextr/core";
 import type { Notifications, Preferences } from "@/model/account";
 import type { Filters } from "@/model/filters";
 import type { SetupCard } from "@/model/market";
@@ -25,13 +25,14 @@ export type Settings = {
   readonly directories: readonly DirectoryConfig[];
   /** Asked for, but not every contact is looked up there yet. The old ones stay in use until then. */
   readonly nextDirectories: readonly DirectoryConfig[];
+  /** I asked for a lookup of my address book. After a restore, another device goes on with it. */
+  readonly wantsLookup: boolean;
 };
 
 export type Verifying = {
   readonly number: string;
   /** Null after too many tries: only a new code helps. */
   readonly session: string | null;
-  readonly expiresAt: number;
   readonly sendAgainAt: number;
 };
 
@@ -47,6 +48,8 @@ export type LocalSettings = {
   readonly verifying: Verifying;
   readonly verified: string;
   readonly isLookingUp: boolean;
+  /** Added one by one and not looked up yet. The rest of the address book is not asked about. */
+  readonly added: readonly Identifier[];
   /** How the last read of the address book ended. */
   readonly contactAccess: "all" | "limited" | "denied" | "imported";
   readonly discoveredAt: number;

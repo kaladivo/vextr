@@ -7,7 +7,7 @@ import { OfflineBanner } from "@/ui/Messages";
 export function OfflineNotice() {
   const { t } = useI18n();
   const router = useRouter();
-  const { offline, queued, storage } = useStatus();
+  const { offline, queued, storage, wrongClock } = useStatus();
   if (offline)
     return (
       <OfflineBanner
@@ -16,6 +16,7 @@ export function OfflineNotice() {
         action={{ label: t("common.actions.retry"), onPress: model.app.retryConnection }}
       />
     );
+  if (wrongClock) return <OfflineBanner icon="alert" title={t("everywhere.errors.wrongClock")} />;
   if (storage === "full") return <OfflineBanner icon="alert" title={t("everywhere.errors.storageFull")} />;
   if (storage === "temporary")
     return (

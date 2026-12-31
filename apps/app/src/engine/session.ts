@@ -8,6 +8,7 @@ import type { PhraseFailure, RestoreStep, Session as Stage } from "@/model/sessi
 import { clean } from "./cleaning";
 import { forgetSigner } from "./nostr";
 import type { Parts } from "./parts";
+import { inLastDay } from "./posting";
 import { until } from "./reactive";
 import { clearTables, loadTables } from "./storage/tables";
 
@@ -25,6 +26,14 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   let stops: (() => void)[] = [];
   /** Ends a search that is still waiting when the user goes back. */
   let searches = 0;
+  /** Opening and removing an account take turns, however fast somebody taps. */
+  let turn: Promise<unknown> = Promise.resolve();
+
+  function inTurn(work: () => Promise<void>): Promise<void> {
+    const result = turn.then(work).catch((error: unknown) => block(isTooOld(error) ? "app too old" : "storage failed"));
+    turn = result;
+    return result;
+  }
 
   const setStep = (step: RestoreStep) => {
     stage.value = { state: "restoring", step };
@@ -128,7 +137,11 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     const addresses = syncRelays.value;
     const opened = state.requiredDatabase();
     opened.useSyncRelays(addresses);
-    const isDone = () => opened.syncRelays.value.length > 0 && opened.syncRelays.value.every(({ state: relay }) => relay === "synced");
+    // A relay is missing from the list until it has connected.
+    const isDone = () => {
+      const synced = opened.syncRelays.value.flatMap(({ address, state: relay }) => (relay === "synced" ? [withoutSlash(address)] : []));
+      return addresses.length > 0 && addresses.every((address) => synced.includes(withoutSlash(address)));
+    };
     const hasAll = await until(isDone, SYNC_TIMEOUT);
     await opened.catchUp();
     if (current !== searches || stage.peek().state !== "restoring") return;
@@ -160,7 +173,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   /** Readers stop seeing my offers once a relay has the end of each. */
   async function endOffers(): Promise<boolean> {
     const active = [...parts.offers.mine.peek().values()].filter(({ offer }) => offer.status !== "ended" && offer.expiresAt > unixNow());
-    for (const { offer } of active) posting.revise(offer.id, { status: "ended" });
+    for (const { offer } of active) posting.revise(offer.id, { status: "ended" }, inLastDay());
     const isEnded = () => active.every(({ offer }) => {
       const own = parts.offers.mine.value.get(offer.id);
       return !own || posting.progressOf(own).sent > 0;
@@ -174,12 +187,14 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     await leave();
   }
 
-  async function leave() {
+  function leave(): Promise<void> {
     stage.value = { state: "none" };
     halt();
-    await database.peek()?.destroy();
-    forget();
-    await Promise.all([device.secrets.remove(ROOT), forgetSigner(device)]);
+    return inTurn(async () => {
+      await database.peek()?.destroy();
+      forget();
+      await Promise.all([device.secrets.remove(ROOT), forgetSigner(device)]);
+    });
   }
 
   // The app comes and goes
@@ -191,6 +206,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       relays.resume();
       if (relays.isOffline.peek()) relays.reconnect();
       void parts.notices.readAccess();
+      if (directories.isClockWrong.peek()) directories.refresh();
     } else if (device.sleepsInBackground) {
       posting.save();
       relays.pause();
@@ -212,33 +228,32 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     blocked,
     start: () => begin(false),
     takeOver: () => begin(true),
-    async lookAround() {
-      if (stage.peek().state !== "none") return;
-      const root = newRoot();
-      try {
+    lookAround: () =>
+      inTurn(async () => {
+        if (stage.peek().state !== "none" || blocked.peek()) return;
+        const root = newRoot();
         await open(root);
         friends.newCircle();
         settings.local.set("mayBeSent", true);
-        await state.requiredDatabase().saved();
+        if (!(await state.requiredDatabase().saved())) return block("storage failed");
         // Last, so a crash in between leaves no account instead of one that waits for a restore.
         await device.secrets.write(ROOT, bytesToHex(root));
         run();
-      } catch {
-        block("storage failed");
-      }
-    },
+      }),
     async restore(phrase: string): Promise<Outcome<PhraseFailure>> {
       const root = readPhrase(phrase);
       if (!(root instanceof Uint8Array)) return { ok: false, ...root };
       if (stage.peek().state !== "none") return done;
       setStep({ type: "searching" });
-      try {
+      const current = ++searches;
+      await inTurn(async () => {
+        if (current !== searches) return;
         await open(root);
+        // The user went back in the meantime, and leaving removes what was opened.
+        if (current !== searches) return;
         await device.secrets.write(ROOT, bytesToHex(root));
         void search();
-      } catch (error) {
-        block(isTooOld(error) ? "app too old" : "storage failed");
-      }
+      });
       return done;
     },
     keepWaiting: () => void search(),
@@ -266,4 +281,5 @@ export function createSession(parts: Parts, startViews: () => () => void) {
 
 export type Session = ReturnType<typeof createSession>;
 
+const withoutSlash = (address: string) => address.replace(/\/$/, "");
 const isTooOld = (error: unknown) => error instanceof Error && error.message === ("app too old" satisfies Blocked);

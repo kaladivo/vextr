@@ -12,9 +12,11 @@ export const MY_NPUB = `npub1demotereza${"0".repeat(44)}4xw2`;
 
 const picture = (id: Id): Photo => ({ id, width: 640, height: 480, blurhash: photo("boots").blurhash });
 
+const FINE = { offline: false, queued: 0, storage: "fine", wrongClock: false, blocked: null } as const;
+
 /** Somebody who has just opened the app for the first time. */
 const newcomer = (): DemoState => ({
-  status: { offline: false, queued: 0, storage: "fine", blocked: null },
+  status: FINE,
   session: { state: "ready" },
   camera: "not asked",
   openedNotice: null,
@@ -248,14 +250,14 @@ export const SCENARIOS = {
   many,
   offline: () => ({
     ...full(),
-    status: { offline: true, queued: 2, storage: "fine", blocked: null },
+    status: { ...FINE, offline: true, queued: 2 },
     network: offlineNetwork(),
     arriving: [],
     follows: { state: "failed", reason: "offline" },
   }),
   "offline-empty": () => ({
     ...newcomer(),
-    status: { offline: true, queued: 0, storage: "fine", blocked: null },
+    status: { ...FINE, offline: true },
     contacts: "none found",
     network: offlineNetwork(),
     rate: "unknown",
@@ -263,12 +265,12 @@ export const SCENARIOS = {
   }),
   trouble,
   notice: () => ({ ...full(), openedNotice: { type: "message", chatId: "open" } }),
-  "other-tab": () => ({ ...full(), status: { offline: false, queued: 0, storage: "fine", blocked: "other tab" } }),
-  "app-too-old": () => ({ ...full(), status: { offline: false, queued: 0, storage: "fine", blocked: "app too old" } }),
-  "storage-failed": () => ({ ...newcomer(), status: { offline: false, queued: 0, storage: "fine", blocked: "storage failed" } }),
+  "other-tab": () => ({ ...full(), status: { ...FINE, blocked: "other tab" } }),
+  "app-too-old": () => ({ ...full(), status: { ...FINE, blocked: "app too old" } }),
+  "storage-failed": () => ({ ...newcomer(), status: { ...FINE, blocked: "storage failed" } }),
   "private-window": () => ({
     ...newcomer(),
-    status: { offline: false, queued: 0, storage: "temporary", blocked: null },
+    status: { ...FINE, storage: "temporary" },
     contacts: "no address book",
     nostr: { state: "signed out", extension: "missing", problem: null },
   }),

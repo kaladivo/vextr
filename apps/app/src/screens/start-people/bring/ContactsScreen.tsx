@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type ContactRow, type Contacts, model, useContacts } from "@/model";
+import { type ContactRow, type Contacts, model, useContacts, useReview } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
@@ -22,26 +22,30 @@ const hasNoAddressBook = Platform.OS === "web";
 
 type Ready = Extract<Contacts, { state: "ready" }>;
 
-const setIncluded = (id: string, isIncluded: boolean) => model.phone.leaveOut([id], !isIncluded);
+const { leaveOut, leaveOutInReview } = model.phone;
+const setIncluded = (id: string, isIncluded: boolean) => leaveOut([id], !isIncluded);
+const setKept = (id: string, isKept: boolean) => leaveOutInReview([id], !isKept);
 
-function Contact({ item: { id, name, number, leftOut } }: ListRenderItemInfo<ContactRow>) {
+function Contact({ item: { id, name, number, leftOut }, onChange }: { readonly item: ContactRow; readonly onChange: typeof setIncluded }) {
   const { t } = useI18n();
   return (
     <SwitchPerson
       id={id}
       name={name}
-      note={leftOut ? t("bringPeople.contacts.picker.leftOut") : number}
+      note={leftOut ? t("bringPeople.contacts.picker.leftOut") : (number ?? t("common.connection.directFriend"))}
       on={!leftOut}
       spokenLabel={t("bringPeople.contacts.picker.includeA11y", { name })}
-      onChange={setIncluded}
+      onChange={onChange}
     />
   );
 }
 
-const renderContact = (info: ListRenderItemInfo<ContactRow>) => <Contact {...info} />;
+const renderContact = ({ item }: ListRenderItemInfo<ContactRow>) => <Contact item={item} onChange={setIncluded} />;
+const renderReviewed = ({ item }: ListRenderItemInfo<ContactRow>) => <Contact item={item} onChange={setKept} />;
 
 function Picker({
   contacts,
+  isReview,
   search,
   onSearch,
   onBack,
@@ -49,6 +53,7 @@ function Picker({
   onDone,
 }: {
   readonly contacts: Ready;
+  readonly isReview: boolean;
   readonly search: string;
   readonly onSearch: (text: string) => void;
   readonly onBack: () => void;
@@ -61,7 +66,7 @@ function Picker({
   return (
     <PickPeople
       people={rows}
-      renderPerson={renderContact}
+      renderPerson={isReview ? renderReviewed : renderContact}
       header={
         <BackHeader
           onBack={onBack}
@@ -102,13 +107,13 @@ function Picker({
               small
               kind="text"
               label={t(areAllOn ? "bringPeople.contacts.picker.clearAll" : "bringPeople.contacts.picker.selectAll")}
-              onPress={() => model.phone.leaveOut("everyone", areAllOn)}
+              onPress={() => (isReview ? leaveOutInReview : leaveOut)("everyone", areAllOn)}
               style={styles.all}
             />
           </View>
         </>
       }
-      button={<Button label={t("bringPeople.contacts.picker.submit")} disabled={selected === 0} onPress={onDone} />}
+      button={<Button label={t("bringPeople.contacts.picker.submit")} disabled={selected === 0 && !isReview} onPress={onDone} />}
     />
   );
 }
@@ -121,7 +126,9 @@ export function ContactsScreen({ onBack, onDone }: { readonly onBack?: () => voi
   const goBack = useGoBack("/bring");
   const [search, setSearch] = useState("");
   const [isAdding, setIsAdding] = useState(false);
-  const contacts = useContacts(search);
+  const isReview = onDone !== undefined;
+  const [known, reviewed] = [useContacts(search), useReview(search)];
+  const contacts = isReview ? reviewed : known;
 
   const back = onBack ?? goBack;
   const skip = onDone ?? (() => router.dismissTo("/market"));
@@ -145,6 +152,7 @@ export function ContactsScreen({ onBack, onDone }: { readonly onBack?: () => voi
     return (
       <Picker
         contacts={contacts}
+        isReview={isReview}
         search={search}
         onSearch={setSearch}
         onBack={back}
@@ -160,7 +168,7 @@ export function ContactsScreen({ onBack, onDone }: { readonly onBack?: () => voi
       </Screen>
     );
 
-  const canUseQr = onDone === undefined;
+  const canUseQr = !isReview;
   const { title, body, buttons } = {
     "not asked": {
       title: t("bringPeople.contacts.explainer.title"),

@@ -1,7 +1,7 @@
 // Account
 export { newRoot, nostrKeyFromRoot, phraseToRoot, rootToPhrase, evoluOwnerBytes, newId } from "./keys";
 export { discoveryKey, offerKey, bodyKey, requestKey } from "./keys";
-export { bytesToHex, hexToBytes, keyPair, nobleSecp, type Hex, type KeyPair, type Secp } from "./secp";
+export { bytesToHex, hexToBytes, keyPair, nobleSecp, randomBelow, type Hex, type KeyPair, type Secp } from "./secp";
 export { forgetKeys } from "./nip44";
 export { DAY, HOUR, MINUTE, unixNow } from "./time";
 export { Invalid } from "./parse";

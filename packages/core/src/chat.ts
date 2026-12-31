@@ -77,6 +77,7 @@ export function chatState(messages: readonly ChatMessage[], pair: ChatPair, me: 
   const phase = !request ? "none" : decided ? PHASES[decided.type] : "requested";
   const proposals = request ? proposalsOf(all, request.id) : [];
   const trades = request && wasAccepted(all, request.id, pair) ? tradesOf(all, proposals, me) : [];
+  const reveal = revealOf(all, phase === "accepted" ? (request?.id ?? null) : null, me);
   const [trade = null, ...earlierTrades] = trades;
   return {
     phase,
@@ -85,8 +86,8 @@ export function chatState(messages: readonly ChatMessage[], pair: ChatPair, me: 
     trade,
     earlierTrades,
     nextTrade: proposals.reduce((highest, { n }) => Math.max(highest, n), 0) + 1,
-    reveal: revealOf(all, phase === "accepted" ? (request?.id ?? null) : null, me),
-    timeline: timelineOf(all, eventsOf(all, trades, pair, me)),
+    reveal,
+    timeline: timelineOf(all, eventsOf(all, trades, reveal, pair, me)),
   };
 }
 
@@ -178,20 +179,25 @@ function revealOf(messages: readonly ChatMessage[], acceptedId: Hex | null, me: 
     if (!answers.has(key)) answers.set(key, ok);
   }
   const said = (ask: OfType<"reveal-ask">, mine: boolean) => answers.get(`${ask.id} ${mine}`);
-  const answered = (ask: OfType<"reveal-ask">) => said(ask, ask.from !== me) !== undefined;
+  const refusals = ofType(messages, "reveal-no");
+  const isRefused = (ask: OfType<"reveal-ask">) => refusals.some(({ re, from }) => re === ask.id && from !== ask.from);
+  /** A no closes the question, whatever time a yes claims, unless the exchange was complete. */
+  const answered = (ask: OfType<"reveal-ask">) =>
+    said(ask, ask.from !== me) !== undefined && (!isRefused(ask) || said(ask, ask.from === me) !== undefined);
 
   const mine = asks.flatMap((ask) => said(ask, true) ?? []);
 
   const current = asks.filter(({ re }) => re === acceptedId);
   const latest = current.at(-1);
-  const refused = ofType(messages, "reveal-no").some(({ re, from }) => re === latest?.id && from !== latest.from);
+  const refused = latest !== undefined && isRefused(latest);
   const isOpen = latest !== undefined && !refused && !answered(latest);
-  const due = current.findLast((ask) => ask.from === me && answered(ask) && !said(ask, true));
+  // A newer question replaces the older ones, so a late yes to one of those gets nothing.
+  const due = latest?.from === me && answered(latest) && !said(latest, true) ? latest : null;
   const dueFields = due?.fields.filter((field) => given(said(due, false)).includes(field)) ?? [];
   const waiting = current.findLast((ask) => ask.from !== me && answered(ask) && !said(ask, false));
   return {
     open: isOpen ? { id: latest.id, by: latest.from === me ? "me" : "them", fields: latest.fields } : null,
-    refused: refused && latest !== undefined && !answered(latest),
+    refused: refused && !answered(latest),
     due: due && dueFields.length > 0 ? { id: due.id, fields: dueFields } : null,
     waiting: waiting ? { id: waiting.id, fields: waiting.fields } : null,
     sent: REVEAL_FIELDS.filter((field) => mine.some((ok) => given(ok).includes(field))),
@@ -222,12 +228,18 @@ export function answerWithOtherFields(
 }
 
 /** By the id of the message that caused it. */
-function eventsOf(messages: readonly ChatMessage[], trades: readonly TradeState[], pair: ChatPair, me: Hex): Map<Hex, "accepted" | "agreed" | "revealed"> {
+function eventsOf(
+  messages: readonly ChatMessage[],
+  trades: readonly TradeState[],
+  { received }: RevealState,
+  pair: ChatPair,
+  me: Hex,
+): Map<Hex, "accepted" | "agreed" | "revealed"> {
   const [requests, answers, oks] = [ofType(messages, "request"), ofType(messages, "accept"), ofType(messages, "trade-ok")];
   const accepts = requests.map((request) => answers.find(({ from, re }) => request.from === pair.request && from === pair.offer && re === request.id));
   const agreed = trades.filter((trade) => trade.agreed);
   const approvals = agreed.map(({ id, by }) => oks.find(({ from, re }) => re === id && (from === me) !== (by === "me")));
-  const reveal = ofType(messages, "reveal-ok").find(({ from }) => from !== me);
+  const reveal = ofType(messages, "reveal-ok").find(({ from, re }) => from !== me && received.some(({ ask }) => ask === re));
   const lines = (type: "accepted" | "agreed" | "revealed", causes: readonly (ChatMessage | undefined)[]) =>
     causes.flatMap((message) => (message ? [[message.id, type] as const] : []));
   return new Map([...lines("accepted", accepts), ...lines("agreed", approvals), ...lines("revealed", [reveal])]);

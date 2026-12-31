@@ -244,3 +244,13 @@ test("contacts of mixed or unknown schemes are a programming error", async () =>
   expect(() => lookUpContacts(sources, ["601 000 000"])).toThrow(TypeError);
   expect(await collect(lookUpContacts(sources, []))).toEqual([]);
 });
+
+test("a phone with a wrong clock can confirm its number", async () => {
+  verifierServer.timeShift = 5 * 3600;
+  try {
+    const event = await attestPhone(verifierClient, newPhone(), newKey());
+    expect(Math.abs((await verifierClient.time()) - event.created_at)).toBeLessThan(5);
+  } finally {
+    verifierServer.timeShift = 0;
+  }
+});

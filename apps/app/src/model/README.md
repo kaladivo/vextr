@@ -67,7 +67,7 @@ What to type to get a certain answer:
 | Around everything | `useStatus`, `useSession`, `useBadges`, `useOpenedNotice` | `app`: `retryConnection`, `takeOver`, `restart`, `setNoticeText`, `forgetOpenedNotice`, `openSystemSettings` |
 | Welcome, restore | `useSession` | `session`: `lookAround`, `restore`, `keepWaiting`, `startFresh`, `finishRestore`, `cancelRestore` |
 | Phone number and code | `useVerification` | `phone`: `checkNumber`, `sendCode`, `sendCodeAgain`, `confirmCode`, `changeNumber` |
-| Choose contacts | `useContacts` | `phone`: `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
+| Choose contacts, review after a restore | `useContacts`, `useReview` | `phone`: `leaveOutInReview`, `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
 | Looking up, result | `useLookup` | `phone`: `retryLookup` |
 | Nostr | `useLogin`, `useFollows` | `nostr`: `startSigner`, `connectSignerLink`, `startExtension`, `signInWithKey`, `cancelLogin`, `signOut`, `retryFollows`, `choose`, `addChosen` |
 | My QR code, scan, invite link | `useMyCode`, `useCamera` | `invites`: `setMyName`, `newCode`, `read`, `addFriend`, `appLink`; `app.askForCamera` |

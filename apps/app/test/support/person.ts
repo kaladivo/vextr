@@ -31,9 +31,11 @@ type Options = {
   /** Of the device, to start the app again with what it had. */
   readonly secrets?: Map<string, string>;
   readonly local?: Parameters<MemoryCloud["open"]>[0];
+  /** Parts of the device that work in another way. */
+  readonly overrides?: Partial<Device>;
 };
 
-export function createPerson(config: Config, { cloud = createMemoryCloud(), contacts, secrets = new Map(), local = new Map() }: Options = {}): Person {
+export function createPerson(config: Config, { cloud = createMemoryCloud(), contacts, secrets = new Map(), local = new Map(), overrides = {} }: Options = {}): Person {
   const shown: Notice[] = [];
   const pictures = new Map<string, string>();
   let isActive = true;
@@ -78,6 +80,7 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
     },
     addToCalendar: async () => "added",
     runInBackground() {},
+    ...overrides,
   };
   return {
     ...createModel(config, device),

@@ -31,6 +31,8 @@ export type Invite =
       /** Comes from the link, so anyone could have written it. */
       readonly name: string;
       readonly circle: Id;
+      /** Hosts this device will connect to after joining. They come from the link, too. */
+      readonly relays: readonly string[];
       readonly problem: "already in" | null;
     }
   | { readonly type: "unknown" };

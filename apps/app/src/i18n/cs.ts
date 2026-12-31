@@ -73,7 +73,7 @@ export const cs: Copy = {
       club: "Společný klub: {club}",
       requestDirectFriend: "Někdo z tvých kamarádů",
       requestSharedContact: "{name}, nebo někdo, kdo má tento kontakt",
-      requestFriendOfFriend: "Společný kamarád: {name}",
+      requestFriendOfFriend: "{name}, nebo někdo z kamarádů tohoto kontaktu",
       requestClub: "Společný klub: {club}",
       requestUnproven: "Má přístup k nabídce",
       nobodyVouches:
@@ -1281,7 +1281,7 @@ export const cs: Copy = {
       askAbout: "Zeptat se: {friend}",
       askMore: "Požádat o víc",
       needsMore:
-        "K přidání mezi kamarády potřebuješ telefonní číslo nebo npub.",
+        "K přidání mezi kamarády potřebuješ ověřené telefonní číslo nebo npub.",
       alreadyFriends: "Přidáno mezi kamarády",
       backToTrade: "Zpět k obchodu",
       subtitle: "Vyber, co si vyměníte. Nic se neposílá, dokud nesouhlasíte oba.",
@@ -1788,6 +1788,8 @@ export const cs: Copy = {
       unexpected:
         "Tady se něco pokazilo. Zkus to znovu, případně restartuj Vextr.",
       rateLimited: "Teď bylo moc požadavků. Počkej minutu a zkus to znovu.",
+      wrongClock:
+        "Tohle zařízení má špatný čas. Zapni automatické nastavení, jinak tvoje zprávy nedorazí.",
       storageFull:
         "V zařízení dochází místo. Uvolni trochu prostoru a zkus to znovu.",
       notPicture: "Tenhle soubor není obrázek.",

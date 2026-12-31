@@ -26,7 +26,7 @@ import { createRevealView } from "./views/reveal";
 /** Everything the screens read and do, on top of a device. */
 export function createModel(config: Config, device: Device): Model {
   const parts = createParts(config, device);
-  const { state, relays, notices, photos, prices, friends } = parts;
+  const { state, relays, notices, photos, prices, friends, directories } = parts;
 
   const cards = createOfferCards(parts);
   const market = createMarket(parts, cards);
@@ -47,6 +47,7 @@ export function createModel(config: Config, device: Device): Model {
       offline,
       queued: offline ? chats.queued.value + myOffers.queued.value : 0,
       storage: state.database.value?.health.value ?? "fine",
+      wrongClock: directories.isClockWrong.value,
       blocked: session.blocked.value,
     };
   });

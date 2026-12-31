@@ -99,8 +99,8 @@ const SYNCED = {
     doneTrade: maybe(text()),
     blocked: maybe(flag()),
   },
-  /** `sent`: a relay took this message of mine. */
-  message: { chat: text(), message: json<ChatMessage>(), sent: maybe(flag()) },
+  /** `sent`: a relay took this message of mine. `uploaded`: a server has its picture, so any of my devices can send it. */
+  message: { chat: text(), message: json<ChatMessage>(), sent: maybe(flag()), uploaded: maybe(flag()) },
   club: {
     secret: text(),
     name: text(),

@@ -83,7 +83,7 @@ Discovery hash = hex(SHA-256(utf8("featherbook/v2\n" + verifier domain + "\n") |
 
 `GET /.well-known/featherbook.json` has the same format for both: version 2, domain, pubkey, api, attests, accepts, identifiers, sms countries, oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime, max batch, relays. A client tells what a server offers from `attests` and from the names of the keys. A verifier has `attests: true` and only discovery keys. A directory has `attests: false`, no identifiers and only `tel/circle/1`.
 
-Everything else is `POST` with JSON under `/v1`, CORS `*`. Signed requests are nostr events of kind 22299 with the tags `challenge` and `domain`. A challenge works once and for 5 minutes.
+Everything else is `POST` with JSON under `/v1`, CORS `*`. Signed requests are nostr events of kind 22299 with the tags `challenge` and `domain`. A challenge works once and for 5 minutes. The client signs with the time of the server, which it knows from `expires_at`, so a phone with a wrong clock can still confirm its number.
 
 | Call | Where | Body | Answer |
 |---|---|---|---|
@@ -94,7 +94,7 @@ Everything else is `POST` with JSON under `/v1`, CORS `*`. Signed requests are n
 | `/renew` | verifier | `{identifier, attestation, challenge}` | `{attestations}` |
 
 - `/verify` takes 1 to 5 distinct keys. Each signs the same challenge with `["i", identifier]`. For `nostr:` the npub signs, too, and names every key to attest in a `p` tag. The npub itself is not attested unless it is listed.
-- A session is authenticated encryption over identifier, keys, provider reference and expiry. It lives 10 minutes and allows 5 attempts.
+- A session is authenticated encryption over identifier, keys, provider reference and expiry. It lives 10 minutes and allows 5 attempts. Until it ends, `/confirm` with the same session and the right code gives the same answer again, for an app that lost the connection before the first one arrived. That answer is kept in memory only, so a restart of the verifier forgets it.
 - `/renew` copies `verified_at` and is refused two years after it.
 - An attestation is an event of kind 1599 with `p`, `hash`, `domain`, `scheme`, `verified_at` and `expiration`. It is valid for one year.
 - `/evaluate` takes up to 100 elements. `auth` is signed by the attested key and carries `["payload", hash]`, the hex SHA-256 of `{blinded, purposes, scheme}` as canonical JSON (RFC 8785). Phone lookups need an attestation with the scheme `tel`. A verifier accepts its own attestations only, a directory those of the verifiers in `ACCEPTS`. A purpose without a key here is an `invalid_request`: the verifier refuses `circle`, the directory refuses `discovery`.

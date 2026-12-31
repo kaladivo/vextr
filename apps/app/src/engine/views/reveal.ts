@@ -64,11 +64,11 @@ export function createRevealView({ state, friends, chatsState, chats, reveal, di
       const name = typed.trim().slice(0, MAX_NAME) || theirs.name || theirs.phone?.number || "";
       batch(() => {
         for (const known of theirs.identifiers) {
-          tables.contact.put(rowId(known), { identifier: known, name, leftOut: false });
+          tables.contact.put(rowId(known), { identifier: known, name: tables.contact.get(rowId(known))?.name || name, leftOut: false });
           friends.welcomeBack(known);
         }
       });
-      if (theirs.identifiers.some((known) => known.startsWith("tel:"))) directories.startLookup();
+      directories.lookUpAdded(theirs.identifiers.filter((known) => known.startsWith("tel:")));
       const follows = theirs.identifiers.filter((known) => known.startsWith("nostr:"));
       if (follows.length > 0) void nostr.lookUp(follows).then(discovery.lookSoon, () => {});
       return succeed(rowId(identifier));

@@ -81,10 +81,10 @@ export function startLooking() {
   later(400, goOnLooking);
 }
 
-function contacts({ contacts: state, people }: DemoState, search: string): Contacts {
+function contacts({ contacts: state, people }: DemoState, search: string, isReview = false): Contacts {
   if (state !== "ready" && state !== "limited") return { state };
-  const all = people.flatMap(({ id, name, number, leftOut }) => (number === null ? [] : [{ id, name, number, leftOut }]));
-  const rows = all.filter(({ name, number }) => matches(search, [name, number, number.replace(/\s/g, "")]));
+  const all = people.filter(({ number, friend }) => number !== null || (isReview && friend !== null));
+  const rows = all.filter(({ name, number }) => matches(search, [name, number ?? "", number?.replace(/\s/g, "") ?? ""]));
   return {
     state: "ready",
     limited: state === "limited",
@@ -103,6 +103,13 @@ function addPeople(added: readonly StoredPerson[]) {
 
 function importNumbers(numbers: readonly { readonly name: string; readonly number: string }[]) {
   addPeople(numbers.map((entry) => ({ id: newId("contact"), ...entry, npub: null, leftOut: false, connects: false, friend: null })));
+}
+
+function leaveOut(chosen: readonly string[] | "everyone", leftOut: boolean, isShown: (person: StoredPerson) => boolean) {
+  const ids = chosen === "everyone" ? null : new Set(chosen);
+  update(({ people }) => ({
+    people: people.map((person) => (isShown(person) && person.leftOut !== leftOut && (!ids || ids.has(person.id)) ? { ...person, leftOut } : person)),
+  }));
 }
 
 const looksLikeNumber = (text: string) => /^(\+|00)?\d{9,14}$/.test(text.replace(/[\s-]/g, ""));
@@ -167,14 +174,9 @@ export const phone: PhoneModel = {
     importNumbers(entries);
     return done;
   },
-  leaveOut(chosen, leftOut) {
-    const ids = chosen === "everyone" ? null : new Set(chosen);
-    update(({ people }) => ({
-      people: people.map((person) =>
-        person.number !== null && person.leftOut !== leftOut && (!ids || ids.has(person.id)) ? { ...person, leftOut } : person,
-      ),
-    }));
-  },
+  leaveOut: (chosen, leftOut) => leaveOut(chosen, leftOut, ({ number }) => number !== null),
+  useReview: (search) => useDemo(contacts, search, true),
+  leaveOutInReview: (chosen, leftOut) => leaveOut(chosen, leftOut, () => true),
 
   useLookup: () => useDemo(({ lookup }) => lookup),
   startLookup: startLooking,

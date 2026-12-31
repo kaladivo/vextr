@@ -4,6 +4,7 @@ import { MINUTE, newId, now } from "./data/make";
 import { getState, later, update, useDemo } from "./store";
 
 const FRIEND = /^vextr:friend\/([\w-]+)$/;
+const CLUB_RELAYS = ["relay.dilna.example", "relay2.vextr.example"];
 const CLUB = /^vextr:club\/([\w-]+)$/;
 
 /** Codes that are not mine: `demo` is good, `expired` and `known` have a problem. */
@@ -19,8 +20,8 @@ export function readInvite(text: string): Invite {
   if (!club) return { type: "unknown" };
   const mine = getState().clubs.find(({ qr }) => qr === link);
   return mine
-    ? { type: "club", link, name: mine.name, circle: mine.id, problem: "already in" }
-    : { type: "club", link, name: "Dílna Vršovice", circle: `club-${club}`, problem: null };
+    ? { type: "club", link, name: mine.name, circle: mine.id, relays: CLUB_RELAYS, problem: "already in" }
+    : { type: "club", link, name: "Dílna Vršovice", circle: `club-${club}`, relays: CLUB_RELAYS, problem: null };
 }
 
 function makeCode(name: string) {

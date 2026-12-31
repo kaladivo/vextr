@@ -36,12 +36,17 @@ type Purpose =
   | { readonly type: "my offer" }
   | { readonly type: "my request"; readonly offer: Hex };
 
+/** Stores a message. "too early" when it cannot be judged before another one arrives. */
+type Apply = () => void | "too early";
+
 type Source = WrapSource & { readonly pair: KeyPair; readonly purpose: Purpose };
 
 const FLUSH_DELAY = 150;
 const MAX_WAITING = 100;
 /** Before a request is accepted. */
 const MAX_MESSAGES = 20;
+/** Messages that arrived before the request they belong to. */
+const MAX_EARLY = 100;
 /** People who say hello without being known. Kept, because they may be in my contacts later. */
 const MAX_HELLOS = 2000;
 const CHAT_LIFETIME = 100 * DAY;
@@ -104,7 +109,10 @@ export function createIntake(
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Counted once per flush. */
   let counts = new Map<string, number>();
-  const positions = new Map<string, SyncPosition>();
+  /** By chat. Only in memory, because anyone who read an offer can write to it. */
+  let early: { readonly chat: string; readonly apply: () => void }[] = [];
+  /** By relay and key, without the hash of a row id, because relays are asked about thousands of keys. */
+  const positions = new Map<string, { readonly latest: SyncPosition; readonly stored: SyncPosition | undefined }>();
   const newPositions = new Map<string, SyncPosition & { readonly relay: string; readonly key: Hex }>();
   const opened = new Set<string>();
   /** Keys that a relay answered for since the last `expect`. */
@@ -129,8 +137,11 @@ export function createIntake(
     counts = countOffers();
     batch(() => {
       for (const apply of applying) apply();
+      const retried = early;
+      early = [];
+      for (const { apply } of retried) apply();
       // Together with the messages, so a position is never on the disk before them.
-      for (const [id, position] of newPositions) tables._cursor.put(id, position);
+      for (const position of newPositions.values()) tables._cursor.put(rowId(position.relay, position.key), position);
       newPositions.clear();
     });
     if (!isCaughtUp.peek()) isCaughtUp.value = sources.peek().every((source) => source.relays.length === 0 || answered.has(source.key));
@@ -156,18 +167,27 @@ export function createIntake(
     const to = wrap.tags.find(([name]) => name === "p")?.[1] ?? "";
     const known = purposes.value.get(to);
     if (!known) return;
-    const { rumor } = openWrap(secp, wrap, known.key, unixNow());
+    const now = unixNow();
+    const { rumor, error } = openWrap(secp, wrap, known.key, now);
+    const apply = rumor && prepare(known.key, known.purpose, rumor);
+    // Read again after the next start, when the clock of this device may be right.
+    if (error === "expired" || (rumor && !apply && rumor.created_at > now + HOUR)) return;
     const id = rowId(wrap.id);
     opened.add(id);
-    const apply = rumor && prepare(known.key, known.purpose, rumor);
-    later(() => {
-      apply?.();
-      tables._wrap.put(id, { at: unixNow() });
-    });
+    const store = () => {
+      if (rumor && apply?.() === "too early") keepEarly(`${to} ${rumor.pubkey}`, store);
+      else tables._wrap.put(id, { at: unixNow() });
+    };
+    later(store);
+  }
+
+  function keepEarly(chat: string, apply: () => void) {
+    const isFull = early.length >= MAX_EARLY || early.filter((other) => other.chat === chat).length >= MAX_MESSAGES;
+    if (!isFull) early.push({ chat, apply });
   }
 
   /** The slow part happens now, so a relay cannot send faster than this device reads. */
-  function prepare(key: KeyPair, purpose: Purpose, rumor: Rumor): (() => void) | null {
+  function prepare(key: KeyPair, purpose: Purpose, rumor: Rumor): Apply | null {
     const now = unixNow();
     switch (purpose.type) {
       case "inbox": {
@@ -211,7 +231,7 @@ export function createIntake(
     tables._arrival.put(id, { offer, circle, body, sentAt });
   }
 
-  function prepareMessage(pair: ChatPair, rumor: Rumor): (() => void) | null {
+  function prepareMessage(pair: ChatPair, rumor: Rumor): Apply | null {
     const message = parseChatMessage(rumor, pair);
     if (!message) return null;
     const chatId = rowId(pair.offer, pair.request);
@@ -223,8 +243,10 @@ export function createIntake(
       const id = rowId(message.id);
       const chat = tables.chat.get(chatId);
       if (tables.message.get(id) || chat?.blocked) return;
+      // Until a valid request came from the same key, it is a stranger.
+      if (own && !chat && !isRequest) return "too early";
       const known = messagesOf.value.get(chatId) ?? [];
-      const isAccepted = !own || known.some((other) => other.message.type === "accept");
+      const isAccepted = !own || known.some((other) => other.message.type === "accept" && other.message.from === pair.offer);
       if (!isAccepted && !count(chatId, MAX_MESSAGES, known.length)) return;
       tables.message.put(id, { chat: chatId, message });
       if (own && route && message.type === "request") {
@@ -234,18 +256,25 @@ export function createIntake(
     };
   }
 
+  function readPositions() {
+    if (positions.size === 0) {
+      for (const { relay, key, at, missingBefore } of tables._cursor.rows().values()) {
+        positions.set(`${relay} ${key}`, { latest: { at, missingBefore }, stored: { at, missingBefore } });
+      }
+    }
+    return positions;
+  }
+
   const handlers: WrapHandlers = {
     cursor: {
-      get: (relay, key) => positions.get(rowId(relay, key)) ?? tables._cursor.get(rowId(relay, key)),
+      get: (relay, key) => readPositions().get(`${relay} ${key}`)?.latest,
       set(relay, key, position) {
-        const id = rowId(relay, key);
-        positions.set(id, position);
-        answered.add(key);
-        flushSoon();
-        const stored = tables._cursor.get(id);
+        const id = `${relay} ${key}`;
+        const stored = readPositions().get(id)?.stored;
         const isNew = !stored || stored.missingBefore !== position.missingBefore || position.at > stored.at + POSITION_STEP;
-        if (!isNew) return;
-        newPositions.set(id, { relay, key, ...position });
+        positions.set(id, { latest: position, stored: isNew ? position : stored });
+        if (isNew) newPositions.set(id, { relay, key, ...position });
+        answered.add(key);
         flushSoon();
       },
     },
@@ -269,6 +298,7 @@ export function createIntake(
       clearTimeout(timer);
       timer = undefined;
       waiting = [];
+      early = [];
       positions.clear();
       newPositions.clear();
       opened.clear();

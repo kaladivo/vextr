@@ -19,7 +19,7 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
     const loaded = photos.loadedOf(id).value;
     const uri = loaded.state === "ready" ? loaded.uri : "";
     const isFailed = photos.failed.value.has(id);
-    return { id, uri, state: photos.isUploaded(id) ? "ready" : isFailed ? "failed" : "uploading" };
+    return { id, uri, state: !photos.pictureOf(id) || photos.hasUploaded(id) ? "ready" : isFailed ? "failed" : "uploading" };
   }
 
   function draftWith(id: string): OfferDraft | null {
@@ -77,7 +77,7 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
       remote,
       languages,
       images: draft.photos.flatMap(({ id }) => photos.fileOf(id) ?? []),
-      relays: state.myRelays.value,
+      relays: state.offerRelays.value,
     };
     if (type !== "bitcoin") return price.type === "bitcoin" ? null : { ...common, type, title: draft.title.trim(), price, payments };
     if (price.type !== "bitcoin") return null;

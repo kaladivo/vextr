@@ -19,6 +19,7 @@ const PORTRAIT_SIZE = 512;
 const COPIES = 2;
 const MAX_LOADED = 200;
 /** The type comes from a stranger, and a browser would run other types as a page of this app. */
+const DOWNLOAD_TIMEOUT = 60_000;
 const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const LOADING: LoadedPhoto = { state: "loading" };
 
@@ -27,7 +28,7 @@ type Bytes = Uint8Array<ArrayBuffer>;
 /** Pictures of mine on their way to the servers, and pictures of others on their way to the screen. */
 export function createPhotos({ tables, settings, config }: State, device: Device) {
   const servers = computed(() => settings.shared.get("photoServers") ?? config.photoServers);
-  const isTrusted = (url: string) => [...servers.value, ...config.photoServers].some((server) => new URL(server).host === new URL(url).host);
+  const isTrusted = (url: string) => [...servers.value, ...config.photoServers].some((server) => hostOf(server) === hostOf(url));
   const files = new Map<string, MediaFile>();
   /** Pictures that are already here, by id. */
   const here = new Map<string, string>();
@@ -100,26 +101,25 @@ export function createPhotos({ tables, settings, config }: State, device: Device
   async function upload(id: string): Promise<boolean> {
     const picture = pictureOf(id);
     if (!picture) return true;
-    const { file, uri, uploads } = picture;
-    const missing = file.urls.map((url) => new URL(url).origin).filter((server) => !uploads.includes(server));
+    const { file, uri } = picture;
+    const missing = file.urls.map((url) => new URL(url).origin).filter((server) => !picture.uploads.includes(server));
     const encrypted = new Uint8Array(await aesGcmEncrypt(fromDataUri(uri), hexToBytes(file.key), hexToBytes(file.nonce)));
-    const results = await Promise.all(
+    await Promise.all(
       missing.map(async (server) => {
         // A key for one upload, so that a server cannot tell which pictures belong together.
         const signer = secretKeySigner(crypto.getRandomValues(new Uint8Array(32)));
         const client = new BlossomClient({ domain: new URL(server).hostname, baseUrl: server });
         try {
           await client.upload(encrypted, signer);
+          // Now, because one server is enough and the other may stay silent for long.
+          tables._picture.change(rowId(id), { uploads: [...(pictureOf(id)?.uploads ?? []), server] });
           states.value = { ...states.peek(), [server]: "connected" };
-          return [server];
         } catch (error) {
           states.value = { ...states.peek(), [server]: isNetworkProblem(error) ? "unreachable" : "error" };
-          return [];
         }
       }),
     );
-    const done = [...uploads, ...results.flat()];
-    tables._picture.change(rowId(id), { uploads: done });
+    const done = pictureOf(id)?.uploads ?? [];
     const next = new Set(failed.peek());
     if (done.length === 0) next.add(id);
     else next.delete(id);
@@ -153,10 +153,11 @@ export function createPhotos({ tables, settings, config }: State, device: Device
     const file = files.get(id);
     const { state } = target.peek();
     if (!file || state === "ready" || busy.has(id)) return;
-    const trusted = file.urls.filter(isTrusted);
-    const urls = allowed.has(id) ? file.urls : trusted;
+    const [first = ""] = file.urls;
+    // The user allows the one server that was named, and no other.
+    const urls = file.urls.filter((url) => isTrusted(url) || (allowed.has(id) && hostOf(url) === hostOf(first)));
     if (urls.length === 0) {
-      target.value = { state: "asks first", server: new URL(file.urls[0] ?? "").host };
+      target.value = { state: "asks first", server: hostOf(first) };
       return;
     }
     busy.add(id);
@@ -171,7 +172,7 @@ export function createPhotos({ tables, settings, config }: State, device: Device
     let reason: "offline" | "gone" | "damaged" = "gone";
     for (const url of urls) {
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT) });
         if (!response.ok || Number(response.headers.get("content-length") ?? 0) > MAX_FILE_BYTES) continue;
         const encrypted = new Uint8Array(await response.arrayBuffer());
         const bytes = await decrypt(encrypted, file);
@@ -227,10 +228,8 @@ export function createPhotos({ tables, settings, config }: State, device: Device
       failed.value = new Set([...failed.peek()].filter((other) => other !== id));
       uploading.wake();
     },
-    isUploaded: (id: string) => {
-      const picture = pictureOf(id);
-      return !picture || picture.uploads.length > 0;
-    },
+    /** False on every device but the one that added it. */
+    hasUploaded: (id: string) => (pictureOf(id)?.uploads.length ?? 0) > 0,
     start: () =>
       effect(() => {
         if ([...tables._picture.rows().values()].some(({ file, uploads }) => uploads.length < file.urls.length)) uploading.wake();
@@ -251,5 +250,6 @@ async function decrypt(encrypted: Bytes, { key, nonce, encryptedHash, originalHa
   return bytes && bytesToHex(await sha256(bytes)) === originalHash ? new Uint8Array(bytes) : null;
 }
 
+const hostOf = (url: string) => new URL(url).host;
 const toDataUri = (bytes: Uint8Array, mimeType: string) => `data:${mimeType};base64,${base64.encode(bytes)}`;
 export const fromDataUri = (uri: string): Bytes => new Uint8Array(base64.decode(uri.slice(uri.indexOf(",") + 1)));

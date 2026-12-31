@@ -44,8 +44,12 @@ export interface DirectoryDocument {
   relays: RecommendedRelays;
 }
 
+/** Seconds. */
+export const CHALLENGE_LIFETIME = 5 * 60;
+
 export interface ChallengeResponse {
   challenge: string;
+  /** `CHALLENGE_LIFETIME` after the time of the server. */
   expires_at: number;
 }
 

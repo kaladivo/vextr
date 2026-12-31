@@ -145,3 +145,14 @@ test("probe tells open, gated and unusable relays apart", async () => {
   expect(open.stored.size + gated.stored.size).toBe(0);
   await until(() => open.sockets.size + gated.sockets.size + closed.sockets.size + silent.sockets.size === 0);
 });
+
+test("a relay does not get an event that nobody wants any more", async () => {
+  const [first, second] = [relay(), relay()];
+  const running = pool();
+  const wanted = new Set<string>([first.url]);
+  const results = await Promise.all(
+    running.publish([first.url, second.url], wrapTo(someone), { lane: "market", isWanted: (url) => wanted.has(url) }),
+  );
+  expect(results.map(({ status }) => status)).toEqual(["accepted", "rejected"]);
+  expect([first.stored.size, second.stored.size]).toEqual([1, 0]);
+});

@@ -15,6 +15,7 @@ import {
   Port,
   testCreateLockManager,
   waitForAbort,
+  type CreateSqliteDriver,
 } from "@evolu/common";
 import { createEvoluDeps, initSharedWorker, startDbWorker, type DbWorkerInit, type SharedWorkerInput, type SharedWorkerOutput } from "@evolu/common/local-first";
 import { installPolyfills } from "@evolu/common/polyfills";
@@ -33,8 +34,34 @@ export async function startSyncRelay(port = 0) {
   return { url: `ws://localhost:${relay.port}`, relay };
 }
 
+/** SQLite whose disk can be full. */
+function refusingWrites(isFull: () => boolean): CreateSqliteDriver {
+  return (name, options) => async (run) => {
+    const opened = await run(createNodeJsSqliteDriver(name, options));
+    if (!opened.ok) return opened;
+    const driver = opened.value;
+    return ok({
+      exec: (query) => driver.exec(query),
+      prepare(sql) {
+        const statement = driver.prepare(sql);
+        return {
+          exec(parameters) {
+            if (isFull() && /^\s*(insert|update|delete)/i.test(sql)) throw new Error("database or disk is full");
+            return statement.exec(parameters);
+          },
+          [Symbol.dispose]: () => statement[Symbol.dispose](),
+        };
+      },
+      iterate: (query, onRow) => driver.iterate(query, onRow),
+      deleteDatabase: () => driver.deleteDatabase(),
+      export: () => driver.export(),
+      [Symbol.dispose]: () => driver[Symbol.dispose](),
+    });
+  };
+}
+
 /** One device with the real database. It does not share anything with other devices in this process. */
-export function createEvoluDevice() {
+export function createEvoluDevice({ isFull = () => false }: { readonly isFull?: () => boolean } = {}) {
   const name = crypto.randomUUID().replaceAll("-", "");
   const lockManager = testCreateLockManager(locks);
   const channel: typeof createBroadcastChannel = (channelName) => createBroadcastChannel(`${channelName}-${name}`);
@@ -47,7 +74,7 @@ export function createEvoluDevice() {
       createMessageChannel,
       createMessagePort,
       createWebSocket,
-      createSqliteDriver: createNodeJsSqliteDriver,
+      createSqliteDriver: refusingWrites(isFull),
       lockManager,
       randomBytes: createRandomBytes(),
       deleteDatabaseFiles: (file: string) => () => {

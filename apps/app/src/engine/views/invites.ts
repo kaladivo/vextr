@@ -55,7 +55,14 @@ export function createInvites({ state, friends }: Parts) {
       return { type: "friend", link, name: invite.name, problem };
     }
     const club = state.clubs.value.find((known) => known.id === clubRowId(invite.secret));
-    return { type: "club", link, name: invite.name, circle: circleFromSecret(secp, invite.secret).key.pk, problem: club ? "already in" : null };
+    return {
+      type: "club",
+      link,
+      name: invite.name,
+      circle: circleFromSecret(secp, invite.secret).key.pk,
+      relays: invite.relays.map((relay) => new URL(relay).host),
+      problem: club ? "already in" : null,
+    };
   }
 
   const model: InvitesModel = {

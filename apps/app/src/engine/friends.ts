@@ -121,10 +121,18 @@ export function createFriends(state: State, relays: Relays) {
     if (!tables.tokenUse.get(id)) tables.tokenUse.put(id, { token: message.token, peer: rumor.pubkey, sentAt: rumor.created_at });
   }
 
+  /** Or my offers would still go through their number to everyone who saved it, and to them. */
+  function leaveOut(identifier: Identifier | null) {
+    if (identifier) tables.contact.change(rowId(identifier), { leftOut: true });
+  }
+
+  /** Somebody I left out stays a contact, also when they say hello. */
+  const isLeftOut = (identifier: Identifier) => tables.contact.get(rowId(identifier))?.leftOut ?? false;
+
   function readHellos() {
     for (const hello of hellos.value) {
       const verdict = judge(hello);
-      if (verdict?.type === "contact" || (verdict?.type === "invited" && !verdict.isLate)) accept(hello, verdict);
+      if ((verdict?.type === "contact" && !isLeftOut(verdict.identifier)) || (verdict?.type === "invited" && !verdict.isLate)) accept(hello, verdict);
       // Or the code would let the friend back in after a removal.
       if (verdict?.type === "friend") spendToken(hello);
       const friend = friends.value.find(({ peer }) => peer === hello.rumor.pubkey);
@@ -159,7 +167,10 @@ export function createFriends(state: State, relays: Relays) {
     sending.add(id);
     if (type === "circle") {
       tables.grantee.put(rowId(current.id, friend.peer), { epochId: current.id, peer: friend.peer });
-      await state.requiredDatabase().saved();
+      if (!(await state.requiredDatabase().saved())) {
+        sending.delete(id);
+        return void setTimeout(loop.wake, RETRY);
+      }
     }
     const author = keys.discovery(friend.own);
     const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: unixNow() });
@@ -213,11 +224,14 @@ export function createFriends(state: State, relays: Relays) {
     },
     /** From a discovery event. `own` is my key that this person can recognise. */
     addFound(found: { readonly peer: Hex; readonly relays: readonly string[]; readonly identifier: Identifier; readonly verifiedAt: number }, own: Identifier) {
-      save(newFriend({ ...found, own }));
+      if (!isLeftOut(found.identifier)) save(newFriend({ ...found, own }));
     },
     /** The new circle that follows goes to everyone else. */
-    remove({ peer }: Friend) {
-      tables.friend.change(rowId(peer), { removed: true });
+    remove({ peer, identifier }: Friend) {
+      batch(() => {
+        tables.friend.change(rowId(peer), { removed: true });
+        leaveOut(identifier);
+      });
     },
     /** With all keys this person ever had. */
     setBlocked({ peer, identifier }: Pick<Friend, "peer" | "identifier">, blocked: boolean) {
@@ -226,6 +240,7 @@ export function createFriends(state: State, relays: Relays) {
           const isSame = friend.peer === peer || (identifier !== null && friend.identifier === identifier);
           if (isSame) tables.friend.change(rowId(friend.peer), { blocked, removed: true });
         }
+        if (blocked) leaveOut(identifier);
       });
     },
     /** The user added this identifier again. */

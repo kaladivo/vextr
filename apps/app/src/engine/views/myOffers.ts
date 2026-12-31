@@ -1,9 +1,10 @@
 import { batch, computed } from "@preact/signals-core";
-import { isMutual, reviseOffer, unixNow, type OwnOffer } from "@vextr/core";
+import { isMutual, reviseOffer, type OwnOffer } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { OfferCard, Page } from "@/model/market";
 import type { AudienceFacts, MyOffer, MyOfferCard, MyOffers, OffersModel, Publishing } from "@/model/offers";
 import type { Parts } from "../parts";
+import { inLastDay } from "../posting";
 import { useValue, view, viewOf } from "../reactive";
 import type { ChatsView } from "./chats";
 import { statusOf, type OfferCards } from "./offerCards";
@@ -91,7 +92,7 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
           if (!audience.clubs.includes(circle) || offer.status === "ended") continue;
           const clubsLeft = audience.clubs.filter((club) => club !== circle);
           const isForNobody = audience.to === null && clubsLeft.length === 0;
-          posting.store(reviseOffer(offer, isForNobody ? { status: "paused" } : {}, unixNow()), { ...audience, clubs: clubsLeft });
+          posting.store(reviseOffer(offer, isForNobody ? { status: "paused" } : {}, inLastDay()), { ...audience, clubs: clubsLeft });
         }
       });
     },

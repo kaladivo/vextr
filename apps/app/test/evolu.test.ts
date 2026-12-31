@@ -72,3 +72,32 @@ test("rows are there after a restart and gone after deleting the account", async
   expect((await openTables(fresh))._wrap.rows().size).toBe(0);
   await fresh.close();
 });
+
+test("what a full disk refused is saved later, with the newest values", async () => {
+  let isFull = false;
+  const [device, secret] = [createEvoluDevice({ isFull: () => isFull }), newSecret()];
+  const first = await device.open(secret);
+  const tables = await openTables(first);
+  const [kept, removed] = [rowId("kept"), rowId("removed")];
+  tables.mark.put(removed, { offer: "b" });
+  expect(await first.saved()).toBe(true);
+
+  isFull = true;
+  tables.mark.put(kept, { offer: "a", saved: true });
+  tables.mark.remove(removed);
+  expect(await first.saved()).toBe(false);
+  expect(first.health.value).toBe("full");
+  tables.mark.change(kept, { hidden: true });
+  expect(await first.saved()).toBe(false);
+
+  isFull = false;
+  // Another row brings nothing of the others with it.
+  tables._wrap.put(rowId("wrap"), { at: 1 });
+  expect(await first.saved()).toBe(false);
+  await eventually(() => first.health.value === "fine", "another try", 15_000);
+  await first.close();
+  const again = await device.open(secret);
+  const rows = (await openTables(again)).mark.rows();
+  expect([...rows.values()]).toEqual([{ id: kept, offer: "a", saved: true, hidden: true }]);
+  await again.close();
+});

@@ -88,7 +88,7 @@ export const en = {
       club: "In {club}",
       requestDirectFriend: "One of your friends",
       requestSharedContact: "Is {name}, or has {name}'s number",
-      requestFriendOfFriend: "Also a friend of {name}",
+      requestFriendOfFriend: "Is {name}, or a friend of {name}",
       requestClub: "In {club}",
       requestUnproven: "Could read your offer",
       nobodyVouches:
@@ -1243,7 +1243,7 @@ export const en = {
       askAbout: "Ask {friend} about {name}",
       askMore: "Ask for more",
       needsMore:
-        "You need their phone number or npub to add them as a friend.",
+        "To add them as a friend, you need their verified phone number or npub.",
       alreadyFriends: "Added to your friends",
       backToTrade: "Back to the trade",
       subtitle:
@@ -1743,6 +1743,8 @@ export const en = {
       unexpected:
         "Something went wrong here. Try again, or restart Vextr if it keeps happening.",
       rateLimited: "Too many requests right now. Wait a minute and try again.",
+      wrongClock:
+        "This device shows the wrong time. Set it to automatic, or your messages will not arrive.",
       storageFull: "Your device is low on storage. Free up space and try again.",
       notPicture: "This file is not a picture.",
       cameraDenied:

@@ -42,7 +42,7 @@ export function createClubs({ state, relays }: Parts, myOffers: MyOffersView) {
       const name = typed.trim();
       if (!name) return fail("no name");
       if (name.length > MAX_NAME) return fail("name too long");
-      return succeed(add(newClubSecret(), { name, relays: state.myRelays.value }));
+      return succeed(add(newClubSecret(), { name, relays: state.offerRelays.value }));
     },
     join(link) {
       const invite = parseLink(link);

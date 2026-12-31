@@ -1,6 +1,7 @@
 import { fromBase64 } from "./wire/encoding";
 import { hasValidSignature, isNostrEvent, singleTag, type NostrEvent } from "./wire/nostrEvent";
 import {
+  CHALLENGE_LIFETIME,
   evaluatePayloadHash,
   KIND_ATTESTATION,
   KIND_CHALLENGE,
@@ -16,7 +17,7 @@ import {
 } from "./wire/protocol";
 import { resolveAddress, type ServerAddress } from "./address";
 import { expectOk, retryWhenBusy, UntrustedAnswerError } from "./http";
-import { now, type Signer } from "./signer";
+import type { Signer } from "./signer";
 
 export interface DirectoryOptions extends ServerAddress {
   /** Pinned signing key. A directory that shows another one is refused. */
@@ -56,6 +57,16 @@ export class DirectoryClient {
       if (document.oprf.keys[name] !== key)
         throw new UntrustedAnswerError(this.domain, `does not have the pinned key ${name}`);
     return document;
+  }
+
+  /** The time of the server in unix seconds. */
+  async time(): Promise<number> {
+    return (await this.challenge()).serverTime;
+  }
+
+  private async challenge() {
+    const { challenge, expires_at } = await this.post<ChallengeResponse>("challenge", {});
+    return { challenge, serverTime: expires_at - CHALLENGE_LIFETIME };
   }
 
   pinnedOprfKey(name: OprfKeyName): Uint8Array {
@@ -121,14 +132,15 @@ export class DirectoryClient {
   private async signChallenge(
     requests: { signer: Signer; tags: string[][] }[],
   ): Promise<NostrEvent[]> {
-    const { challenge } = await this.post<ChallengeResponse>("challenge", {});
+    // Signed with the time of the server, because the clock of this device may be wrong.
+    const { challenge, serverTime } = await this.challenge();
     const signed: NostrEvent[] = [];
     // One after another: remote signers may ask the user about each event.
     for (const { signer, tags } of requests)
       signed.push(
         await signer.signEvent({
           kind: KIND_CHALLENGE,
-          created_at: now(),
+          created_at: serverTime,
           tags: [["challenge", challenge], ["domain", this.domain], ...tags],
           content: "",
         }),

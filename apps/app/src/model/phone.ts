@@ -39,7 +39,8 @@ export type Verification =
     }
   | { readonly step: "verified"; readonly number: string };
 
-export type ContactRow = NamedPerson & { readonly number: string; readonly leftOut: boolean };
+/** Without a number it is a friend, in `useReview`. */
+export type ContactRow = NamedPerson & { readonly number: string | null; readonly leftOut: boolean };
 
 export type Contacts =
   /** Explain first, then `readContacts` shows the question of the system. */
@@ -113,6 +114,10 @@ export type PhoneModel = {
   typeContacts(lines: string): Outcome<{ readonly reason: "invalid numbers"; readonly numbers: readonly string[] }>;
   /** Remembered. Before the lookup it also keeps the number from being looked up. */
   leaveOut(contacts: readonly Id[] | "everyone", leftOut: boolean): void;
+  /** After an incomplete restore: the contacts and all friends. */
+  useReview(search: string): Contacts;
+  /** The same as `leaveOut`, and a friend who is left out is no friend any more. */
+  leaveOutInReview(people: readonly Id[] | "everyone", leftOut: boolean): void;
 
   useLookup(): Lookup;
   startLookup(): void;

@@ -29,6 +29,11 @@ export const session: SessionModel = {
   },
   keepWaiting: search,
   startFresh: () => step({ type: "review contacts" }),
-  finishRestore: () => update({ session: { state: "ready" } }),
+  finishRestore: () =>
+    update(({ session: before, people }) => ({
+      session: { state: "ready" },
+      // Who was left out in the review is no friend any more.
+      ...(before.state === "restoring" && before.step.type === "review contacts" && { people: people.map((person) => (person.leftOut ? { ...person, friend: null } : person)) }),
+    })),
   cancelRestore: () => update({ session: { state: "none" } }),
 };

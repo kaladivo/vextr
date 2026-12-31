@@ -82,7 +82,7 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     })),
   );
 
-  /** What was shown last wins. */
+  /** What was shown last wins. `identifiers` are only the proven ones, because everybody can claim the number of a friend of mine. */
   function theirsOf(chat: OpenChat): (RevealedPerson & { readonly identifiers: readonly Identifier[] }) | null {
     const answers = checked(chat);
     if (answers.length === 0) return null;
@@ -91,12 +91,14 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     const [phone, npub] = [last("phone"), last("npub")];
     const photo = last("photo")?.values.photo;
     const [number, profile] = [phone?.values.phone, npub?.values.npub];
+    const isPhoneProven = number != null && revealed[number] !== undefined && revealed[number] === phone?.check.phone?.hash;
+    const isNpubProven = npub?.check.npub ?? false;
     return {
       name: last("name")?.values.name ?? null,
       photo: photo ? photos.photoOf(photo) : null,
-      phone: number ? { number: formatNumber(numberIn(number)), verified: revealed[number] !== undefined && revealed[number] === phone?.check.phone?.hash } : null,
-      npub: profile ? { npub: toNpub(profile.slice("nostr:".length)), verified: npub?.check.npub ?? false } : null,
-      identifiers: [number, profile].flatMap((identifier) => identifier ?? []),
+      phone: number ? { number: formatNumber(numberIn(number)), verified: isPhoneProven } : null,
+      npub: profile ? { npub: toNpub(profile.slice("nostr:".length)), verified: isNpubProven } : null,
+      identifiers: [isPhoneProven ? number : null, isNpubProven ? profile : null].flatMap((identifier) => identifier ?? []),
     };
   }
 
