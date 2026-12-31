@@ -1,5 +1,5 @@
 import { setStringAsync } from "expo-clipboard";
-import { Redirect, useRouter } from "expo-router";
+import { Redirect, useIsFocused, useRouter } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { keepTogether, useI18n } from "@/i18n";
@@ -50,12 +50,13 @@ function Revealed({ chat }: { readonly chat: Chat }) {
   const [start] = useState(() => ({ isWaiting: theirs === null, isSeen: seen.has(id) }));
   const photo = usePhotoSource(theirs?.photo ?? null);
   const isOpen = theirs !== null;
+  const isFocused = useIsFocused();
   useEffect(() => {
     if (isOpen) seen.add(id);
   }, [id, isOpen]);
   useEffect(() => {
-    if (unread > 0) model.chats.markRead(id);
-  }, [id, unread]);
+    if (isFocused && unread > 0) model.chats.markRead(id);
+  }, [id, isFocused, unread]);
 
   const name = theirs?.name ?? null;
   const title = !theirs

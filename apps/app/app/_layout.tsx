@@ -64,7 +64,7 @@ export default function RootLayout() {
                 {isReady && (blocked ? <BlockedScreen reason={blocked} /> : <Navigator />)}
               </PageShown>
             </PortalHost>
-            {!isShown && (
+            {(!isReady || !isShown) && (
               <View style={StyleSheet.absoluteFill}>
                 <Opening />
               </View>
