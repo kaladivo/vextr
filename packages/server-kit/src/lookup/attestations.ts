@@ -8,12 +8,14 @@ import {
   type NostrEvent,
   type Scheme,
 } from "@vextr/service-client/wire";
-import { YEAR, type Clock } from "../clock";
+import { HOUR, YEAR, type Clock } from "../clock";
 import { ApiError, invalidRequest } from "../http/errors";
 
 export const ATTESTATION_LIFETIME = YEAR;
 /** Renewals stop then, and the person has to verify again. */
 export const MAX_VERIFIED_AGE = 2 * YEAR;
+/** Clocks of two servers may differ by this much. */
+const CLOCK_SKEW = HOUR;
 
 export interface Attestation {
   pubkey: string;
@@ -37,7 +39,15 @@ export class AttestationVerifier {
     const attestation = parseTags(value);
     if (this.verifiers.get(attestation.domain) !== value.pubkey)
       throw invalid("is not from an accepted verifier");
-    if (attestation.expiration <= this.clock()) throw invalid("has expired");
+    const now = this.clock();
+    const { verifiedAt, expiration } = attestation;
+    if (expiration <= now) throw invalid("has expired");
+    if (
+      verifiedAt > now + CLOCK_SKEW ||
+      verifiedAt + MAX_VERIFIED_AGE <= now ||
+      expiration > now + ATTESTATION_LIFETIME + CLOCK_SKEW
+    )
+      throw invalid("has impossible dates");
     if (!hasValidSignature(value)) throw invalid("has a wrong signature");
     return attestation;
   }

@@ -8,13 +8,15 @@ import {
   type Environment,
   type LookupConfig,
 } from "@vextr/server-kit";
-import { isHexKey, publicKeyOf } from "@vextr/service-client/wire";
+import { isHexKey, publicKeyOf, type RecommendedRelays } from "@vextr/service-client/wire";
 
 export interface DirectoryConfig extends LookupConfig {
   /** Domain to pubkey of the verifiers whose attestations allow lookups here. */
   accepts: Map<string, string>;
   /** Phone numbers never seen before that each of them may vouch for in 24 hours. */
   newNumbersPerDay: number;
+  /** Shown to somebody who adds this directory by hand. */
+  relays: RecommendedRelays;
 }
 
 export function loadConfig(env: Environment): DirectoryConfig {
@@ -22,6 +24,7 @@ export function loadConfig(env: Environment): DirectoryConfig {
     ...readLookupConfig(env),
     accepts: acceptedVerifiers(env),
     newNumbersPerDay: integer(env, "NEW_NUMBERS_PER_DAY", 50),
+    relays: { discovery: relays(env, "DISCOVERY_RELAYS"), offers: relays(env, "OFFER_RELAYS") },
   };
   if (config.accepts.size === 0)
     throw new ConfigError("Set ACCEPTS to at least one verifier, otherwise nobody can look up");
@@ -41,4 +44,11 @@ function acceptedVerifiers(env: Environment): Map<string, string> {
     accepts.set(verifier, pubkey);
   }
   return accepts;
+}
+
+function relays(env: Environment, name: string): string[] {
+  const urls = list(env, name);
+  if (urls.some((url) => !/^wss?:\/\/\S+$/.test(url)))
+    throw new ConfigError(`${name} must be a comma list of wss:// URLs`);
+  return urls;
 }

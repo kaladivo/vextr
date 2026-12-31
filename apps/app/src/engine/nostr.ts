@@ -99,8 +99,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
         return { ...event, tags: event.tags.map((tag) => [...tag]) };
       },
     };
-    const [attestation] = await directories.clientOf(verifier).verifyNostr(owner, [directories.keyFor(identifier)]);
-    if (!attestation) throw new NotVerified();
+    const attestation = await directories.clientOf(verifier).verifyNostr(owner, directories.keyFor(identifier).pubkey);
     const before = identity.peek();
     batch(() => {
       if (before && before.identifier !== identifier) tables.identity.change(before.id, { removed: true });

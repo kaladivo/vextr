@@ -11,7 +11,6 @@ import {
   type ContactLookup,
   type Fetch,
   type LookupSource,
-  type Purpose,
   type Signer,
 } from "../src";
 import { singleTag, toBase64 } from "../src/wire";
@@ -35,9 +34,9 @@ const friend = newPhone();
 const friendAttestation = await attestPhone(verifierClient, friend, newKey());
 const attestation = await attestPhone(verifierClient, newPhone(), key);
 const sources: LookupSource[] = [
-  { directory: directory1, purposes: ["circle"], attestation, key },
-  { directory: directory2, purposes: ["circle"], attestation, key },
-  { directory: verifierClient, purposes: ["discovery"], attestation, key },
+  { directory: directory1, attestation, key },
+  { directory: directory2, attestation, key },
+  { directory: verifierClient, attestation, key },
 ];
 
 async function collect(chunks: AsyncIterable<ContactLookup[]>): Promise<ContactLookup[][]> {
@@ -61,7 +60,7 @@ test("one code by SMS is enough for both directories", async () => {
   ]);
   expect(codesSent()).toEqual(before);
   for (const client of [directory1, directory2])
-    expect(await codeOf(client.verifyPhone(friend, [key]))).toBe("not_found");
+    expect(await codeOf(client.verifyPhone(friend, key))).toBe("not_found");
 });
 
 test("contacts are looked up at all servers, in chunks", async () => {
@@ -110,7 +109,7 @@ async function withFailures(failing: (url: string) => "before" | "after" | undef
   const ownAttestation = await attestPhone(verifierClient, newPhone(), ownKey);
   const servers = [first, second, verifierServer];
   return Promise.all(
-    sources.map(async ({ directory: client, purposes }, index): Promise<LookupSource> => {
+    sources.map(async ({ directory: client }, index): Promise<LookupSource> => {
       const { domain, pubkey, oprf } = await client.info();
       const honest = servers[index]?.fetchFrom() ?? fetch;
       const lossy: Fetch = async (url, init) => {
@@ -126,7 +125,7 @@ async function withFailures(failing: (url: string) => "before" | "after" | undef
         oprfKeys: oprf.keys,
         fetch: lossy,
       });
-      return { directory: directoryClient, purposes, attestation: ownAttestation, key: ownKey };
+      return { directory: directoryClient, attestation: ownAttestation, key: ownKey };
     }),
   );
 }
@@ -134,7 +133,7 @@ async function withFailures(failing: (url: string) => "before" | "after" | undef
 async function remainingAt(source: LookupSource): Promise<number> {
   const { blinded } = ristretto255_oprf.voprf.blind(randomBytes(20));
   const { remaining } = await source.directory.evaluate(
-    { scheme: "tel", purposes: source.purposes, blinded: [toBase64(blinded)] },
+    { scheme: "tel", blinded: [toBase64(blinded)] },
     source.attestation,
     source.key,
   );
@@ -183,13 +182,12 @@ test("a newcomer pays nothing while the verifier is over the daily limit", async
   const [full1, full2] = [await createFull("full1.test"), await createFull("full2.test")];
   const lookUpAs = async (person: Signer) => {
     const own = await attestPhone(verifierClient, newPhone(), person);
-    const at = (client: DirectoryClient, purpose: Purpose): LookupSource => ({
+    const at = (client: DirectoryClient): LookupSource => ({
       directory: client,
-      purposes: [purpose],
       attestation: own,
       key: person,
     });
-    const all = [at(full1, "circle"), at(full2, "circle"), at(verifierClient, "discovery")];
+    const all = [full1, full2, verifierClient].map(at);
     return { atVerifier: all[2], lookup: () => collect(lookUpContacts(all, [friend])) };
   };
   await (await lookUpAs(newKey())).lookup();
@@ -215,8 +213,8 @@ test("a directory that lies about its keys or its results is caught", async () =
   const swapElements: Fetch = async (url, init) => {
     const response = await honest(url, init);
     if (!url.endsWith("/evaluate") || !response.ok) return response;
-    const body = (await response.json()) as { results: { circle: { evaluated: string[] } } };
-    body.results.circle.evaluated.reverse();
+    const body = (await response.json()) as { evaluated: string[] };
+    body.evaluated.reverse();
     return Response.json(body);
   };
   const { pubkey: pubkey2 } = await directory2.info();
@@ -231,7 +229,7 @@ test("a directory that lies about its keys or its results is caught", async () =
   ];
   for (const directory of liars) {
     const lookup = lookUpContacts(
-      [{ directory, purposes: ["circle"], attestation, key }],
+      [{ directory, attestation, key }],
       [newPhone(), newPhone()],
     );
     await expect(collect(lookup)).rejects.toThrow(UntrustedAnswerError);
@@ -248,8 +246,8 @@ test("contacts of mixed or unknown schemes are a programming error", async () =>
 test("a phone with a wrong clock can confirm its number", async () => {
   verifierServer.timeShift = 5 * 3600;
   try {
-    const event = await attestPhone(verifierClient, newPhone(), newKey());
-    expect(Math.abs((await verifierClient.time()) - event.created_at)).toBeLessThan(5);
+    await attestPhone(verifierClient, newPhone(), newKey());
+    expect(Math.abs((await verifierClient.time()) - verifierServer.now())).toBeLessThan(5);
   } finally {
     verifierServer.timeShift = 0;
   }

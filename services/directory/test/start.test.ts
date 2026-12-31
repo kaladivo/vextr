@@ -20,6 +20,7 @@ test.each<[string, Environment]>([
   ["ACCEPTS must be", { ACCEPTS: "other.example.com=npub1" }],
   ["ACCEPTS must be", { ACCEPTS: `a.example.com=${pubkey},a.example.com=${pubkey}` }],
   ["must not list DOMAIN", { ACCEPTS: `directory.test=${pubkey}` }],
+  ["OFFER_RELAYS", { OFFER_RELAYS: "relay.example.com" }],
   ["NEW_NUMBERS_PER_DAY", { NEW_NUMBERS_PER_DAY: "0" }],
 ])("bad config is refused: %s", (message, env) => {
   expect(() => createDirectory(env)).toThrow(message);

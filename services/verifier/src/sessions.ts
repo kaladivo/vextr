@@ -10,7 +10,7 @@ const NONCE_BYTES = 24;
 export interface Session {
   id: string;
   identifier: string;
-  pubkeys: string[];
+  pubkey: string;
   smsReference: string;
   expiresAt: number;
 }
@@ -24,7 +24,7 @@ export class Sessions {
     private readonly clock: Clock,
   ) {}
 
-  create(data: Pick<Session, "identifier" | "pubkeys" | "smsReference">): SessionResponse {
+  create(data: Pick<Session, "identifier" | "pubkey" | "smsReference">): SessionResponse {
     const expiresAt = this.clock() + SESSION_LIFETIME;
     const session: Session = { ...data, id: bytesToHex(randomBytes(16)), expiresAt };
     const nonce = randomBytes(NONCE_BYTES);

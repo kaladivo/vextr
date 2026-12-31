@@ -1,19 +1,26 @@
 import { ristretto255_oprf } from "@noble/curves/ed25519.js";
-import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import {
   secretKeySigner,
   ServerError,
   type DirectoryClient,
+  type EventTemplate,
   type NostrEvent,
-  type Purpose,
   type Signer,
 } from "@vextr/service-client";
 import {
+  authorizationHeader,
+  KIND_HTTP_AUTH,
   signEvent,
   toBase64,
+  type Batch,
+  type ChallengeResponse,
   type ErrorBody,
-  type EvaluatePayload,
 } from "@vextr/service-client/wire";
+import { startOfDay } from "../clock";
+import type { ServerConfig } from "../config";
+import type { TestServer } from "./testServer";
 
 export const FAKE_CODE = "000000";
 export const newKey = (): Signer => secretKeySigner(randomBytes(32));
@@ -26,20 +33,75 @@ export async function attestPhone(
   identifier: string,
   key: Signer,
 ): Promise<NostrEvent> {
-  const { session } = await client.verifyPhone(identifier, [key]);
-  const [attestation] = await client.confirm(session, FAKE_CODE, [key.pubkey]);
-  if (!attestation) throw new Error("no attestation");
-  return attestation;
+  const { session } = await client.verifyPhone(identifier, key);
+  return client.confirm(session, FAKE_CODE, key.pubkey);
 }
 
 /** A lookup of `count` random phone numbers. */
-export const phoneBatch = (count: number, purpose: Purpose): EvaluatePayload => ({
+export const phoneBatch = (count: number): Batch => ({
   scheme: "tel",
-  purposes: [purpose],
   blinded: Array.from({ length: count }, () =>
     toBase64(ristretto255_oprf.voprf.blind(randomBytes(20)).blinded),
   ),
 });
+
+/** What a client may get wrong in a signed request. An undefined tag is left out. */
+export interface Mistakes extends Partial<Omit<EventTemplate, "tags">> {
+  tags?: Record<string, string | undefined>;
+}
+
+/** The `Authorization` of a request, made by hand and with the clock of the server. */
+export async function authorizationFor<C extends ServerConfig>(
+  server: TestServer<C>,
+  endpoint: string,
+  body: object,
+  key: Signer,
+  { tags, ...change }: Mistakes = {},
+): Promise<string> {
+  const { domain } = server.config;
+  const answer = await server.fetchFrom()(`https://${domain}/v1/challenge`, { method: "POST" });
+  const { challenge } = (await answer.json()) as ChallengeResponse;
+  const all = {
+    u: `https://${domain}/v1/${endpoint}`,
+    method: "POST",
+    payload: bytesToHex(sha256(utf8ToBytes(JSON.stringify(body)))),
+    challenge,
+    ...tags,
+  };
+  const event = await key.signEvent({
+    kind: KIND_HTTP_AUTH,
+    created_at: server.now(),
+    tags: Object.entries(all).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])),
+    content: "",
+    ...change,
+  });
+  return authorizationHeader(event);
+}
+
+/** Sends JSON past the client. */
+export const postTo = <C extends ServerConfig>(
+  server: TestServer<C>,
+  endpoint: string,
+  body: object | string,
+  headers: Record<string, string> = {},
+): Promise<Response> =>
+  server.fetchFrom()(`https://${server.config.domain}/v1/${endpoint}`, {
+    method: "POST",
+    body: typeof body === "string" ? body : JSON.stringify(body),
+    headers,
+  });
+
+/** Sends a signed request, as somebody with a modified client could. */
+export async function sendSigned<C extends ServerConfig>(
+  server: TestServer<C>,
+  endpoint: string,
+  body: object,
+  key: Signer,
+  mistakes?: Mistakes,
+): Promise<Response> {
+  const Authorization = await authorizationFor(server, endpoint, body, key, mistakes);
+  return postTo(server, endpoint, body, { Authorization });
+}
 
 /** An attestation made by hand, as a dishonest verifier could. `tags` replace the usual ones. */
 export function forgeAttestation(
@@ -53,12 +115,12 @@ export function forgeAttestation(
     hash: bytesToHex(randomBytes(32)),
     domain: "verify.test",
     scheme: "tel",
-    verified_at: String(now),
+    verified_at: String(startOfDay(now)),
     expiration: String(now + 1000),
     ...tags,
   };
   return signEvent(
-    { kind: 1599, created_at: now, tags: Object.entries(all), content: "" },
+    { kind: 1599, created_at: startOfDay(now), tags: Object.entries(all), content: "" },
     verifierKey,
   );
 }

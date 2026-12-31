@@ -6,7 +6,7 @@ import {
   type ServiceDefinition,
 } from "@vextr/server-kit";
 import { loadConfig, type DirectoryConfig } from "./config";
-import { NewNumbers } from "./newNumbers";
+import { limitNewNumbers } from "./newNumbers";
 
 export type { DirectoryConfig } from "./config";
 
@@ -18,18 +18,13 @@ export const directory: ServiceDefinition<DirectoryConfig> = {
 };
 
 function create(config: DirectoryConfig, context: ServiceContext): Service {
-  const { db, rateLimits, metrics, clock } = context;
-  const newNumbers = new NewNumbers(db, config.newNumbersPerDay, rateLimits, metrics, clock);
   const { routes } = createLookups({
     config,
     context,
     oprfKeys: deriveOprfKeys(config.seed, ["tel/circle/1"]),
     verifiers: config.accepts,
-    admit: (holder, verifier) => newNumbers.admit(holder, verifier),
-    offers: { attests: false, identifiers: [], sms_countries: [] },
+    admitNew: limitNewNumbers(config.newNumbersPerDay, context.rateLimits, context.metrics),
+    offers: { attests: false, identifiers: [], sms_countries: [], relays: config.relays },
   });
-  return {
-    route: (path) => routes.get(path),
-    cleanUp: () => newNumbers.deleteExpired(),
-  };
+  return { route: (path) => routes.get(path) };
 }

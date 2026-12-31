@@ -12,7 +12,7 @@ async function senderFor(env: Environment = {}) {
   const node = createVerifier(env);
   // One client per call, all sharing the real clock: limits must hold without the client's help.
   const send = async (phone: string, ip = freshIp()) =>
-    (await node.directoryClient(ip)).verifyPhone(phone, [newKey()]);
+    (await node.directoryClient(ip)).verifyPhone(phone, newKey());
   return { node, send };
 }
 
@@ -21,15 +21,15 @@ const times = <T>(count: number, make: () => T): T[] => Array.from({ length: cou
 test("a number gets 3 codes per hour and 5 per day", async () => {
   const { node, send } = await senderFor();
   const phone = newPhone();
-  expect(await outcomes(times(6, () => send(phone)))).toEqual({ ok: 3, rate_limited: 3 });
+  expect(await outcomes(times(6, () => send(phone)))).toEqual({ ok: 3, too_many_codes: 3 });
   const { status, retryAfter } = await refusal(send(phone));
   expect(status).toBe(429);
   expect(retryAfter).toBeGreaterThan(HOUR - 60);
   await node.restart();
-  expect(await codeOf(send(phone))).toBe("rate_limited");
+  expect(await codeOf(send(phone))).toBe("too_many_codes");
 });
 
-test("an IP gets 5 codes per hour, an IPv6 /64 counts as one", async () => {
+test("an IP gets 5 codes per hour, an IPv6 /56 counts as one", async () => {
   const { node, send } = await senderFor();
   const ipv4 = freshIp();
   expect(await outcomes(times(8, () => send(newPhone(), ipv4)))).toEqual({
@@ -37,12 +37,12 @@ test("an IP gets 5 codes per hour, an IPv6 /64 counts as one", async () => {
     rate_limited: 3,
   });
   let host = 1;
-  const ipv6 = () => `2001:db8:1:2:${(host++).toString(16)}::1`;
+  const ipv6 = () => `2001:db8:1:ab${(host++).toString(16).padStart(2, "0")}::1`;
   expect(await outcomes(times(8, () => send(newPhone(), ipv6())))).toEqual({
     ok: 5,
     rate_limited: 3,
   });
-  await send(newPhone(), "2001:db8:1:3::1");
+  await send(newPhone(), "2001:db8:1:ac00::1");
   await node.restart();
   expect(await codeOf(send(newPhone(), ipv4))).toBe("rate_limited");
 });
@@ -65,7 +65,7 @@ test("the whole verifier sends 40 codes per day", async () => {
 test("a refused request counts against nothing", async () => {
   const { send } = await senderFor({ SMS_PER_DAY: "4" });
   const phone = newPhone();
-  expect(await outcomes(times(9, () => send(phone)))).toEqual({ ok: 3, rate_limited: 6 });
+  expect(await outcomes(times(9, () => send(phone)))).toEqual({ ok: 3, too_many_codes: 6 });
   await send(newPhone());
   expect(await codeOf(send(newPhone()))).toBe("sms_daily_limit");
 });

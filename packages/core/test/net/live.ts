@@ -86,7 +86,7 @@ if (signerRelay) {
   if (!bunker) throw new Error("bunker");
   const started = Date.now();
   const signer = await connectBunker(bunker, { secp: nobleSecp, pool: reading, onSession: () => {} });
-  const event = await signer.signEvent({ kind: 22299, created_at: unixNow(), tags: [], content: "" });
+  const event = await signer.signEvent({ kind: 27235, created_at: unixNow(), tags: [], content: "" });
   console.log("nip46 over", signerRelay, "user key matches", signer.publicKey === remote.user && event.pubkey === remote.user, `${Date.now() - started} ms`);
   signer.close();
   remote.close();

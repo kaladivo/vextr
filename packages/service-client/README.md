@@ -8,19 +8,21 @@ The wire protocol of the Vextr services and the client that the app uses. It hol
 // Domains, pubkeys and OPRF keys are pinned in the app.
 const [verifier, directory1, directory2] = pinned.map((server) => new DirectoryClient(server));
 
-const { session } = await verifier.verifyPhone("tel:+420601234567", [key]);
-const [attestation] = await verifier.confirm(session, code, [key.pubkey]);
+const { session } = await verifier.verifyPhone("tel:+420601234567", key);
+const attestation = await verifier.confirm(session, code, key.pubkey);
 
 const lookup = lookUpContacts(
   [
-    { directory: directory1, purposes: ["circle"], attestation, key },
-    { directory: directory2, purposes: ["circle"], attestation, key },
-    { directory: verifier, purposes: ["discovery"], attestation, key },
+    { directory: directory1, attestation, key },
+    { directory: directory2, attestation, key },
+    { directory: verifier, attestation, key },
   ],
   identifiers,
 );
 for await (const contacts of lookup) save(contacts);
 ```
+
+Every request ends after 20 seconds, photos after 4 minutes. Refusals are a `ServerError` with `code`, `retryAfter` and `remaining`. `time()` asks a verifier or directory for its time. Requests are signed with it, so they work on a phone with a wrong clock.
 
 If the loop throws, for example because the phone went offline, loop over the same `lookup` again. It continues where it stopped and pays nothing twice. A new `lookUpContacts` call pays for the unfinished chunk again.
 

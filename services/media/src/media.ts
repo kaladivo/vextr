@@ -1,39 +1,45 @@
-import { rm } from "node:fs/promises";
+import { open, rm } from "node:fs/promises";
 import {
   ApiError,
-  busy,
   DAY,
   deriveKey,
   HOUR,
   invalidRequest,
   keyedHash,
   rateLimited,
+  receive,
   Slots,
+  type Handler,
   type Route,
   type Service,
   type ServiceContext,
 } from "@vextr/server-kit";
 import { BLOB_TYPE, type BlobDescriptor } from "@vextr/service-client/wire";
-import { authorize, unauthorized, type BlobAuthorization } from "./authorization";
+import { authorize } from "./authorization";
 import { BlobStore, type Blob } from "./blobStore";
 import type { MediaConfig } from "./config";
 import { receiveUpload } from "./receiveUpload";
 
-const HASH = /^[0-9a-f]{64}$/;
 const BLOB_PATH = /^\/([0-9a-f]{64})(\.[A-Za-z0-9]{1,16})?$/;
 
 /** Bun buffers up to 2.5 MB for each upload that arrives faster than the disk takes it. */
 const MAX_UPLOADS = 12;
-const MAX_UPLOADS_PER_IP = 6;
+const MAX_UPLOADS_PER_IP = 3;
+/** Slower ones are cut off. 200 kbit/s. */
+const MIN_UPLOAD_BYTES_PER_SECOND = 25_000;
+const UPLOAD_GRACE_SECONDS = 10;
 
-/** Bun buffers about 200 KB for each client that reads slowly. */
-const MAX_PENDING_FOR_DOWNLOAD = 100;
+/** Bun buffers a few hundred kilobytes for each client that reads slowly. */
+const MAX_DOWNLOADS = 100;
+const MAX_DOWNLOADS_PER_IP = 10;
+const CHUNK_BYTES = 64 * 1024;
 
-/** Blossom: BUD-01, 02, 11, 12 (delete only) and 13 (PUT only). */
+/** Blossom: BUD-01, 11, 12 (delete only) and 13 (PUT only). */
 export class Media implements Service {
   private readonly blobs: BlobStore;
   private readonly ownerKey: Uint8Array;
   private readonly uploads = new Slots(MAX_UPLOADS, MAX_UPLOADS_PER_IP);
+  private readonly downloads = new Slots(MAX_DOWNLOADS, MAX_DOWNLOADS_PER_IP);
 
   constructor(
     private readonly config: MediaConfig,
@@ -48,76 +54,55 @@ export class Media implements Service {
   }
 
   route(path: string): Route | undefined {
-    if (path === "/upload")
-      return {
-        name: "upload",
-        methods: { PUT: (request, ip) => this.upload(request, ip, claimedHash(request)) },
-      };
     const [, sha256, extension] = BLOB_PATH.exec(path) ?? [];
     if (!sha256) return undefined;
-    const GET = (): Response => this.download(sha256);
+    const GET: Handler = (request, ip) => this.download(request, ip, sha256);
     if (extension) return { name: "blob", methods: { GET } };
     return {
       name: "blob",
       methods: {
         GET,
-        PUT: (request, ip) => this.uploadTo(sha256, request, ip),
+        PUT: (request, ip) => this.upload(request, ip, sha256),
         DELETE: (request) => this.remove(request, sha256),
       },
     };
   }
 
-  private download(sha256: string): Response {
-    if (this.context.pendingRequests() > MAX_PENDING_FOR_DOWNLOAD) throw busy();
+  private download(request: Request, ip: string, sha256: string): Response {
     const blob = this.requireBlob(sha256);
-    // Bun answers HEAD and Range requests for a file by itself.
-    return new Response(Bun.file(this.blobs.path(sha256)), {
-      headers: {
-        "Content-Type": BLOB_TYPE,
-        "Content-Disposition": "attachment",
-        "X-Content-Type-Options": "nosniff",
-        "Accept-Ranges": "bytes",
-        "Cache-Control": "private, max-age=86400, immutable",
-        Sunset: new Date(this.blobs.expiresAt(blob) * 1000).toUTCString(),
-      },
-    });
+    const path = this.blobs.path(sha256);
+    const headers = {
+      "Content-Type": BLOB_TYPE,
+      "Content-Disposition": "attachment",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=86400, immutable",
+      Sunset: new Date(this.blobs.expiresAt(blob) * 1000).toUTCString(),
+    };
+    // Bun sends no body for HEAD.
+    if (request.method === "HEAD") return new Response(Bun.file(path), { headers });
+    const release = this.downloads.take(ip);
+    return new Response(whenOver(chunksOf(path), release), { headers });
   }
 
-  private uploadTo(sha256: string, request: Request, ip: string): Promise<Response> {
+  private async upload(request: Request, ip: string, sha256: string): Promise<Response> {
     if (new URL(request.url).searchParams.has("url"))
       throw invalidRequest("This server does not fetch blobs from URLs");
-    const claimed = claimedHash(request);
-    if (claimed !== undefined && claimed !== sha256)
-      throw new ApiError(409, "hash_mismatch", "X-SHA-256 does not match the path");
-    return this.upload(request, ip, sha256);
-  }
-
-  private async upload(request: Request, ip: string, claimed?: string): Promise<Response> {
-    const { domain } = this.config;
-    const authorization = authorize(request, "upload", domain, this.context.clock());
-    if (claimed !== undefined && !authorization.covers(claimed))
-      throw unauthorized("does not name this blob");
+    const { pubkey } = authorize(request, "upload", sha256, this.config.domain, this.context.clock());
     const size = this.checkHeaders(request.headers);
     return this.uploads.run(ip, async () => {
       this.countUpload(ip, size);
-      return this.receive(request, size, authorization, claimed);
+      return this.receive(request, { sha256, size, owner: this.ownerTag(sha256, pubkey) });
     });
   }
 
-  private async receive(
-    request: Request,
-    size: number,
-    authorization: BlobAuthorization,
-    claimed?: string,
-  ): Promise<Response> {
+  private async receive(request: Request, upload: Omit<Blob, "uploadedAt">): Promise<Response> {
+    const { sha256, size } = upload;
     const path = this.blobs.newUploadPath();
+    const seconds = UPLOAD_GRACE_SECONDS + size / MIN_UPLOAD_BYTES_PER_SECOND;
     try {
-      const sha256 = await receiveUpload(request.body, size, path);
-      if (claimed !== undefined && claimed !== sha256)
-        throw new ApiError(409, "hash_mismatch", "Body does not have the announced sha256");
-      if (!authorization.covers(sha256)) throw unauthorized("does not name this blob");
-      const owner = ownerTag(this.ownerKey, sha256, authorization.pubkey);
-      const { blob, isNew } = this.blobs.add(path, { sha256, size, owner });
+      if ((await receiveUpload(receive(request, seconds), size, path)) !== sha256)
+        throw new ApiError(409, "hash_mismatch", "Body does not have the sha256 of the path");
+      const { blob, isNew } = this.blobs.add(path, upload);
       return Response.json(this.describe(blob), { status: isNew ? 201 : 200 });
     } finally {
       await rm(path, { force: true });
@@ -125,11 +110,9 @@ export class Media implements Service {
   }
 
   private remove(request: Request, sha256: string): Response {
-    const { domain } = this.config;
-    const authorization = authorize(request, "delete", domain, this.context.clock());
-    if (!authorization.covers(sha256)) throw unauthorized("does not name this blob");
+    const { pubkey } = authorize(request, "delete", sha256, this.config.domain, this.context.clock());
     const blob = this.requireBlob(sha256);
-    if (blob.owner !== ownerTag(this.ownerKey, sha256, authorization.pubkey))
+    if (blob.owner !== this.ownerTag(sha256, pubkey))
       throw new ApiError(403, "forbidden", "Only the uploader can delete a blob");
     this.blobs.delete(sha256);
     return new Response(null, { status: 204 });
@@ -171,14 +154,44 @@ export class Media implements Service {
     const url = `https://${this.config.domain}/${sha256}.bin`;
     return { url, sha256, size, type: BLOB_TYPE, uploaded: uploadedAt };
   }
+
+  private ownerTag(sha256: string, pubkey: string): string {
+    return keyedHash(this.ownerKey, `${sha256}:${pubkey}`);
+  }
 }
 
-const ownerTag = (key: Uint8Array, sha256: string, pubkey: string): string =>
-  keyedHash(key, `${sha256}:${pubkey}`);
+async function* chunksOf(path: string): AsyncGenerator<Uint8Array> {
+  const file = await open(path);
+  try {
+    while (true) {
+      const { bytesRead, buffer } = await file.read(Buffer.allocUnsafeSlow(CHUNK_BYTES));
+      if (bytesRead === 0) return;
+      yield buffer.subarray(0, bytesRead);
+    }
+  } finally {
+    await file.close();
+  }
+}
 
-function claimedHash(request: Request): string | undefined {
-  const value = request.headers.get("x-sha-256");
-  if (value === null) return undefined;
-  if (!HASH.test(value)) throw invalidRequest("X-SHA-256 must be lowercase hex");
-  return value;
+/** Bun can send a file by itself, but does not say when it is done. So the chunks pass through here. */
+function whenOver(chunks: AsyncGenerator<Uint8Array>, tell: () => void): ReadableStream<Uint8Array> {
+  return new ReadableStream(
+    {
+      async pull(controller) {
+        try {
+          const { done, value } = await chunks.next();
+          if (!done) return controller.enqueue(value);
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        }
+        tell();
+      },
+      async cancel() {
+        tell();
+        await chunks.return(undefined);
+      },
+    },
+    { highWaterMark: 0 },
+  );
 }

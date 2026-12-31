@@ -18,7 +18,7 @@ import { until } from "../net/fake-relay";
 import { newKey, pool, relay } from "../net/helpers";
 import { startFakeSigner } from "./fake-signer";
 
-const template = { kind: 22299, created_at: 1_700_000_000, tags: [["challenge", "x"]], content: "" };
+const template = { kind: 27235, created_at: 1_700_000_000, tags: [["challenge", "x"]], content: "" };
 
 function bunkerOf(uri: string): BunkerUri {
   const bunker = parseBunkerUri(uri);
@@ -52,7 +52,7 @@ test("bunker: connects, asks for little, signs and encrypts", async () => {
   expect(signer.publicKey).not.toBe(remote.signer);
   expect(remote.requests.map(({ method }) => method)).toEqual(["connect", "switch_relays", "get_public_key"]);
   expect(remote.requests[0]?.params).toEqual([
-    remote.signer, "s3cret", "sign_event:22299,nip44_encrypt", '{"name":"Nostr client"}',
+    remote.signer, "s3cret", "sign_event:27235,nip44_encrypt", '{"name":"Nostr client"}',
   ]);
   const event = await signer.signEvent(template);
   expect(verifyEvent(nobleSecp, event)).toBe(true);

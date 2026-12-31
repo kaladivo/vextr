@@ -6,17 +6,21 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export class ServerError extends Error {
   override readonly name = "ServerError";
 
+  readonly code: ErrorCode | "unknown";
+  /** Lookups left, only with `quota_exceeded`. */
+  readonly remaining: number | undefined;
+
   constructor(
     readonly server: string,
     readonly status: number,
-    readonly code: ErrorCode | "unknown",
-    message: string,
+    /** Empty when the server sent something else than our JSON. */
+    body: Partial<ErrorBody>,
     /** Seconds. */
-    readonly retryAfter: number | undefined,
-    /** Lookups left, only with `quota_exceeded`. */
-    readonly remaining: number | undefined,
+    readonly retryAfter?: number,
   ) {
-    super(message);
+    super(body.message ?? `HTTP ${status}`);
+    this.code = body.error ?? "unknown";
+    this.remaining = body.remaining;
   }
 }
 
@@ -32,17 +36,15 @@ export class UntrustedAnswerError extends Error {
   }
 }
 
+/** A server that never answers must not hold the app. */
+export const ANSWER_TIMEOUT_MS = 20_000;
+
 export async function expectOk(server: string, response: Response): Promise<Response> {
   if (response.ok) return response;
   const body = (await response.json().catch(() => null)) as Partial<ErrorBody> | null;
-  throw new ServerError(
-    server,
-    response.status,
-    body?.error ?? "unknown",
-    body?.message ?? `HTTP ${response.status}`,
-    Number(response.headers.get("retry-after")) || undefined,
-    body?.remaining,
-  );
+  const seconds = Number(response.headers.get("retry-after"));
+  // Below a second, a hostile server could make the app ask it without a pause.
+  throw new ServerError(server, response.status, body ?? {}, seconds >= 1 ? seconds : undefined);
 }
 
 /** Long enough to sit out a limit per minute once. */

@@ -1,5 +1,6 @@
 import { Database } from "bun:sqlite";
 import { join } from "node:path";
+import { MAX_VERIFIED_AGE } from "../lookup/attestations";
 
 /** Not renamed with the services: a media server that finds no rows deletes its files. */
 export const DATABASE_FILE = "node.sqlite";
@@ -16,6 +17,9 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS quotas (
     identifier_hash TEXT PRIMARY KEY, remaining INTEGER NOT NULL,
     refilled_at INTEGER NOT NULL, granted_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
+  ) WITHOUT ROWID;
+  CREATE TABLE IF NOT EXISTS identifiers (
+    id TEXT PRIMARY KEY, verified_at INTEGER NOT NULL
   ) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS ip_salts (
     day INTEGER PRIMARY KEY, salt BLOB NOT NULL
@@ -36,5 +40,7 @@ export function openDatabase(stateDirectory: string): Database {
 export function deleteExpired(db: Database, now: number): void {
   for (const table of ["counters", "used_ids", "quotas"])
     db.query(`DELETE FROM ${table} WHERE expires_at <= ?`).run(now);
+  // No attestation older than that is accepted anyway.
+  db.query("DELETE FROM identifiers WHERE verified_at <= ?").run(now - MAX_VERIFIED_AGE);
   db.run("PRAGMA wal_checkpoint(TRUNCATE)");
 }

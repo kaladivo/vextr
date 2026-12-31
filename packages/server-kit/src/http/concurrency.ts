@@ -39,23 +39,33 @@ export class Slots {
   ) {}
 
   async run<T>(client: string, job: () => Promise<T>): Promise<T> {
+    const release = this.take(client);
+    try {
+      return await job();
+    } finally {
+      release();
+    }
+  }
+
+  /** For a job that ends elsewhere. Call the result when it does. Calling it again changes nothing. */
+  take(client: string): () => void {
     const own = this.runningByClient.get(client) ?? 0;
     if (this.running >= this.max || own >= this.maxPerClient) throw busy();
     this.running++;
     this.runningByClient.set(client, own + 1);
-    try {
-      return await job();
-    } finally {
-      this.running--;
-      this.release(client);
-    }
+    let isRunning = true;
+    return () => {
+      if (isRunning) this.release(client);
+      isRunning = false;
+    };
   }
 
   private release(client: string): void {
+    this.running--;
     const left = (this.runningByClient.get(client) ?? 0) - 1;
     if (left > 0) this.runningByClient.set(client, left);
     else this.runningByClient.delete(client);
   }
 }
 
-export const busy = (): ApiError => rateLimited("Busy, try again", 5);
+const busy = (): ApiError => rateLimited("Busy, try again", 5);

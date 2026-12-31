@@ -35,13 +35,14 @@ Epoch, offer and generation ids are 16 random bytes.
 
 See SERVICES.md. A **verifier** checks an identifier once, a phone number with one SMS code, and signs an attestation for `D_i`. **Directories** hold the keys of contact circles. They never see an identifier and trust the attestations of the verifiers they accept, so one code is enough for all of them. Both evaluate blinded identifiers (RFC 9497 VOPRF, ristretto255-SHA512) for attested keys. Clients pin the keys of each and check every proof.
 
-- **Discovery hash** comes from the verifier. It has no contact circle key. `D_i` publishes its attestation as an addressable event with `d = hash`. While there are fewer than about 20,000 discovery events, clients download all of them and match locally, so no relay learns whose hashes they look for. Past that they query by hash, on a connection that never carries their own events. Validation and conflict rules follow Feather Book: newest `verified_at` wins.
+- **Discovery hash** comes from the verifier. It has no contact circle key. `D_i` publishes its attestation as an addressable event with `d = hash`. While there are fewer than about 20,000 discovery events, clients download all of them and match locally, so no relay learns whose hashes they look for. Past that they query by hash, on a connection that never carries their own events. When several keys claim one hash, section 11 says which one counts.
 - **Contact circle** of phone number X:
   `K_X = HKDF-SHA256(ikm = out_1 || out_2, salt = "vextr/v1", info = "contact-circle", 32)`, where `out_j` is directory j's output for X, with directories sorted by domain name. **Every circle** (contact circle, `C`, club) has one 32-byte secret, here `K_X`. Its nostr key is `sk("key")` and its MAC key `bytes("mac")`, both with that secret as input.
   Every configured directory must answer. No fallback to fewer. People meet only if they use the same directory set. The verifier is not part of it.
 - **Which ones**: the app comes with one verifier and two directories, with pinned keys. The user can change the directories, never to fewer than two, and only to ones that accept the verifier. The verifier is fixed: people find each other only through the hashes of the same one.
 - **Order of a lookup**: directories first, the verifier last. A contact is looked up when all of them have answered. Answers that arrived are kept while the others are asked again.
 - **New numbers**: a directory lets each verifier vouch for a limited number of phone numbers per day that it has not seen before, and answers `verifier_daily_limit` past that. The client tries again after `Retry-After`. It never asks for another code because of it.
+- **Former holders**: a phone number can get a new owner. Once they have verified it, the verifier and the directories refuse the attestation of the former one. A directory learns of it from the first lookup of the new owner.
 - Outputs are cached in Evolu. Only new contacts cost quota.
 
 ## 3. Who can be reached
@@ -123,34 +124,38 @@ NIP-17 between `R` and `O`: kind 14 text, 15 file, 7 reaction, 5 delete. Control
 
 Each relay is probed once. Relays that gate kind 1059 by AUTH serve one key per connection, so they carry the `D` inboxes. Open relays carry pointers, bodies and chats. The discovery event of `D_i` goes out on the inbox connection of `D_i`. The connection that sends friend messages never carries an event signed by a `D` key, or a relay would see who befriends whom. `D` traffic and market traffic use separate connections and, where possible, different relays. Nothing is ever authenticated with `N`.
 
-Clients use the union of their own list and the relays recommended by their directories, so two people with different lists still meet. Default roles: relay.nostr.net and nostr.linky.fit for `D`; nos.lol, nostr.linky.fit, nostr.eu.freedomrelay.dev for the rest. 
+The recommended relays are pinned in the app, next to the keys of the servers. The app never takes over a list from a server it already uses, because whoever chooses the relays learns who reads which circle, and could hold posts back. A directory may suggest relays. The app shows them once, when the user adds that directory by hand, and pins them if the user agrees. Two people who use different directories do not meet anyway.
+
+Clients use the union of their own list and the recommended relays, so two people with different lists still meet. Default roles: relay.nostr.net and nostr.linky.fit for `D`; nos.lol, nostr.linky.fit, nostr.eu.freedomrelay.dev for the rest.
 
 Where an event goes:
 
 | Addressed to | Published to | Read from |
 |---|---|---|
-| `D` | One relay from the recipient's discovery event and one discovery relay recommended by the directories | Own list plus all recommended discovery relays |
-| Contact circle | Two offer relays recommended by the directories | All recommended offer relays |
+| `D` | One relay from the recipient's discovery event and one recommended discovery relay | Own list plus all recommended discovery relays |
+| Contact circle | Two recommended offer relays | All recommended offer relays |
 | `C`, `M`, club | Relays named in the `circle` message or club link | The same |
 | `B` | Relays named in the pointer | The same |
 | `O`, `R` | Relays the recipient named in the offer body or `request` | The same |
 
 A personal relay list adds places to read and publish. It never replaces the recommended ones for contact circles and first contact. Epochs, body generations, requests and offers must name at least one recommended offer relay. Posting to the relays named by others uses only those that are recommended or in my own list, and that is always at least one.
 
-A relay of my own that the directories do not recommend would connect my offers, chats and numbers, because hardly anybody else uses it. So it is named only to mutual friends: in the QR code, `hello` and `circle`. Offers, bodies, requests, clubs and discovery events name recommended relays only.
+A relay of my own that is not recommended would connect my offers, chats and numbers, because hardly anybody else uses it. So it is named only to mutual friends: in the QR code, `hello` and `circle`. Offers, bodies, requests, clubs and discovery events name recommended relays only.
 
-**Servers chosen by strangers.** A relay or photo server named in someone's offer would learn the IP address of every reader. The app connects by itself, to read or to publish, only to relays and photo servers that the user or the directories chose. Joining a club adds its relays after a screen that names them. A photo elsewhere loads only after a tap that names the server.
+**Servers chosen by strangers.** A relay or photo server named in someone's offer would learn the IP address of every reader. The app connects by itself, to read or to publish, only to recommended ones and those the user chose. Joining a club adds its relays after a screen that names them. A photo elsewhere loads only after a tap that names the server.
 
 Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a relay allows too few filters, and remove duplicates by rumor id. Wraps and seals are built when they are sent and dated up to one day back. The read position is kept per key with an overlap of two days and one hour. A newly added key is read back 37 days, except `D` inboxes, which are read from the beginning because friendships do not expire. Every receiver checks: wrap signature, seal signature, seal author equals rumor author, rumor id, expiry, size limit.
 
 ## 8. What this does not hide
 
-- **All directories together** can compute every contact circle without anyone noticing. They could read friends-of-friends offers and rebuild an author's address book from the circles holding one offer. While one operator runs all of them, that operator can do it alone, and the app says so. One directory alone can compute only its own part. It sees when somebody looks up contacts, how many, and from which IP address, and it can recognize a person whose number it knows.
-- **The verifier** sees the numbers and npubs it verifies and could attest a false key. It can list the phone numbers of all users and which app key belongs to each, by trying every number. So can anyone who steals its seed.
+- **All directories together** can compute every contact circle without anyone noticing. They could read friends-of-friends offers and rebuild an author's address book from the circles holding one offer. While one operator runs all of them, that operator can do it alone, and the app says so. One directory alone can compute only its own part. It sees when somebody looks up contacts, how many, and from which IP address, and it can recognize a person whose number it knows. It never sees whom they look up.
+- **The verifier** sees the numbers and npubs it verifies and could attest a false key. It answers a part of every lookup, too. So for each phone number it knows, it sees the IP address, the time and how many contacts were looked up, but not which. It can list the phone numbers of all users and which app key belongs to each, by trying every number. So can anyone who steals its seed.
 - **A dishonest or hacked verifier** could sign numbers it made up and spend their lookups at the directories, which gives it contact circles without being a directory. It can only do so by asking every directory. Each directory limits how many new numbers one verifier may bring per day, logs how many there were, and alerts its operator when the limit is reached. That stops it from looking up everybody at once. It does not stop it from looking up the address book of one chosen person. Collecting slowly, it could cover a country the size of Czechia in about half a year without an alert, if no operator looks at the totals. It could also use the lookups of real people it verified. The directories see how much is asked, not about whom.
 - **Whoever sends the only SMS must be trusted not to invent numbers.** This includes the SMS provider, which decides whether a code was right. Closing this needs a second party that checks numbers, and so a second code. We chose one code.
 - Anyone who has a number and lookup quota can read and post in that number's circle, permanently, including archived posts. They can compare circles to learn which of the numbers they looked up an author has saved.
-- Anyone with your number and quota can find out that you use Vextr.
+- Anyone with your number and quota can find out that you use Vextr. For npubs there is no real quota: making one costs nothing, and each new one can look up 1000 others. The verifier only slows this down, to 20 new npubs per IP address and day. So expect that anybody can test whether an npub uses Vextr.
+- **A former holder of your number** can look up contacts with it until you verify it, and may have used up lookups that you share with them. They can still read and post in the circles whose secrets they already have.
+- Anybody can stop the codes for a number they know, for an hour with three requests and for a day with five. The number is only not verifiable during that time. Nothing that was verified is lost.
 - Contacts in common may be enough to guess an author.
 - A relay sees IP addresses, which keys one connection asks for, and which keys it sends to, at the moment it happens. The keys asked for are an address book under fixed pseudonyms, and a relay with quota can resolve any number it looks up. Sending shows which connection posted an offer and to how many circles, and which two chat keys talk to each other. Random timestamps hide this from people who read the relay later, not from the relay. A reader who is online all the time also sees which offers are renewed at the same moment. Tor or a VPN hides the IP address only.
 - After a restore with the 12 words and no Evolu data, offers, chats, clubs, exclusions and the lists of removed and blocked people are gone. Old offers stay visible until they expire, at most 14 days, and nobody answers requests to them.
@@ -158,7 +163,7 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 - A friend can leak `C`. Resetting the circle ends it.
 - Two of my friends who know different identifiers of mine can link them.
 - With fewer than five friends, "Your friend" is easy to guess. The app says so.
-- The SMS provider sees verified numbers.
+- **The SMS provider** sees every number that asked for a code, and when the code was sent and checked. The verifier does not send it IP addresses or app keys. Public attestations only name the day, so the provider cannot match their times with its own. On a day with few new users it can still guess. So can a provider that also watches the relays and sees at which moment a new discovery event appears.
 
 ## 9. Notifications
 
@@ -168,13 +173,22 @@ Phones check relays in the background when the system allows it. On iOS that can
 
 Wraps over 65,536 bytes are dropped before decryption and rumors over 16,384 bytes before parsing. At most 32 million characters wait for decryption per relay; past that the client drops the connection and continues later from its read position. At most 50 new offers per circle per day are stored. Past that a line under that connection says that more were not loaded, also for my own number. At most the 3 newest bodies per offer key are followed, and at most 24 relays named by other people at once; own and recommended relays always have room. Addresses from other people must be `wss://` or `https://`. Before a request is accepted only 20 messages per sender are stored. Media over 5 MB is not downloaded, and nothing downloads before the offer or chat is on screen.
 
+The servers have limits, too, listed in SERVICES.md. For clients these matter: at most 10 photos of one server download at once per IP address and 3 upload, a request to a verifier or directory ends after 20 seconds, and one lookup batch has up to 100 contacts. After a 429 the client waits as long as `Retry-After` says. Requests to a verifier or directory are signed with the time of the server, so they work with a wrong clock, too. When the clock is wrong by more than 10 minutes, the app asks the user to set it.
+
 ## 11. Wire formats
 
 Kinds, all provisional: discovery 31599 and attestation 1599 are public. Friend 1596, pointer 1597 and control 1598 exist only inside wraps, next to the kinds of NIP-17 and NIP-99.
 
 `[relay, …]` below means up to 5 tags `["relay", url]`. At least one must be usable, or the message is dropped. "HMAC" is HMAC-SHA256 over the raw bytes of the keys in the order given, then the text in UTF-8. Attestations travel as the JSON of the signed event.
 
+**Attestation** (kind 1599, signed by the verifier, empty content): `["p", D_i]`, `["hash", discovery hash]`, `["domain", verifier domain]`, `["scheme", "tel" | "nostr"]`, `["verified_at", …]`, `["expiration", …]`. All times are the start of a day in UTC. When the identifier was already verified that day, `verified_at` is one second more than last time, so the later one always wins, and `created_at` is never before it. It expires one year after `created_at`, and at the latest two years after `verified_at`. A renewal copies `verified_at`. Two renewals on one day are the same statement.
+
+**Requests to a verifier or directory** are signed with a NIP-98 event (kind 27235) that has one more tag, `["challenge", …]`. SERVICES.md has the details. An npub signs one of them, when it is confirmed.
+
 **Discovery event** (kind 31599, signed by `D_i`): `["d", discovery hash]`, `["expiration", …]` equal to the attestation's, `[relay, …]` of the inbox. Content is the attestation. It is taken back with a kind 5 event that has the `a` and `k` tags.
+
+- `created_at` is the start of the day in UTC, or one second more than the last event for this hash when that is later. So the time does not show when the number was verified, and a second event on the same day still replaces the first. The same goes for the kind 5 event.
+- When several keys claim one hash, the attestation with the newest `verified_at` counts, then the one with the newest `created_at`, then the newest discovery event, then the lowest event id.
 
 **Friend messages** (kind 1596, empty content, no expiry):
 

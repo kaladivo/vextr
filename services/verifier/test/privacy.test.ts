@@ -17,11 +17,11 @@ test("neither disk nor logs ever hold a number, a key, a hash or an IP", async (
   const client = await node.directoryClient(ip);
   const [phone, key, owner] = [newPhone(), newKey(), newKey()];
   const attestation = await attestPhone(client, phone, key);
-  await client.verifyNostr(owner, [key]);
-  await client.evaluate(phoneBatch(1, "discovery"), attestation, key);
-  await outcomes([client.confirm("x", FAKE_CODE, [])]);
-  const { session } = await client.verifyPhone(phone, [key]);
-  await outcomes([client.confirm(session, "123456", [])]);
+  await client.verifyNostr(owner, key.pubkey);
+  await client.evaluate(phoneBatch(1), attestation, key);
+  await outcomes([client.confirm("x", FAKE_CODE, "")]);
+  const { session } = await client.verifyPhone(phone, key);
+  await outcomes([client.confirm(session, "123456", "")]);
 
   const hash = singleTag(attestation, "hash") ?? "";
   const secrets = [phone.slice(5), key.pubkey, owner.pubkey, hash, ip];

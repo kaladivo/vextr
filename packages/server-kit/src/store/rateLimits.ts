@@ -18,6 +18,7 @@ const SLICES = 12;
 /**
  * Sliding windows, kept as one counter per slice of a window. A hit counts for the whole window
  * plus the rest of its slice, so no window ever holds more than `max`.
+ * Limits per IP start again at midnight UTC, because `IpHasher` then gives every IP another key.
  */
 export class RateLimits {
   constructor(

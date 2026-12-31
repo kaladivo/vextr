@@ -22,6 +22,8 @@ export function errorResponse(error: ApiError): Response {
   const headers = new Headers({ "X-Reason": error.message });
   if (retryAfter !== undefined) headers.set("Retry-After", String(Math.max(1, retryAfter)));
   if (allow !== undefined) headers.set("Allow", allow);
+  // Otherwise the rest of the body could go on arriving.
+  if (error.status === 408) headers.set("Connection", "close");
   const body: ErrorBody = { error: error.code, message: error.message, remaining };
   return Response.json(body, { status: error.status, headers });
 }

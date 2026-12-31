@@ -53,12 +53,12 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     return { ...address, pubkey, oprfKeys: { ...oprf.keys } };
   }
 
-  const lookups = { LOOKUP_QUOTA: String(lookupQuota), DISCOVERY_RELAYS: urls.join(), OFFER_RELAYS: urls.join() };
+  const lookups = { LOOKUP_QUOTA: String(lookupQuota) };
   const theVerifier = await pinned(
     start(verifier, "127.0.0.1", 3, { ...lookups, OTP_PROVIDER: "fake", SMS_PER_IP_HOUR: "1000", SMS_PER_IP_DAY: "1000", SMS_PER_DAY: "1000" }),
   );
   const startDirectory = (domain: string, offset: number, { domain: accepted, pubkey } = theVerifier) =>
-    start(directory, domain, offset, { ...lookups, ACCEPTS: `${accepted}=${pubkey}`, NEW_NUMBERS_PER_DAY: String(newNumbersPerDay) });
+    start(directory, domain, offset, { ...lookups, DISCOVERY_RELAYS: urls.join(), OFFER_RELAYS: urls.join(), ACCEPTS: `${accepted}=${pubkey}`, NEW_NUMBERS_PER_DAY: String(newNumbersPerDay) });
   const directories = await Promise.all([startDirectory("one.localhost", 4), startDirectory("two.localhost", 7)].map(pinned));
   const photos = start(media, "127.0.0.1", 8, { UPLOADS_PER_HOUR: "1000" });
 

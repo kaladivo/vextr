@@ -13,8 +13,7 @@ import { RateLimits } from "./store/rateLimits";
 
 const CLEANUP_INTERVAL_MS = 10 * MINUTE * 1000;
 const SHUTDOWN_GRACE_MS = 8000;
-const EXPOSED_HEADERS =
-  "Allow, Retry-After, X-Reason, Sunset, Accept-Ranges, Content-Range, Content-Length";
+const EXPOSED_HEADERS = "Allow, Retry-After, X-Reason, Sunset, Content-Length";
 const READING_METHODS = ["GET", "HEAD", "OPTIONS"];
 
 /** Names the domain, so that a deploy notices when another service answers on the port. */
@@ -29,8 +28,6 @@ export interface ServiceContext {
   ipHasher: IpHasher;
   clock: Clock;
   metrics: Metrics;
-  /** Requests that are being received or answered right now. */
-  pendingRequests: () => number;
 }
 
 export interface Service {
@@ -77,7 +74,6 @@ export function startService<C extends ServerConfig>(
     ipHasher,
     clock,
     metrics,
-    pendingRequests: () => server.pendingRequests,
   });
 
   const health = healthRoute(config.domain);

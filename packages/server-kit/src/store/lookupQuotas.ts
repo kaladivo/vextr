@@ -9,7 +9,7 @@ export type QuotaResult =
 interface Balance {
   available: number;
   refilledAt: number;
-  /** When the holder last got a full quota at once. */
+  /** When it last got a full quota at once. */
   grantedAt: number;
 }
 
@@ -25,25 +25,20 @@ export class LookupQuotas {
     private readonly perWeek: number,
   ) {}
 
-  take(holder: string, units: number, verifiedAt: number): QuotaResult {
-    return this.db.transaction((): QuotaResult => {
-      const balance = this.current(holder, verifiedAt);
-      const missing = units - balance.available;
-      if (missing > 0) {
-        const refillAt = balance.refilledAt + Math.ceil(missing / this.perWeek) * WEEK;
-        return {
-          ok: false,
-          remaining: balance.available,
-          retryAfter: refillAt - this.clock(),
-        };
-      }
-      const remaining = balance.available - units;
-      this.save(holder, { ...balance, available: remaining });
-      return { ok: true, remaining };
-    })();
+  take(identifier: string, units: number, verifiedAt: number): QuotaResult {
+    const balance = this.current(identifier, verifiedAt);
+    const { available, refilledAt } = balance;
+    const missing = units - available;
+    if (missing > 0) {
+      const refillAt = refilledAt + Math.ceil(missing / this.perWeek) * WEEK;
+      return { ok: false, remaining: available, retryAfter: refillAt - this.clock() };
+    }
+    const remaining = available - units;
+    this.save(identifier, { ...balance, available: remaining });
+    return { ok: true, remaining };
   }
 
-  private current(holder: string, verifiedAt: number): Balance {
+  private current(identifier: string, verifiedAt: number): Balance {
     const now = this.clock();
     const full = { available: this.quota, refilledAt: now, grantedAt: now };
     const row = this.db
@@ -51,7 +46,7 @@ export class LookupQuotas {
         `SELECT remaining AS available, refilled_at AS refilledAt, granted_at AS grantedAt
          FROM quotas WHERE identifier_hash = ?`,
       )
-      .get(holder);
+      .get(identifier);
     if (!row) return full;
     if (verifiedAt > row.grantedAt && now >= row.grantedAt + REGRANT_INTERVAL) return full;
     const weeks = Math.floor((now - row.refilledAt) / WEEK);
@@ -61,7 +56,7 @@ export class LookupQuotas {
       : { ...row, available, refilledAt: row.refilledAt + weeks * WEEK };
   }
 
-  private save(holder: string, { available, refilledAt, grantedAt }: Balance): void {
+  private save(identifier: string, { available, refilledAt, grantedAt }: Balance): void {
     // Once refilled the row says nothing a missing row would not, so it can expire then.
     const fullAt = refilledAt + Math.ceil((this.quota - available) / this.perWeek) * WEEK;
     this.db
@@ -70,6 +65,6 @@ export class LookupQuotas {
            (identifier_hash, remaining, refilled_at, granted_at, expires_at)
          VALUES (?, ?, ?, ?, ?)`,
       )
-      .run(holder, available, refilledAt, grantedAt, fullAt);
+      .run(identifier, available, refilledAt, grantedAt, fullAt);
   }
 }

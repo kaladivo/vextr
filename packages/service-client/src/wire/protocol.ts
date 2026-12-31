@@ -3,20 +3,20 @@ import { bytesToHex, concatBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import type { Scheme } from "./identifiers";
 import type { NostrEvent } from "./nostrEvent";
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const KIND_ATTESTATION = 1599;
-export const KIND_CHALLENGE = 22299;
 export const KIND_BLOSSOM_AUTH = 24242;
+/** NIP-98. */
+export const KIND_HTTP_AUTH = 27235;
 
-export const MAX_KEYS = 5;
 export const MAX_BATCH = 100;
 export const OPRF_SUITE = "ristretto255-SHA512";
 export const BLOB_TYPE = "application/octet-stream";
 
-export const PURPOSES = ["discovery", "circle"] as const;
-export type Purpose = (typeof PURPOSES)[number];
-export type OprfKeyName = `${Scheme}/${Purpose}/${number}`;
+/** A verifier holds the first two, a directory the last one. So the scheme alone says which key is meant. */
+export type OprfKeyName = "tel/discovery/1" | "nostr/discovery/1" | "tel/circle/1";
 
+/** What the operator of a directory suggests. */
 export interface RecommendedRelays {
   /** First contact between friends. */
   discovery: string[];
@@ -39,9 +39,9 @@ export interface DirectoryDocument {
   oprf: { suite: string; mode: "voprf"; keys: Record<string, string> };
   lifetime: number;
   max_verified_age: number;
-  max_keys: number;
   max_batch: number;
-  relays: RecommendedRelays;
+  /** Only from a directory. Show them once when somebody adds it by hand, then never read them again. */
+  relays?: RecommendedRelays;
 }
 
 /** Seconds. */
@@ -58,34 +58,34 @@ export interface SessionResponse {
   expires_at: number;
 }
 
-export interface AttestationsResponse {
-  attestations: NostrEvent[];
+export interface AttestationResponse {
+  attestation: NostrEvent;
 }
 
-/** What the `payload` tag of an `/evaluate` authorization covers. */
-export interface EvaluatePayload {
+export interface Batch {
   scheme: Scheme;
-  purposes: Purpose[];
   /** Base64 group elements. */
   blinded: string[];
 }
 
 export interface EvaluateResponse {
-  results: Partial<Record<Purpose, { key: OprfKeyName; evaluated: string[]; proof: string }>>;
+  /** Base64 group elements. */
+  evaluated: string[];
+  proof: string;
   remaining: number;
 }
 
 export type ErrorCode =
   | "unsupported_identifier"
   | "invalid_identifier"
+  | "unauthorized"
+  | "wrong_clock"
   | "invalid_challenge"
-  | "invalid_signature"
-  | "too_many_keys"
   | "invalid_code"
   | "too_many_attempts"
   | "session_expired"
-  | "renewal_refused"
   | "rate_limited"
+  | "too_many_codes"
   | "quota_exceeded"
   | "country_not_supported"
   | "sms_unavailable"
@@ -95,13 +95,13 @@ export type ErrorCode =
   | "invalid_request"
   | "not_found"
   | "method_not_allowed"
+  | "too_large"
+  | "too_slow"
   | "internal_error"
   // Media only
-  | "unauthorized"
   | "forbidden"
   | "hash_mismatch"
   | "length_required"
-  | "too_large"
   | "insufficient_storage"
   | "unsupported_type";
 
@@ -119,10 +119,6 @@ export interface BlobDescriptor {
   type: string;
   uploaded: number;
 }
-
-/** Canonical JSON as in RFC 8785: keys sorted, no whitespace. */
-export const evaluatePayloadHash = ({ scheme, purposes, blinded }: EvaluatePayload): string =>
-  bytesToHex(sha256(utf8ToBytes(JSON.stringify({ blinded, purposes, scheme }))));
 
 export const discoveryHash = (domain: string, oprfOutput: Uint8Array): string =>
   bytesToHex(sha256(concatBytes(utf8ToBytes(`featherbook/v2\n${domain}\n`), oprfOutput)));

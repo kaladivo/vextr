@@ -1,20 +1,19 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
-import { toBase64 } from "./wire/encoding";
+import { bytesToHex } from "@noble/hashes/utils.js";
+import { authorizationHeader } from "./wire/nostrEvent";
 import { createPacer } from "./wire/pacer";
 import { BLOB_TYPE, KIND_BLOSSOM_AUTH, type BlobDescriptor } from "./wire/protocol";
-import { expectOk, retryWhenBusy, ServerError, UntrustedAnswerError } from "./http";
+import { ANSWER_TIMEOUT_MS, expectOk, retryWhenBusy, ServerError, UntrustedAnswerError } from "./http";
 import { resolveAddress, type ServerAddress } from "./address";
 import { now, type Signer } from "./signer";
 
-const AUTH_LIFETIME = 5 * 60;
-/** Servers refuse tokens from the future, and phone clocks can be ahead. */
-const CLOCK_MARGIN = 60;
+/** A token is valid this long before and after now, because the clocks of phones can be wrong. */
+const CLOCK_MARGIN = 10 * 60;
+/** Enough for 5 MB over a bad connection. */
+const TRANSFER_TIMEOUT_MS = 4 * 60_000;
 const HASH_CHUNK = 64 * 1024;
-/** For a whole picture over a slow connection. */
-const TRANSFER_TIMEOUT_MS = 60_000;
 
-/** Works with any Blossom server that takes encrypted blobs, not only with ours. */
+/** Works with any Blossom server that takes encrypted blobs and has BUD-13, not only with ours. */
 export class BlossomClient {
   readonly domain: string;
   private readonly address: Required<ServerAddress>;
@@ -27,22 +26,26 @@ export class BlossomClient {
   /** Use a fresh key per blob, so the server cannot group them, and keep it for `delete`. */
   async upload(data: Uint8Array<ArrayBuffer>, key: Signer): Promise<BlobDescriptor> {
     const hash = await hashOf(data);
-    const response = await this.request(`${this.address.baseUrl}/upload`, {
+    const init = {
       method: "PUT",
       headers: {
         Authorization: await this.authorize("upload", hash, key),
         "Content-Type": BLOB_TYPE,
-        "X-SHA-256": hash,
       },
       body: data,
-    });
+    };
+    const response = await this.request(
+      `${this.address.baseUrl}/${hash}`,
+      init,
+      TRANSFER_TIMEOUT_MS,
+    );
     const blob = (await response.json()) as BlobDescriptor;
     if (blob.sha256 !== hash) throw new UntrustedAnswerError(this.domain, "stored something else");
     return blob;
   }
 
   async download(hash: string): Promise<Uint8Array<ArrayBuffer>> {
-    const response = await this.request(this.urlOf(hash));
+    const response = await this.request(this.urlOf(hash), {}, TRANSFER_TIMEOUT_MS);
     const data = new Uint8Array(await response.arrayBuffer());
     if ((await hashOf(data)) !== hash)
       throw new UntrustedAnswerError(this.domain, "sent a blob with another hash");
@@ -71,9 +74,9 @@ export class BlossomClient {
     return `${this.address.baseUrl}/${hash}.bin`;
   }
 
-  private request(url: string, init?: RequestInit): Promise<Response> {
+  private request(url: string, init: RequestInit, timeoutMs = ANSWER_TIMEOUT_MS) {
     return retryWhenBusy(async () => {
-      const signal = AbortSignal.timeout(TRANSFER_TIMEOUT_MS);
+      const signal = AbortSignal.timeout(timeoutMs);
       return expectOk(this.domain, await this.address.fetch(url, { ...init, signal }));
     });
   }
@@ -86,12 +89,12 @@ export class BlossomClient {
         ["t", action],
         ["x", hash],
         ["server", this.domain],
-        ["expiration", String(now() + AUTH_LIFETIME)],
+        ["expiration", String(now() + CLOCK_MARGIN)],
       ],
       content: action === "upload" ? "Upload blob" : "Delete blob",
     });
-    const base64 = toBase64(utf8ToBytes(JSON.stringify(event)));
-    return `Nostr ${base64.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")}`;
+    // Blossom wants base64url.
+    return authorizationHeader(event).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
   }
 }
 

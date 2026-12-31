@@ -38,8 +38,8 @@ export type Nip46Signer = Signer & {
   logout(): Promise<void>;
 };
 
-/** Directory logins and the proof on reveal. */
-export const DEFAULT_PERMISSIONS = [`sign_event:${KIND.directoryLogin}`, "nip44_encrypt"] as const;
+/** Confirming the npub at the verifier, and the proof on reveal. */
+export const DEFAULT_PERMISSIONS = [`sign_event:${KIND.httpAuth}`, "nip44_encrypt"] as const;
 const DEFAULT_NAME = "Nostr client";
 const CONNECT_TIMEOUT = 120_000;
 const SHORT_TIMEOUT = 10_000;

@@ -15,6 +15,5 @@ export type {
   BlobDescriptor,
   DirectoryDocument,
   ErrorCode,
-  Purpose,
   SessionResponse,
 } from "./wire/protocol";

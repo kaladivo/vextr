@@ -35,7 +35,6 @@ test.each<[string, Environment]>([
   ["64 hex", { SEED_FILE: file("short", "abcd") }],
   ["PORT", { PORT: "-1" }],
   ["LOOKUP_QUOTA", { LOOKUP_QUOTA: "many" }],
-  ["OFFER_RELAYS", { OFFER_RELAYS: "relay.example.com" }],
 ])("bad config is refused: %s", (message, env) => {
   expect(() => readLookupConfig({ ...base, ...env })).toThrow(message);
 });

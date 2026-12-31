@@ -30,7 +30,7 @@ export class Challenges {
 
   /** Throws unless the challenge is ours, unexpired and used for the first time. */
   consume(challenge: string): void {
-    const invalid = new ApiError(400, "invalid_challenge", "Challenge is unknown, expired or used");
+    const invalid = new ApiError(401, "invalid_challenge", "Challenge is unknown, expired or used");
     if (!FORMAT.test(challenge)) throw invalid;
     const bytes = hexToBytes(challenge);
     const body = bytes.subarray(0, BODY_BYTES);

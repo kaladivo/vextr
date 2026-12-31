@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
-import { DAY, YEAR } from "@vextr/server-kit";
+import { DAY, startOfDay, YEAR } from "@vextr/server-kit";
 import {
   codeOf,
   forgeAttestation,
@@ -25,10 +25,14 @@ function limitedTo(limit: number) {
       pubkey: key.pubkey,
       signEvent: (event) => key.signEvent({ ...event, created_at: node.now() }),
     };
-    const expiration = String(node.now() + 1000);
-    const attestation = forgeAttestation(by, key.pubkey, { hash, domain, expiration });
+    const attestation = forgeAttestation(by, key.pubkey, {
+      hash,
+      domain,
+      verified_at: String(startOfDay(node.now())),
+      expiration: String(node.now() + 1000),
+    });
     const client = await node.directoryClient();
-    return client.evaluate(phoneBatch(1, "circle"), attestation, signer);
+    return client.evaluate(phoneBatch(1), attestation, signer);
   }
   return { node, newHash, lookUp };
 }
@@ -84,19 +88,6 @@ test("each verifier has its own limit, and copied hashes of another one count as
   expect((await lookUp(hashes[1] ?? "")).remaining).toBe(998);
 });
 
-test("a lookup that is refused for its size takes no place", async () => {
-  const node = createDirectory({ NEW_NUMBERS_PER_DAY: "1", LOOKUP_QUOTA: "10" });
-  const client = await node.directoryClient();
-  const ask = (count: number) => {
-    const key = newKey();
-    const attestation = forgeAttestation(verifierKey, key.pubkey, {});
-    return client.evaluate(phoneBatch(count, "circle"), attestation, key);
-  };
-  expect(await codeOf(ask(11))).toBe("quota_exceeded");
-  expect((await ask(10)).remaining).toBe(0);
-  expect(await codeOf(ask(1))).toBe("verifier_daily_limit");
-});
-
 test("the operator sees how many new numbers each verifier brings, and nothing about people", async () => {
   const { node, newHash, lookUp } = limitedTo(2);
   const known = newHash();
@@ -109,7 +100,7 @@ test("the operator sees how many new numbers each verifier brings, and nothing a
   expect(node.logs.at(-1)).toContain('"new_number verify.test":2');
 });
 
-test("a number that keeps coming back stays known", async () => {
+test("a number that is verified again in time stays known", async () => {
   const { node, newHash, lookUp } = limitedTo(1);
   const hash = newHash();
   for (const years of [0, 1.5, 3, 4.5]) {
@@ -121,16 +112,16 @@ test("a number that keeps coming back stays known", async () => {
   await lookUp(hash);
 });
 
-test("a number that stays away is forgotten after two years", async () => {
+test("a number is forgotten two years after it was verified", async () => {
   const { node, newHash, lookUp } = limitedTo(1);
   const hash = newHash();
   await lookUp(hash);
   node.timeShift = 2 * YEAR - DAY;
   node.cleanUp();
-  expect(node.query("SELECT * FROM known_numbers")).toHaveLength(1);
+  expect(node.query("SELECT * FROM identifiers")).toHaveLength(1);
   node.timeShift = 2 * YEAR + DAY;
   node.cleanUp();
-  expect(node.query("SELECT * FROM known_numbers")).toEqual([]);
+  expect(node.query("SELECT * FROM identifiers")).toEqual([]);
   await lookUp(hash);
   expect(await codeOf(lookUp(newHash()))).toBe("verifier_daily_limit");
 });

@@ -20,7 +20,6 @@ import {
   type DirectoryDocument,
   type ErrorCode,
   type LookupSource,
-  type Purpose,
   type Signer,
 } from "@vextr/service-client";
 import type { CodeProblem, Lookup, SendProblem, Verification } from "@/model/phone";
@@ -41,9 +40,6 @@ type LookupProblem = { readonly type: "no answer" } | { readonly type: "limit"; 
 export type ServerState = "connected" | "connecting" | "unreachable" | "error";
 
 export const addressOf = ({ domain, baseUrl }: Pick<DirectoryConfig, "domain" | "baseUrl">) => baseUrl ?? `https://${domain}`;
-
-/** What one server is asked about somebody. */
-type Question = { readonly config: DirectoryConfig; readonly purpose: Purpose };
 
 /** My number at the verifier, and the numbers of others at the verifier and the directories. */
 export function createDirectories(state: State, discovery: DiscoveryLoop) {
@@ -111,7 +107,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     settings.local.set("verified", null);
     setStep({ sending: true, problem: null });
     try {
-      const { session } = await clientOf(verifier).verifyPhone(identifier, [keyFor(identifier)]);
+      const { session } = await clientOf(verifier).verifyPhone(identifier, keyFor(identifier));
       settings.local.set("verifying", { number: numberOf(identifier), session, sendAgainAt: unixNow() + SEND_AGAIN });
       setStep({ sending: false, sendAgainAt: null });
     } catch (error) {
@@ -129,8 +125,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     if (!verifying.session) return setStep({ problem: "expired" });
     setStep({ checking: true, problem: null });
     try {
-      const [attestation] = await clientOf(verifier).confirm(verifying.session, code, [keyFor(identifier).pubkey]);
-      if (!attestation) throw new Error("No attestation");
+      const attestation = await clientOf(verifier).confirm(verifying.session, code, keyFor(identifier).pubkey);
       batch(() => {
         const id = rowId(identifier);
         tables.identity.put(id, { identifier, attestation, removed: false });
@@ -163,15 +158,13 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   const problem = signal<LookupProblem | null>(null);
   type Answers = Pick<RowOf<"contact">, "outputs" | "hashes">;
-  /** What is still unknown about at least one of them. */
-  const circleQuestions = (rows: readonly Pick<Answers, "outputs">[]): readonly Question[] =>
-    wantedDirectories.value
-      .filter(({ domain }) => rows.some(({ outputs }) => outputs?.[domain] === undefined))
-      .map((config) => ({ config, purpose: "circle" }));
-  const questionsAbout = (rows: readonly Answers[]): readonly Question[] => [
+  /** Who still has to answer about at least one of them. */
+  const circleQuestions = (rows: readonly Pick<Answers, "outputs">[]): readonly DirectoryConfig[] =>
+    wantedDirectories.value.filter(({ domain }) => rows.some(({ outputs }) => outputs?.[domain] === undefined));
+  const questionsAbout = (rows: readonly Answers[]): readonly DirectoryConfig[] => [
     ...circleQuestions(rows),
     // Last, because a directory can refuse a new number, and then nobody has charged for it yet.
-    ...(rows.some(({ hashes }) => hashes?.[verifier.domain] === undefined) ? [{ config: verifier, purpose: "discovery" } as const] : []),
+    ...(rows.some(({ hashes }) => hashes?.[verifier.domain] === undefined) ? [verifier] : []),
   ];
 
   const selected = computed(() => {
@@ -185,12 +178,11 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return unanswered.value.filter(({ identifier }) => added.includes(identifier));
   });
 
-  function sourcesFor(scheme: "tel" | "nostr", questions: readonly Question[]): LookupSource[] | null {
+  function sourcesFor(scheme: "tel" | "nostr", questions: readonly DirectoryConfig[]): LookupSource[] | null {
     const mine = attestations.value.find(({ attestation }) => attestation.scheme === scheme) ?? (scheme === "nostr" ? attestations.value[0] : undefined);
     if (!mine) return null;
-    return questions.map(({ config, purpose }) => ({
+    return questions.map((config) => ({
       directory: clientOf(config),
-      purposes: [purpose],
       attestation: copyOf(mine.attestation.event),
       key: keyFor(mine.identifier),
     }));
@@ -214,7 +206,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   /** By what was asked. Looping over the same lookup again pays nothing twice. */
   const unfinished = new Map<string, AsyncIterable<ContactLookup[]>>();
 
-  async function lookUpBatch(identifiers: readonly Identifier[], scheme: "tel" | "nostr", questions: readonly Question[]) {
+  async function lookUpBatch(identifiers: readonly Identifier[], scheme: "tel" | "nostr", questions: readonly DirectoryConfig[]) {
     const sources = sourcesFor(scheme, questions);
     if (!sources) throw new NotVerified();
     const key = JSON.stringify([identifiers, sources.map(({ directory, attestation }) => [directory.domain, attestation.id])]);
@@ -225,7 +217,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   }
 
   /** What was answered stays, so after an error the rest goes on from there. */
-  async function lookUp(identifiers: readonly Identifier[], scheme: "tel" | "nostr", questions: readonly Question[]) {
+  async function lookUp(identifiers: readonly Identifier[], scheme: "tel" | "nostr", questions: readonly DirectoryConfig[]) {
     if (questions.length === 0) return;
     for (let start = 0; start < identifiers.length; start += BATCH) {
       const some = identifiers.slice(start, start + BATCH);
@@ -241,10 +233,10 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   }
 
   /** Each server is asked only about those it has not answered yet, so it learns nothing about the others. */
-  async function lookUpMissing<Row extends { readonly identifier: Identifier }>(rows: readonly Row[], missingIn: (rows: readonly Row[]) => readonly Question[]) {
+  async function lookUpMissing<Row extends { readonly identifier: Identifier }>(rows: readonly Row[], missingIn: (rows: readonly Row[]) => readonly DirectoryConfig[]) {
     const alike = new Map<string, Row[]>();
     for (const row of rows) {
-      const key = missingIn([row]).map(({ config }) => config.domain).join();
+      const key = missingIn([row]).map(({ domain }) => domain).join();
       alike.set(key, alike.get(key) ?? []);
       alike.get(key)?.push(row);
     }
@@ -326,7 +318,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   async function hashOf(identifier: TelIdentifier): Promise<Hex | null> {
     const known = tables.contact.get(rowId(identifier))?.hashes?.[verifier.domain];
     if (known) return known;
-    const sources = sourcesFor("tel", [{ config: verifier, purpose: "discovery" }]);
+    const sources = sourcesFor("tel", [verifier]);
     if (!sources) return null;
     for await (const [answer] of lookUpContacts(sources, [identifier])) return answer?.answers[0]?.discoveryHash ?? null;
     return null;
@@ -359,7 +351,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     resumeLookup() {
       if (settings.shared.get("wantsLookup") && attestations.peek().length > 0) startLookup();
     },
-    lookUpNostr: (identifiers: readonly Identifier[]) => lookUp(identifiers, "nostr", [{ config: verifier, purpose: "discovery" }]),
+    lookUpNostr: (identifiers: readonly Identifier[]) => lookUp(identifiers, "nostr", [verifier]),
     hashOf,
     start: () =>
       effect(() => {
@@ -383,17 +375,18 @@ const copyOf = (event: NostrEvent) => ({ ...event, tags: event.tags.map((tag) =>
 
 const numberOf = (identifier: TelIdentifier) => identifier.slice("tel:".length);
 
-const rolesOf = ({ relays }: DirectoryDocument): RelayRoles => ({ inbox: relays.discovery, market: relays.offers });
+const rolesOf = ({ relays }: DirectoryDocument): RelayRoles => ({ inbox: relays?.discovery ?? [], market: relays?.offers ?? [] });
 
-/** `fetch` throws a TypeError when there is no connection, and a TimeoutError when the server stays silent. */
+/** `fetch` throws a TypeError when there is no connection, and one of the others when the server stays silent. */
 export const isNetworkProblem = (error: unknown) =>
-  error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError") || (error instanceof ServerError && error.status >= 500 && error.code === "unknown");
+  error instanceof TypeError || (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) || (error instanceof ServerError && error.status >= 500 && error.code === "unknown");
 
 const PROBLEMS: Partial<Record<ErrorCode | "unknown", CodeProblem>> = {
   country_not_supported: "country not supported",
   sms_unavailable: "sms unavailable",
   sms_daily_limit: "daily limit",
   rate_limited: "too many requests",
+  too_many_codes: "too many requests",
   invalid_code: "wrong code",
   too_many_attempts: "too many tries",
   session_expired: "expired",
