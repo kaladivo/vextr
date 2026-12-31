@@ -56,6 +56,7 @@ test("in the conversation a proposal of payments alone keeps the money and the n
   const t = createTranslate("en");
   const words = (payments: TradeTerms["payments"]) =>
     termWords({ language: "en", t, format: createFormat("en", t) }, { ...NO_TERMS, payments }).replaceAll("\u00a0", " ");
-  assert.equal(words(["cash", "bank", "lightning"]), "Cash or bank transfer · Lightning");
-  assert.equal(words(["cash", "bank"]), "Cash or bank transfer");
+  assert.equal(words(["cash", "lightning", "onchain"]), "Cash · Lightning or on-chain");
+  assert.equal(words(["cash"]), "Cash");
+  assert.equal(words(["cash", "other"]), "Cash or other");
 });

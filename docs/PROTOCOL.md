@@ -227,8 +227,8 @@ The proof is HMAC with the NIP-44 conversation key of `M` and the receiver's `D`
 | `summary` | The first line of the text, up to 100 characters. For other NIP-99 clients, Vextr does not read it |
 | `status` | `active`, `paused`, or `sold` for an ended offer. Readers hide a paused one until a later revision is active. `sold` is final |
 | `location`, `g` | Up to 3 areas: `["location", name, kilometres]` and `["g", geohash cell]`. The first `location` belongs to the first `g`, and so on. A different number of the two makes the offer invalid |
-| `remote` | `true` when no meeting is needed. Allowed next to areas |
-| `pm` | On every type of offer, one tag with all ways to pay, as in NIP-69: `["pm", "cash", "bank"]`. They are `cash`, `bank`, `lightning`, `onchain`, `other`. Unknown values are read as `other` |
+| `remote` | `true` when no meeting is needed. Allowed next to areas. Only for items and services, because bitcoin is traded for cash |
+| `pm` | On every type of offer, one tag with all ways to pay, as in NIP-69: `["pm", "cash", "lightning"]`. They are `cash`, `lightning`, `onchain`, `other`. Unknown values are read as `other`. Bitcoin offers have only `cash` |
 | `price` | Items and services: `["price", amount, currency, per?]` with `hour`, `day` or `month`. A range adds `["price_max", amount]`. Free is `["price", "0", "EUR"]`, because NIP-99 wants a currency. Without a price tag it is "make me an offer" |
 | `f`, `fa`, `premium`, `layer` | Bitcoin: currency, `["fa", min, max]`, percent, and one `layer` with the ways to send the bitcoin (`onchain`, `lightning`) |
 | `language`, `imeta`, `relay` | Up to 10 languages and 5 photos. The relays are where the author reads requests |

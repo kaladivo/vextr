@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AudienceChoice, emptyDraft, draftProblems, previewOf, readAmount, readPrice } from "./drafts";
-import { activeFilters, applyFilters, noFilters } from "./filters";
+import { type AudienceChoice, emptyDraft, draftProblems, type OfferDraft, possibleDraft, previewOf, readAmount, readPrice } from "./drafts";
+import { activeFilters, applyFilters, type Filters, knownFilters, noFilters } from "./filters";
 import { fillLines, toRows, type OfferCard } from "./market";
 import { namesOf } from "./places";
 import { premiumEffect, premiumOf, satsFor, withPremium } from "./prices";
@@ -14,6 +14,7 @@ const rateOf = (currency: string) => rates[currency] ?? null;
 const none = noFilters("CZK");
 const ids = (list: readonly OfferCard[]) => list.map(({ id }) => id);
 const show = (filters: Partial<typeof none>) => ids(applyFilters(offers(), { ...none, ...filters }, rateOf));
+const BRNO = { name: "Brno", cell: "u2ed4", distance: 5 };
 const place = (name: string) => PLACES.find((item) => item.name === name) ?? assert.fail(name);
 
 test("a town is found under its foreign name", () => {
@@ -102,12 +103,26 @@ test("a free offer needs no payment, and a wrong range is named", () => {
 });
 
 test("bitcoin has one amount or a range, and its network is not a way to pay", () => {
-  const base = { ...emptyDraft("CZK", "cs"), type: "bitcoin", side: "sell", remote: true, audience: { to: "friends", clubs: [] } } as const;
+  const base = { ...emptyDraft("CZK", "cs"), type: "bitcoin", side: "sell", areas: [BRNO], audience: { to: "friends", clubs: [] } } as const;
   const price = { ...base.price, mode: "free", amount: "5 000" } as const;
+  const problems = (payments: OfferDraft["payments"]) => draftProblems(possibleDraft({ ...base, price, payments }));
   assert.deepEqual(readPrice({ ...base, price }), { type: "bitcoin", min: "5000", max: "5000", currency: "CZK", premium: 0 });
-  assert.deepEqual(draftProblems({ ...base, price, payments: ["lightning"] }), [{ step: "where", reason: "no payment" }]);
-  assert.deepEqual(draftProblems({ ...base, price, payments: ["cash"] }), [{ step: "where", reason: "no network" }]);
-  assert.deepEqual(draftProblems({ ...base, price, payments: ["cash", "lightning"] }), []);
+  assert.deepEqual(problems([]), [{ step: "where", reason: "no network" }]);
+  assert.deepEqual(problems(["lightning"]), []);
+});
+
+test("bitcoin is in person and for cash, whatever was chosen before", () => {
+  const item = { ...emptyDraft("CZK", "cs"), type: "item", side: "sell", remote: true, payments: ["lightning", "other"] } as const;
+  assert.deepEqual(possibleDraft(item), item);
+  const bitcoin = possibleDraft({ ...item, type: "bitcoin" });
+  assert.deepEqual([bitcoin.inPerson, bitcoin.remote, bitcoin.payments], [true, false, ["cash", "lightning"]]);
+  assert.ok(draftProblems(bitcoin).some(({ reason }) => reason === "no area"));
+});
+
+test("a saved draft and saved filters may name a payment that is gone", () => {
+  const payments = ["bank", "lightning"] as unknown as Filters["payments"];
+  assert.deepEqual(possibleDraft({ ...emptyDraft("CZK", "cs"), type: "item", payments }).payments, ["other", "lightning"]);
+  assert.deepEqual(knownFilters({ ...none, payments }).payments, ["lightning"]);
 });
 
 test("the preview shows how the chosen people are connected", () => {
@@ -128,8 +143,8 @@ test("premium and satoshis", () => {
 });
 
 test("a changed trade names what changed", () => {
-  const before = { ...NO_TERMS, place: "Brno", time: 100, payments: ["cash", "bank"] } as const;
-  assert.deepEqual(changedTerms(before, { ...before, payments: ["bank", "cash"] }), []);
+  const before = { ...NO_TERMS, place: "Brno", time: 100, payments: ["cash", "lightning"] } as const;
+  assert.deepEqual(changedTerms(before, { ...before, payments: ["lightning", "cash"] }), []);
   assert.deepEqual(changedTerms(before, { ...before, place: "Praha", time: 200 }), ["place", "time"]);
   const bitcoin = { ...before, price: { amount: "5000", currency: "CZK" }, sats: 250_000, rate: { amount: "2000000", currency: "CZK" } } as const;
   assert.deepEqual(changedTerms(bitcoin, { ...bitcoin, sats: 200_000, rate: { amount: "2500000", currency: "CZK" } }), ["rate"]);
@@ -141,4 +156,6 @@ test("safety tips follow who pays", () => {
   const terms = { ...NO_TERMS, payments: ["cash", "onchain"] } as const;
   assert.deepEqual(safetyTips(offer, false, terms), ["meeting", "pays cash", "onchain"]);
   assert.deepEqual(safetyTips(offer, true, terms), ["meeting", "gets cash", "onchain"]);
+  assert.deepEqual(safetyTips({ ...offer, areas: [] }, true, terms)[0], "meeting");
+  assert.deepEqual(safetyTips({ ...offer, type: "item", areas: [] }, true, NO_TERMS), ["remote"]);
 });

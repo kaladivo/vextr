@@ -1,4 +1,4 @@
-import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, previewOf, type DraftPage, type DraftPhoto, type DraftsModel, type OfferDraft } from "../drafts";
+import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, possibleDraft, previewOf, type DraftPage, type DraftPhoto, type DraftsModel, type OfferDraft } from "../drafts";
 import { succeed } from "../outcome";
 import type { Id, PickedPhoto } from "../shared";
 import { avatar, DAY, newId, now } from "./data/make";
@@ -18,8 +18,9 @@ function currentDraft(state: DemoState, id: Id): OfferDraft | null {
 }
 
 function draftPage(state: DemoState, id: Id): DraftPage | null {
-  const draft = currentDraft(state, id);
-  if (!draft) return null;
+  const saved = currentDraft(state, id);
+  if (!saved) return null;
+  const draft = possibleDraft(saved);
   const [first] = draft.photos;
   const known = state.people.find(({ friend, leftOut }) => friend && !leftOut);
   return {

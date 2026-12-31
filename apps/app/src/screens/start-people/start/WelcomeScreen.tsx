@@ -9,7 +9,8 @@ import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { StartFrame } from "./StartFrame";
 
-const POSTER_FROM = 1200;
+/** Both halves of the headline fit on one line each. */
+const headlineIn = (width: number) => (width >= 1200 ? "poster" : width >= 360 ? "heading" : "page");
 
 export function WelcomeScreen() {
   const { t } = useI18n();
@@ -28,7 +29,7 @@ export function WelcomeScreen() {
       {!isWide && <Stall scene="welcome" />}
       <View style={styles.text}>
         <Logo size={24} />
-        <Text variant={width >= POSTER_FROM ? "poster" : "display"} style={styles.headline}>
+        <Text variant={headlineIn(width)} style={styles.headline}>
           {t("start.welcome.headline")}
         </Text>
         <Text variant="large" colour="ink2" style={styles.promise}>

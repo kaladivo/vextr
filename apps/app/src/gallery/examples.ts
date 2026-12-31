@@ -77,5 +77,5 @@ export const terms: readonly TermLine[] = [
   },
   { term: "place", label: "Place", value: "Kavárna u\u00a0Lužánek", changed: false },
   { term: "time", label: "Time", value: "Mon 4\u00a0Jan, 17:30", changed: true, was: "Was 17:00" },
-  { term: "payment", label: "Payment", value: "Cash or bank transfer", changed: false },
+  { term: "payment", label: "Payment", value: "Cash or Lightning", changed: false },
 ];

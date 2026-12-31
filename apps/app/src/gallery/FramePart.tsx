@@ -60,7 +60,7 @@ export function FramePart() {
           {Array.from({ length: 8 }, (_, index) => (
             <Example key={index} title={`Group ${index + 1}`}>
               <ChipWrap>
-                {["Cash", "Bank transfer", "Lightning", "On-chain"].map((name) => (
+                {["Cash", "Lightning", "On-chain"].map((name) => (
                   <Chip key={name} label={name} chosen={name === "Cash"} onPress={nothing} />
                 ))}
               </ChipWrap>

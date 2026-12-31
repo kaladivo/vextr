@@ -111,7 +111,6 @@ export const en = {
     },
     payment: {
       cash: "Cash",
-      bankTransfer: "Bank transfer",
       lightning: "Lightning",
       onChain: "On-chain",
       other: "Other",
@@ -137,9 +136,9 @@ export const en = {
   start: {
     welcome: {
       title: "Vextr",
-      headline: "Someone you know knows someone",
+      headline: "Trade bitcoin privately.\nOn your own terms.",
       promise:
-        "Trade bitcoin, things, and services with friends and people they know.",
+        "Buy and sell bitcoin for cash, plus things and services, with people you know.",
       note: "No sign-up form, no phone number needed. Your device starts fresh on its own.",
       getStarted: "Get started",
       alreadyUse: "I already use Vextr",
@@ -792,7 +791,7 @@ export const en = {
       heading: "How this reached you",
       commonContacts: "People in common",
       noCommonContacts:
-        "No shared contacts shown. Be extra careful before sending money or meeting.",
+        "No shared contacts shown. Be extra careful before paying or meeting.",
       friendStaysHidden:
         "One of your friends. You both stay hidden until you choose to show who you are.",
       clubCaution:
@@ -966,7 +965,7 @@ export const en = {
         rule1:
           "Trade remotely only with people you know or confirm through a shared friend.",
         rule2:
-          "Wait until payment has fully settled before sending bitcoin or shipping.",
+          "Wait until the payment has arrived before you ship anything or start working.",
         rule3: "Stop immediately if anything feels rushed or off.",
       },
       errors: {
@@ -1246,6 +1245,7 @@ export const en = {
         rateNeedsAmount: "Add an amount for this price, or clear the price.",
         pricePerBitcoin: "Price of 1 BTC",
         placePlaceholder: "Public place, or remote",
+        publicPlacePlaceholder: "Public place",
         timePlaceholder: "Pick date and time",
         proposeButton: "Send proposal",
         agreeButton: "Agree",

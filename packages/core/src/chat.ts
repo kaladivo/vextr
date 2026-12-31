@@ -1,5 +1,6 @@
 import { chatTemplate, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
 import { toRumor, type NostrEvent, type Rumor } from "./event";
+import { readPayments } from "./offer";
 import { check } from "./parse";
 import { REVEAL_FIELDS, type Reveal, type RevealField } from "./reveal";
 import type { Hex, KeyPair, Secp } from "./secp";
@@ -166,7 +167,7 @@ function proposalsOf(messages: readonly ChatMessage[], requestId: Hex): OfType<"
 function tradesOf(messages: readonly ChatMessage[], proposals: readonly OfType<"trade">[], me: Hex): TradeState[] {
   return sorted(proposals, (a, b) => b.n - a.n || byText(a.id, b.id)).map(({ id, from, trade }) => ({
     id,
-    trade,
+    trade: { ...trade, payments: readPayments(trade.payments) },
     by: from === me ? "me" : "them",
     agreed: ofType(messages, "trade-ok").some((ok) => ok.re === id && ok.from !== from),
   }));

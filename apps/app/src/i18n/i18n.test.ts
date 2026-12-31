@@ -48,7 +48,7 @@ test("a date at the end of a sentence", () => {
 });
 
 test("lists", () => {
-  assert.equal(plain(en.format.terms(["Cash", "Bank transfer", "Lightning"])), "Cash, bank transfer and Lightning");
+  assert.equal(plain(en.format.terms(["Cash", "On-chain", "Lightning"])), "Cash, on-chain and Lightning");
   assert.equal(plain(cs.format.terms(["Čeština", "Angličtina"])), "Čeština a angličtina");
 });
 
@@ -62,10 +62,10 @@ test("a first proposal says the exact bitcoin and what the offer says instead", 
   const offer = { ...bitcoin, mine: false, price: { type: "bitcoin", min: "1000", max: "5000", currency: "CZK", premium: 0 } } as const;
   const linesFor = (terms: Partial<TradeTerms>) =>
     termLines(en, { offer, trade: { state: "proposed", id: "1", by: "me", terms: { ...NO_TERMS, ...terms }, previous: null, changed: [] } }, null);
-  const [amount, , , payment, network] = linesFor({ price: { amount: "8000", currency: "CZK" }, sats: 434_311, payments: ["cash", "bank", "lightning"] });
+  const [amount, , , payment, network] = linesFor({ price: { amount: "8000", currency: "CZK" }, sats: 434_311, payments: ["cash", "lightning"] });
   assert.equal(plain(amount?.note ?? ""), "0.00434311 BTC");
   assert.match(plain(amount?.was ?? ""), /^In the offer: 1 000/);
-  assert.equal(plain(payment?.value ?? ""), "Cash or bank transfer");
+  assert.equal(plain(payment?.value ?? ""), "Cash");
   assert.equal(network?.value, "Lightning");
   assert.equal(linesFor({ price: { amount: "3000", currency: "CZK" } })[0]?.was, undefined);
 });

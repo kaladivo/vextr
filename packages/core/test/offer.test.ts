@@ -82,9 +82,10 @@ test("bodies round trip", () => {
 
 test("tags are what NIP-69 and NIP-99 describe", () => {
   const tagsOf = (offer: Offer, ...names: string[]) => offerTemplate(offer).tags.filter(([name = ""]) => names.includes(name));
-  const paid: Offer = { ...sats, payments: ["cash", "bank"], terms: { ...sats.terms, networks: ["onchain", "lightning"] } };
-  expect(tagsOf(paid, "pm", "layer")).toEqual([["pm", "cash", "bank"], ["layer", "onchain", "lightning"]]);
+  const paid: Offer = { ...sats, terms: { ...sats.terms, networks: ["onchain", "lightning"] } };
+  expect(tagsOf(paid, "pm", "layer")).toEqual([["pm", "cash"], ["layer", "onchain", "lightning"]]);
   expect(version(paid).offer).toEqual(paid);
+  expect(tagsOf(bike, "pm")).toEqual([["pm", "cash", "lightning"]]);
   expect(tagsOf({ ...bike, price: { type: "free" }, payments: [] }, "pm", "price")).toEqual([["price", "0", "EUR"]]);
   expect(tagsOf({ ...bike, text: `${"ř".repeat(120)}\nsecond line` }, "summary")).toEqual([["summary", "ř".repeat(100)]]);
   expect(tagsOf({ ...bike, text: "" }, "summary")).toEqual([]);
@@ -106,7 +107,7 @@ test("bad bodies are rejected", () => {
   expect(parse("revision", "0")).toBeNull();
   expect(parse("relay", "http://evil.example")).toBeNull();
   expect(parse("fa", "2000")?.offer).toMatchObject({ terms: { min: "2000", max: "2000" } });
-  expect(parse("pm", "revolut")?.offer.payments).toEqual(["other"]);
+  expect(parse("pm", "cash", "bank", "revolut")?.offer.payments).toEqual(["cash", "other"]);
   const [area] = bike.areas.map(required);
   const isRead = (change: Partial<Offer>) =>
     parseOffer(toRumor(offerTemplate({ ...bike, ...change } as Offer), author.pk)) !== null;

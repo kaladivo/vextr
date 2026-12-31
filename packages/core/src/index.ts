@@ -103,6 +103,7 @@ export {
   newOffer,
   OFFER_LIMITS,
   PAYMENTS,
+  readPayments,
   reviseOffer,
   type Area,
   type BitcoinNetwork,

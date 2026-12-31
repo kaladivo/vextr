@@ -7,11 +7,11 @@ import {
   changedTerms,
   model,
   type Money,
-  moneyOf,
   networksOf,
   NO_TERMS,
   type Payment,
   PAYMENTS,
+  possiblePayments,
   premiumOf,
   safetyTips,
   type TradeTerms,
@@ -56,7 +56,10 @@ const startOf = ({ trade, offer }: Chat): TradeTerms => {
 const useTermsForm = (chat: Chat) => {
   const isNew = chat.trade.state === "none";
   const [start] = useState(() => ({ terms: startOf(chat), isProposed: !isNew }));
-  const [typed, setTyped] = useState(() => typedFrom(start));
+  const [typed, setTyped] = useState(() => {
+    const from = typedFrom(start);
+    return { ...from, payments: possiblePayments({ type: chat.offer.type, payments: from.payments }) };
+  });
   const change = (part: Partial<TypedTerms>) => setTyped((before) => ({ ...before, ...part }));
   const { offer } = chat;
   const currency = currencyOf(chat);
@@ -123,7 +126,6 @@ function Terms({
   const { isBitcoin, currency, change } = form;
   const { amount, rate, place, time, payments } = form.typed;
   const questions = isBitcoin && bitcoinQuestions(i18n, { pays, currency });
-  const type = isBitcoin ? "bitcoin" : "item";
   const paymentChips = (question: string, choices: readonly Payment[]) => (
     <>
       <SectionHeading>{question}</SectionHeading>
@@ -171,7 +173,7 @@ function Terms({
         <Field
           ref={placeField}
           label={t("chats.trade.fields.place")}
-          placeholder={t("chats.trade.sheet.placePlaceholder")}
+          placeholder={t(isBitcoin ? "chats.trade.sheet.publicPlacePlaceholder" : "chats.trade.sheet.placePlaceholder")}
           value={place}
           onChange={(text) => change({ place: text })}
           maxLength={MAX_PLACE}
@@ -200,11 +202,9 @@ function Terms({
             .join(" · ")}
         </Text>
       )}
-      {paymentChips(
-        questions ? questions.money : t("chats.trade.fields.payment"),
-        moneyOf({ type, payments: PAYMENTS }),
-      )}
-      {questions && paymentChips(questions.network, networksOf({ type, payments: PAYMENTS }))}
+      {questions
+        ? paymentChips(questions.network, networksOf({ type: "bitcoin", payments: PAYMENTS }))
+        : paymentChips(t("chats.trade.fields.payment"), PAYMENTS)}
       <WhenSheet open={isPickingTime} onClose={() => setIsPickingTime(false)} time={time} onChoose={(chosen) => change({ time: chosen })} />
     </>
   );

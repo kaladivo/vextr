@@ -1,7 +1,7 @@
 import { batch, effect } from "@preact/signals-core";
 import { useEffect } from "react";
 import { isMutual, isValidOffer, newId, newOffer, reviseOffer, unixNow, type MediaFile, type Offer, type OfferDraft as CoreDraft } from "@vextr/core";
-import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, moneyOf, networksOf, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
+import { draftOf, draftProblems, emptyDraft, MAX_PHOTOS, moneyOf, networksOf, possibleDraft, previewOf, readPrice, type DraftPage, type DraftPhoto, type DraftProblem, type DraftsModel, type OfferDraft } from "@/model/drafts";
 import { succeed } from "@/model/outcome";
 import type { Connection, PhotoProblem } from "@/model/shared";
 import type { Parts } from "../parts";
@@ -50,8 +50,9 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
   }
 
   const pageOf = viewOf((id: string): DraftPage | null => {
-    const draft = draftWith(id);
-    if (!draft) return null;
+    const saved = draftWith(id);
+    if (!saved) return null;
+    const draft = possibleDraft(saved);
     const file = draft.photos[0] && photos.fileOf(draft.photos[0].id);
     const avatar = avatarOf(state.keys.offer(id === "new" ? nextId : id).pk);
     return {
@@ -149,7 +150,8 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
     retryPhoto: (_, photoId) => photos.retryUpload(photoId),
     discard,
     publish(id) {
-      const draft = draftWith(id);
+      const saved = draftWith(id);
+      const draft = saved && possibleDraft(saved);
       const problems = draft ? draftProblems(draft) : [];
       const core = draft && toCore(draft);
       if (!draft || !core || problems.length > 0) return { ok: false, reason: "problems", problems };

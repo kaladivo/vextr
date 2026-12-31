@@ -60,8 +60,8 @@ test("everything but finding saved contacts works without a phone number", async
     type: "bitcoin",
     side: "sell",
     price: { mode: "range", amount: "", min: "1000", max: "5000", currency: "CZK", per: null, premium: 1 },
-    remote: true,
-    payments: ["bank", "lightning"],
+    areas: [{ name: "Praha", cell: "u2fkb", distance: 10 }],
+    payments: ["lightning"],
     audience: { to: "friends of friends", clubs: [] },
   });
   const published = ana.drafts.publish("new");
@@ -75,7 +75,7 @@ test("everything but finding saved contacts works without a phone number", async
   ana.chats.accept(request.id);
   await eventually(() => chatOf(cyril, request.id)?.phase.type === "open", "an open chat");
 
-  const terms = { price: { amount: "2 000", currency: "CZK" }, sats: null, rate: null, place: "", time: 2_000_000_000, payments: ["bank" as const] };
+  const terms = { price: { amount: "2 000", currency: "CZK" }, sats: null, rate: null, place: "", time: 2_000_000_000, payments: ["cash" as const] };
   expect(cyril.chats.propose(request.id, terms).ok).toBe(true);
   const trade = await eventually(() => {
     const found = chatOf(ana, request.id)?.trade;

@@ -52,6 +52,14 @@ const request = say(guest, 0, {
 });
 const accept = say(owner, 1, { type: "accept", re: request.id });
 
+test("a trade that an older version stored is read like one from a relay, and still sent as it was", () => {
+  const content = { type: "trade", re: request.id, n: 1, trade: { ...trade, payments: ["cash", "bank"] as unknown as Trade["payments"] } } as const;
+  const { id, created_at: at } = toRumor(chatTemplate(content, guest.pk, NOW + 2), owner.pk);
+  const stored: ChatMessage = { ...content, id, from: owner.pk, at };
+  expect(state([request, accept, stored]).trade?.trade.payments).toEqual(["cash", "other"]);
+  expect(() => chatWrap(nobleSecp, stored, owner, pair, NOW)).not.toThrow();
+});
+
 test("a deletion names the kind of what it deletes", () => {
   const file = say(owner, 1, { type: "file", file: photo });
   expect(chatTemplate({ type: "delete", ids: [file.id], kind: kindOf(file) }, guest.pk, NOW).tags).toEqual([

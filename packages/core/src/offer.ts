@@ -20,7 +20,7 @@ export const OFFER_LIMITS = { title: 100, text: 5000, images: 5, areas: 3, dista
 export type Area = { readonly name: string; readonly cell: string; readonly distance: number };
 
 /** `other` also stands for whatever another client wrote and this one does not know. */
-export const PAYMENTS = ["cash", "bank", "lightning", "onchain", "other"] as const;
+export const PAYMENTS = ["cash", "lightning", "onchain", "other"] as const;
 export type Payment = (typeof PAYMENTS)[number];
 
 export type BitcoinNetwork = "onchain" | "lightning";
@@ -53,9 +53,9 @@ type OfferBase = {
   readonly text: string;
   /** Empty when the author does not meet in person. */
   readonly areas: readonly Area[];
-  /** Can be done without meeting. It may have areas at the same time. */
+  /** Can be done without meeting, only for items and services. It may have areas at the same time. */
   readonly remote: boolean;
-  /** How money is paid. For bitcoin offers `terms.networks` says how the bitcoin is sent. */
+  /** How money is paid, for bitcoin offers in cash. There `terms.networks` says how the bitcoin is sent. */
   readonly payments: readonly Payment[];
   readonly images: readonly MediaFile[];
   readonly languages: readonly string[];
@@ -197,7 +197,7 @@ function readOffer(rumor: Rumor): Offer {
     text: readText(rumor.content, "text", OFFER_LIMITS.text),
     areas: readAreas(rumor),
     remote: tag("remote") === "true",
-    payments: readPayments(rumor),
+    payments: readPayments(findTag(rumor, "pm")?.slice(1) ?? []),
     images: images.map(readImeta),
     languages: languages.map((language) => readText(language, "language", 10)),
     status: readStatus(tag("status")),
@@ -233,8 +233,9 @@ function readAreas(rumor: Rumor): Area[] {
   });
 }
 
-export function readPayments(rumor: Rumor): Payment[] {
-  return [...new Set((findTag(rumor, "pm") ?? []).slice(1).map((value) => PAYMENTS.find((payment) => payment === value) ?? "other"))];
+/** Also for what an older version of the app stored. */
+export function readPayments(values: readonly string[]): Payment[] {
+  return [...new Set(values.map((value) => PAYMENTS.find((payment) => payment === value) ?? "other"))];
 }
 
 function readTerms(rumor: Rumor): BitcoinTerms {
