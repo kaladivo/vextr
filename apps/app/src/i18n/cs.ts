@@ -249,7 +249,7 @@ export const cs: Copy = {
       privacyNotice:
         "SMS s kódem posílá Prelude, takže tvoje číslo vidí. Kdy ho smaže, přesně neuvádí.",
       directoryNotice:
-        "Ověřovač tvoje číslo při kontrole vidí, ale neukládá ho. Nechá si jen počítadlo dotazů pod hashem. Umí zjistit, která čísla používají Vextr, a zkontroluje tvoje kontakty, aniž by viděl, na koho se ptáš. Oba adresáře tvoje číslo nikdy nedostanou.",
+        "Ověřovací server tvoje číslo při kontrole vidí, ale neukládá ho. Nechá si jen počítadlo dotazů pod hashem. Umí zjistit, která čísla používají Vextr, a zkontroluje tvoje kontakty, aniž by viděl, na koho se ptáš. Oba adresáře tvoje číslo nikdy nedostanou.",
       countryLabel: "Země",
       countryHelper: "Vyber zemi, nebo číslo začni znakem\u00a0+.",
       countrySearch: "Název nebo předvolba",
@@ -380,7 +380,7 @@ export const cs: Copy = {
       backgroundButton: "Nechat na pozadí",
       directoryWaiting: {
         title: "Čekáme na servery",
-        body: "Aby byl výsledek úplný, musí odpovědět ověřovač i oba adresáře.",
+        body: "Aby byl výsledek úplný, musí odpovědět ověřovací server i oba adresáře.",
         retry: "Zkusit znovu",
       },
       quotaReached: {
@@ -418,7 +418,7 @@ export const cs: Copy = {
       title: "Připojit Nostr",
       body: "Tvůj npub se neukazuje na nabídkách ani v chatech, dokud ho neodhalíš.",
       privacyNote:
-        "Ověřovač tvůj npub při kontrole vidí a každý, kdo ho už zná, může zjistit, že používáš Vextr. Oba adresáře tvůj npub nikdy nedostanou.",
+        "Ověřovací server tvůj npub při kontrole vidí a každý, kdo ho už zná, může zjistit, že používáš Vextr. Oba adresáře tvůj npub nikdy nedostanou.",
       skip: "Přeskočit",
       signer: {
         title: "Nostr signer",
@@ -481,7 +481,7 @@ export const cs: Copy = {
         },
       },
       directorySilent:
-        "Ověřovač neodpověděl, takže se nic nezměnilo. Zkus to znovu.",
+        "Ověřovací server neodpověděl, takže se nic nezměnilo. Zkus to znovu.",
       error:
         "Nostr se nepodařilo připojit. Zkontroluj signer a zkus to znovu.",
     },
@@ -1072,7 +1072,7 @@ export const cs: Copy = {
         note: "Platí to pro všechny tvoje nabídky. Vynechat neznamená zablokovat, nabídka se k nim pořád může dostat jinudy.",
       },
       directoryLine:
-        "Ověřovač i oba adresáře teď běží u jednoho provozovatele, takže může číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal.",
+        "Ověřovací server i oba adresáře teď běží u jednoho provozovatele, takže může číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal.",
       directoryDetailsLink: "Podrobnosti o soukromí",
       selectAudienceError: "Než nabídku zveřejníš, vyber, kdo ji má vidět.",
     },
@@ -1689,8 +1689,8 @@ export const cs: Copy = {
     network: {
       title: "Síť",
       intro:
-        "Když některý relay vypadne, aplikace funguje dál. Ověřovač a oba adresáře ale musí odpovědět vždycky.",
-      verifier: "Ověřovač",
+        "Když některý relay vypadne, aplikace funguje dál. Ověřovací server a oba adresáře ale musí odpovědět vždycky.",
+      verifier: "Ověřovací server",
       verifierHelper:
         "Jednou ověří tvoje číslo nebo npub. Pak přes blinded dotazy zjišťuje, které kontakty používají Vextr.",
       operatorSees: "Co může vidět provozovatel",
@@ -1742,7 +1742,7 @@ export const cs: Copy = {
         unsupported:
           "Tento server neodpověděl ve formátu, který Vextr podporuje.",
         otherVerifier:
-          "Tenhle adresář nepracuje s tvým ověřovačem, takže ho Vextr nemůže použít.",
+          "Tenhle adresář nepracuje s tvým ověřovacím serverem, takže ho Vextr nemůže použít.",
         sameDirectory: "Tenhle adresář už v seznamu máš pod jinou adresou.",
       },
       removeConfirm: {
@@ -1757,11 +1757,11 @@ export const cs: Copy = {
       },
       directoriesInfo: {
         matchingNotice:
-          "Lidé se navzájem najdou, jen když používají stejný ověřovač a stejné adresáře. Když je změníš, tvoje kontakty se zkontrolují znovu.",
+          "Lidé se navzájem najdou, jen když používají stejný ověřovací server a stejné adresáře. Když je změníš, tvoje kontakty se zkontrolují znovu.",
         singleOperatorTruth:
-          "Ověřovač i oba výchozí adresáře teď běží u jednoho provozovatele. Ten dokáže odvodit klíče k okruhům kontaktů a číst nabídky pro kamarády kamarádů.",
+          "Ověřovací server i oba výchozí adresáře teď běží u jednoho provozovatele. Ten dokáže odvodit klíče k okruhům kontaktů a číst nabídky pro kamarády kamarádů.",
         singleOperatorAuthor:
-          "Podle toho, ve kterých okruzích je stejná nabídka, může poznat, z čích kontaktů pochází, a tím i to, kdo ji přidal. Žádný adresář tvoje číslo nedostane a jeden sám klíč k okruhu neodvodí. Oba dohromady to ale dokážou a pak můžou číst nabídky pro kamarády kamarádů. Stejně tak nepoctivý ověřovač, který si vymyslí čísla a zeptá se obou.",
+          "Podle toho, ve kterých okruzích je stejná nabídka, může poznat, z čích kontaktů pochází, a tím i to, kdo ji přidal. Žádný adresář tvoje číslo nedostane a jeden sám klíč k okruhu neodvodí. Oba dohromady to ale dokážou a pak můžou číst nabídky pro kamarády kamarádů. Stejně tak nepoctivý ověřovací server, který si vymyslí čísla a zeptá se obou.",
         relaysNotice:
           "Nabídky a okruhy půjdou i přes tyhle relaye: {relays}",
         changeConfirmTitle: "Změnit adresáře?",
@@ -1819,14 +1819,14 @@ export const cs: Copy = {
           body: "Prelude vidí tvoje telefonní číslo, když posílá ověřovací kód. Kdy ho smaže, přesně neuvádí.",
         },
         verifier: {
-          title: "Ověřovač",
+          title: "Ověřovací server",
           body: "Potvrdí tvoje telefonní číslo jedním kódem z SMS přes Prelude, nebo tvůj npub. Při kontrole je vidí, ale neukládá je. Nechá si jen počítadlo dotazů pod hashem. Dokáže zjistit, která čísla používají Vextr, a přes blinded dotazy odpovídá, které z tvých kontaktů ho mají, aniž by viděl, na koho se ptáš.",
         },
         directories: {
           title: "Adresáře",
           body: "Oba adresáře tvoje telefonní číslo ani npub nikdy nedostanou. Každý má jen část tajemství, ze kterého vznikají okruhy kamarádů kamarádů. Vidí IP adresy, počet dotazů, samotné blinded dotazy a potvrzení, ve kterých je místo čísla jen hash. Jeden adresář sám klíč k okruhu neodvodí.",
           extra:
-            "Oba adresáře dohromady, nebo nepoctivý ověřovač, který si vymyslí čísla a zeptá se obou, dokážou odvodit klíče k okruhům kontaktů, číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal. Všechny tři servery teď běží u jednoho provozovatele.",
+            "Oba adresáře dohromady, nebo nepoctivý ověřovací server, který si vymyslí čísla a zeptá se obou, dokážou odvodit klíče k okruhům kontaktů, číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal. Všechny tři servery teď běží u jednoho provozovatele.",
         },
         relays: {
           title: "Relaye",

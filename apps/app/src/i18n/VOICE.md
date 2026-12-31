@@ -66,7 +66,8 @@ The website and the app use the same word for the same thing. Write what people 
 | relay | relay, relaye, na relayi | relay, relaye, na relayi | Masculine. Only for Nostr |
 | sync relay, sync server | synchronizační server | synchronizačný server | |
 | photo server | server pro fotky | server na fotky | Not "fotkový server" |
-| verifier, directory | ověřovač, adresář | overovač, adresár | "Adresář" is never the address book, those are "kontakty" |
+| verifier | ověřovací server | overovací server | Not "ověřovač" or "overovač", nobody says that |
+| directory | adresář | adresár | Never the address book, those are "kontakty" |
 | half of a secret or key | část | časť | Not "půlka" or "polovica" |
 | compute a circle | odvodit klíč k okruhu | odvodiť kľúč k okruhu | "Spočítat" sounds like counting |
 | limits of today | omezení | obmedzenia | Not "hranice" |

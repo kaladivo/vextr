@@ -149,13 +149,13 @@ export const sk: Texts = {
       nostr: {
         title: "Ľudia z Nostru",
         text: "Svoj npub, teda verejnú adresu na Nostri, potvrdíš signerom alebo kľúčom. Načítaš si ľudí, ktorých sleduješ, aj súkromné zoznamy, napríklad z aplikácie Linky. Sú to len návrhy: koho pridáš, vyberáš ty. Prepojíte sa, len čo si ťa vyberie aj druhá strana.",
-        leaves: "Tvoj npub dostane overovač, aby potvrdil, že je tvoj. Podľa hashu ťa potom nájdu ľudia, ktorí tvoj npub už majú. Zoznamy sa načítavajú z oddelených relayov, ktoré vidia tvoj npub, tvoju IP adresu aj to, čie mená načítavaš. Vybraných ľudí Vextr hľadá cez blinded dopyty, takže žiadny server nevidí, koho si vyberieš.",
+        leaves: "Tvoj npub dostane overovací server, aby potvrdil, že je tvoj. Podľa hashu ťa potom nájdu ľudia, ktorí tvoj npub už majú. Zoznamy sa načítavajú z oddelených relayov, ktoré vidia tvoj npub, tvoju IP adresu aj to, čie mená načítavaš. Vybraných ľudí Vextr hľadá cez blinded dopyty, takže žiadny server nevidí, koho si vyberieš.",
         picture: "Od teba vedú nite k dvom z troch ľudí, ktorých sleduješ. Tretí ostáva sivý.",
       },
       phone: {
         title: "Kontakty z telefónu (nepovinné)",
         text: "Jedným SMS kódom potvrdíš svoje číslo a Vextr zistí, kto z uložených kontaktov ho už používa. Kohokoľvek môžeš vynechať.",
-        leaves: "Tvoje číslo dostane overovač a od neho poskytovateľ SMS, aby sa potvrdilo, že je tvoje. Podľa hashu ťa potom nájdu ľudia, ktorí tvoje číslo majú. Uložené čísla Vextr hľadá cez blinded dopyty a bez mien, takže žiadny server nevidí, na koho sa pýtaš.",
+        leaves: "Tvoje číslo dostane overovací server a od neho poskytovateľ SMS, aby sa potvrdilo, že je tvoje. Podľa hashu ťa potom nájdu ľudia, ktorí tvoje číslo majú. Uložené čísla Vextr hľadá cez blinded dopyty a bez mien, takže žiadny server nevidí, na koho sa pýtaš.",
         picture: "Niť vedie od teba cez jedno z čísel uložených v telefóne k človeku, ktorému patrí.",
       },
     },
@@ -223,7 +223,7 @@ export const sk: Texts = {
         cannot: "Tvoj účet, ponuky ani chaty.",
       },
       verifier: {
-        title: "Overovač",
+        title: "Overovací server",
         holds: "Žiadne čísla ani npuby, len počítadlá proti zneužitiu pod hashom.",
         sees: "Tvoje číslo alebo npub pri overovaní, tvoju IP adresu, koľko dopytov posielaš a ktoré čísla a npuby používajú Vextr.",
         cannot: "Čie čísla hľadáš, tvoje ponuky ani chaty.",
@@ -236,7 +236,7 @@ export const sk: Texts = {
       },
       sms: {
         title: "Poskytovateľ SMS, Prelude",
-        holds: "Záznamy o číslach, na ktoré posielal kód. Kedy ich zmaže, presne neuvádza. Tvoje číslo dostane od overovača, nie z tvojho zariadenia.",
+        holds: "Záznamy o číslach, na ktoré posielal kód. Kedy ich zmaže, presne neuvádza. Tvoje číslo dostane od overovacieho servera, nie z tvojho zariadenia.",
         sees: "Tvoje telefónne číslo a kedy sa kód poslal a skontroloval.",
         cannot: "Tvoju IP adresu, kontakty, ponuky ani chaty.",
       },
@@ -252,7 +252,7 @@ export const sk: Texts = {
     },
     limits: {
       title: "Aktuálne obmedzenia",
-      operator: "Overovač aj oba adresáre dnes bežia u jedného prevádzkovateľa, takže by mohol čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené.",
+      operator: "Overovací server aj oba adresáre dnes bežia u jedného prevádzkovateľa, takže by mohol čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené.",
       early: "Vextr je zatiaľ v ranej verzii. Kód ani protokol ešte nikto neauditoval.",
     },
     standards: {
@@ -261,7 +261,7 @@ export const sk: Texts = {
       evolu: "Lokálna databáza v zariadení a synchronizácia end-to-end šifrovaná tvojím obnovovacím kľúčom.",
       blossom: "Úložisko fotiek, ktoré sa pred nahratím zašifrujú v zariadení pomocou AES-256-GCM.",
       voprf: "Blinded dopyty podľa RFC 9497. Vznikajú z nich hashe, podľa ktorých sa ľudia nájdu, a kľúče k okruhom uložených čísel.",
-      sameServers: "Ľudia sa navzájom nájdu, len keď používajú rovnaký overovač. Cez uložené čísla musia mať aj rovnaké adresáre.",
+      sameServers: "Ľudia sa navzájom nájdu, len keď používajú rovnaký overovací server. Cez uložené čísla musia mať aj rovnaké adresáre.",
     },
   },
   footer: {
@@ -336,7 +336,7 @@ export const sk: Texts = {
     buyThings: "Kúpiť veci",
   },
   servers: {
-    verifier: "Overovač",
+    verifier: "Overovací server",
     directory: "Adresár",
     directories: "Adresáre",
     relays: "Relaye",

@@ -149,13 +149,13 @@ export const cs: Texts = {
       nostr: {
         title: "Lidé z Nostru",
         text: "Svůj npub, tedy veřejnou adresu na Nostru, potvrdíš signerem nebo klíčem. Načteš si lidi, které sleduješ, i soukromé seznamy, třeba z aplikace Linky. Jsou to jen návrhy: koho přidáš, vybíráš ty. Propojíte se, jakmile si tě vybere i druhá strana.",
-        leaves: "Tvůj npub dostane ověřovač, aby potvrdil, že je tvůj. Podle hashe tě pak najdou lidé, kteří tvůj npub už mají. Seznamy se načítají z oddělených relayů, které vidí tvůj npub, tvoji IP adresu i to, čí jména načítáš. Vybrané lidi Vextr hledá přes blinded dotazy, takže žádný server nevidí, koho si vybereš.",
+        leaves: "Tvůj npub dostane ověřovací server, aby potvrdil, že je tvůj. Podle hashe tě pak najdou lidé, kteří tvůj npub už mají. Seznamy se načítají z oddělených relayů, které vidí tvůj npub, tvoji IP adresu i to, čí jména načítáš. Vybrané lidi Vextr hledá přes blinded dotazy, takže žádný server nevidí, koho si vybereš.",
         picture: "Od tebe vedou nitě ke dvěma ze tří lidí, které sleduješ. Třetí zůstává šedý.",
       },
       phone: {
         title: "Kontakty z telefonu (nepovinné)",
         text: "Jedním SMS kódem potvrdíš svoje číslo a Vextr zjistí, kdo z uložených kontaktů ho už používá. Kohokoliv můžeš vynechat.",
-        leaves: "Tvoje číslo dostane ověřovač a od něj poskytovatel SMS, aby se potvrdilo, že je tvoje. Podle hashe tě pak najdou lidé, kteří tvoje číslo mají. Uložená čísla Vextr hledá přes blinded dotazy a beze jmen, takže žádný server nevidí, na koho se ptáš.",
+        leaves: "Tvoje číslo dostane ověřovací server a od něj poskytovatel SMS, aby se potvrdilo, že je tvoje. Podle hashe tě pak najdou lidé, kteří tvoje číslo mají. Uložená čísla Vextr hledá přes blinded dotazy a beze jmen, takže žádný server nevidí, na koho se ptáš.",
         picture: "Nit vede od tebe přes jedno z čísel uložených v telefonu k člověku, kterému patří.",
       },
     },
@@ -223,7 +223,7 @@ export const cs: Texts = {
         cannot: "Tvůj účet, nabídky ani chaty.",
       },
       verifier: {
-        title: "Ověřovač",
+        title: "Ověřovací server",
         holds: "Žádná čísla ani npuby, jen počítadla proti zneužití pod hashem.",
         sees: "Tvoje číslo nebo npub při ověřování, tvoji IP adresu, kolik dotazů posíláš a která čísla a npuby používají Vextr.",
         cannot: "Čí čísla hledáš, tvoje nabídky ani chaty.",
@@ -236,7 +236,7 @@ export const cs: Texts = {
       },
       sms: {
         title: "Poskytovatel SMS, Prelude",
-        holds: "Záznamy o číslech, na která posílal kód. Kdy je smaže, přesně neuvádí. Tvoje číslo dostane od ověřovače, ne z tvého zařízení.",
+        holds: "Záznamy o číslech, na která posílal kód. Kdy je smaže, přesně neuvádí. Tvoje číslo dostane od ověřovacího serveru, ne z tvého zařízení.",
         sees: "Tvoje telefonní číslo a kdy se kód poslal a zkontroloval.",
         cannot: "Tvoji IP adresu, kontakty, nabídky ani chaty.",
       },
@@ -252,7 +252,7 @@ export const cs: Texts = {
     },
     limits: {
       title: "Aktuální omezení",
-      operator: "Ověřovač i oba adresáře dnes běží u jednoho provozovatele, takže by mohl číst nabídky sdílené přes telefonní kontakty a zjistit, jaká čísla má autor uložená.",
+      operator: "Ověřovací server i oba adresáře dnes běží u jednoho provozovatele, takže by mohl číst nabídky sdílené přes telefonní kontakty a zjistit, jaká čísla má autor uložená.",
       early: "Vextr je zatím v rané verzi. Kód ani protokol ještě nikdo neauditoval.",
     },
     standards: {
@@ -261,7 +261,7 @@ export const cs: Texts = {
       evolu: "Lokální databáze v zařízení a synchronizace end-to-end šifrovaná tvým obnovovacím klíčem.",
       blossom: "Úložiště fotek, které se před nahráním zašifrují v zařízení pomocí AES-256-GCM.",
       voprf: "Blinded dotazy podle RFC 9497. Vznikají z nich hashe, podle kterých se lidé najdou, a klíče k okruhům uložených čísel.",
-      sameServers: "Lidé se navzájem najdou, jen když používají stejný ověřovač. Přes uložená čísla musí mít i stejné adresáře.",
+      sameServers: "Lidé se navzájem najdou, jen když používají stejný ověřovací server. Přes uložená čísla musí mít i stejné adresáře.",
     },
   },
   footer: {
@@ -336,7 +336,7 @@ export const cs: Texts = {
     buyThings: "Koupit věci",
   },
   servers: {
-    verifier: "Ověřovač",
+    verifier: "Ověřovací server",
     directory: "Adresář",
     directories: "Adresáře",
     relays: "Relaye",
