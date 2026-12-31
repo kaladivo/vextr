@@ -112,7 +112,7 @@ export const sk: Texts = {
     },
     lostPhone: {
       question: "Čo ak stratím telefón?",
-      answer: "Tvojich 12 obnovovacích slov vráti účet v novom zariadení. Kamaráti, ponuky a chaty sa obnovia len do tej miery, ako sa stihli synchronizovať. Zapíš si tých 12 slov na papier, keď ti to Vextr pripomenie. Bez nich účet nikto neobnoví.",
+      answer: "Tvojich 12 obnovovacích slov vráti účet v novom zariadení. Kamaráti, ponuky a chaty sa obnovia len do tej miery, ako sa stihli synchronizovať. Ulož si tých 12 slov do správcu hesiel, keď ti to Vextr pripomenie. Bez nich účet nikto neobnoví.",
     },
     apps: {
       question: "Existuje aplikácia pre iPhone alebo Android?",

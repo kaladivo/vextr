@@ -110,7 +110,7 @@ export const en = {
     },
     lostPhone: {
       question: "What if I lose my phone?",
-      answer: "Your 12 recovery words bring back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Write the 12 words on paper when Vextr reminds you. Without them, nobody can recover your account.",
+      answer: "Your 12 recovery words bring back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Save the 12 words in a password manager when Vextr reminds you. Without them, nobody can recover your account.",
     },
     apps: {
       question: "Is there an iPhone or Android app?",

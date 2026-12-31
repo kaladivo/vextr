@@ -9,9 +9,6 @@ import { useValue, view } from "../reactive";
 import type { Session } from "../session";
 import { preferencesOf } from "../settings";
 
-const WORDS = 12;
-const WORDS_TO_CHECK = 3;
-
 export function createAccount(parts: Parts, session: Session) {
   const { state, photos, nostr, notices, device } = parts;
   const { settings, tables, identities, attestations } = state;
@@ -47,11 +44,6 @@ export function createAccount(parts: Parts, session: Session) {
     return { access, isOn: isOn && access === "allowed", types, canBeLate: device.notifications.canBeLate };
   });
 
-  const phrase = () => {
-    const root = state.root.peek();
-    return root && rootToPhrase(root).split(" ");
-  };
-
   const model: AccountModel = {
     useMe: () => useValue(me),
     setName(typed) {
@@ -74,21 +66,10 @@ export function createAccount(parts: Parts, session: Session) {
 
     useBackedUp: () => useValue(isBackedUp),
     async readPhrase() {
-      const words = phrase();
-      return words ? succeed(words) : fail("unreadable");
+      const root = state.root.peek();
+      return root ? succeed(rootToPhrase(root).split(" ")) : fail("unreadable");
     },
-    pickWordsToCheck() {
-      const positions = new Set<number>();
-      while (positions.size < WORDS_TO_CHECK) positions.add(1 + Math.floor(Math.random() * WORDS));
-      return sorted(positions, (a, b) => a - b);
-    },
-    async checkWords(typed) {
-      const words = phrase() ?? [];
-      const wrong = typed.filter(({ position, word }) => words[position - 1] !== word.trim().toLowerCase());
-      if (wrong.length > 0) return { ok: false, reason: "no match", positions: wrong.map(({ position }) => position) };
-      settings.shared.set("isBackedUp", true);
-      return done;
-    },
+    markBackedUp: () => settings.shared.set("isBackedUp", true),
 
     useNotifications: () => useValue(notifications),
     setNotifications: async (isOn) => ((await notices.setOn(isOn)) ? done : fail("denied")),

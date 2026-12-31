@@ -46,7 +46,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
 - **Verifier**: the server that confirms phone numbers and Nostr accounts. Use where a person confirms a number, in Network settings and privacy details.
 - **Directory**: a server that holds one part of the secret of contact circles and blind-checks contacts. It never gets a number. Use in Network settings and privacy details.
 - **Relay**: a server that carries encrypted offers, messages, or sync data. Use in Network settings and privacy details.
-- **Recovery phrase**: the 12 words that restore an account. "12 words" works in short prompts.
+- **Recovery phrase**: the 12 words that restore an account. "12 words" works in short prompts. People save them, best in a password manager.
 - **Reveal**: the mutual exchange of chosen identity fields inside a chat.
 
 **Words we never use:** counterparty, trustless, anonymous (as a blanket guarantee), delete forever, vouch, KYC, onboarding, wallet, seed phrase, crypto, blockchain, user (say "person" or "someone"), or outside project and company names other than Prelude and Linky.
