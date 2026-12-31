@@ -12,7 +12,8 @@ test("delivers stored and live events once across relays", async () => {
   b.store(stored);
   const events: NostrEvent[] = [];
   const cursor = memoryCursor();
-  subscribeWraps(pool(), sources([key.pk], [a.url, b.url]), { cursor, onEvent: (event) => events.push(event) });
+  const isKnown = (id: string) => events.some((event) => event.id === id);
+  subscribeWraps(pool(), sources([key.pk], [a.url, b.url]), { cursor, isKnown, onEvent: (event) => events.push(event) });
   await until(() => cursor.values.size === 2);
   const live = wrapTo(key.pk);
   a.store(live);
@@ -137,6 +138,22 @@ describe("reconnect", () => {
     await until(() => got.has(missed.id));
     const since = target.requests().at(-1)?.since ?? 0;
     expect(Math.abs(unixNow() - since - 2 * DAY - 3600)).toBeLessThan(3);
+  });
+
+  test("goes on with the page where the connection broke", async () => {
+    const target = relay({ maxLimit: 10 });
+    const key = newKey();
+    const old = unixNow() - 5 * DAY;
+    for (let i = 0; i < 100; i++) target.store(wrapTo(key.pk, old - i));
+    const got = new Set<string>();
+    const isKnown = (id: string) => got.has(id);
+    const cursor = memoryCursor();
+    subscribeWraps(pool({ requestInterval: 5 }), sources([key.pk], [target.url]), { cursor, isKnown, onEvent: ({ id }) => got.add(id) });
+    await until(() => got.size > 60);
+    target.dropAll();
+    await until(() => cursor.values.size === 1);
+    expect(got.size).toBe(100);
+    expect(target.requests().filter(({ until: before }) => before === undefined || before > old - 40).length).toBeLessThan(8);
   });
 
   test("a silent dead connection is noticed", async () => {
