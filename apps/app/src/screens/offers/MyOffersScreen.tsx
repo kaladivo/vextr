@@ -15,6 +15,7 @@ import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
+import { listKeyboard } from "@/ui/keyboard";
 import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { SectionHeading } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
@@ -106,7 +107,7 @@ export function MyOffersScreen() {
           {...scroll}
           drawDistance={600}
           showsVerticalScrollIndicator={hasRail}
-          keyboardDismissMode="on-drag"
+          {...listKeyboard}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             paddingHorizontal: listMargin(columns),

@@ -9,6 +9,7 @@ import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
+import { listKeyboard } from "@/ui/keyboard";
 import { SectionHeading } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -89,7 +90,7 @@ export function ChatsScreen() {
             );
           }}
           drawDistance={400}
-          keyboardDismissMode="on-drag"
+          {...listKeyboard}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={isWide}
           contentContainerStyle={styles.list}

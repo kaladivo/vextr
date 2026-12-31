@@ -20,6 +20,8 @@ export const KeyboardPage = ({ style, onLayout, children }: PageProps) => (
 );
 export const OnKeyboard = View;
 export const chatScroll = {};
+/** In a browser every scroll would close the keyboard, also the one to the top after the first letter of a search. */
+export const listKeyboard = {};
 export const useKeyboardIsOpen = () => false;
 export const isKeyboardOpen = () => false;
 export const onKeyboardShown = (_shown: () => void) => () => {};

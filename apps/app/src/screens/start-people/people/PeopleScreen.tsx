@@ -26,6 +26,7 @@ import { IconButton } from "@/ui/IconButton";
 import { Joined } from "@/ui/Joined";
 import { Snack } from "@/ui/Messages";
 import { SectionHeading } from "@/ui/Notes";
+import { listKeyboard } from "@/ui/keyboard";
 import { arrow, Row, SettingsRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { SearchHeader } from "@/ui/SearchHeader";
@@ -288,7 +289,7 @@ function SearchResults({ search }: { readonly search: string }) {
       keyExtractor={idOf}
       getItemType={typeOf}
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      {...listKeyboard}
       contentContainerStyle={styles.results}
     />
   );

@@ -20,6 +20,7 @@ import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Chip, ChipStrip, ChipWrap, IconChip } from "@/ui/Chip";
 import { IconButton } from "@/ui/IconButton";
+import { listKeyboard } from "@/ui/keyboard";
 import { FloatingPill } from "@/ui/Messages";
 import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { TodoDot } from "@/ui/Notes";
@@ -149,7 +150,7 @@ function Offers() {
         refreshing={refreshing}
         drawDistance={600}
         showsVerticalScrollIndicator={hasRail}
-        keyboardDismissMode="on-drag"
+        {...listKeyboard}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: listMargin(columns),
