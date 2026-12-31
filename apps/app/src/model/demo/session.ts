@@ -14,7 +14,7 @@ function search() {
 }
 
 function check(phrase: string): Outcome<PhraseFailure> {
-  const words = phrase.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = phrase.trim().toLowerCase().split(/[^\p{Letter}]+/u).filter(Boolean);
   if (words.length !== 12) return { ok: false, reason: "wrong count", count: words.length };
   const unknown = words.find((word) => !/^[a-z]{3,8}$/.test(word) || word === "vextr");
   if (unknown) return { ok: false, reason: "unknown word", word: unknown };

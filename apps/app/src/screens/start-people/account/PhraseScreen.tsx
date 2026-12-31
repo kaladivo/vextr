@@ -2,34 +2,28 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { model } from "@/model";
+import { model, useBackedUp } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
-import { useColours, useRoom } from "@/ui/theme";
+import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
-import { useNoScreenshots } from "../parts/noScreenshots";
-import { useIsAway } from "./useIsAway";
+import { useShare } from "../parts/share";
+import { SaveToManager } from "./SaveToManager";
 import { useScreenReader } from "./useScreenReader";
 
 function Word({ number, word }: { readonly number: number; readonly word: string }) {
-  const isAway = useIsAway();
-  const colours = useColours();
   return (
-    <View role="listitem" accessible aria-label={isAway ? `${number}` : `${number}, ${word}`} style={styles.word}>
+    <View role="listitem" accessible aria-label={`${number}, ${word}`} style={styles.word}>
       <Text variant="meta" colour="ink2" style={styles.number}>
         {number}
       </Text>
-      {isAway ? (
-        <View style={[styles.covered, { backgroundColor: colours.raised }]} />
-      ) : (
-        <Text variant="offerTitle" strong>
-          {word}
-        </Text>
-      )}
+      <Text variant="offerTitle" strong>
+        {word}
+      </Text>
     </View>
   );
 }
@@ -38,7 +32,6 @@ function Word({ number, word }: { readonly number: number; readonly word: string
 function Words({ words }: { readonly words: readonly string[] }) {
   const { isNarrow } = useRoom();
   const isReadAloud = useScreenReader();
-  useNoScreenshots("phrase");
   const half = words.length / 2;
   const columns = isNarrow || isReadAloud ? [words] : [words.slice(0, half), words.slice(half)];
   return (
@@ -55,6 +48,32 @@ function Words({ words }: { readonly words: readonly string[] }) {
   );
 }
 
+function SaveButtons({ words, onSaved }: { readonly words: readonly string[]; readonly onSaved: () => void }) {
+  const { t } = useI18n();
+  const isBackedUp = useBackedUp();
+  const { copied, copy } = useShare();
+  const [isAsked, setIsAsked] = useState(false);
+  return (
+    <>
+      {isAsked && (
+        <View role="status">
+          <InfoRow icon="key">{t("account.recovery.managerPrompted")}</InfoRow>
+        </View>
+      )}
+      {SaveToManager && !isAsked && <SaveToManager words={words} onAsked={() => setIsAsked(true)} />}
+      <Button
+        kind={SaveToManager ? "quiet" : "main"}
+        {...(copied && { icon: "check" })}
+        label={t(copied ? "common.actions.copied" : "common.actions.copy")}
+        onPress={() => void copy(words.join(" "))}
+      />
+      {!isBackedUp && (
+        <Button kind={isAsked ? "main" : "text"} label={t("account.recovery.savedConfirm")} onPress={onSaved} />
+      )}
+    </>
+  );
+}
+
 export function PhraseScreen() {
   const { t } = useI18n();
   const router = useRouter();
@@ -66,12 +85,16 @@ export function PhraseScreen() {
     setIsUnreadable(!outcome.ok);
     if (outcome.ok) setWords(outcome.value);
   };
+  const finish = () => {
+    model.account.markBackedUp();
+    router.dismissTo("/account");
+  };
   return (
     <Screen
       header={<BackHeader title={t("account.recovery.title")} onBack={goBack} />}
       footer={
         words ? (
-          <Button label={t("account.recovery.wroteDown")} onPress={() => router.push("/account/phrase/confirm")} />
+          <SaveButtons words={words} onSaved={finish} />
         ) : (
           <Button label={t("account.recovery.showWords")} onPress={() => void show()} />
         )
@@ -80,8 +103,6 @@ export function PhraseScreen() {
       <Intro level={2} title={t("account.recovery.introTitle")}>{t("account.recovery.introBody")}</Intro>
       {words && <Words words={words} />}
       {isUnreadable && <ErrorLine>{t("everywhere.errors.unexpected")}</ErrorLine>}
-      {words && <InfoRow icon="edit">{t("account.recovery.listHelper")}</InfoRow>}
-      <InfoRow icon="camera">{t("account.recovery.screenshotNote")}</InfoRow>
     </Screen>
   );
 }
@@ -91,5 +112,4 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   word: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 43 },
   number: { width: 22, textAlign: "right" },
-  covered: { width: 72, height: 12, borderRadius: 6 },
 });

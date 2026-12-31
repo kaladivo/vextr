@@ -32,15 +32,8 @@ export const account: AccountModel = {
 
   useBackedUp: () => useDemo(({ isBackedUp }) => isBackedUp),
   readPhrase: async () => succeed(WORDS),
-  pickWordsToCheck: () => [3, 7, 11],
-  async checkWords(typed) {
-    const positions = typed
-      .filter(({ position, word }) => WORDS[position - 1] !== word.trim().toLowerCase())
-      .map(({ position }) => position);
-    if (positions.length > 0) return { ok: false, reason: "no match", positions };
-    update(({ setup }) => ({ isBackedUp: true, setup: setup.filter(({ type }) => type !== "recovery phrase") }));
-    return done;
-  },
+  markBackedUp: () =>
+    update(({ setup }) => ({ isBackedUp: true, setup: setup.filter(({ type }) => type !== "recovery phrase") })),
 
   useNotifications: () => useDemo(({ notifications }) => notifications),
   async setNotifications(on) {

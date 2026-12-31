@@ -14,25 +14,37 @@ import { Button } from "@/ui/Button";
 import { Text, useTypeStyle } from "@/ui/Text";
 import { radius, useColours } from "@/ui/theme";
 import { useInputColours } from "@/ui/useInputColours";
-import { secretInput } from "../parts/secretInput";
+import { PhraseForm } from "./PhraseForm";
 
 /** Cuts the text around the first place of a word. */
 const around = (text: string, word: string) => {
-  const start = text.toLowerCase().search(new RegExp(`(?<!\\S)${word.replace(/[^\p{L}\p{N}]/gu, "\\$&")}(?!\\S)`, "u"));
+  const start = text.toLowerCase().search(new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "u"));
   return start < 0 ? null : [text.slice(0, start), text.slice(start, start + word.length)];
 };
 
-/** A box for the 12 words. They never reach the dictionary of a keyboard. */
+/** Many lines have no type for passwords, so nothing else keeps the words out of the dictionary of a keyboard. */
+const manyLines = {
+  multiline: true,
+  autoComplete: "off",
+  spellCheck: false,
+  importantForAutofill: "no",
+  // Most keyboards of Android obey only this type.
+  ...(Platform.OS === "android" && ({ keyboardType: "visible-password" } as const)),
+} as const;
+
+/** Password managers fill only one line with hidden letters. The words are easier to type and check when they show. */
 export function PhraseField({
   value,
   onChange,
+  onSubmit,
   invalid,
   unknownWord,
 }: {
   readonly value: string;
   readonly onChange: (value: string) => void;
+  readonly onSubmit: () => void;
   readonly invalid: boolean;
-  /** Underlined in the text. */
+  /** Underlined while the words show. */
   readonly unknownWord: string | null;
 }) {
   const { t } = useI18n();
@@ -40,13 +52,14 @@ export function PhraseField({
   const inputColours = useInputColours();
   const typeStyle = useTypeStyle("offerTitle");
   const [focused, setFocused] = useState(false);
+  const [isShown, setIsShown] = useState(false);
   const input = useRef<TextInputInstance>(null);
   const textStyle = [styles.input, typeStyle, { lineHeight: Number(typeStyle.fontSize) * 1.6 }];
-  const count = value.match(/\p{L}+/gu)?.length ?? 0;
-  const marked = unknownWord === null ? null : around(value, unknownWord);
+  const words = value.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const marked = unknownWord === null || !isShown ? null : around(value, unknownWord);
   const outline = invalid ? colours.bad : focused ? colours.ink : colours.tile;
 
-  const paste = async () => onChange((await getStringAsync().catch(() => "")).trim() || value);
+  const paste = async () => onChange((await getStringAsync().catch(() => "")).trim());
 
   return (
     <Pressable
@@ -58,7 +71,7 @@ export function PhraseField({
       <Text variant="meta" colour="ink2">
         {t("start.restore.label")}
       </Text>
-      <View style={styles.text}>
+      <PhraseForm words={words}>
         {marked && (
           <NativeText aria-hidden maxFontSizeMultiplier={2} style={[textStyle, styles.marks]}>
             {marked[0]}
@@ -71,22 +84,35 @@ export function PhraseField({
           onChangeText={onChange}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          multiline
+          autoCapitalize="none"
+          autoCorrect={false}
+          {...(isShown
+            ? manyLines
+            : { secureTextEntry: true, autoComplete: "current-password", enterKeyHint: "go", onSubmitEditing: onSubmit })}
+          key={isShown ? "shown" : "hidden"}
           aria-label={t("start.restore.label")}
           aria-invalid={invalid}
           placeholder={t("start.restore.placeholder")}
-          {...secretInput}
           {...inputColours}
           maxFontSizeMultiplier={2}
-          style={[textStyle, styles.field, { color: colours.ink }]}
+          style={[textStyle, isShown ? styles.lines : styles.line, { color: colours.ink }]}
         />
-      </View>
+      </PhraseForm>
       <View style={styles.buttons}>
         <Text variant="meta" colour="ink2" role="status" style={styles.count}>
-          {t("start.restore.wordCount", { count })}
+          {t("start.restore.wordCount", { count: words.length })}
         </Text>
-        {value !== "" && <Button small kind="raised" label={t("common.actions.clear")} onPress={() => onChange("")} />}
-        <Button small kind="raised" label={t("start.restore.paste")} onPress={paste} />
+        <Button
+          small
+          kind="raised"
+          label={t(isShown ? "start.restore.hide" : "start.restore.show")}
+          onPress={() => setIsShown(!isShown)}
+        />
+        {value === "" ? (
+          <Button small kind="raised" label={t("start.restore.paste")} onPress={paste} />
+        ) : (
+          <Button small kind="raised" label={t("common.actions.clear")} onPress={() => onChange("")} />
+        )}
       </View>
     </Pressable>
   );
@@ -94,13 +120,12 @@ export function PhraseField({
 
 const styles = StyleSheet.create({
   box: { borderRadius: radius.card, borderWidth: 2, paddingTop: 12, paddingBottom: 8, paddingHorizontal: 12, gap: 4 },
-  text: { minHeight: 116 },
   input: { padding: 0, margin: 0 },
-  field: {
-    flexGrow: 1,
+  line: { minHeight: 44, ...Platform.select({ web: { outlineStyle: "none" } as object }) },
+  lines: {
     minHeight: 116,
     textAlignVertical: "top",
-    ...Platform.select({ web: { outlineStyle: "none", resize: "none" } as object }),
+    ...Platform.select({ web: { outlineStyle: "none", resize: "none", fieldSizing: "content" } as object }),
   },
   marks: { position: "absolute", inset: 0, color: "transparent" },
   unknown: { textDecorationLine: "underline", textDecorationStyle: "solid" },

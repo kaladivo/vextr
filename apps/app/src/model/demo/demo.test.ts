@@ -243,3 +243,19 @@ test("the numbers on different screens agree", () => {
   const contacts = read(() => demo.phone.useContacts(""));
   assert.equal(contacts.state === "ready" && contacts.selected, 248);
 });
+
+test("the 12 words are saved and bring the account back from messy text", async () => {
+  const { account, market } = load("market");
+  const card = () => read(market.useSetup)?.type;
+  assert.equal(card(), "recovery phrase");
+  account.markBackedUp();
+  assert.equal(read(account.useBackedUp), true);
+  assert.notEqual(card(), "recovery phrase");
+
+  const words = await account.readPhrase();
+  if (!words.ok) assert.fail();
+  const { session } = load("welcome");
+  const lines = words.value.map((word, i) => `${i + 1}) ${word.toUpperCase()} `);
+  assert.deepEqual(await session.restore(lines.slice(1).join("\n")), { ok: false, reason: "wrong count", count: 11 });
+  assert.equal((await session.restore(lines.join("\r\n"))).ok, true);
+});

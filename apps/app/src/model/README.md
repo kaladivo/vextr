@@ -87,7 +87,7 @@ What to type to get a certain answer:
 | Clubs, join, share | `useClubs`, `useClub` | `clubs`: `create`, `join`, `leave`; `invites.read`; `market.setFilters`; `drafts.change` |
 | Left out | `useAudience` | `people.leaveOut` |
 | Me, phone numbers | `useMe` | `account`: `setName`, `setPhoto`, `setMainPhone`, `removePhone` |
-| Recovery phrase | `useBackedUp` | `account`: `readPhrase`, `pickWordsToCheck`, `checkWords` |
+| Recovery phrase | `useBackedUp` | `account`: `readPhrase`, `markBackedUp` |
 | Notifications | `useNotifications` | `account`: `setNotifications`, `setNoticeType`; `app.openSystemSettings` |
 | Network, directories | `useNetwork`, `useLookup` | `network`: `add`, `remove`, `reset`, `planDirectories`, `changeDirectories` |
 | Appearance, currency, language | `usePreferences` | `account.setPreferences` |

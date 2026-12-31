@@ -107,16 +107,19 @@ test("a request becomes a chat, a trade and a reveal", async () => {
 test("a second device gets everything from the 12 words", async () => {
   const phrase = await ana.account.readPhrase();
   if (!phrase.ok) throw new Error(phrase.reason);
+  expect(ana.account.useBackedUp()).toBe(false);
+  ana.account.markBackedUp();
+  expect(ana.account.useBackedUp()).toBe(true);
   const second = createPerson(servers.config, { cloud: ana.cloud });
   await eventually(() => second.session.useSession().state === "none", "no account");
   expect(await second.session.restore("one two three")).toEqual({ ok: false, reason: "wrong count", count: 3 });
-  expect((await second.session.restore(phrase.value.join("  ").toUpperCase())).ok).toBe(true);
+  expect((await second.session.restore(phrase.value.map((word, i) => `${i + 1}. ${word.toUpperCase()}  `).join("\n"))).ok).toBe(true);
   await eventually(() => {
     const session = second.session.useSession();
     return session.state === "restoring" && session.step.type === "found" && session.step;
   }, "the account");
   second.session.finishRestore();
-  // Whoever typed the words has them.
+  // Whoever entered the words has them.
   expect(second.account.useBackedUp()).toBe(true);
   expect(second.people.usePeople().friends).toBe(2);
   expect(second.chats.useChats("").chats).toHaveLength(1);
