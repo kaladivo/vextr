@@ -5,7 +5,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { directory } from "@vextr/directory";
 import { media } from "@vextr/media";
-import { createPush } from "@vextr/push";
+import { createPush, push as realPush } from "@vextr/push";
 import { startService, type RunningServer, type ServerConfig, type ServiceDefinition } from "@vextr/server-kit";
 import { fetchDirectoryDocument } from "@vextr/service-client";
 import { verifier } from "@vextr/verifier";
@@ -22,6 +22,8 @@ type Options = {
   readonly folder?: string;
   readonly eventInterval?: number;
   readonly syncRelays?: readonly string[];
+  /** What the push service reads. It has no login, so it needs a relay that asks for none. */
+  readonly pushRelay?: string;
   readonly lookupQuota?: number;
   /** New phone numbers that a directory takes from the verifier in a day. */
   readonly newNumbersPerDay?: number;
@@ -44,8 +46,8 @@ function hide(socket: Socket, id: string) {
 /** Everybody in a test has the same address, and in a small network, too. */
 const MANY = "1000000";
 
-/** Relays, a verifier that sends no SMS, two directories, a photo server, and push, all in this process. */
-export async function startServers({ port, host = "127.0.0.1", folder: kept, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [] }: Options = {}) {
+/** Relays, a verifier that sends no SMS, two directories, a photo server, and a push service, all in this process. */
+export async function startServers({ port, host = "127.0.0.1", folder: kept, eventInterval = 1, syncRelays = ["wss://sync.test"], pushRelay, lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [] }: Options = {}) {
   const folder = kept ?? mkdtempSync(join(tmpdir(), "vextr-app-"));
   mkdirSync(folder, { recursive: true });
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
@@ -98,9 +100,10 @@ export async function startServers({ port, host = "127.0.0.1", folder: kept, eve
   const photos = startMedia(host, 8);
 
   const pushServer = createPushServer();
-  const push = createPush(pushServer.post);
+  // Only that of the stack for development posts to the internet.
+  const push = kept ? realPush : createPush(pushServer.post);
   /** The real one takes only `wss://` relays and pauses for 20 seconds. */
-  const loadConfig = (env: Record<string, string | undefined>) => ({ ...push.loadConfig({ ...env, RELAY: "wss://relay.test" }), relay: urls[0] ?? "", pause: 0.5 });
+  const loadConfig = (env: Record<string, string | undefined>) => ({ ...push.loadConfig({ ...env, RELAY: "wss://relay.test" }), relay: pushRelay ?? urls[0] ?? "", pause: 0.5 });
   const pushService = start({ ...push, loadConfig }, "push.localhost", 21, {});
 
   const config: Config = {

@@ -63,7 +63,7 @@ This starts all relays and servers on your computer and the web app at <http://l
 | | |
 |---|---|
 | `bun run dev --empty` | Deletes the data first |
-| `bun run dev --port 4800` | Another stack next to the first, with its own data. It uses the ports 4800 to 4820 |
+| `bun run dev --port 4800` | Another stack next to the first, with its own data. It uses the ports 4800 to 4821 |
 | `bun run dev --lan` | For a phone or an emulator, see below. `--host <address>` sets the address yourself |
 | `bun run dev --paced` | The app pauses between messages, as with real relays. Otherwise it sends without pauses |
 | `bun run dev --strfry` | Real [strfry](https://github.com/hoytech/strfry) relays instead of the small ones. Needs Docker |
@@ -97,6 +97,7 @@ bun run android --port 4709     # or ios, in another terminal
 - The small relays are a test program. They return at most 500 events at once, and the one that carries only inboxes wants a login first. But they never slow anybody down or refuse an event, and they keep everything until it expires. `--strfry` runs a real relay program, which also takes everything here and wants no login.
 - The Evolu relay is the real one. It is always reachable from your network, also without `--lan`.
 - The verifier, the directories and the photo server are the real programs with their limits lifted, one process, and keys that anybody can work out. Never use them for anything else. The verifier refuses the fake code with `NODE_ENV=production`, and for any `DOMAIN` that can be reached from the internet.
+- The push service is the real program as well, and the only one that talks to the internet: it posts to the server of the browser or app that wakes Vextr, and refuses addresses in your own network. The web app of `bun run dev` cannot be woken, because only a finished build has a service worker. An Android phone with a push app can, with `--lan`.
 - One bitcoin always costs 90,000 dollars.
 
 ## What is where
