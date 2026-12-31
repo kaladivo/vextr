@@ -8,14 +8,8 @@ import {
   type Metrics,
   type RateLimits,
 } from "@vextr/server-kit";
-import type { SmsConfig } from "./config";
+import { NATIONAL_NUMBERS, type SmsConfig } from "./config";
 import { SmsError, type SmsProvider } from "./sms/provider";
-
-/**
- * Digits after the calling code where the length is fixed. Without this, +420 0601... could reach
- * the same phone as +420 601... and get its own limits and its own attestation.
- */
-const FIXED_LENGTH: Record<string, RegExp> = { "+420": /^[1-9]\d{8}$/, "+421": /^[1-9]\d{8}$/ };
 
 export class PhoneCodes {
   constructor(
@@ -47,7 +41,7 @@ export class PhoneCodes {
         `Only ${this.config.countries.join(", ")} numbers are supported`,
       );
     const national = phoneNumber.slice(country.length);
-    if (FIXED_LENGTH[country]?.test(national) === false)
+    if (!NATIONAL_NUMBERS[country]?.test(national))
       throw new ApiError(400, "invalid_identifier", "Not a valid number in its country");
   }
 
@@ -56,20 +50,24 @@ export class PhoneCodes {
     const number = keyedHash(this.counterKey, phoneNumber);
     const network = this.ipHasher.hash(ip);
     const { perNumberHour, perNumberDay, perIpHour, perIpDay, perDay } = this.config;
+    const numberKeys = [`sms:number:hour:${number}`, `sms:number:day:${number}`] as const;
     const globalKey = "sms:all";
     const exceeded = this.rateLimits.take([
-      { key: `sms:number:hour:${number}`, max: perNumberHour, window: HOUR },
-      { key: `sms:number:day:${number}`, max: perNumberDay, window: DAY },
+      { key: numberKeys[0], max: perNumberHour, window: HOUR },
+      { key: numberKeys[1], max: perNumberDay, window: DAY },
       { key: `sms:ip:hour:${network}`, max: perIpHour, window: HOUR },
       { key: `sms:ip:day:${network}`, max: perIpDay, window: DAY },
       { key: globalKey, max: perDay, window: DAY },
     ]);
     if (!exceeded) return;
-    if (exceeded.limit.key !== globalKey)
-      throw rateLimited("Too many codes requested", exceeded.retryAfter);
+    const { limit, retryAfter } = exceeded;
+    // Its own code, because somebody else may have asked for the codes of this number.
+    if (numberKeys.some((key) => key === limit.key))
+      throw new ApiError(429, "too_many_codes", "Too many codes went to this number", { retryAfter });
+    if (limit.key !== globalKey) throw rateLimited("Too many codes requested", retryAfter);
     this.metrics.alert("sms_daily_limit");
     throw new ApiError(429, "sms_daily_limit", "This verifier sent all its messages for today", {
-      retryAfter: exceeded.retryAfter,
+      retryAfter,
     });
   }
 

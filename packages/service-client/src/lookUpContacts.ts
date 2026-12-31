@@ -5,13 +5,7 @@ import { fromBase64, toBase64 } from "./wire/encoding";
 import { schemeOf, type Scheme } from "./wire/identifiers";
 import type { NostrEvent } from "./wire/nostrEvent";
 import { createPacer, type Pace } from "./wire/pacer";
-import {
-  discoveryHash,
-  MAX_BATCH,
-  type EvaluateResponse,
-  type OprfKeyName,
-  type Purpose,
-} from "./wire/protocol";
+import { discoveryHash, MAX_BATCH, type EvaluateResponse } from "./wire/protocol";
 import { decodeElement, isBatchProofValid, type Element } from "./wire/voprfBatch";
 import type { DirectoryClient } from "./directory";
 import { UntrustedAnswerError } from "./http";
@@ -19,7 +13,6 @@ import type { Signer } from "./signer";
 
 export interface LookupSource {
   directory: DirectoryClient;
-  purposes: Purpose[];
   /** Allows lookups here. Comes from a verifier that this server accepts, or from itself. */
   attestation: NostrEvent;
   /** The attested key. */
@@ -31,9 +24,9 @@ export interface ContactLookup {
   /** In the order of `sources`. */
   answers: {
     domain: string;
-    /** The `d` tag to query relays for. Set when `discovery` was asked for. */
+    /** The `d` tag to query relays for. From a verifier. */
     discoveryHash?: string;
-    /** 64 secret bytes that everybody who saved this contact gets. Set for `circle`. */
+    /** 64 secret bytes that everybody who saved this contact gets. From a directory. */
     circleSecret?: Uint8Array;
   }[];
 }
@@ -118,41 +111,32 @@ async function blindAll(identifiers: string[], pace: Pace): Promise<BlindedConta
 }
 
 async function askSource(
-  { directory, purposes, attestation, key }: LookupSource,
+  { directory, attestation, key }: LookupSource,
   scheme: Scheme,
   contacts: BlindedContact[],
   pace: Pace,
 ): Promise<ContactLookup["answers"]> {
+  const { domain } = directory;
+  const { isCircle, publicKey } = directory.pinnedOprfKey(scheme);
   const blinded = contacts.map((contact) => toBase64(contact.blinded));
-  const { results } = await directory.evaluate({ scheme, purposes, blinded }, attestation, key);
-
-  const answers: ContactLookup["answers"] = contacts.map(() => ({ domain: directory.domain }));
-  for (const purpose of purposes) {
-    const name: OprfKeyName = `${scheme}/${purpose}/1`;
-    const publicKey = directory.pinnedOprfKey(name);
-    const result = results[purpose];
-    if (result?.key !== name)
-      throw new UntrustedAnswerError(directory.domain, `did not answer with ${name}`);
-    const outputs = await unblindAll(directory.domain, contacts, result, publicKey, pace);
-    for (const [index, output] of outputs.entries()) {
-      const answer = answers[index];
-      if (!answer) continue;
-      if (purpose === "discovery") answer.discoveryHash = discoveryHash(directory.domain, output);
-      else answer.circleSecret = output;
-    }
-  }
-  return answers;
+  const answer = await directory.evaluate({ scheme, blinded }, attestation, key);
+  const outputs = await unblindAll(domain, contacts, answer, publicKey, pace);
+  return outputs.map((output) =>
+    isCircle
+      ? { domain, circleSecret: output }
+      : { domain, discoveryHash: discoveryHash(domain, output) },
+  );
 }
 
 async function unblindAll(
   domain: string,
   contacts: BlindedContact[],
-  result: NonNullable<EvaluateResponse["results"][Purpose]>,
+  answer: EvaluateResponse,
   publicKey: Uint8Array,
   pace: Pace,
 ): Promise<Uint8Array[]> {
-  const evaluated = result.evaluated.map((element) => fromBase64(element) ?? new Uint8Array());
-  const proof = fromBase64(result.proof) ?? new Uint8Array();
+  const evaluated = answer.evaluated.map((element) => fromBase64(element) ?? new Uint8Array());
+  const proof = fromBase64(answer.proof) ?? new Uint8Array();
   if (!(await isAnswerValid(contacts, evaluated, publicKey, proof, pace)))
     throw new UntrustedAnswerError(domain, "sent a wrong proof");
 

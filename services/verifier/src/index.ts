@@ -27,10 +27,10 @@ export const verifier: ServiceDefinition<VerifierConfig> = {
 
 function create(config: VerifierConfig, context: ServiceContext): Service {
   const { domain, seed, sms } = config;
-  const { rateLimits, ipHasher, metrics, clock } = context;
+  const { db, rateLimits, ipHasher, metrics, clock } = context;
   const identity = deriveIdentity(seed);
   const oprfKeys = deriveOprfKeys(seed, ["tel/discovery/1", "nostr/discovery/1"]);
-  const { routes, challenges, attestations, usedIds } = createLookups({
+  const { routes, postSigned, attestations, identifiers, usedIds } = createLookups({
     config,
     context,
     oprfKeys,
@@ -41,13 +41,14 @@ function create(config: VerifierConfig, context: ServiceContext): Service {
       sms_countries: sms?.countries ?? [],
     },
   });
-  const verification = new Verification(
-    domain,
-    challenges,
-    new Sessions(deriveKey(seed, "session-encryption"), rateLimits, usedIds, clock),
-    new Attester(domain, identity, oprfKeys, clock),
+  const verification = new Verification({
+    config,
+    sessions: new Sessions(deriveKey(seed, "session-encryption"), rateLimits, usedIds, clock),
+    attester: new Attester(domain, identity, oprfKeys, clock),
     attestations,
-    sms &&
+    identifiers,
+    phoneCodes:
+      sms &&
       new PhoneCodes(
         sms,
         createSmsProvider(sms),
@@ -56,11 +57,14 @@ function create(config: VerifierConfig, context: ServiceContext): Service {
         deriveKey(seed, "phone-counter"),
         metrics,
       ),
+    rateLimits,
+    ipHasher,
+    db,
     clock,
-  );
+  });
   routes
-    .set("/v1/verify", postJson("verify", (body, ip) => verification.verify(body, ip)))
+    .set("/v1/verify", postSigned("verify", (body, by, ip) => verification.verify(body, by, ip)))
     .set("/v1/confirm", postJson("confirm", (body) => verification.confirm(body)))
-    .set("/v1/renew", postJson("renew", (body) => verification.renew(body)));
+    .set("/v1/renew", postSigned("renew", (body, by) => verification.renew(body, by)));
   return { route: (path) => routes.get(path) };
 }

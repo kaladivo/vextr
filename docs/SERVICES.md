@@ -30,7 +30,6 @@ Verifier and directory:
 
 | Variable | Default | |
 |---|---|---|
-| `DISCOVERY_RELAYS`, `OFFER_RELAYS` | none | Relays to recommend for first contact and for offers |
 | `LOOKUP_QUOTA`, `LOOKUPS_PER_WEEK` | `1000`, `250` | Per verified identifier: starting amount and cap, weekly refill |
 | `CONCURRENT_BATCHES` | `2` | Lookup batches computed at once. 20 more wait in line |
 
@@ -40,17 +39,19 @@ Verifier:
 |---|---|---|
 | `OTP_PROVIDER` | none | `prelude`, `fake`, or empty to verify npubs only (refused when a token is set). `fake` accepts the code 000000 and refuses to start with `NODE_ENV=production` |
 | `PRELUDE_API_TOKEN` | | Required with `prelude` |
-| `SMS_COUNTRIES` | `+420,+421` | Calling codes. `+1` includes expensive Caribbean numbers |
-| `SMS_PER_NUMBER_HOUR`, `SMS_PER_NUMBER_DAY` | `3`, `5` | |
-| `SMS_PER_IP_HOUR`, `SMS_PER_IP_DAY` | `5`, `10` | |
-| `SMS_PER_DAY` | `40` | For everybody together. It caps the bill, but a few people with several IPs and numbers can use it up |
+| `SMS_COUNTRIES` | `+420,+421` | Calling codes. Each needs an exact number format in `NATIONAL_NUMBERS` in `services/verifier/src/config.ts`, or one phone could have several spellings with limits of their own. Others are refused at the start |
+| `SMS_PER_NUMBER_HOUR`, `SMS_PER_NUMBER_DAY` | `3`, `5` | Past them the answer is `too_many_codes`. Anyone can do this to any number, see below |
+| `SMS_PER_IP_HOUR`, `SMS_PER_IP_DAY` | `5`, `10` | Many phones of one mobile network share an IPv4 address |
+| `SMS_PER_DAY` | `40` | For everybody together. It caps the bill, but four networks can use it up, and a home with IPv4 and IPv6 counts as two. Raise it together with `SMS_PER_IP_DAY` |
+| `NPUBS_PER_IP_DAY` | `20` | npubs that one IP may confirm for the first time in 24 hours |
 
 Directory:
 
 | Variable | Default | |
 |---|---|---|
 | `ACCEPTS` | required | Comma list of `domain=pubkey`: the verifiers whose attestations allow lookups |
-| `NEW_NUMBERS_PER_DAY` | `50` | Numbers never seen before that each verifier may vouch for in 24 hours. Keep it just above `SMS_PER_DAY` of the verifier |
+| `NEW_NUMBERS_PER_DAY` | `50` | Numbers the directory does not know that each verifier may vouch for in 24 hours. Keep it just above `SMS_PER_DAY` of the verifier |
+| `DISCOVERY_RELAYS`, `OFFER_RELAYS` | none | Suggested relays for first contact and for offers. The app shows them once, to somebody who adds this directory by hand |
 
 Media:
 
@@ -81,43 +82,82 @@ Discovery hash = hex(SHA-256(utf8("featherbook/v2\n" + verifier domain + "\n") |
 
 ## API of the verifier and the directory
 
-`GET /.well-known/featherbook.json` has the same format for both: version 2, domain, pubkey, api, attests, accepts, identifiers, sms countries, oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime, max batch, relays. A client tells what a server offers from `attests` and from the names of the keys. A verifier has `attests: true` and only discovery keys. A directory has `attests: false`, no identifiers and only `tel/circle/1`.
+`GET /.well-known/featherbook.json` has the same format for both: version 3, domain, pubkey, api, attests, accepts, identifiers, sms countries, oprf suite `ristretto255-SHA512` mode `voprf`, public keys by name, attestation lifetime and maximum age, max batch. A verifier has `attests: true` and only discovery keys. A directory has `attests: false`, no identifiers, only `tel/circle/1`, and the `relays` its operator suggests. The app never reads relays from a server it already uses, because whoever chooses the relays sees who reads what.
 
-Everything else is `POST` with JSON under `/v1`, CORS `*`. Signed requests are nostr events of kind 22299 with the tags `challenge` and `domain`. A challenge works once and for 5 minutes.
+Everything else is `POST` with JSON under `/v1`, CORS `*`.
 
-| Call | Where | Body | Answer |
-|---|---|---|---|
-| `/challenge` | both | none | `{challenge, expires_at}` |
-| `/evaluate` | both | `{scheme, purposes, blinded, attestation, auth}` | `{results: {<purpose>: {key, evaluated, proof}}, remaining}` |
-| `/verify` | verifier | `{identifier, challenges}` | `tel:` `{session, expires_at}`, `nostr:` `{attestations}` |
-| `/confirm` | verifier | `{session, code}` | `{attestations}` |
-| `/renew` | verifier | `{identifier, attestation, challenge}` | `{attestations}` |
+| Call | Where | Signed by | Body | Answer |
+|---|---|---|---|---|
+| `/challenge` | both | | none | `{challenge, expires_at}` |
+| `/evaluate` | both | the attested key | `{scheme, blinded, attestation}` | `{evaluated, proof, remaining}` |
+| `/verify` | verifier | `tel:` the key, `nostr:` the npub | `{identifier, key}` | `tel:` `{session, expires_at}`, `nostr:` `{attestation}` |
+| `/confirm` | verifier | | `{session, code}` | `{attestation}` |
+| `/renew` | verifier | the attested key | `{identifier, attestation}` | `{attestation}` |
 
-- `/verify` takes 1 to 5 distinct keys. Each signs the same challenge with `["i", identifier]`. For `nostr:` the npub signs, too, and names every key to attest in a `p` tag. The npub itself is not attested unless it is listed.
-- A session is authenticated encryption over identifier, keys, provider reference and expiry. It lives 10 minutes and allows 5 attempts.
-- `/renew` copies `verified_at` and is refused two years after it.
-- An attestation is an event of kind 1599 with `p`, `hash`, `domain`, `scheme`, `verified_at` and `expiration`. It is valid for one year.
-- `/evaluate` takes up to 100 elements. `auth` is signed by the attested key and carries `["payload", hash]`, the hex SHA-256 of `{blinded, purposes, scheme}` as canonical JSON (RFC 8785). Phone lookups need an attestation with the scheme `tel`. A verifier accepts its own attestations only, a directory those of the verifiers in `ACCEPTS`. A purpose without a key here is an `invalid_request`: the verifier refuses `circle`, the directory refuses `discovery`.
-- The answer holds the evaluated elements and one batch proof. One element costs one unit. The same batch again within an hour, with a new challenge, is free, so a lost answer costs nothing.
+**Signed requests** follow [NIP-98](https://github.com/nostr-protocol/nips/blob/master/98.md): the header `Authorization: Nostr <base64>` holds an event of kind 27235 with empty content and these tags:
+
+| Tag | Value |
+|---|---|
+| `u` | `https://<DOMAIN>/v1/<call>`, also while a test server listens elsewhere |
+| `method` | `POST` |
+| `payload` | Hex SHA-256 of the body, byte for byte. NIP-98 leaves it open, here it is required |
+| `challenge` | Our addition. From `/challenge`, works once and for 5 minutes |
+
+`created_at` may differ from the server's clock by 10 minutes. Past that the answer is `wrong_clock` with `time`, the server's Unix time, so the app can ask for the automatic date and time.
+
+- `/verify` attests one `key`. For `nostr:` the npub signs, and through `payload` it names the key. The npub itself is only attested when it is that key.
+- A session is authenticated encryption over identifier, key, provider reference and expiry. It lives 10 minutes and allows 5 attempts.
+- An attestation is an event of kind 1599 with `p`, `hash`, `domain`, `scheme`, `verified_at` and `expiration`. All its times are the start of a day in UTC, so that nobody can compare them with the times at which codes were sent. When the identifier was already verified that day, `verified_at` is one second more than last time, and `created_at` is never before it. It is valid for one year, and never longer than two years after `verified_at`.
+- `/renew` copies `verified_at`. After two years the person has to verify again.
+- **The newest verification wins.** Each server remembers the newest `verified_at` of every identifier it sees and refuses older attestations with `invalid_attestation`. So a former holder of a phone number can neither renew nor look up once the next one has verified it. The verifier knows at once, a directory from the first lookup of the new holder, even when that is refused with `quota_exceeded`.
+- Refused as well: a `verified_at` in the future or over two years old, and an `expiration` over a year ahead. The clocks of two servers may differ by an hour.
+- `/evaluate` takes up to 100 elements. Phone lookups need an attestation with the scheme `tel`. A verifier accepts its own attestations only, a directory those of the verifiers in `ACCEPTS`. Each server has at most one key per scheme, so a request does not name it. The verifier answers with a discovery key, the directory with its circle key, and for a scheme without a key with `invalid_request`.
+- The answer holds the evaluated elements and one batch proof. One element costs one unit. The same body again within an hour, signed again, is free, so a lost answer costs nothing.
 - Group elements, proofs and public keys are standard base64 with padding.
-- Errors are `{error, message}`. Messages are for developers, the app writes its own. `quota_exceeded` adds `remaining`. Every 429 has `Retry-After`, except `too_many_attempts`, which needs a new code.
+- Errors are `{error, message}`. Messages are for developers, the app writes its own. `quota_exceeded` adds `remaining`, `wrong_clock` adds `time`. Every 429 has `Retry-After`, except `too_many_attempts`, which needs a new code.
+
+| Error | Status | Meaning |
+|---|---|---|
+| `unauthorized` | 401 | The signature is missing, wrong, or for another request |
+| `wrong_clock` | 401 | The clock of the client is wrong |
+| `invalid_challenge` | 401 | The challenge is unknown, expired or used. Sign again |
+| `invalid_attestation` | 403 | Expired, not from an accepted verifier, or the identifier was verified again since. Verify again |
+| `invalid_identifier`, `unsupported_identifier`, `country_not_supported` | 400 | This identifier cannot be verified here |
+| `invalid_code`, `session_expired` | 400 | Try another code, or ask for a new one |
+| `too_many_attempts` | 429 | Five wrong codes. Ask for a new one |
+| `too_many_codes` | 429 | This number got its codes for now. Somebody else may have asked for them |
+| `rate_limited` | 429 | This IP asks too often, or the server is busy |
+| `sms_daily_limit` | 429 | The verifier sent all its messages for today |
+| `sms_unavailable` | 503 | The SMS provider does not work |
+| `quota_exceeded` | 429 | No lookups left |
+| `verifier_daily_limit` | 429 | The verifier brought too many new numbers today |
+| `invalid_request`, `not_found`, `method_not_allowed`, `too_large` | 400, 404, 405, 413 | A bug in the client |
+| `too_slow` | 408 | The body did not arrive in time |
+| `internal_error` | 500 | A bug in the server |
 
 ## Media
 
-BUD-01, BUD-02 `PUT /upload`, BUD-11 authorization, BUD-12 delete, BUD-13 `PUT /<sha256>`. Only `application/octet-stream` with a `Content-Length`, because clients upload ciphertext and this should not become a public image host. Uploads are hashed while they stream to disk and then renamed, so no partial file stays. 12 uploads at once, 6 per IP, and 100 downloads at once. The rest get 429. Only the first uploader can delete a blob. There are no list, mirror or media endpoints.
+BUD-01, BUD-11 authorization, BUD-12 delete, BUD-13 `PUT /<sha256>`. The older `PUT /upload` is not offered. Only `application/octet-stream` with a `Content-Length`, because clients upload ciphertext and this should not become a public image host. Uploads are hashed while they stream to disk and then renamed, so no partial file stays. Only the first uploader can delete a blob. There are no list, mirror or media endpoints, and no range requests, because an encrypted photo is only useful as a whole. `HEAD` tells the size, `GET` does not.
+
+Tokens must not come from the future, not even by a second, as BUD-11 says. For those and for expired ones the answer is `wrong_clock` with `time`. The client dates them 10 minutes back and lets them expire 10 minutes ahead, so a phone's clock may be as wrong as at the other servers.
 
 ## Limits
 
 - **SMS**: counted before the provider is called, in SQLite and in one transaction, so restarts and parallel requests cannot get around it. A failed call counts as well.
-- **Lookups** per verified identifier: 1000 to start, then 250 more each week, never more than 1000 unused. Verifying the same number again fills it up, at most once in 30 days.
+- **Anyone can block a chosen number for a while**: three requests stop its codes for an hour, five for a day. A limit per number has this price, and without one anybody could flood a phone with messages. `too_many_codes` has its own name, so that the app can say it. Nobody loses a verified number this way.
+- **npubs**: making one costs nothing, and each comes with its own lookups. So one IP brings 20 new ones per day. That slows down somebody who wants to know which npubs use Vextr, and does not stop them.
+- **Lookups** per verified identifier: 1000 to start, then 250 more each week, never more than 1000 unused. Verifying the same number again fills it up, at most once in 30 days. The quota belongs to the number, so a new holder can find it used by the former one, but not for longer than that.
 - **New numbers** per verifier and directory: see below.
 - At most 2 batches are computed at once and up to 20 wait. Batches yield, so that one cannot block the process.
-- `X-Forwarded-For` counts only from loopback and only its last hop. IPv6 is limited by /64. So each service must sit behind a proxy on the same machine.
+- **Open connections**: a JSON body has 10 seconds to arrive, an upload 10 seconds and one more for every 25 kB. 12 uploads run at once, 3 per IP, and 100 downloads, 10 per IP. The rest get 429. Bodies of JSON have at most 16 kB.
+- **Ten networks can block photo downloads** for as long as they keep reading slowly or start again. One IPv6 /48 has 256 of them. Only downloads that make no progress for a minute are ended. A minimum speed would not stop it, and it would cost memory: Bun keeps a slow connection open for up to a minute after its download is cut off.
+- `X-Forwarded-For` counts only from loopback and only its last hop. IPv6 is limited by /56, which is what one home gets. So each service must sit behind a proxy on the same machine.
+- Limits per IP start again at midnight UTC, because the salt of their hashes changes then.
 - Services on one machine are not fully protected from each other. A hacked photo server can pretend to be any IP and so get past the limits per IP, and it could take over the port of a service that is down. Totals such as `SMS_PER_DAY` still hold. A verifier with real users should have its own machine.
 
 ### New numbers per verifier
 
-A dishonest or hacked verifier can sign attestations for numbers it made up. Each comes with its own lookups, and with enough of them it could look up every number there is at both directories, and so compute every circle. So a directory counts how many numbers it has **never seen before** one verifier vouches for, 50 in 24 hours by default. Past that it answers `verifier_daily_limit` (429) with `Retry-After`, and the log says `{"alert":"verifier_daily_limit <verifier domain>"}`. People the directory has seen are not affected. A number is remembered as a keyed hash until it stayed away for one to two years. Hashes copied from another verifier count as new.
+A dishonest or hacked verifier can sign attestations for numbers it made up. Each comes with its own lookups, and with enough of them it could look up every number there is at both directories, and so compute every circle. So a directory counts how many numbers it has **never seen before** one verifier vouches for, 50 in 24 hours by default. Past that it answers `verifier_daily_limit` (429) with `Retry-After`, and the log says `{"alert":"verifier_daily_limit <verifier domain>"}`. People the directory has seen are not affected. A number is remembered as a keyed hash until two years after its last verification. Hashes copied from another verifier count as new.
 
 A verifier that stays just below the limit causes no alert. The totals in the log show how many numbers it brings, as `"new_number <verifier domain>"`. Compare them with the number of new users you expect.
 
@@ -126,7 +166,7 @@ What it stops: looking up millions of numbers within days. A break-in that tries
 What it does not stop:
 
 - 50 made-up numbers have 50,000 lookups on the first day. That is enough for everyone in a chosen person's address book, or for a small town.
-- The made-up numbers stay known and get new lookups all the time, so a patient verifier gets everything in the end. With 50 per day it has about 2 million lookups after 30 days, 15 million after 90 and 58 million after 180. There are about 50 million possible Czech mobile numbers. A limit of 100 doubles these figures. The limit buys time to look at the log, not safety.
+- The verifier can keep the made-up numbers known, and they get new lookups all the time, so a patient verifier gets everything in the end. With 50 per day it has about 2 million lookups after 30 days, 15 million after 90 and 58 million after 180. There are about 50 million possible Czech mobile numbers. A limit of 100 doubles these figures. The limit buys time to look at the log, not safety.
 - A verifier can also sign new keys for real numbers that the directory knows, and use the lookups of these people. Neither they nor the directory can tell, unless nothing is left and their own lookups fail with `quota_exceeded`.
 - The directory cannot tell a made-up number from a real one. It only sees hashes. It sees how many there are, not whom they ask for.
 - After a break-in, attestations signed with the stolen key stay valid until the directories stop accepting that key. A new key means that everybody verifies again.
@@ -136,15 +176,15 @@ Closing this for good would need a second party that checks numbers, which means
 
 ## What may be stored
 
-Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and known numbers under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
+Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and the day of the last verification under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
 
 There is nothing to back up except the seeds.
 
-What an operator can still do with the seed: the verifier sees the numbers it verifies while that happens and can attest a wrong key. It can also compute the discovery hash of every possible number within hours and compare them with the public discovery events. That gives it the phone numbers of all users and the app key of each. A directory can compute its part of any circle, and sees with every lookup an IP, an app key, the hash of that person's number and how many contacts were asked for. It can learn whose hash that is by looking the number up at the verifier like any user. Both can find out which IPs their current counters belong to by trying them all, and the verifier can do the same with numbers.
+What an operator can still do with the seed: the verifier sees the numbers it verifies while that happens and can attest a wrong key. It can also compute the discovery hash of every possible number within hours and compare them with the public discovery events. That gives it the phone numbers of all users and the app key of each. A directory can compute its part of any circle, and sees with every lookup an IP, the time, an app key, the hash of that person's number and how many contacts were asked for. The verifier sees the same, and knows the number behind the hash. A directory can learn whose hash that is by looking the number up at the verifier like any user. Both can find out which IPs their current counters belong to by trying them all, and the verifier can do the same with numbers.
 
 ## Memory
 
-The deploy files fit a verifier, two directories, media and Caddy on one server with 458 MB:
+The deploy files fit a verifier, two directories, media and Caddy on a 512 MB server:
 
 | | `MemoryHigh` | `MemoryMax` |
 |---|---|---|
@@ -152,6 +192,6 @@ The deploy files fit a verifier, two directories, media and Caddy on one server 
 | Directory, each | 75 MB | 110 MB |
 | Media | 90 MB | 130 MB |
 
-Together they are pushed back from 325 MB, which leaves about 130 MB for the system and Caddy. `MemoryMax` only ends a process that went wrong, so the sum may be higher than the machine. If the machine runs out anyway, media goes first: photos can wait, but lookups need every directory. Hosting is described in [deploy/README.md](../deploy/README.md).
+Together they are pushed back from 325 MB, and the rest is for the system and Caddy. `MemoryMax` only ends a process that went wrong, so the sum may be higher than the machine. If the machine runs out anyway, media goes first: photos can wait, but lookups need every directory. Hosting is described in [deploy/README.md](../deploy/README.md).
 
 `GET /health` answers `{"status":"ok","domain":"<DOMAIN>"}`. SIGTERM lets running requests finish.

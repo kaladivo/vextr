@@ -105,7 +105,8 @@ export class BlobStore {
   /** Deletes the oldest blobs until `size` more bytes fit. False when that was not enough. */
   private makeRoom(size: number): boolean {
     const { maxTotalBytes, minFreeBytes } = this.config;
-    const missingOnDisk = minFreeBytes + size - this.freeBytes();
+    // The upload is on the disk already, so `size` only counts for the total.
+    const missingOnDisk = minFreeBytes - this.freeBytes();
     if (missingOnDisk > 0) this.metrics.alert("disk_low");
     let missing = Math.max(missingOnDisk, this.totalSize() + size - maxTotalBytes);
     while (missing > 0) {

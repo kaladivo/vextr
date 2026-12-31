@@ -29,19 +29,20 @@ test("starts alone with the example config, and SIGTERM lets a running request f
     port: Number(new URL(await origin()).port),
     socket: { data: (_, data) => void (answer += data.toString()) },
   });
+  const hash = new Bun.CryptoHasher("sha256").update("hello").digest("hex");
   const event = await newKey().signEvent({
     kind: 24242,
     created_at: Math.floor(Date.now() / 1000),
     tags: [
       ["t", "upload"],
-      ["x", new Bun.CryptoHasher("sha256").update("hello").digest("hex")],
+      ["x", hash],
       ["expiration", String(Math.floor(Date.now() / 1000) + 60)],
     ],
     content: "",
   });
   const token = Buffer.from(JSON.stringify(event)).toString("base64url");
   socket.write(
-    `PUT /upload HTTP/1.1\r\nHost: media.example.org\r\nConnection: close\r\nContent-Length: 5\r\nAuthorization: Nostr ${token}\r\n\r\nhe`,
+    `PUT /${hash} HTTP/1.1\r\nHost: media.example.org\r\nConnection: close\r\nContent-Length: 5\r\nAuthorization: Nostr ${token}\r\n\r\nhe`,
   );
   await Bun.sleep(100);
   child.kill("SIGTERM");

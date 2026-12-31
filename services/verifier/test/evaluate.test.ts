@@ -1,27 +1,31 @@
 import { expect, test } from "bun:test";
 import { ristretto255_oprf } from "@noble/curves/ed25519.js";
 import { randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
-import { deriveIdentity, HOUR, WEEK } from "@vextr/server-kit";
+import { DAY, deriveIdentity, HOUR, WEEK } from "@vextr/server-kit";
 import {
   attestPhone,
   codeOf,
+  authorizationFor,
   errorOf,
+  FAKE_CODE,
   forgeAttestation,
   newKey,
   newPhone,
   outcomes,
   phoneBatch,
+  postTo,
   refusal,
+  sendSigned,
 } from "@vextr/server-kit/testing";
 import { lookUpContacts, type NostrEvent, type Signer } from "@vextr/service-client";
 import {
   discoveryHash,
-  evaluatePayloadHash,
   fromBase64,
   singleTag,
   toBase64,
-  type EvaluatePayload,
+  type Batch,
   type EvaluateResponse,
+  type SessionResponse,
 } from "@vextr/service-client/wire";
 import { createVerifier } from "./createVerifier";
 
@@ -31,7 +35,7 @@ const node = createVerifier({
   SMS_PER_IP_DAY: "100",
 });
 const { voprf } = ristretto255_oprf;
-const payload = (count: number) => phoneBatch(count, "discovery");
+const payload = phoneBatch;
 
 async function verifiedUser() {
   const directory = await node.directoryClient();
@@ -40,85 +44,39 @@ async function verifiedUser() {
   return { directory, key, phone, attestation: await attestPhone(directory, phone, key) };
 }
 
-async function authFor(body: EvaluatePayload, key: Signer): Promise<NostrEvent> {
-  const answer = await node.fetchFrom()("https://verify.test/v1/challenge", { method: "POST" });
-  const { challenge } = (await answer.json()) as { challenge: string };
-  return key.signEvent({
-    kind: 22299,
-    created_at: node.now(),
-    tags: [
-      ["challenge", challenge],
-      ["domain", "verify.test"],
-      ["payload", evaluatePayloadHash(body)],
-    ],
-    content: "",
-  });
-}
-
-const send = (body: object) =>
-  node.fetchFrom()("https://verify.test/v1/evaluate", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
+const send = (body: object, key: Signer) => sendSigned(node, "evaluate", body, key);
 
 test("blinding, noble's own proof check and finalizing give the attested hash", async () => {
   const { directory, key, phone, attestation } = await verifiedUser();
   const input = utf8ToBytes(phone);
   const blindedInput = voprf.blind(input);
-  const request: EvaluatePayload = {
-    scheme: "tel",
-    purposes: ["discovery"],
-    blinded: [toBase64(blindedInput.blinded)],
-  };
-  const { results, remaining } = await directory.evaluate(request, attestation, key);
-  expect(remaining).toBe(999);
-
-  const result = results.discovery;
-  expect(result?.key).toBe("tel/discovery/1");
+  const request: Batch = { scheme: "tel", blinded: [toBase64(blindedInput.blinded)] };
+  const answer = await directory.evaluate(request, attestation, key);
+  expect(answer.remaining).toBe(999);
   const output = voprf.finalize(
     input,
     blindedInput.blind,
-    fromBase64(result?.evaluated[0] ?? "") ?? new Uint8Array(),
+    fromBase64(answer.evaluated[0] ?? "") ?? new Uint8Array(),
     blindedInput.blinded,
-    directory.pinnedOprfKey("tel/discovery/1"),
-    fromBase64(result?.proof ?? "") ?? new Uint8Array(),
+    directory.pinnedOprfKey("tel").publicKey,
+    fromBase64(answer.proof) ?? new Uint8Array(),
   );
   expect(discoveryHash("verify.test", output)).toBe(singleTag(attestation, "hash") ?? "");
-});
-
-test("contact circles cannot be looked up, there is no key for them", async () => {
-  const { directory, key, attestation } = await verifiedUser();
-  const { oprf } = await directory.info();
-  expect(Object.keys(oprf.keys)).toEqual(["tel/discovery/1", "nostr/discovery/1"]);
-  const refused: EvaluatePayload[] = [
-    phoneBatch(1, "circle"),
-    { ...payload(1), purposes: ["discovery", "circle"] },
-    { ...payload(1), scheme: "nostr", purposes: ["circle"] },
-  ];
-  for (const body of refused) {
-    const { code, message } = await refusal(directory.evaluate(body, attestation, key));
-    expect([code, message]).toEqual([
-      "invalid_request",
-      `This server has no key for ${body.scheme} circle`,
-    ]);
-  }
-  expect((await directory.evaluate(payload(1), attestation, key)).remaining).toBe(999);
 });
 
 test("npub contacts can be looked up with either kind of attestation", async () => {
   const { directory, key, attestation } = await verifiedUser();
   const friend = newKey();
-  const [published] = await directory.verifyNostr(friend, [newKey()]);
-  const source = { directory, purposes: ["discovery" as const], attestation, key };
+  const published = await directory.verifyNostr(friend, newKey().pubkey);
+  const source = { directory, attestation, key };
   for await (const [contact] of lookUpContacts([source], [`nostr:${friend.pubkey}`]))
-    expect(contact?.answers[0]?.discoveryHash).toBe(published && singleTag(published, "hash"));
+    expect(contact?.answers[0]?.discoveryHash).toBe(singleTag(published, "hash"));
 });
 
 test("phone lookups need a verified phone number", async () => {
   const directory = await node.directoryClient();
   const [owner, key] = [newKey(), newKey()];
-  const [nostrOnly] = await directory.verifyNostr(owner, [key]);
-  if (!nostrOnly) throw new Error("no attestation");
+  const nostrOnly = await directory.verifyNostr(owner, key.pubkey);
   expect(await codeOf(directory.evaluate(payload(1), nostrOnly, key))).toBe("invalid_attestation");
 });
 
@@ -136,34 +94,43 @@ test("only its own attestations count", async () => {
   for (const event of foreign) expect(await codeOf(evaluate(event))).toBe("invalid_attestation");
 });
 
-test("renewal is refused past the maximum age even if the attestation is still valid", async () => {
-  const key = newKey();
-  const phone = newPhone();
-  const directory = await node.directoryClient();
-  const real = await attestPhone(directory, phone, key);
-  const old = forgeAttestation(deriveIdentity(node.config.seed), key.pubkey, {
-    hash: singleTag(real, "hash") ?? "",
-    verified_at: String(node.now() - 63072000),
-  });
-  expect(await codeOf(directory.renew(phone, old, key))).toBe("renewal_refused");
+test("who gets a number takes over its lookups and renewals from the former holder", async () => {
+  const { directory, key, phone, attestation } = await verifiedUser();
+  await directory.evaluate(payload(5), attestation, key);
+  const next = newKey();
+  try {
+    node.timeShift = DAY;
+    const claim = { identifier: phone, key: next.pubkey };
+    const answered = await sendSigned(node, "verify", claim, next);
+    const { session } = (await answered.json()) as SessionResponse;
+    const newer = await directory.confirm(session, FAKE_CODE, next.pubkey);
+    node.cleanUp();
+    await node.restart();
+
+    const refused = await send({ ...payload(1), attestation }, key);
+    expect([refused.status, await errorOf(refused)]).toEqual([403, "invalid_attestation"]);
+    const renewal = await sendSigned(node, "renew", { identifier: phone, attestation }, key);
+    expect(await errorOf(renewal)).toBe("invalid_attestation");
+    // The same number has one quota, so verifying again does not fill it up at once.
+    const answer = await send({ ...payload(1), attestation: newer }, next);
+    expect((await answer.json()) as EvaluateResponse).toMatchObject({ remaining: 994 });
+  } finally {
+    node.timeShift = 0;
+  }
 });
 
-test("authorization is bound to the key, the payload and one use", async () => {
+test("a signature is good for one request, one key and one use", async () => {
   const { directory, key, attestation } = await verifiedUser();
-  const body = payload(2);
-  const auth = await authFor(body, key);
-  expect(await errorOf(await send({ ...payload(2), attestation, auth }))).toBe("invalid_challenge");
-  expect(
-    await errorOf(await send({ ...body, scheme: "nostr", attestation, auth })),
-  ).toBe("invalid_challenge");
-  expect(await codeOf(directory.evaluate(body, attestation, newKey()))).toBe("invalid_challenge");
+  const body = { ...payload(2), attestation };
+  const Authorization = await authorizationFor(node, "evaluate", body, key);
+  const sendAgain = (text: object) => postTo(node, "evaluate", text, { Authorization });
+  expect(await errorOf(await sendAgain({ ...payload(2), attestation }))).toBe("unauthorized");
+  expect(await codeOf(directory.evaluate(payload(2), attestation, newKey()))).toBe("unauthorized");
 
-  const statuses = await Promise.all(
-    [1, 2, 3].map(async () => (await send({ ...body, attestation, auth })).status),
-  );
-  expect(statuses.toSorted()).toEqual([200, 400, 400]);
+  const statuses = await Promise.all([1, 2, 3].map(async () => (await sendAgain(body)).status));
+  expect(statuses.toSorted()).toEqual([200, 401, 401]);
   await node.restart();
-  expect(await errorOf(await send({ ...body, attestation, auth }))).toBe("invalid_challenge");
+  expect(await errorOf(await sendAgain(body))).toBe("invalid_challenge");
   const { remaining } = await directory.evaluate(payload(1), attestation, key);
   expect(remaining).toBe(997);
 });
@@ -172,7 +139,7 @@ test("malformed batches are refused", async () => {
   const { directory, key, attestation } = await verifiedUser();
   const good = payload(1);
   const evaluate = (change: Record<string, unknown>) =>
-    codeOf(directory.evaluate({ ...good, ...change } as EvaluatePayload, attestation, key));
+    codeOf(directory.evaluate({ ...good, ...change } as Batch, attestation, key));
   const refused = [
     { blinded: [] },
     { blinded: payload(101).blinded },
@@ -181,9 +148,6 @@ test("malformed batches are refused", async () => {
     { blinded: [toBase64(new Uint8Array(32))] },
     { blinded: [toBase64(new Uint8Array(32).fill(255))] },
     { blinded: [`${good.blinded[0]}\n`] },
-    { purposes: [] },
-    { purposes: ["discovery", "discovery"] },
-    { purposes: ["other"] },
     { scheme: "mailto" },
   ];
   for (const change of refused) expect(await evaluate(change)).toBe("invalid_request");
@@ -219,7 +183,7 @@ test("many people looking up contacts at the same moment all get an answer", asy
 test("repeating a batch within an hour is free, a refused batch costs nothing", async () => {
   const { directory, key, attestation } = await verifiedUser();
   const batch = payload(5);
-  const remaining = async (body: EvaluatePayload) =>
+  const remaining = async (body: Batch) =>
     (await directory.evaluate(body, attestation, key)).remaining;
   const invalid = toBase64(new Uint8Array(32).fill(255));
   const broken = { ...batch, blinded: [...batch.blinded, invalid] };
@@ -238,7 +202,7 @@ test("repeating a batch within an hour is free, a refused batch costs nothing", 
   try {
     node.timeShift = HOUR;
     node.cleanUp();
-    const answer = await send({ ...batch, attestation, auth: await authFor(batch, key) });
+    const answer = await send({ ...batch, attestation }, key);
     expect((await answer.json()) as EvaluateResponse).toMatchObject({ remaining: 980 });
   } finally {
     node.timeShift = 0;

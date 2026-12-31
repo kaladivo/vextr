@@ -11,8 +11,9 @@ export const KIND = {
   control: 1598,
   attestation: 1599,
   auth: 22242,
-  directoryLogin: 22299,
   remoteSigning: 24133,
+  /** NIP-98. */
+  httpAuth: 27235,
   offer: 30402,
   discovery: 31599,
 } as const;

@@ -18,7 +18,8 @@ test.each<[string, Environment]>([
   ["PRELUDE_API_TOKEN", { OTP_PROVIDER: "prelude" }],
   ["OTP_PROVIDER=prelude", { OTP_PROVIDER: "", PRELUDE_API_TOKEN: "sk_test" }],
   ["NODE_ENV=production", { NODE_ENV: "production" }],
-  ["SMS_COUNTRIES", { SMS_COUNTRIES: "420" }],
+  ["SMS_COUNTRIES can only hold +420, +421", { SMS_COUNTRIES: "+420,+49" }],
+  ["NPUBS_PER_IP_DAY", { NPUBS_PER_IP_DAY: "0" }],
   ["SMS_PER_DAY", { SMS_PER_DAY: "many" }],
 ])("bad config is refused: %s", (message, env) => {
   expect(() => createVerifier(env)).toThrow(message);

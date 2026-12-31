@@ -3,7 +3,7 @@ import { ApiError, invalidRequest } from "@vextr/server-kit";
 
 /** Streams a body to disk and returns its hash. The caller removes the file in every case. */
 export async function receiveUpload(
-  body: ReadableStream<Uint8Array> | null,
+  body: AsyncIterable<Uint8Array>,
   size: number,
   path: string,
 ): Promise<string> {
@@ -11,7 +11,7 @@ export async function receiveUpload(
   const file = await open(path, "wx", 0o600);
   let received = 0;
   try {
-    for await (const chunk of body ?? []) {
+    for await (const chunk of body) {
       received += chunk.length;
       if (received > size) throw new ApiError(413, "too_large", "Body exceeds Content-Length");
       hasher.update(chunk);

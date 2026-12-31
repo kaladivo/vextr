@@ -21,13 +21,23 @@ export interface SmsConfig {
 export interface VerifierConfig extends LookupConfig {
   /** Without it phone numbers cannot be verified, only nostr identifiers. */
   sms: SmsConfig | undefined;
+  /** npubs that one IP may verify for the first time in 24 hours. Each comes with its own lookups. */
+  npubsPerIpDay: number;
 }
 
-const COUNTRY = /^\+[1-9]\d{0,2}$/;
+/**
+ * Digits after the calling code. Without the exact format, +420 0601... could reach the same phone as
+ * +420 601... and get its own limits and its own attestation. So a new country needs an entry here.
+ */
+export const NATIONAL_NUMBERS: Record<string, RegExp> = {
+  "+420": /^[1-9]\d{8}$/,
+  "+421": /^[1-9]\d{8}$/,
+};
 
 export const loadConfig = (env: Environment): VerifierConfig => ({
   ...readLookupConfig(env),
   sms: smsConfig(env),
+  npubsPerIpDay: integer(env, "NPUBS_PER_IP_DAY", 20),
 });
 
 function smsConfig(env: Environment): SmsConfig | undefined {
@@ -37,9 +47,10 @@ function smsConfig(env: Environment): SmsConfig | undefined {
     return undefined;
   }
   const countries = list(env, "SMS_COUNTRIES", "+420,+421");
-  const invalid = countries.find((country) => !COUNTRY.test(country));
-  if (invalid !== undefined || countries.length === 0)
-    throw new ConfigError("SMS_COUNTRIES must be calling codes such as +420,+421");
+  if (countries.length === 0 || countries.some((country) => !(country in NATIONAL_NUMBERS)))
+    throw new ConfigError(
+      `SMS_COUNTRIES can only hold ${Object.keys(NATIONAL_NUMBERS).join(", ")}, see NATIONAL_NUMBERS`,
+    );
   return {
     provider: smsProvider(env),
     countries,

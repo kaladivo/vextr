@@ -27,21 +27,3 @@ A directory needs the `pubkey` of a verifier for `ACCEPTS`. It is in `https://<v
 Contact circles need two directories, so that neither operator can compute them alone. That only helps when two different people run them. For a demonstration, `vextr-directory@1` and `vextr-directory@2` run side by side, each with its own seed, domain and port.
 
 `systemctl show 'vextr-*' -p Id -p MemoryCurrent -p MemoryPeak` shows whether the memory limits fit.
-
-## Coming from vextr-node
-
-| Before | After | |
-|---|---|---|
-| `vextr-node` | `vextr-verifier` | Same domain, port and seed. Its identity, attestations and discovery hashes stay valid. Its circle key is no longer used |
-| `vextr-node2` | `vextr-directory@2` | Same domain, port and seed |
-| | `vextr-directory@1` | New domain, port and seed. All contact circles change with it, so everybody looks up their contacts once more. Nobody needs a new code |
-| `vextr-media` | `vextr-media` | Keeps its domain, port, seed and photos |
-
-1. Copy `node.seed` to `verifier.seed` and `node2.seed` to `directory-2.seed`. Make a new `directory-1.seed`.
-2. Write `verifier.env`, `directory-1.env` and `directory-2.env` from the examples. `DIRECTORY_DOMAIN` is now `DOMAIN`, `ATTESTS` is gone, and `PORT` moved from the unit to the settings.
-3. In both directory files, set `NEW_NUMBERS_PER_DAY` above the number of existing users. The directories start without known numbers, so everybody counts as new.
-4. In `media.env`, add `DOMAIN` and `PORT=3002`. Keep `MEDIA_DOMAIN` until the update has worked, because the old version needs it if the script goes back.
-5. Update the Caddyfile and restart Caddy.
-6. Run `systemctl stop vextr-node vextr-node2`, then deploy all four services. If something fails, stop the new ones and start the old ones again.
-7. When everything works, run `systemctl disable vextr-node vextr-node2` and delete their units, their folders in `/opt` and `/var/lib/private`, their seeds and settings, and `MEDIA_DOMAIN`.
-8. After a few days, remove `NEW_NUMBERS_PER_DAY` and restart the directories.

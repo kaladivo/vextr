@@ -8,3 +8,5 @@ export const HOUR = 3600;
 export const DAY = 86400;
 export const WEEK = 7 * DAY;
 export const YEAR = 365 * DAY;
+
+export const startOfDay = (time: number): number => time - (time % DAY);

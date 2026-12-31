@@ -5,7 +5,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: ErrorCode,
     message: string,
-    readonly options: { retryAfter?: number; allow?: string; remaining?: number } = {},
+    readonly options: { retryAfter?: number; allow?: string; remaining?: number; time?: number } = {},
   ) {
     super(message);
   }
@@ -18,10 +18,12 @@ export const rateLimited = (message: string, retryAfter: number): ApiError =>
   new ApiError(429, "rate_limited", message, { retryAfter });
 
 export function errorResponse(error: ApiError): Response {
-  const { retryAfter, allow, remaining } = error.options;
+  const { retryAfter, allow, remaining, time } = error.options;
   const headers = new Headers({ "X-Reason": error.message });
   if (retryAfter !== undefined) headers.set("Retry-After", String(Math.max(1, retryAfter)));
   if (allow !== undefined) headers.set("Allow", allow);
-  const body: ErrorBody = { error: error.code, message: error.message, remaining };
+  // Otherwise the rest of the body could go on arriving.
+  if (error.status === 408) headers.set("Connection", "close");
+  const body: ErrorBody = { error: error.code, message: error.message, remaining, time };
   return Response.json(body, { status: error.status, headers });
 }

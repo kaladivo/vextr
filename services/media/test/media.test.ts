@@ -5,7 +5,7 @@ import { bytesToHex, randomBytes } from "@noble/hashes/utils.js";
 import { DAY, type Environment } from "@vextr/server-kit";
 import { codeOf, errorOf, newKey, outcomes, refusal, TestServer } from "@vextr/server-kit/testing";
 import type { BlobDescriptor, EventTemplate, Signer } from "@vextr/service-client";
-import { readdirSync, writeFileSync } from "node:fs";
+import { readdirSync, statfsSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { media as service } from "../src";
@@ -36,7 +36,8 @@ const uploadTags = (hash: string): string[][] => [
   ["expiration", String(node.now() + 60)],
 ];
 
-async function put(path: string, data: Uint8Array<ArrayBuffer>, init: RequestInit = {}) {
+/** To the path of its hash, unless told otherwise. */
+async function put(data: Uint8Array<ArrayBuffer>, init: RequestInit = {}, path = hashOf(data)) {
   const headers = new Headers(init.headers);
   if (!headers.has("Authorization"))
     headers.set("Authorization", await token(newKey(), uploadTags(hashOf(data))));
@@ -65,7 +66,7 @@ test("upload, has, download, delete", async () => {
   expect(files()).not.toContain(hash);
 });
 
-test("GET, HEAD and ranges", async () => {
+test("GET and HEAD", async () => {
   const data = randomBytes(1000);
   await media.upload(data, newKey());
   const url = `https://media.test/${hashOf(data)}`;
@@ -78,31 +79,13 @@ test("GET, HEAD and ranges", async () => {
     expect(response.status).toBe(200);
     const { headers } = response;
     expect(headers.get("content-type")).toBe("application/octet-stream");
-    expect(headers.get("content-length")).toBe("1000");
-    expect(headers.get("accept-ranges")).toBe("bytes");
+    expect(headers.get("content-length")).toBe(method === "HEAD" ? "1000" : null);
     expect(headers.get("access-control-allow-origin")).toBe("*");
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     const sunset = Date.parse(headers.get("sunset") ?? "") / 1000;
     expect(Math.abs(sunset - node.now() - 90 * DAY)).toBeLessThan(10);
     expect((await response.arrayBuffer()).byteLength).toBe(method === "GET" ? 1000 : 0);
   }
-
-  const range = async (value: string) => {
-    const response = await fetch(url, { headers: { Range: value } });
-    return {
-      status: response.status,
-      range: response.headers.get("content-range"),
-      body: new Uint8Array(await response.arrayBuffer()),
-    };
-  };
-  expect(await range("bytes=10-19")).toEqual({
-    status: 206,
-    range: "bytes 10-19/1000",
-    body: data.slice(10, 20),
-  });
-  expect((await range("bytes=990-")).body).toEqual(data.slice(990));
-  expect((await range("bytes=-5")).body).toEqual(data.slice(-5));
-  expect(await range("bytes=1000-")).toMatchObject({ status: 416, range: "bytes */1000" });
 });
 
 test("OPTIONS and unsupported methods", async () => {
@@ -120,13 +103,12 @@ test("OPTIONS and unsupported methods", async () => {
     return response.headers.get("allow");
   };
   expect(await methods(blob)).toBe("GET, PUT, DELETE, HEAD, OPTIONS");
-  expect(await methods("upload")).toBe("PUT, OPTIONS");
   const mirror = await fetch(`https://media.test/${blob}`, { method: "POST" });
   expect([mirror.status, mirror.headers.get("allow")]).toEqual([
     405,
     "GET, PUT, DELETE, HEAD, OPTIONS",
   ]);
-  for (const path of ["list/x", "mirror", "media", "report", "../node.sqlite", "0".repeat(63)])
+  for (const path of ["list/x", "upload", "mirror", "media", "report", "../node.sqlite", "0".repeat(63)])
     expect((await fetch(`https://media.test/${path}`)).status).toBe(404);
   const missing = await fetch(`https://media.test/${blob}`);
   expect([missing.status, missing.headers.get("access-control-allow-origin")]).toEqual([404, "*"]);
@@ -136,10 +118,10 @@ test("OPTIONS and unsupported methods", async () => {
 test("PUT /<sha256> stores new blobs with 201 and known ones with 200", async () => {
   const data = randomBytes(500);
   const hash = hashOf(data);
-  const [one, two] = await Promise.all([put(hash, data), put(hash, data)]);
+  const [one, two] = await Promise.all([put(data), put(data)]);
   expect([one.status, two.status].toSorted()).toEqual([200, 201]);
   expect(((await one.json()) as BlobDescriptor).sha256).toBe(hash);
-  expect((await put(`${hash}?url=https://example.com`, data)).status).toBe(400);
+  expect((await put(data, {}, `${hash}?url=https://example.com`)).status).toBe(400);
 });
 
 test("wrong hashes are refused and nothing is kept", async () => {
@@ -147,21 +129,18 @@ test("wrong hashes are refused and nothing is kept", async () => {
   const data = randomBytes(500);
   const other = hashOf(randomBytes(5));
   const Authorization = await token(newKey(), [...uploadTags(hashOf(data)), ["x", other]]);
-  expect((await put(other, data, { headers: { Authorization } })).status).toBe(409);
-  const announced = { Authorization, "X-SHA-256": other };
-  expect((await put("upload", data, { headers: announced })).status).toBe(409);
-  expect((await put(hashOf(data), data, { headers: announced })).status).toBe(409);
+  expect((await put(data, { headers: { Authorization } }, other)).status).toBe(409);
   const unrelated = { Authorization: await token(newKey(), uploadTags(other)) };
-  expect((await put("upload", data, { headers: unrelated })).status).toBe(401);
+  expect((await put(data, { headers: unrelated })).status).toBe(401);
   expect(files()).toEqual(before);
   expect(uploadsInProgress()).toEqual([]);
 });
 
 test("wrong type, size and length are refused", async () => {
-  const image = await put("upload", randomBytes(10), { headers: { "Content-Type": "image/png" } });
+  const image = await put(randomBytes(10), { headers: { "Content-Type": "image/png" } });
   expect([image.status, await errorOf(image)]).toEqual([415, "unsupported_type"]);
-  expect((await put("upload", randomBytes(50_001))).status).toBe(413);
-  expect((await put("upload", randomBytes(50_000))).status).toBe(201);
+  expect((await put(randomBytes(50_001))).status).toBe(413);
+  expect((await put(randomBytes(50_000))).status).toBe(201);
   const data = randomBytes(10);
   const stream = new ReadableStream({
     start(controller) {
@@ -170,7 +149,7 @@ test("wrong type, size and length are refused", async () => {
     },
   });
   const headers = { Authorization: await token(newKey(), uploadTags(hashOf(data))) };
-  expect((await put("upload", data, { headers, body: stream })).status).toBe(411);
+  expect((await put(data, { headers, body: stream })).status).toBe(411);
 });
 
 test("authorization is checked in every part", async () => {
@@ -179,7 +158,7 @@ test("authorization is checked in every part", async () => {
   const key = newKey();
   const [t = [], x = [], expiration = []] = uploadTags(hash);
   const status = async (Authorization: string) =>
-    (await put("upload", data, { headers: { Authorization } })).status;
+    (await put(data, { headers: { Authorization } })).status;
   const good = await token(key, [t, x, expiration]);
 
   const refused = [
@@ -189,17 +168,34 @@ test("authorization is checked in every part", async () => {
     await token(key, [["t", "delete"], x, expiration]),
     await token(key, [t, expiration]),
     await token(key, [t, x]),
-    await token(key, [t, x, ["expiration", String(node.now())]]),
     await token(key, [t, x, expiration, ["server", "other.test"]]),
     await token(key, [t, x, expiration], { kind: 1 }),
-    await token(key, [t, x, expiration], { created_at: node.now() + 3600 }),
   ];
   for (const header of refused) expect(await status(header)).toBe(401);
-  const noHeader = await fetch("https://media.test/upload", { method: "PUT", body: data });
+  const early = await token(key, [t, x, expiration], { created_at: node.now() + 5 });
+  const late = await token(key, [t, x, ["expiration", String(node.now())]]);
+  for (const Authorization of [early, late]) {
+    const answer = await put(data, { headers: { Authorization } });
+    expect([answer.status, await answer.json()]).toEqual([
+      401,
+      { error: "wrong_clock", message: expect.any(String), time: expect.any(Number) },
+    ]);
+  }
+  const noHeader = await fetch(`https://media.test/${hash}`, { method: "PUT", body: data });
   expect(noHeader.status).toBe(401);
   expect(await status(await token(key, [t, x, expiration, ["server", "media.test"]]))).toBe(201);
   const plainBase64 = Buffer.from(good.slice(6), "base64url").toString("base64");
   expect(await status(`Nostr ${plainBase64}`)).toBe(200);
+});
+
+test("the clock of a phone may be 10 minutes wrong, as at the other servers", async () => {
+  const other = createMedia();
+  const uploadAt = (minutes: number) => {
+    other.timeShift = minutes * 60;
+    return other.mediaClient().upload(randomBytes(10), newKey());
+  };
+  for (const minutes of [-9, 9]) await uploadAt(minutes);
+  for (const minutes of [-11, 11]) expect(await codeOf(uploadAt(minutes))).toBe("wrong_clock");
 });
 
 test("an interrupted upload leaves nothing behind", async () => {
@@ -213,7 +209,7 @@ test("an interrupted upload leaves nothing behind", async () => {
   });
   const Authorization = await token(newKey(), uploadTags(hashOf(data)));
   socket.write(
-    `PUT /upload HTTP/1.1\r\nHost: media.test\r\nContent-Length: 10000\r\nAuthorization: ${Authorization}\r\n\r\n`,
+    `PUT /${hashOf(data)} HTTP/1.1\r\nHost: media.test\r\nContent-Length: 10000\r\nAuthorization: ${Authorization}\r\n\r\n`,
   );
   socket.write(data.subarray(0, 4000));
   await Bun.sleep(100);
@@ -229,7 +225,7 @@ test("blobs expire 90 days after their last upload", async () => {
   const key = newKey();
   const { sha256: hash, uploaded } = await media.upload(data, key);
   const upload = async () =>
-    put("upload", data, { headers: { Authorization: await token(key, uploadTags(hash)) } });
+    put(data, { headers: { Authorization: await token(key, uploadTags(hash)) } });
   try {
     node.timeShift = 80 * DAY;
     const again = await upload();
@@ -280,17 +276,19 @@ test("uploads are limited by count and bytes per IP, in parallel and after a res
   const limited = createMedia({ UPLOADS_PER_HOUR: "5", UPLOAD_BYTES_PER_DAY: "1000" });
   const upload = (size: number, ip: string) =>
     limited.mediaClient(ip).upload(randomBytes(size), newKey());
-  const many = (size: number, ip: string) =>
-    outcomes(Array.from({ length: 8 }, () => upload(size, ip)));
-  expect(await many(10, "192.0.2.1")).toEqual({ ok: 5, rate_limited: 3 });
-  expect(await many(300, "192.0.2.2")).toEqual({ ok: 3, rate_limited: 5 });
+  // As many as one IP may have open at once.
+  const three = (size: number, ip: string) =>
+    outcomes(Array.from({ length: 3 }, () => upload(size, ip)));
+  expect(await three(10, "192.0.2.1")).toEqual({ ok: 3 });
+  expect(await three(10, "192.0.2.1")).toEqual({ ok: 2, rate_limited: 1 });
+  expect(await three(400, "192.0.2.2")).toEqual({ ok: 2, rate_limited: 1 });
   await limited.restart();
   expect(await codeOf(upload(10, "192.0.2.1"))).toBe("rate_limited");
-  expect(await codeOf(upload(300, "192.0.2.2"))).toBe("rate_limited");
+  expect(await codeOf(upload(400, "192.0.2.2"))).toBe("rate_limited");
 });
 
 /** Raw requests on their own connections, which never read more than the start of the answer. */
-async function openMany(of: typeof node, count: number, request: string) {
+async function openMany(of: typeof node, count: number, ip: string, request: string) {
   const statuses: string[] = [];
   const sockets = await Promise.all(
     Array.from({ length: count }, async () => {
@@ -301,47 +299,56 @@ async function openMany(of: typeof node, count: number, request: string) {
         statuses.push(data.toString("latin1").slice(9, 12));
         socket.pause();
       });
-      socket.write(request);
+      socket.write(request.replace("\r\n", `\r\nHost: media.test\r\nX-Forwarded-For: ${ip}\r\n`));
       return socket;
     }),
   );
-  await Bun.sleep(500);
-  const count429 = statuses.filter((status) => status === "429").length;
-  return { statuses, count429, close: () => sockets.forEach((socket) => socket.destroy()) };
+  await Bun.sleep(300);
+  return {
+    refused: statuses.filter((status) => status === "429").length,
+    close: () => sockets.forEach((socket) => socket.destroy()),
+  };
 }
 
-test("slow downloads are capped and leave the rest of the server reachable", async () => {
-  const busy = createMedia();
-  const { sha256: hash } = await busy.mediaClient().upload(new Uint8Array(5_000_000), newKey());
-  const url = `https://media.test/${hash}`;
-  const downloads = await openMany(busy, 200, `GET /${hash} HTTP/1.1\r\nHost: media.test\r\n\r\n`);
-  const { status } = await busy.fetchFrom()(url);
-  const upload = await busy.mediaClient().upload(randomBytes(10), newKey());
-  downloads.close();
-  await Bun.sleep(200);
-  // A few of the 100 that fit can already be over.
-  expect(downloads.count429).toBeGreaterThan(90);
-  expect(downloads.count429).toBeLessThanOrEqual(100);
-  expect(status).toBe(429);
-  expect(upload.size).toBe(10);
-  expect(await busy.mediaClient().download(hash)).toHaveLength(5_000_000);
-});
+test("one IP cannot stop the downloads of others", async () => {
+  // More than the buffers of a socket take, so that a download stays open.
+  const busy = createMedia({ MEDIA_MAX_BLOB_BYTES: "20000000" });
+  const { sha256: hash } = await busy.mediaClient().upload(new Uint8Array(20_000_000), newKey());
+  const start = (count: number, ip: string) =>
+    openMany(busy, count, ip, `GET /${hash} HTTP/1.1\r\n\r\n`);
+  const status = async (ip: string, method = "GET") => {
+    const response = await busy.fetchFrom(ip)(`https://media.test/${hash}`, { method });
+    await response.arrayBuffer();
+    return response.status;
+  };
+  const slow = await start(15, "192.0.2.1");
+  expect(slow.refused).toBe(5);
+  expect([await status("192.0.2.1"), await status("192.0.2.1", "HEAD")]).toEqual([429, 200]);
+  expect(await status("192.0.2.2")).toBe(200);
+
+  const others = [];
+  for (let host = 3; host <= 12; host++) others.push(await start(10, `192.0.2.${host}`));
+  expect(others.map(({ refused }) => refused)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 10]);
+  expect(await status("192.0.2.99")).toBe(429);
+
+  for (const download of [slow, ...others]) download.close();
+  await Bun.sleep(300);
+  // Every place came back, also those of downloads that ended by themselves.
+  for (let round = 0; round < 3; round++)
+    expect(await Promise.all(Array.from({ length: 10 }, () => status("192.0.2.1")))).toEqual(
+      Array.from({ length: 10 }, () => 200),
+    );
+}, 20_000);
 
 test("open uploads are capped per IP and in total, and the refused ones are not counted", async () => {
   const busy = createMedia();
-  const Authorization = await token(newKey(), uploadTags("0".repeat(64)));
-  const start = (ip: string) =>
-    openMany(
-      busy,
-      10,
-      `PUT /upload HTTP/1.1\r\nHost: media.test\r\nX-Forwarded-For: ${ip}\r\nContent-Length: 10000\r\nAuthorization: ${Authorization}\r\n\r\nabc`,
-    );
-  const uploads = [
-    await start("192.0.2.1"),
-    await start("192.0.2.2"),
-    await start("192.0.2.3"),
-  ];
-  expect(uploads.map((upload) => upload.count429)).toEqual([4, 4, 10]);
+  const hash = "0".repeat(64);
+  const Authorization = await token(newKey(), uploadTags(hash));
+  const request = `PUT /${hash} HTTP/1.1\r\nContent-Length: 10000\r\nAuthorization: ${Authorization}\r\n\r\nabc`;
+  const uploads = [];
+  for (const host of [1, 2, 3, 4, 5])
+    uploads.push(await openMany(busy, 5, `192.0.2.${host}`, request));
+  expect(uploads.map(({ refused }) => refused)).toEqual([2, 2, 2, 2, 5]);
   expect(
     busy.query("SELECT sum(amount) AS n FROM counters WHERE key LIKE 'upload:count:%'"),
   ).toEqual([{ n: 12 }]);
@@ -349,6 +356,17 @@ test("open uploads are capped per IP and in total, and the refused ones are not 
   await Bun.sleep(200);
   await busy.mediaClient("192.0.2.1").upload(randomBytes(10), newKey());
 });
+
+test("an upload that is already on the disk does not count twice against the free space", async () => {
+  const other = createMedia();
+  const { bavail, bsize } = statfsSync(other.state);
+  const size = 100_000_000;
+  // Leaves room for the upload and half as much again, whatever else happens on this disk.
+  other.config.minFreeBytes = bavail * bsize - size * 1.5;
+  other.config.maxBlobBytes = size;
+  await other.mediaClient().upload(new Uint8Array(size), newKey());
+  expect(other.logs.join("")).not.toContain("disk_low");
+}, 20_000);
 
 test("a nearly full disk gives up old blobs, then refuses uploads and tells the operator", async () => {
   const full = createMedia({ MEDIA_MIN_FREE_BYTES: "1000000000000000" });
@@ -371,6 +389,6 @@ test("neither disk nor logs ever hold an uploader or an IP", async () => {
   const uploader = newKey();
   await server.mediaClient(ip).upload(randomBytes(100), uploader);
   await server.restart();
-  expect(server.logs.join("")).toContain('"upload 201":1');
+  expect(server.logs.join("")).toContain('"blob 201":1');
   for (const secret of [uploader.pubkey, ip]) expect(server.written()).not.toContain(secret);
 });

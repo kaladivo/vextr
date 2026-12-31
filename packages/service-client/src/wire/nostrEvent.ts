@@ -1,6 +1,7 @@
 import { schnorr } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils.js";
+import { toBase64 } from "./encoding";
 
 export interface EventTemplate {
   kind: number;
@@ -47,6 +48,10 @@ export function hasValidSignature(event: NostrEvent): boolean {
     return false;
   }
 }
+
+/** The value of the `Authorization` header in NIP-98. */
+export const authorizationHeader = (event: NostrEvent): string =>
+  `Nostr ${toBase64(utf8ToBytes(JSON.stringify(event)))}`;
 
 /** Checks the shape only, not the signature. */
 export function isNostrEvent(value: unknown): value is NostrEvent {

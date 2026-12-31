@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { hexToBytes } from "@noble/hashes/utils.js";
-import type { RecommendedRelays } from "@vextr/service-client/wire";
 
 /** What every service needs. */
 export interface ServerConfig {
@@ -14,7 +13,6 @@ export interface ServerConfig {
 
 /** What every service that answers blind lookups needs. */
 export interface LookupConfig extends ServerConfig {
-  relays: RecommendedRelays;
   lookupQuota: number;
   lookupsPerWeek: number;
   concurrentBatches: number;
@@ -44,10 +42,6 @@ export function readServerConfig(env: Environment): ServerConfig {
 
 export const readLookupConfig = (env: Environment): LookupConfig => ({
   ...readServerConfig(env),
-  relays: {
-    discovery: relays(env, "DISCOVERY_RELAYS"),
-    offers: relays(env, "OFFER_RELAYS"),
-  },
   lookupQuota: integer(env, "LOOKUP_QUOTA", 1000),
   lookupsPerWeek: integer(env, "LOOKUPS_PER_WEEK", 250),
   concurrentBatches: integer(env, "CONCURRENT_BATCHES", 2),
@@ -73,13 +67,6 @@ export const list = (env: Environment, name: string, fallback = ""): string[] =>
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry !== "");
-
-function relays(env: Environment, name: string): string[] {
-  const urls = list(env, name);
-  if (urls.some((url) => !/^wss?:\/\/\S+$/.test(url)))
-    throw new ConfigError(`${name} must be a comma list of wss:// URLs`);
-  return urls;
-}
 
 function readSeed(path: string): Uint8Array {
   let text: string;

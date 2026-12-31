@@ -47,6 +47,10 @@ test("slots are capped in total and per client, and given back", async () => {
   await expect(slots.run("z", job("5"))).rejects.toMatchObject({ status: 429 });
   finish("1");
   await first;
+  const release = slots.take("z");
+  await expect(slots.run("x", job("6"))).rejects.toMatchObject({ status: 429 });
+  release();
+  release();
   void slots.run("z", job("6"));
   await expect(slots.run("x", job("7"))).rejects.toMatchObject({ status: 429 });
 });
