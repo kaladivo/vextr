@@ -1773,6 +1773,25 @@ export const cs: Copy = {
         changeConfirmButton: "Použít změny",
       },
     },
+    install: {
+      homeScreen: "Přidat na plochu",
+      dock: "Přidat do Docku",
+      computer: "Nainstalovat do počítače",
+      introTitle: "Otevírej Vextr jako každou jinou aplikaci",
+      ownStorage:
+        "Aplikace má vlastní úložiště a\u00a0začíná prázdná. Tvůj účet do ní přenese obnovovací klíč.",
+      sameStorage: "Tvůj účet a\u00a0všechno v\u00a0něm tam bude taky.",
+      saveKey: "Ulož si obnovovací klíč.",
+      share: "V\u00a0prohlížeči klepni na Sdílet. Může to být v\u00a0nabídce se třemi tečkami.",
+      addToHomeScreen: "Vyber Přidat na plochu. Možná je až pod Zobrazit více.",
+      addToDock: "V\u00a0nabídce prohlížeče Soubor vyber Přidat do Docku.",
+      menu: "Otevři nabídku prohlížeče a\u00a0vyber Přidat na plochu nebo Nainstalovat.",
+      restore: "Otevři novou aplikaci, vyber \"Už mám účet\" a\u00a0zadej obnovovací klíč.",
+      why: "Tenhle prohlížeč může smazat data stránky, kterou týden nepoužiješ. U\u00a0nainstalované aplikace to nedělá.",
+      startsEmpty: "Používáš už Vextr v\u00a0prohlížeči? Vyber \"Už mám účet\" a\u00a0zadej svůj obnovovací klíč.",
+      openedElsewhere: "Máš Vextr na ploše? Zkopíruj odkaz a\u00a0vlož ho tam při přidání kamaráda.",
+      copyLink: "Kopírovat odkaz",
+    },
     preferences: {
       appearance: "Vzhled",
       system: "Podle systému",
@@ -1895,9 +1914,9 @@ export const cs: Copy = {
       },
     },
     anotherTab: {
-      title: "Vextr je otevřený v jiné kartě",
-      body: "Používej vždy jen jednu kartu, ať se ti data nerozejdou.",
-      action: "Použít tuhle kartu",
+      title: "Vextr je otevřený jinde",
+      body: "Používej vždy jen jednu kartu nebo aplikaci, ať se ti data nerozejdou.",
+      action: "Použít tady",
     },
     temporaryStorage: {
       title: "Dočasné úložiště prohlížeče",

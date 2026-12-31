@@ -11,6 +11,8 @@ const NOTHING: Draft = { replyTo: null, photos: [] };
 /** An answered message and photos wait there until the app closes. The text stays longer. */
 const drafts = new Map<Id, Draft>();
 
+export const hasUnsentPhotos = () => [...drafts.values()].some(({ photos }) => photos.length > 0);
+
 export const useDraft = (chatId: Id) => {
   const text = useUnsent(chatId);
   const [draft, setDraft] = useState(() => drafts.get(chatId) ?? NOTHING);

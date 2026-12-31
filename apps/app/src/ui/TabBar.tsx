@@ -70,8 +70,8 @@ export function Tab({
 export function TabBar({ tabs }: { readonly tabs: readonly Destination[] }) {
   const colours = useColours();
   const { bottom } = useSafeAreaInsets();
-  // The line of iOS needs less room than its inset. The three buttons of Android fill all of it.
-  const free = Platform.OS === "ios" ? bottom - 8 : bottom;
+  // The line of an iPhone needs less room than its inset, also in a browser. The three buttons of Android fill all of it.
+  const free = Platform.OS === "android" ? bottom : bottom - 8;
   return (
     <View
       role="tablist"

@@ -12,6 +12,7 @@ import { IconButton } from "@/ui/IconButton";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
 import { QrCode } from "@/ui/QrCode";
 import { Screen } from "@/ui/Screen";
+import { openApp } from "@/ui/openApp";
 import { useInView } from "@/ui/scroll";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
@@ -105,14 +106,14 @@ function SignerWay({
   const page = isWaiting ? login.page : null;
   const isBusy = login.state === "waiting";
 
-  const openApp = useEffectEvent((url: string) => {
+  const openSigner = useEffectEvent((url: string) => {
     if (!opensApp.current) return;
     opensApp.current = false;
     // Without a signer on this phone the code can be read by another one.
-    Linking.openURL(url).catch(() => setShowsQr(true));
+    openApp(url).catch(() => setShowsQr(true));
   });
   useEffect(() => {
-    if (link !== null) openApp(link);
+    if (link !== null) openSigner(link);
   }, [link]);
 
   const start = (as: "app" | "qr") => {

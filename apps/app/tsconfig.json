@@ -4,6 +4,6 @@
     "types": ["react", "node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "exclude": ["node_modules", "dist", "ios", "android", "test"],
+  "exclude": ["node_modules", "dist", "ios", "android", "test", "scripts/serviceWorker.ts", "src/serviceWorker/worker.ts", "src/serviceWorker/off.ts"],
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

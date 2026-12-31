@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Invite, model, type NamedPerson, useSession } from "@/model";
+import { hasOwnStorage, isInstalled } from "@/shell/install";
 import { useGoBack } from "@/shell/navigation";
 import { ClubArt, Crowd } from "@/ui/art/Crowd";
 import { Button, type ButtonProps } from "@/ui/Button";
@@ -10,6 +11,7 @@ import { BackHeader } from "@/ui/Header";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
 import { Logo } from "@/ui/Logo";
 import { ClubPicture } from "@/ui/Photo";
+import { openApp } from "@/ui/openApp";
 import { Screen } from "@/ui/Screen";
 import { SheetScreen, useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
@@ -18,6 +20,7 @@ import { Tile } from "@/ui/Tile";
 import { usesMouse } from "@/ui/usesMouse";
 import { AfterFriend } from "../parts/AfterFriend";
 import { inviteRoute, openedInvite } from "../parts/openedInvite";
+import { useShare } from "../parts/share";
 import { useWithAccount } from "../parts/useWithAccount";
 import { useFriendStatus } from "./friendWords";
 import { NewFriendFields } from "./NewFriendFields";
@@ -100,16 +103,21 @@ function RestoreFirst({ link }: { readonly link: string }) {
 }
 
 /** A link opens the browser, also on a phone that has the app and the account in it. */
-function OpenInApp({ link }: { readonly link: string }) {
+function OpenInApp({ invite: { link, appLink } }: { readonly invite: { readonly link: string; readonly appLink: string } }) {
   const { t } = useI18n();
+  const { copied, copy } = useShare();
   const hasAccount = useSession().state === "ready";
-  if (Platform.OS !== "web" || usesMouse || hasAccount) return null;
+  if (Platform.OS !== "web" || usesMouse || hasAccount || isInstalled) return null;
+  // No link opens an app that was added to the home screen there.
+  const [question, label, act] = hasOwnStorage
+    ? ([t("account.install.openedElsewhere"), t(copied ? "common.actions.copied" : "account.install.copyLink"), () => void copy(link)] as const)
+    : ([t("bringPeople.qr.app.question"), t("bringPeople.qr.app.open"), () => void openApp(appLink)] as const);
   return (
     <View style={styles.app}>
       <Text colour="ink2" style={styles.body}>
-        {t("bringPeople.qr.app.question")}
+        {question}
       </Text>
-      <Button small kind="quiet" label={t("bringPeople.qr.app.open")} onPress={() => location.assign(link)} />
+      <Button small kind="quiet" label={label} onPress={act} />
     </View>
   );
 }
@@ -159,7 +167,7 @@ function ClubInvite({ invite, onClose }: { readonly invite: Club; readonly onClo
           </InfoRow>
         )}
       </Tile>
-      <OpenInApp link={invite.appLink} />
+      <OpenInApp invite={invite} />
       {hasFailed && <ErrorLine>{t("bringPeople.clubConfirm.errors.invalidLink")}</ErrorLine>}
     </InvitePage>
   );
@@ -206,7 +214,7 @@ function FriendInvitePage({ invite, onClose }: { readonly invite: FriendInvite; 
       }
     >
       <NewFriendFields friend={friend} />
-      {!isUseless && <OpenInApp link={invite.appLink} />}
+      {!isUseless && <OpenInApp invite={invite} />}
     </InvitePage>
   );
 }
