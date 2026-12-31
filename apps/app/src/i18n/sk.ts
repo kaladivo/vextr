@@ -126,9 +126,9 @@ export const sk: Copy = {
   start: {
     welcome: {
       title: "Vextr",
-      headline: "Cez niekoho sa tu poznáte",
+      headline: "Bitcoin súkromne,\npodľa tvojich pravidiel.",
       promise:
-        "Obchoduj s bitcoinom, vecami a službami medzi kamarátmi a ľuďmi, ktorých poznajú.",
+        "Kupuj a\u00a0predávaj bitcoin za hotovosť alebo prevod, k\u00a0tomu veci a\u00a0služby s\u00a0ľuďmi, ktorých poznáš.",
       note: "Žiadna registrácia, nepotrebuješ ani telefónne číslo. Vextr si všetko pripraví sám v tvojom zariadení.",
       getStarted: "Začať",
       alreadyUse: "Vextr už používam",

@@ -137,9 +137,9 @@ export const en = {
   start: {
     welcome: {
       title: "Vextr",
-      headline: "Someone you know knows someone",
+      headline: "Trade bitcoin privately.\nOn your own terms.",
       promise:
-        "Trade bitcoin, things, and services with friends and people they know.",
+        "Buy and sell bitcoin for cash or bank transfer, plus things and services, with people you know.",
       note: "No sign-up form, no phone number needed. Your device starts fresh on its own.",
       getStarted: "Get started",
       alreadyUse: "I already use Vextr",
