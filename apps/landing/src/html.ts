@@ -2,11 +2,12 @@ const entities: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", 
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (sign) => entities[sign] ?? sign);
 
-/** One-letter words never end a line, and amounts and standards never break. */
+/** One-letter words never end a line, and amounts, steps and standards never break. */
 const bind = (text: string) =>
   text
     .replace(/(?<=^|[\s(„“])([aikosuvzAIKOSUVZ]) /g, "$1\u00A0")
-    .replace(/(\d) (?=\d{3}|%|€|Kč)/g, "$1\u00A0")
+    .replace(/(\d) (?=\d{3}|%|€|Kč|days|dní)/g, "$1\u00A0")
+    .replace(/(step|kroku) (?=\d)/g, "$1\u00A0")
     .replace(/, (velikost|veľkosť|size) L/g, ", $1\u00A0L")
     .replace(/\b(NIP|BIP|AES|256)-/g, "$1\u2011")
     .replace(/sign-up/g, "sign\u2011up");

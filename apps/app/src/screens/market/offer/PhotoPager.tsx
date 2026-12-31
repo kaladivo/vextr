@@ -46,7 +46,7 @@ export function PhotoPager({
       horizontal
       pagingEnabled
       bounces={photos.length > 1}
-      scrollEnabled={scrolls && photos.length > 1}
+      scrollEnabled={scrolls}
       showsHorizontalScrollIndicator={false}
       scrollEventThrottle={32}
       onScroll={onScroll}

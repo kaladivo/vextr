@@ -18,6 +18,7 @@ export const cast = {
   you: look(0, 0, 0, "buttons", 1, 0, "you"),
   eva: look(4, 5, 0, "buttons", 3, 1),
   friend: look(6, 10, 4, "plain", 1, 0, 0),
+  tom: look(2, 2, 4, "plain", 2, -1),
   someone: look(3, 7, 3, "pocket", 2, 1, 1),
   cyclist: look(7, 3, 3, "plain", 2, -1, 4),
   crop: look(2, 2, 2, "stripes", 2, -1),

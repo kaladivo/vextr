@@ -19,8 +19,9 @@
       },
       "continue": true
     },
-    { "src": "/(cs|sk|network|cs/sit|sk/siet)", "status": 308, "headers": { "Location": "/$1/" } },
-    { "src": "/((?:cs|sk|network|cs/sit|sk/siet)/)?", "dest": "/$1index.html" },
+    { "src": "/delete-account/?", "status": 308, "headers": { "Location": "https://web.vextr.app/delete-account", "X-Robots-Tag": "noindex" } },
+    { "src": "/(cs|sk|network|cs/sit|sk/siet|friends-of-friends|cs/kamaradi-kamaradu|sk/kamarati-kamaratov)", "status": 308, "headers": { "Location": "/$1/" } },
+    { "src": "/((?:cs|sk|network|cs/sit|sk/siet|friends-of-friends|cs/kamaradi-kamaradu|sk/kamarati-kamaratov)/)?", "dest": "/$1index.html" },
     {
       "src": "/assets/.*",
       "headers": { "Cache-Control": "public, max-age=31536000, immutable" },

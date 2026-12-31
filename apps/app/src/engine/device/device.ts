@@ -29,7 +29,7 @@ export type Device = {
     remove(name: string): Promise<void>;
   };
   /** Rejects with `StorageRefused`. */
-  openDatabase(secret: Uint8Array): Promise<Database>;
+  openDatabase(secret: Uint8Array, options?: { readonly memoryOnly: boolean }): Promise<Database>;
   /** False when Vextr is open in another tab. `onLost` runs when another one takes over. */
   claim(options: { readonly takeOver: boolean; readonly onLost: () => void }): Promise<boolean>;
   restart(): void;

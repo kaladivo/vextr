@@ -5,7 +5,7 @@ Three small servers. Each one runs alone, has its own seed and database, and can
 | Service | What it does | What it never has |
 |---|---|---|
 | `services/verifier` | Checks a phone number with one SMS code, or an npub with a signature, and signs an attestation for an app key. Renews attestations. Answers blind discovery lookups | A contact circle key |
-| `services/directory` | Holds one contact circle key and answers blind circle lookups for people attested by a verifier it accepts. Two or more are run by different people, and the app combines their answers | A phone number, an npub, an SMS provider, a way to attest |
+| `services/directory` | Holds one contact circle key and answers blind circle lookups for people attested by a verifier it accepts. The app needs two or more and combines their answers. Different people should run them, which is not yet so for the two defaults | A phone number, an npub, an SMS provider, a way to attest |
 | `services/media` | Blossom server for encrypted photos | A key to open them |
 
 A person confirms their number **once, with one code**. Every directory trusts the attestation that comes out of it.

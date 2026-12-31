@@ -16,7 +16,8 @@ export type Side = keyof Texts["sides"];
 type Kind = "bitcoin" | "item" | "service";
 
 /** The pages that exist in every language. */
-type Place = "front" | "network";
+export const places = ["front", "network", "friends"] as const;
+type Place = (typeof places)[number];
 
 export const each = <T>(items: readonly T[], show: (item: T, index: number) => string) => items.map(show).join("");
 export const money = (text: string) => text.replaceAll(" ", "\u00A0");
@@ -28,7 +29,7 @@ export const heading = (text: string) => `<h2>${withHooks(text)}</h2>`;
 /** The headline breaks after its first sentence or comma. */
 export const headline = (text: string) => withHooks(text.replace(/[^.,]+[.,]\s*/g, "<span>$&</span>"));
 
-export const addressOf = ({ path, network }: Language, place: Place) => (place === "network" ? path + network : path);
+export const addressOf = (language: Language, place: Place) => language.path + (place === "front" ? "" : language[place]);
 
 const languageLinks = (current: Language, place: Place) =>
   each(languages, (language) => {
@@ -77,19 +78,48 @@ export const card = (t: Texts, { who, connection, more, side, kind, details }: O
       : ""
   }</article>`;
 
+// ---------- pictures ----------
+
+type Label = { readonly text: string; readonly x: number; readonly y: number };
+
+type Picture = {
+  readonly art: string;
+  readonly width: number;
+  readonly height: number;
+  /** The paper on the wall. */
+  readonly paper: number;
+  readonly about: string;
+  readonly labels?: readonly Label[];
+  readonly look?: string;
+  readonly behind?: string;
+};
+
+const percent = (part: number, whole: number) => `${((part / whole) * 100).toFixed(1)}%`;
+
+export const picture = ({ art, width, height, paper, about, labels = [], look = "", behind = "" }: Picture) =>
+  `<div class="picture wall paper${paper} ${look}" role="img" aria-label="${about}">${behind}<div class="view"><svg viewBox="0 0 ${width} ${height}">${art}</svg>${each(labels, ({ text, x, y }) => `<span class="name" style="left:${percent(x, width)};top:${percent(y, height)}">${text}</span>`)}</div></div>`;
+
+export const frame = (view: string, title: string, text: string) =>
+  `<div class="frame">${view}<div class="caption"><h3>${title}</h3>${text}</div></div>`;
+
+export const title = (text: string, below = "") =>
+  `<div class="title">${heading(text)}${below && `<p class="quiet">${below}</p>`}</div>`;
+
+// ---------- header and footer ----------
+
 const header = (language: Language, t: Texts, place: Place) => {
   const { path } = language;
   return `<a class="skip" href="#main">${t.nav.skip}</a>
 <header>${logo(language)}<nav class="links" aria-label="${t.nav.main}"><a href="${path}#how">${t.nav.how}</a><a href="${addressOf(language, "network")}"${place === "network" ? ' aria-current="page"' : ""}>${t.nav.network}</a><a href="${path}#privacy">${t.nav.privacy}</a><a href="${path}#open">${t.nav.open}</a><a href="${path}#questions">${t.nav.questions}</a></nav><nav class="languages" aria-label="${t.nav.language}">${languageLinks(language, place)}</nav>${openApp(language, t.nav.openApp, "tiled")}</header>`;
 };
 
-const footer = (language: Language, t: Texts, place: Place) => `<footer>${logo(language)}<div class="languages">${languageLinks(language, place)}</div><p class="quiet">${t.footer.tagline}</p><nav class="project" aria-label="${t.nav.project}"><a href="${addressOf(language, "network")}">${t.footer.network}</a><a href="${source.code}">${t.footer.code}</a><a href="${source.protocol}">${t.footer.protocol}</a><a href="${source.ownServer}">${t.footer.ownServer}</a></nav></footer>`;
+const footer = (language: Language, t: Texts, place: Place) => `<footer>${logo(language)}<div class="languages">${languageLinks(language, place)}</div><p class="quiet">${t.footer.tagline}</p><nav class="project" aria-label="${t.nav.project}"><a href="${addressOf(language, "network")}">${t.footer.network}</a><a href="${addressOf(language, "friends")}">${t.footer.friends}</a><a href="${source.code}">${t.footer.code}</a><a href="${source.protocol}">${t.footer.protocol}</a><a href="${source.ownServer}">${t.footer.ownServer}</a></nav></footer>`;
 
 // ---------- documents ----------
 
 const icons = `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
 
-export const head = ({ style, fonts }: Pick<Assets, "style" | "fonts">) => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+export const head = ({ style, fonts }: Pick<Assets, "style" | "fonts">) => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="dark light"><meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 ${each(fonts, (font) => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`)}<link rel="stylesheet" href="${style}">${icons}`;
 

@@ -1,12 +1,13 @@
 import { impactAsync, ImpactFeedbackStyle } from "expo-haptics";
-import { useEffect } from "react";
-import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, Platform, StyleSheet, View, type ViewInstance } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useI18n } from "@/i18n";
 import type { DraftPhoto } from "@/model";
 import { Icon } from "@/ui/Icon";
+import { noCallout } from "@/ui/noCallout";
 import { Photo } from "@/ui/Photo";
 import { Text } from "@/ui/Text";
 import { radius, useColours } from "@/ui/theme";
@@ -51,12 +52,24 @@ export function PhotoTile({
   const y = useSharedValue(place.y);
   const lift = useSharedValue(0);
   const start = useSharedValue(place);
+  const tile = useRef<ViewInstance>(null);
 
   useEffect(() => {
     if (isDragged) return;
     x.set(withTiming(place.x, MOVE));
     y.set(withTiming(place.y, MOVE));
   }, [isDragged, place.x, place.y, x, y]);
+
+  // The page scrolls under a finger, but not under one that holds a photo.
+  useEffect(() => {
+    const element: unknown = tile.current;
+    if (Platform.OS !== "web" || !(element instanceof HTMLElement)) return;
+    const stay = (event: TouchEvent) => {
+      if (lift.get() > 0) event.preventDefault();
+    };
+    element.addEventListener("touchmove", stay, { passive: false });
+    return () => element.removeEventListener("touchmove", stay);
+  }, [lift]);
 
   const pickUp = () => {
     if (Platform.OS !== "web") void impactAsync(ImpactFeedbackStyle.Medium);
@@ -89,8 +102,9 @@ export function PhotoTile({
 
   return (
     <Animated.View style={[styles.tile, { width: size, height: size }, moved]}>
-      <GestureDetector gesture={pan}>
+      <GestureDetector gesture={pan} touchAction="pan-y">
         <View
+          ref={tile}
           accessible
           tabIndex={0}
           role="img"
@@ -109,7 +123,7 @@ export function PhotoTile({
           }}
           style={styles.photo}
         >
-          <Photo source={{ uri }} style={styles.picture} />
+          <Photo source={{ uri }} style={[styles.picture, noCallout]} />
         </View>
       </GestureDetector>
       {state === "uploading" && (

@@ -22,6 +22,7 @@
     "oxlint": "^1.100.0"
   },
   "patchedDependencies": {
-    "@shopify/flash-list@2.3.3": "patches/@shopify%2Fflash-list@2.3.3.patch"
+    "@shopify/flash-list@2.3.3": "patches/@shopify%2Fflash-list@2.3.3.patch",
+    "react-native-gesture-handler@3.3.0": "patches/react-native-gesture-handler@3.3.0.patch"
   }
 }

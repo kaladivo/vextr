@@ -93,6 +93,7 @@ What to type to get a certain answer:
 | Network, directories | `useNetwork`, `useLookup` | `network`: `add`, `remove`, `reset`, `planDirectories`, `changeDirectories` |
 | Appearance, currency, language | `usePreferences` | `account.setPreferences` |
 | About, delete account | `useAbout` | `account`: `exportDiagnostics`, `deleteAccount` |
+| `/delete-account`, which no page leads to | | `session.erase` |
 
 ## For the engine
 

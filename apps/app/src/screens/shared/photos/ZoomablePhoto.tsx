@@ -11,6 +11,7 @@ import {
 } from "react-native-gesture-handler";
 import Animated, { clamp, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { noCallout } from "@/ui/noCallout";
 import { radius } from "@/ui/theme";
 
 const MAX_ZOOM = 4;
@@ -92,7 +93,7 @@ export function ZoomablePhoto({
   }));
 
   return (
-    <GestureDetector gesture={gesture}>
+    <GestureDetector gesture={gesture} touchAction={isZoomed ? "none" : "pan-x"}>
       <Animated.View role="img" aria-label={label} style={[styles.photo, { width, height }, moved]}>
         <Image
           cachePolicy="memory"
@@ -101,7 +102,7 @@ export function ZoomablePhoto({
           placeholderContentFit="cover"
           contentFit="contain"
           transition={160}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, noCallout]}
         />
       </Animated.View>
     </GestureDetector>
