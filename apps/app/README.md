@@ -12,7 +12,7 @@ The Expo app for iOS, Android and the web. How to run it is in the [README of th
 
 ## Hosting on the web
 
-The web app runs at <https://app.vextr.roguedave.codes>. On Vercel, set the root directory to `apps/app` and include files outside of it. The rest is in `vercel.json`:
+The web app runs at <https://web.vextr.app>. On Vercel, set the root directory to `apps/app` and include files outside of it. The rest is in `vercel.json`:
 
 - **Real data only.** The build command empties `EXPO_PUBLIC_DEMO` and `EXPO_PUBLIC_VEXTR`, also when the project sets them.
 - **Every page is `index.html`.** Under `_expo` and `assets` a missing file stays a 404, and a browser asks for it again the next time. This needs `routes`. With `headers`, Vercel lets browsers keep the 404 for a year, too.

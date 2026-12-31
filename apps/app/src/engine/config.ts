@@ -20,6 +20,8 @@ export type Config = {
   readonly roles: RelayRoles;
   readonly syncRelays: readonly string[];
   readonly photoServers: readonly string[];
+  /** New addresses by old ones. Offers, messages and settings keep the address that a photo server had then. */
+  readonly movedPhotoServers: Readonly<Record<string, string>>;
   readonly priceSources: readonly string[];
   /** Follow lists and names of nostr. Not in `roles`, or a relay could tie my npub to my circles. */
   readonly profileRelays: readonly string[];
@@ -38,7 +40,7 @@ export type Config = {
 
 const DEFAULTS: Config = {
   verifier: {
-    domain: "verify.vextr.roguedave.codes",
+    domain: "verify.vextr.app",
     pubkey: "22565c7033b16b914a09bb8880de2c4ab00da242acd9eb2eef91b5d49864f771",
     oprfKeys: {
       "tel/discovery/1": "fkmQcPTbS2bgszl2wI7FrWFncFqKHu8V30L6ddA0fj8=",
@@ -47,23 +49,24 @@ const DEFAULTS: Config = {
   },
   directories: [
     {
-      domain: "directory1.vextr.roguedave.codes",
+      domain: "directory1.vextr.app",
       pubkey: "99e733e0a39c556a97aa38c07f75dcb11a275755a7273d31328253c468ba9bab",
       oprfKeys: { "tel/circle/1": "Fje17Omtv282gdboUae66gcAL7hqU+0uZ8oF91t44ns=" },
     },
     {
-      domain: "directory2.vextr.roguedave.codes",
+      domain: "directory2.vextr.app",
       pubkey: "d8488fae1a402a2f97f69177cea30ffe37af48a466c20e0c16b3a752d1efdc47",
       oprfKeys: { "tel/circle/1": "Fh/dUUKE7Q5SKcSlEKmn4UXikCC7VNu1saftF/XwdhA=" },
     },
   ],
   roles: DEFAULT_ROLES,
   syncRelays: ["wss://evolu.eu.freedomrelay.dev", "wss://evolu.linky.fit"],
-  photoServers: ["https://media.vextr.roguedave.codes", "https://nostr.download"],
+  photoServers: ["https://media.vextr.app", "https://nostr.download"],
+  movedPhotoServers: { "https://media.vextr.roguedave.codes": "https://media.vextr.app" },
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
   profileRelays: ["wss://purplepag.es", "wss://user.kindpag.es", "wss://relay.primal.net"],
   signerRelays: ["wss://relay.primal.net", "wss://relay.ditto.pub"],
-  webApp: "https://app.vextr.roguedave.codes",
+  webApp: "https://web.vextr.app",
 };
 
 /** `EXPO_PUBLIC_VEXTR` replaces parts of the defaults for development, as JSON. Expo puts it into the bundle. */

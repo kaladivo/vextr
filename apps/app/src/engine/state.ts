@@ -26,7 +26,7 @@ import {
 } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { sorted } from "@/model/list";
-import type { Config } from "./config";
+import type { Config, DirectoryConfig } from "./config";
 import { createKeys } from "./keys";
 import { groups, remember } from "./reactive";
 import { createSettings } from "./settings";
@@ -75,9 +75,12 @@ export function createState(config: Config) {
 
   // Servers
 
-  const directories = computed(() => settings.shared.get("directories") ?? config.directories);
+  /** A directory of the app keeps its key when its address changes. */
+  const whereNow = (stored: readonly DirectoryConfig[] | null) =>
+    stored?.map((directory) => config.directories.find(({ pubkey }) => pubkey === directory.pubkey) ?? directory);
+  const directories = computed(() => whereNow(settings.shared.get("directories")) ?? config.directories);
   /** The ones to use from now on. Their lookup may still be running. */
-  const wantedDirectories = computed(() => settings.shared.get("nextDirectories") ?? directories.value);
+  const wantedDirectories = computed(() => whereNow(settings.shared.get("nextDirectories")) ?? directories.value);
   const attesters: readonly Attester[] = [config.verifier];
   const ownRelays = computed(() => settings.shared.get("relays") ?? []);
   /** Those of the app, and those of directories that I added. */
