@@ -45,6 +45,9 @@ const goTo = (time: number, ...people: readonly Person[]) => {
   for (const person of people) person.setActive(true);
 };
 
+/** Hours before a new month, the new pass would start the wait again. */
+const goToMiddleOfMonth = () => setSystemTime(new Date().setUTCDate(15));
+
 /** Every reader has the key of the body. */
 async function bodyOf(author: Person, offer: Hex): Promise<KeyPair> {
   const { tables, keys, requiredRoot } = await insideOf(author, servers.config);
@@ -164,6 +167,7 @@ test("copying a text into a bad offer does nothing to the good one", async () =>
 }, TIMEOUT);
 
 test("a report waits 10 to 60 minutes, for its owner to open the app, and can be taken back until then", async () => {
+  goToMiddleOfMonth();
   const { reportDelay: _, ...config } = servers.config;
   const circle = newCircle();
   const [author, ana] = await Promise.all([circle.join(), circle.join(config)]);
@@ -264,6 +268,7 @@ test("without a number a report counts only when one is confirmed within a week"
 }, TIMEOUT);
 
 test("a report does not follow my new pass at once, or the verifier could tell whose it is", async () => {
+  goToMiddleOfMonth();
   const { reportDelay: _, ...config } = servers.config;
   const { author, reader } = await withoutNumber(config);
   publish(author, "Kolo", EVERYONE);
