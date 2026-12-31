@@ -466,7 +466,7 @@ export const sk: Copy = {
       },
       nicknameLabel: "Tvoja prezývka",
       nicknamePlaceholder: "Ako ťa druhá strana pozná",
-      nicknameHelper: "Uvidia ju kamaráti, ktorých si pridáš, a ľudia, ktorým ju odhalíš. V ponukách sa nikdy neukazuje.",
+      nicknameHelper: "Uvidia ju kamaráti, ktorých si pridáš, a ľudia, ktorým ju odhalíš. Na ponukách sa nikdy neukazuje.",
       createCodeNote: "Potom dostaneš QR kód a odkaz, ktorý môžeš poslať.",
       expiryNote: "Stačí fotoaparát telefónu. Platí pre jedného človeka, jeden deň.",
       friendScans: "Druhá strana na kód namieri telefón.",

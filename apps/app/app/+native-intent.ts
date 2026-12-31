@@ -1,6 +1,6 @@
 import { removeSheets } from "@/ui/sheet/removal";
 
-const invite = /(?:^vextr:|:\/\/[^/]+)\/*(?:friend|club)[/#]./;
+const invite = /(?:^vextr:|:\/\/[^/]+)\/*(?:friend|club)(?:[/#]|$)/;
 
 /**
  * Runs for every opened link. An invite keeps its whole address, because the content decides what it is:
