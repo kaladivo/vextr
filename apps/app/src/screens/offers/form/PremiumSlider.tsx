@@ -107,7 +107,7 @@ export function PremiumSlider({
     Home: () => onChange(0),
   };
   return (
-    <GestureDetector gesture={gesture}>
+    <GestureDetector gesture={gesture} touchAction="pan-y">
       <View
         role="slider"
         accessible
