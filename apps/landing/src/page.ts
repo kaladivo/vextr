@@ -1,74 +1,17 @@
 import type { Look } from "../../app/src/ui/people/look";
 import type { IconName } from "../../app/src/ui/icons";
-import { crowd, crowdPicture, friends, pinOf, seller, you, type Via } from "./art/crowd";
+import { crowd, crowdPicture, friends, pinOf, type PlacedOffer, seller, sellerOffer, you, type Via } from "./art/crowd";
 import { icon } from "./art/draw";
 import { avatar, cast, type Face, figure } from "./art/people";
 import { lamp, stallPicture, stallPins } from "./art/stall";
-import { arrowIn, arrowOut, bike, logoMark, server } from "./art/things";
+import { bike, logoMark, server } from "./art/things";
 import type { Person } from "./client/crowd";
 import { route } from "./route";
-import { app, site, source } from "./site";
-import { type Language, languages, type Texts } from "./texts";
+import { addressOf, type Assets, card, document, each, head, heading, money, type Offer, openApp, sentences, tag } from "./parts";
+import { source } from "./site";
+import type { Language, Texts } from "./texts";
 
-export type Assets = {
-  readonly style: string;
-  readonly script: string;
-  readonly fonts: readonly string[];
-  readonly share: string;
-};
-
-type Side = keyof Texts["sides"];
-type Kind = "bitcoin" | "item" | "service";
-
-const each = <T>(items: readonly T[], show: (item: T, index: number) => string) => items.map(show).join("");
-const money = (text: string) => text.replaceAll(" ", "\u00A0");
-
-/** The hook of ď in Unbounded reaches over the next space. */
-const heading = (text: string) => `<h2>${text.replaceAll("ď ", '<span class="hook">ď</span> ')}</h2>`;
-
-const languageLinks = (current: Language) =>
-  each(languages, ({ code, name, path }) => {
-    const short = code.toUpperCase();
-    return `<a href="${path}" lang="${code}" hreflang="${code}" title="${name}" aria-label="${short}, ${name}"${code === current.code ? ' aria-current="page"' : ""}>${short}</a>`;
-  });
-
-const logo = (language: Language) => `<a class="logo" href="${language.path}">${logoMark("currentColor")}Vextr</a>`;
-
-/** The app reads the language and takes it out of the address. No server gets what stands after #. */
-const openApp = ({ code }: Language, text: string, look: string) => `<a class="button ${look}" href="${app}/#lang=${code}">${text}</a>`;
-
-// ---------- offers, as the app shows them ----------
-
-type Offer = {
-  readonly who: Look;
-  readonly connection: string;
-  readonly side: Side;
-  readonly kind: Kind;
-  readonly details?: {
-    readonly price: string;
-    readonly rate?: string;
-    readonly title?: string;
-    readonly text: string;
-    readonly place: string;
-    readonly payment: string;
-    readonly age: string;
-    readonly photo?: string;
-  };
-};
-
-const tag = (t: Texts, side: Side, kind: Kind) => {
-  const label = `<span>${t.sides[side]}${icon(kind)}</span>`;
-  return side === "sells" || side === "offers"
-    ? `<span class="tag gives">${label}${arrowOut}</span>`
-    : `<span class="tag wants">${arrowIn}${label}</span>`;
-};
-
-const card = (t: Texts, { who, connection, side, kind, details }: Offer, look = "") =>
-  `<article class="card ${look}"><div class="who">${avatar(who)}<b>${connection}</b>${tag(t, side, kind)}</div>${
-    details
-      ? `<div class="offer"><div><p class="price">${details.price}</p>${details.rate ? `<p class="rate">${details.rate}</p>` : ""}${details.title ? `<p class="strong">${details.title}</p>` : ""}<p>${details.text}</p></div>${details.photo ?? ""}</div><p class="foot"><b>${details.place} · ${details.payment}</b><span class="quiet">${details.age}</span></p>`
-      : ""
-  }</article>`;
+// ---------- example offers ----------
 
 const offersOf = (t: Texts) => {
   const bikeOffer: Offer = {
@@ -92,17 +35,17 @@ const offersOf = (t: Texts) => {
     side: "buys",
     kind: "bitcoin",
     details: {
-      price: money("3 000 Kč"),
+      price: money("100 €"),
       rate: t.offers.marketRate,
       text: t.offers.saving,
-      place: "Praha",
-      payment: t.offers.cash,
+      place: "Bratislava",
+      payment: t.offers.cashOrTransfer,
       age: t.offers.today,
     },
   };
   const tap: Offer = {
     who: cast.muffs,
-    connection: t.connections.club,
+    connection: t.connections.friend,
     side: "needs",
     kind: "service",
     details: {
@@ -158,9 +101,6 @@ const standing = (who: Look, { name, look = "", face, height = 56, pin = 43.2, .
 
 // ---------- sections ----------
 
-const header = (language: Language, t: Texts) => `<a class="skip" href="#main">${t.nav.skip}</a>
-<header>${logo(language)}<nav class="links" aria-label="${t.nav.main}"><a href="#how">${t.nav.how}</a><a href="#privacy">${t.nav.privacy}</a><a href="#open">${t.nav.open}</a><a href="#questions">${t.nav.questions}</a></nav><nav class="languages" aria-label="${t.nav.language}">${languageLinks(language)}</nav>${openApp(language, t.nav.openApp, "tiled")}</header>`;
-
 const viaNames: Readonly<Record<Via, string>> = { eva: "Eva", tomas: "Tomáš", jana: "Jana" };
 
 const peopleData = (t: Texts): readonly (Person | null)[] =>
@@ -175,23 +115,25 @@ const peopleData = (t: Texts): readonly (Person | null)[] =>
     };
   });
 
+const amountOf = ({ amount }: PlacedOffer) => (amount ? `<b>${money(amount)}</b>` : "");
+
 const crowdField = (t: Texts) => {
   const first = route([pinOf(you), pinOf(friends.eva), pinOf(seller)]);
   const label = (one: typeof you, look: string, text: string) =>
     `<span class="tip name ${look}" style="left:${one.x}px;top:${one.top - 11}px">${text}</span>`;
   const offers = each(crowd, (one, index) =>
     one.known && "offer" in one.known && one.known.offer
-      ? `<span class="tip offered" data-person="${index}"${one === seller ? " hidden" : ""} style="left:${one.x}px;top:${one.top - 4}px">${tag(t, one.known.offer.side, one.known.offer.kind)}</span>`
+      ? `<span class="tip offered" data-person="${index}"${one === seller ? " hidden" : ""} style="left:${one.x}px;top:${one.top - 4}px">${tag(t, one.known.offer.side, one.known.offer.kind, amountOf(one.known.offer))}</span>`
       : "",
   );
-  return `<div class="crowd"><div class="field" data-first="${crowd.indexOf(seller)}" role="img" aria-label="${t.hero.crowd}"><svg viewBox="0 0 2000 580">${crowdPicture}<path class="route draw" pathLength="1" d="${first.line}"/><g class="knots">${first.knots}</g></svg>${offers}${label(you, "you", t.people.you)}${label(friends.eva, "via", t.people.eva)}<div class="tip full" style="left:${seller.x}px;top:${seller.top - 8}px">${t.connections.eva}${tag(t, "sells", "bitcoin")}</div></div><script type="application/json" id="people">${JSON.stringify(peopleData(t))}</script></div>`;
+  return `<div class="crowd"><div class="field" data-first="${crowd.indexOf(seller)}" role="img" aria-label="${t.hero.crowd}"><svg viewBox="0 0 2000 580">${crowdPicture}<path class="route draw" pathLength="1" d="${first.line}"/><g class="knots">${first.knots}</g></svg>${offers}${label(you, "you", t.people.you)}${label(friends.eva, "via", t.people.eva)}<div class="tip full" style="left:${seller.x}px;top:${seller.top - 8}px">${t.connections.eva}${tag(t, "sells", "bitcoin", amountOf(sellerOffer))}</div></div><script type="application/json" id="people">${JSON.stringify(peopleData(t))}</script></div>`;
 };
 
-const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><h1>${t.hero.title}</h1><div><p class="lead wide">${t.hero.lead}</p><p class="lead narrow">${t.hero.leadShort}</p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note">${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
+const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><div><h1>${sentences(t.hero.title)}</h1><div class="points"><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q50 27 100 5Q150 27 200 5"/></svg><ul><li>${t.hero.network}</li><li>${t.hero.reveal}</li><li>${t.hero.open}</li></ul></div></div><div><p class="lead">${t.hero.lead} <span>${t.hero.direct}</span></p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note"><a href="${addressOf(language, "network")}">${t.hero.standards}</a> ${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
 
 const market = (t: Texts) => {
-  const { bikeOffer, buyer, tap } = offersOf(t);
-  return `<section class="market"><div class="title"><h2>${t.market.title}</h2><p class="quiet">${t.market.examples}</p></div><div class="stands" tabindex="0" role="group" aria-label="${t.market.examples}">${each([bikeOffer, buyer, tap], (offer) => `<div class="stand">${figure(offer.who, 52)}${card(t, offer)}</div>`)}</div></section>`;
+  const { evening, buyer, bikeOffer, tap } = offersOf(t);
+  return `<section class="market"><div class="title"><h2>${t.market.title}</h2><p class="quiet">${t.market.text}</p><p class="quiet example">${t.market.examples}</p></div><div class="stands" tabindex="0" role="group" aria-label="${t.market.examples}">${each([evening, buyer, bikeOffer, tap], (offer) => `<div class="stand">${figure(offer.who, 52)}${card(t, offer)}</div>`)}</div></section>`;
 };
 
 const step = ({ label, title }: { readonly label: string; readonly title: string }, text: string) =>
@@ -201,7 +143,6 @@ const steps = (t: Texts) => {
   const { bikeOffer, evening } = offersOf(t);
   const ways: ReadonlyArray<readonly [IconName, string]> = [
     ["qr", t.how.people.code],
-    ["people", t.how.people.clubs],
     ["nodes", t.how.people.nostr],
     ["phone", t.how.people.phone],
   ];
@@ -225,31 +166,30 @@ const shared = (t: Texts) => `<section class="shared"><div class="panel moves"><
 const fact = (title: string, sign: IconName, text: string, look = "") =>
   `<div class="fact ${look}"><h3>${icon(sign)}${title}</h3>${text}</div>`;
 
-const more = (title: string, text: string) =>
-  `<details class="more"><summary>${title}${icon("next")}</summary>${text}</details>`;
+const further = (language: Language, text: string) =>
+  `<a class="further" href="${addressOf(language, "network")}">${text}</a>`;
 
-const privacy = (t: Texts) => {
-  const { phone, others, servers, details, limits } = t.privacy;
+const privacy = (language: Language, t: Texts) => {
+  const { phone, others, servers, alpha, contact } = t.privacy;
   const kinds = [
     [t.servers.verifier, servers.verifier],
     [t.servers.directories, servers.directories],
     [t.servers.relays, servers.relays],
   ] as const;
-  const paragraphs = [details.verifier, details.directories, details.circles, details.relays, details.photos, details.sync, details.rest];
   return `<section id="privacy"><div class="plain"><div class="aside"><div><h2>${t.privacy.title}</h2><p class="subtitle">${t.privacy.subtitle}</p></div><div class="watch panel wall paper3">${standing(cast.someone, { order: 9, from: "left" })}</div></div>
-<div class="facts">${fact(phone.title, "phone", `<p>${phone.without} ${phone.confirm}</p>`)}${fact(others.title, "hidden", `<p>${others.hidden}</p><p>${others.givesAway}</p>`)}</div>
-${fact(servers.title, "server", `<p class="big">${servers.text}</p><div class="kinds">${each(kinds, ([name, text]) => `<div><b>${name}</b><p>${text}</p></div>`)}</div>${more(details.title, `<div class="columns">${each(paragraphs, (text) => `<p>${text}</p>`)}</div>`)}`, "servers")}
-${fact(limits.title, "alert", `<p class="big">${limits.operator}</p><div><p>${limits.unaffected}</p><p>${limits.promise}</p><p>${limits.early}</p></div>`, "limits")}</div></section>`;
+<div class="facts">${fact(phone.title, "phone", `<p>${phone.without} ${phone.confirm}</p>`)}${fact(others.title, "hidden", `<p>${others.hidden}</p><p>${others.givesAway}</p><p>${others.numberCheck}</p>`)}</div>
+${fact(servers.title, "server", `<p class="big">${servers.text}</p><div class="kinds">${each(kinds, ([name, text]) => `<div><b>${name}</b><p>${text}</p></div>`)}</div>${further(language, servers.more)}`, "servers")}
+<p class="alpha">${alpha} <a href="${source.contact}">${contact}</a></p></div></section>`;
 };
 
-const open = (t: Texts) => {
+const open = (language: Language, t: Texts) => {
   const shelf = [
     [server("#5AAAA7", "#378486", "check"), t.servers.verifier],
     [server("#D27A60", "#A34630", "doc"), t.servers.directory],
     [server("#A67DBB", "#875F9C", "doc"), t.servers.directory],
     [server("#6C9BCB", "#4A78AB", "picture"), t.servers.photos],
   ] as const;
-  return `<section id="open"><div class="panel"><div class="words"><h2>${t.open.title}</h2><p>${t.open.text}</p>${more(t.open.nostrTitle, `<p>${t.open.nostr}</p><p>${t.open.sameServers}</p>`)}<div class="buttons"><a class="button raised" href="${source.code}">${t.open.code}</a><a class="button raised" href="${source.protocol}">${t.open.protocol}</a><a class="button raised" href="${source.ownServer}">${t.open.ownServer}</a></div></div>
+  return `<section id="open"><div class="panel"><div class="words"><h2>${t.open.title}</h2><p>${t.open.text}</p>${further(language, t.open.more)}<div class="buttons"><a class="button raised" href="${source.code}">${t.open.code}</a><a class="button raised" href="${source.protocol}">${t.open.protocol}</a><a class="button raised" href="${source.ownServer}">${t.open.ownServer}</a></div></div>
 <div class="scene shop wall paper2">${standing(cast.cap, { order: 10, from: "right" })}<div class="shelf">${each(shelf, ([picture, name]) => `<div>${picture}${name}</div>`)}</div></div></div></section>`;
 };
 
@@ -268,38 +208,23 @@ const questions = (t: Texts) => {
 
 const closing = (language: Language, t: Texts) => `<section><div class="stall" role="img" aria-label="${t.closing.stall}"><div>${stallPicture}${each(stallPins, ({ left, top }, index) => knot({ order: 20 + index }, left, top))}</div></div><div class="end">${heading(t.closing.title)}<p class="quiet">${t.closing.text}</p>${openApp(language, t.closing.openApp, "main")}</div></section>`;
 
-const footer = (language: Language, t: Texts) => `<footer>${logo(language)}<div class="languages">${languageLinks(language)}</div><p class="quiet">${t.footer.tagline}</p><nav class="project" aria-label="${t.nav.project}"><a href="${source.code}">${t.footer.code}</a><a href="${source.protocol}">${t.footer.protocol}</a><a href="${source.ownServer}">${t.footer.ownServer}</a></nav></footer>`;
-
 // ---------- documents ----------
 
-const icons = `<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`;
-
-const head = ({ style, fonts }: Pick<Assets, "style" | "fonts">) => `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark light"><meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-${each(fonts, (font) => `<link rel="preload" href="${font}" as="font" type="font/woff2" crossorigin>`)}<link rel="stylesheet" href="${style}">${icons}`;
-
-export const page = (language: Language, t: Texts, assets: Assets) => {
-  const address = site + language.path;
-  return `<!doctype html>
-<html lang="${language.code}"><head>${head(assets)}
-<title>${t.meta.title}</title><meta name="description" content="${t.meta.description}">
-<link rel="canonical" href="${address}">${each(languages, ({ code, path }) => `<link rel="alternate" hreflang="${code}" href="${site}${path}">`)}<link rel="alternate" hreflang="x-default" href="${site}/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Vextr"><meta property="og:url" content="${address}"><meta property="og:locale" content="${language.locale}">${each(languages, ({ code, locale }) => (code === language.code ? "" : `<meta property="og:locale:alternate" content="${locale}">`))}<meta property="og:title" content="${t.meta.shareTitle}"><meta property="og:description" content="${t.meta.shareDescription}"><meta property="og:image" content="${site}${assets.share}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${t.meta.shareAlt}"><meta name="twitter:card" content="summary_large_image">
-<script type="module" src="${assets.script}" blocking="render"></script></head>
-<body>${header(language, t)}
-<main id="main"><svg class="thread" aria-hidden="true"><path/></svg>
+export const frontPage = (language: Language, t: Texts, assets: Assets) =>
+  document(language, t, assets, {
+    ...t.meta,
+    place: "front",
+    main: `<svg class="thread" aria-hidden="true"><path/></svg>
 ${hero(language, t)}
 ${market(t)}
 ${steps(t)}
 ${shared(t)}
-${privacy(t)}
-${open(t)}
+${privacy(language, t)}
+${open(language, t)}
 ${questions(t)}
 ${closing(language, t)}
-</main>
-${footer(language, t)}</body></html>
-`;
-};
+`,
+  });
 
 /** There is one page for lost visitors, so it speaks every language. */
 export const lostPage = (all: ReadonlyArray<{ readonly language: Language; readonly t: Texts }>, assets: Pick<Assets, "style" | "fonts">) => `<!doctype html>

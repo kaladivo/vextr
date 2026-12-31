@@ -50,15 +50,18 @@ const moveOnArrival = () => {
   setTimeout(() => field.classList.remove("before"), 250);
 };
 
+const startFrontPage = () => {
+  if (!isCalm) moveOnArrival();
+  const fitCrowd = startCrowd();
+  const layThread = startThread();
+  const fit = () => {
+    fitCrowd();
+    layThread();
+  };
+  new ResizeObserver(fit).observe(one("main"));
+  void document.fonts.ready.then(fit);
+};
+
 offerLanguage();
 lightHeaderButton();
-if (!isCalm) moveOnArrival();
-
-const fitCrowd = startCrowd();
-const layThread = startThread();
-const fit = () => {
-  fitCrowd();
-  layThread();
-};
-new ResizeObserver(fit).observe(one("main"));
-void document.fonts.ready.then(fit);
+if (document.querySelector(".crowd")) startFrontPage();

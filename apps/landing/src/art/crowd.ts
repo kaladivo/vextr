@@ -3,8 +3,12 @@ import type { Point } from "../route";
 import { cast, person } from "./people";
 
 export type Via = "eva" | "tomas" | "jana";
-type Offer = { readonly side: "sells" | "buys" | "offers" | "needs"; readonly kind: "bitcoin" | "item" | "service" };
-type Known = { readonly via: Via; readonly offer?: Offer } | { readonly friend: "friend" | "number" };
+export type PlacedOffer = {
+  readonly side: "sells" | "buys" | "offers" | "needs";
+  readonly kind: "bitcoin" | "item" | "service";
+  readonly amount?: string;
+};
+type Known = { readonly via: Via; readonly offer?: PlacedOffer } | { readonly friend: "friend" | "number" };
 
 /** `x` is the middle of a person and `top` the upper end, in a field of 2000 x 580. */
 type Placed = { readonly who: Look; readonly x: number; readonly top: number; readonly size: number; readonly known?: Known };
@@ -18,7 +22,8 @@ export const friends: Readonly<Record<Via, Placed>> = {
   tomas: front(cast.flaps, 1346, 306, { friend: "friend" }),
   jana: front(cast.curls, 638, 316, { friend: "friend" }),
 };
-export const seller = middle(cast.friend, 990, 164, { via: "eva", offer: { side: "sells", kind: "bitcoin" } });
+export const sellerOffer: PlacedOffer = { side: "sells", kind: "bitcoin", amount: "10 000 Kč" };
+export const seller = middle(cast.friend, 990, 164, { via: "eva", offer: sellerOffer });
 
 const background = [
   cast.curls,
@@ -43,8 +48,8 @@ export const crowd: readonly Placed[] = [
   middle(cast.someone, 752, 180, { via: "jana", offer: { side: "needs", kind: "service" } }),
   seller,
   middle(cast.bobble, 1226, 182, { via: "eva", offer: { side: "sells", kind: "item" } }),
-  middle(cast.beret, 1462, 172, { via: "tomas" }),
-  middle(cast.crop, 1690, 184, { via: "tomas", offer: { side: "buys", kind: "bitcoin" } }),
+  middle(cast.beret, 1462, 172, { via: "tomas", offer: { side: "buys", kind: "bitcoin", amount: "200 €" } }),
+  middle(cast.crop, 1690, 184, { via: "tomas" }),
   middle(cast.roseCap, 1906, 176),
   front(cast.clayBeanie, -60, 306),
   front(cast.bucket, 172, 314, { friend: "number" }),

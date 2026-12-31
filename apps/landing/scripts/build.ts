@@ -4,7 +4,9 @@ import subsetFont from "subset-font";
 import { paperCss } from "../src/art/people";
 import { favicon } from "../src/art/things";
 import { InlineStyles, typeset } from "../src/html";
-import { lostPage, page } from "../src/page";
+import { networkPage } from "../src/network";
+import { frontPage, lostPage } from "../src/page";
+import { addressOf } from "../src/parts";
 import { site } from "../src/site";
 import { languages } from "../src/texts";
 
@@ -36,13 +38,17 @@ const script = await addAsset("page.js", await bundle.text());
 const styles = new InlineStyles();
 const styleMark = "/assets/style";
 const marks = { style: styleMark, script, fonts: ["heading", "text", "strong"].map((name) => `/assets/font-${name}`) };
-const drafts = await Promise.all(
+const editionDrafts = await Promise.all(
   editions.map(async ({ language, t }) => {
     const share = await addAsset(`share-${language.code}.png`, await read(`${root}/share/${language.code}.png`));
-    return { path: `${language.path}index.html`, html: styles.extract(page(language, t, { ...marks, share })) };
+    const assets = { ...marks, share };
+    return [
+      { path: `${addressOf(language, "front")}index.html`, html: styles.extract(frontPage(language, t, assets)) },
+      { path: `${addressOf(language, "network")}index.html`, html: styles.extract(networkPage(language, t, assets)) },
+    ];
   }),
 );
-drafts.push({ path: "/404.html", html: styles.extract(lostPage(editions, marks)) });
+const drafts = [...editionDrafts.flat(), { path: "/404.html", html: styles.extract(lostPage(editions, marks)) }];
 
 /** The fonts hold only what the pages say. */
 const letters = [...new Set(drafts.map(({ html }) => html).join(""))].join("");
@@ -93,5 +99,5 @@ for (const font of ["Unbounded", "SchibstedGrotesk"])
 await Bun.write(`${dist}/robots.txt`, `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
 await Bun.write(
   `${dist}/sitemap.xml`,
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${languages.map(({ path }) => `<url><loc>${site}${path}</loc></url>`).join("")}</urlset>\n`,
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${languages.flatMap((language) => [addressOf(language, "front"), addressOf(language, "network")]).map((path) => `<url><loc>${site}${path}</loc></url>`).join("")}</urlset>\n`,
 );
