@@ -23,6 +23,7 @@ import { TradeDock } from "@/ui/chat/TradeDock";
 import { IconButton } from "@/ui/IconButton";
 import { chatScroll, OnKeyboard, useCovered } from "@/ui/keyboard";
 import { Snack } from "@/ui/Messages";
+import { underHeader } from "@/ui/Screen";
 import { space, useColours, usePane, useRoom } from "@/ui/theme";
 import { SendingPhoto } from "./ChatPhoto";
 import { ComposerArea } from "./ComposerArea";
@@ -209,9 +210,11 @@ function Dock({
   const hasStrip = isOpen || summary.state === "agreed" || summary.state === "done";
   if (hasAside || !hasStrip)
     return (
-      <TradeDock block={null} strip={null} folded={false}>
-        {children}
-      </TradeDock>
+      <View style={[styles.fill, underHeader]}>
+        <TradeDock block={null} strip={null} folded={false}>
+          {children}
+        </TradeDock>
+      </View>
     );
   const strip = (
     <View style={styles.strip}>
@@ -307,7 +310,7 @@ function Messages({
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={hasRail}
-      contentContainerStyle={{ paddingTop, paddingBottom: 4, paddingHorizontal: space.margin }}
+      contentContainerStyle={{ paddingTop, paddingBottom: 10, paddingHorizontal: space.margin }}
     />
   );
 }
@@ -333,7 +336,7 @@ function ToNewest({ onPress }: { readonly onPress: () => void }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: "100%", maxWidth: 776, alignSelf: "center" },
-  closed: { gap: 8, paddingHorizontal: space.margin, paddingTop: 8, paddingBottom: 24 },
+  closed: { gap: 8, paddingHorizontal: space.margin, paddingTop: space.seam, paddingBottom: 24 },
   // Its box would keep what is pinned from staying in view.
   header: { display: "contents" },
   sending: { gap: 6 },

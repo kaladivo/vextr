@@ -7,7 +7,7 @@ import { useColours, useRoom } from "./theme";
 import { Touch } from "./Touch";
 
 /** Padding at the end of the list under the button, so that nothing stays covered. */
-export const NEW_OFFER_ROOM = 88;
+export const NEW_OFFER_ROOM = 94;
 
 const RING = 4;
 
@@ -75,7 +75,7 @@ export const useNewOfferSize = () => {
 };
 
 const styles = StyleSheet.create({
-  place: { position: "absolute", right: 16 - RING, bottom: 12 - RING },
+  place: { position: "absolute", right: 16 - RING, bottom: 18 - RING },
   target: { alignItems: "flex-end", justifyContent: "flex-end" },
   // A view of its own, because the background of a view shines through at the edge of its border.
   ring: { padding: RING, borderRadius: 18 + RING },

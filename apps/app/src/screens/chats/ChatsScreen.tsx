@@ -12,7 +12,7 @@ import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
 import { listKeyboard } from "@/ui/keyboard";
 import { SectionHeading } from "@/ui/Notes";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { radius, space, useColours, useRoom } from "@/ui/theme";
 import { ChatLine, RequestCard } from "./ChatRows";
@@ -152,10 +152,10 @@ function Loading() {
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: space.margin, paddingBottom: 24 },
-  empty: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
+  list: { paddingHorizontal: space.margin, paddingTop: UNDER_HEADER, paddingBottom: 30 },
+  empty: { paddingHorizontal: space.margin, paddingTop: UNDER_HEADER + 4, paddingBottom: 30, gap: 10 },
   words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
-  loading: { paddingHorizontal: space.margin + 4, paddingTop: 16 },
+  loading: { paddingHorizontal: space.margin + 4, paddingTop: UNDER_HEADER + 16 },
   placeholder: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 76 },
   face: { width: 48, height: 48, borderRadius: radius.small },
   bars: { flex: 1, gap: 10 },

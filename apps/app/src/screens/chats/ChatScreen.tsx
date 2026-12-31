@@ -7,7 +7,7 @@ import { UrgentNotice } from "@/shell/OfflineNotice";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { Intro } from "@/ui/Notes";
-import { Screen } from "@/ui/Screen";
+import { overPage, Screen } from "@/ui/Screen";
 import { usePane } from "@/ui/theme";
 import { ChatAside } from "./ChatAside";
 import { ChatTop } from "./ChatTop";
@@ -73,5 +73,5 @@ function ChatPage({ chat }: { readonly chat: Chat }) {
 const styles = StyleSheet.create({
   page: { flex: 1, flexDirection: "row" },
   main: { flex: 1, minWidth: 0 },
-  column: { width: "100%", maxWidth: 776, alignSelf: "center" },
+  column: { ...overPage, width: "100%", maxWidth: 776, alignSelf: "center" },
 });

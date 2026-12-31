@@ -27,7 +27,6 @@ import { KeyboardPage } from "../keyboard";
 import { ScrollContext } from "../scroll";
 import { Text } from "../Text";
 import { PaneContext, radius, SheetTheme, space, useColours, useRoom } from "../theme";
-import { useMoreBelow } from "../useMoreBelow";
 import { useRemoval } from "./removal";
 
 export type SheetContent = {
@@ -211,7 +210,6 @@ function SheetBody({
   const { isWide, hasRail, isLow, hidesArt } = useRoom();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  const { hasMore, scrollProps } = useMoreBelow();
   const scroll = useRef<ScrollViewInstance>(null);
 
   const artHeight = useSheetArtHeight();
@@ -226,6 +224,9 @@ function SheetBody({
   const dialogWidth = Math.min((!isWithout && wantedWidth) || usualWidth, window.width - 32);
   const gap = hasRail && !isLow ? DIALOG_GAP : space.tight;
   const cross = <IconButton icon="close" label={t("common.actions.close")} onPress={close} />;
+  const margin = hasRail && !isLow ? DIALOG_MARGIN : space.margin;
+  const bottom = !hasRail ? Math.max(insets.bottom, space.margin) : isLow ? 12 : DIALOG_MARGIN;
+  const hasFooter = Boolean(footer);
   const pane = hasRail
     ? {
         width: dialogWidth - (side === undefined ? 0 : artWidth),
@@ -237,7 +238,10 @@ function SheetBody({
     : null;
 
   return (
-    <KeyboardPage style={[styles.window, hasRail && styles.dialogWindow, { paddingTop: insets.top + gap }]}>
+    <KeyboardPage
+      hasFooter={hasFooter}
+      style={[styles.window, hasRail && styles.dialogWindow, { paddingTop: insets.top + gap }]}
+    >
       <Animated.View
         // The cross says the same to a screen reader and to a keyboard.
         aria-hidden
@@ -246,7 +250,9 @@ function SheetBody({
           if (!hasRail || !hasTyped()) close();
         }}
         style={[StyleSheet.absoluteFill, { backgroundColor: colours.scrim }, scrimStyle]}
-      />
+      >
+        <View testID="status-bar" />
+      </Animated.View>
       <Animated.View
         onLayout={onLayout}
         role="dialog"
@@ -273,13 +279,12 @@ function SheetBody({
           key="body"
           style={[
             styles.body,
-            hasRail ? styles.dialogBody : { paddingBottom: Math.max(insets.bottom, space.margin) },
-            isLow && styles.lowBody,
+            { paddingTop: isLow ? 10 : margin, paddingBottom: hasFooter ? bottom : 0 },
             side !== undefined && styles.bodyBeside,
           ]}
         >
           <GestureDetector gesture={pan}>
-            <View>
+            <View style={{ paddingHorizontal: margin }}>
               {inHead !== undefined && (
                 <View style={[styles.artInHead, { height: artHeight, backgroundColor: colours.art }]}>
                   {inHead}
@@ -303,12 +308,16 @@ function SheetBody({
           </GestureDetector>
           <ScrollView
             ref={scroll}
-            {...scrollProps}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={Platform.OS === "android" ? "on-drag" : "interactive"}
             showsVerticalScrollIndicator={hasRail}
             bounces={false}
             style={styles.middle}
+            contentContainerStyle={{
+              paddingHorizontal: margin,
+              paddingTop: isLow ? 0 : 4,
+              paddingBottom: !hasFooter ? bottom : isLow ? 6 : 10,
+            }}
           >
             {intro !== undefined && (
               <Text variant="large" colour="ink2" style={styles.intro}>
@@ -319,14 +328,10 @@ function SheetBody({
               <PaneContext value={pane}>{children}</PaneContext>
             </ScrollContext>
           </ScrollView>
-          {footer !== undefined && (
+          {hasFooter && (
             <View
               {...(isLow && { dataSet: { buttons: "row" } })}
-              style={[
-                styles.footer,
-                isLow && styles.lowFooter,
-                { borderColor: hasMore ? colours.raised : "transparent" },
-              ]}
+              style={[styles.footer, { paddingHorizontal: margin }, isLow && styles.lowFooter]}
             >
               {footer}
             </View>
@@ -345,9 +350,7 @@ const styles = StyleSheet.create({
   dialog: { borderRadius: radius.art, overflow: "hidden" },
   lowDialog: { borderRadius: radius.card },
   beside: { flexDirection: "row" },
-  body: { flexShrink: 1, minHeight: 0, paddingTop: space.margin, paddingHorizontal: space.margin },
-  dialogBody: { paddingTop: DIALOG_MARGIN, paddingHorizontal: DIALOG_MARGIN, paddingBottom: DIALOG_MARGIN },
-  lowBody: { paddingTop: 10, paddingHorizontal: space.margin, paddingBottom: 12 },
+  body: { flexShrink: 1, minHeight: 0 },
   bodyBeside: { flex: 1, minWidth: 0 },
   art: { overflow: "hidden", alignItems: "center", justifyContent: "flex-end", flexShrink: 0 },
   artInHead: { borderRadius: 24, overflow: "hidden", alignItems: "center", marginBottom: 12 },
@@ -357,14 +360,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginTop: -4,
-    marginBottom: 4,
     marginLeft: 4,
     marginRight: -6,
   },
-  lowHead: { marginTop: 0, marginBottom: 0 },
+  lowHead: { marginTop: 0 },
   title: { flex: 1, minWidth: 0 },
   middle: { flexGrow: 0, flexShrink: 1 },
   intro: { marginHorizontal: 4, marginBottom: 12 },
-  footer: { borderTopWidth: 2, paddingTop: 10, gap: 0 },
-  lowFooter: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8, paddingTop: 6 },
+  footer: { paddingTop: space.seam },
+  lowFooter: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
 });

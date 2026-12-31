@@ -52,6 +52,16 @@
         display: none;
       }
 
+      /* iOS 26 and 27 give the status bar the colour of the topmost of these. Without one iOS 27 blurs the header, too. */
+      body [data-testid="status-bar"] {
+        position: fixed;
+        inset: 0 0 auto;
+        height: 12px;
+        pointer-events: none;
+        background-color: inherit;
+        background-clip: text;
+      }
+
       /* The preview of a link in iOS would start the app a second time. */
       a {
         color: inherit;
@@ -97,6 +107,7 @@
   </head>
   <body>
     <noscript>Vextr needs JavaScript.</noscript>
+    <div data-testid="status-bar"></div>
     <div id="root"></div>
     <svg id="opening" width="64" height="64" viewBox="0 0 48 48" aria-hidden="true">
       <circle cx="24" cy="11.5" r="7.5" fill="#fccd6c" />

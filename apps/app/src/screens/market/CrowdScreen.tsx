@@ -8,7 +8,7 @@ import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { Intro } from "@/ui/Notes";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
 import { space, useRoom } from "@/ui/theme";
@@ -111,7 +111,7 @@ function Top({
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: space.margin, paddingBottom: 24 },
+  list: { paddingHorizontal: space.margin, paddingTop: UNDER_HEADER, paddingBottom: 24 },
   top: { paddingTop: 4 },
   tile: { padding: 14, gap: 10 },
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

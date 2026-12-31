@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { STARTS_AGAIN } from "@/screens/shared/useListTop";
 import { listKeyboard } from "@/ui/keyboard";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
-import { useRoom } from "@/ui/theme";
+import { space, useRoom } from "@/ui/theme";
 import { TWO_COLUMNS } from "./Columns";
 
 /** People to choose from. On a wide screen everything but the list stands still on the left. */
@@ -79,10 +79,10 @@ export function PickPeople<Person extends { readonly id: string }>({
 const idOf = ({ id }: { readonly id: string }) => id;
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingBottom: 12 },
+  list: { paddingHorizontal: 16, paddingTop: UNDER_HEADER, paddingBottom: 22 },
   empty: { paddingVertical: 16, paddingHorizontal: 4 },
   columns: { flex: 1, flexDirection: "row", gap: 16 },
-  left: { flexGrow: 0, flexShrink: 1, flexBasis: 356, minWidth: 260, paddingLeft: 16, gap: 8 },
-  right: { flex: 1, minWidth: 0 },
-  search: { paddingHorizontal: 16, paddingBottom: 8 },
+  left: { flexGrow: 0, flexShrink: 1, flexBasis: 356, minWidth: 260, paddingTop: UNDER_HEADER, paddingLeft: 16, gap: 8 },
+  right: { flex: 1, minWidth: 0, paddingTop: UNDER_HEADER },
+  search: { paddingHorizontal: 16, paddingBottom: space.seam },
 });

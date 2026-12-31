@@ -6,7 +6,7 @@ import { useGoBack } from "@/shell/navigation";
 import { SearchField } from "@/ui/Field";
 import { BackHeader } from "@/ui/Header";
 import { listKeyboard } from "@/ui/keyboard";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { usePane } from "@/ui/theme";
 
@@ -65,7 +65,7 @@ export function PersonList<Person extends { readonly id: string }>({
         }
         keyboardShouldPersistTaps="handled"
         {...listKeyboard}
-        contentContainerStyle={{ ...margins, paddingBottom: 24 }}
+        contentContainerStyle={{ ...margins, paddingTop: UNDER_HEADER, paddingBottom: 24 }}
       />
     </Screen>
   );

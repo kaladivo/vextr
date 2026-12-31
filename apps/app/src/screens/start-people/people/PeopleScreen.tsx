@@ -29,7 +29,7 @@ import { listKeyboard } from "@/ui/keyboard";
 import { Snack } from "@/ui/Messages";
 import { SectionHeading } from "@/ui/Notes";
 import { arrow, Row, SettingsRow } from "@/ui/Row";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { SearchHeader } from "@/ui/SearchHeader";
 import { Text } from "@/ui/Text";
 import { radius, useColours, usePane, useRoom, useTextScale } from "@/ui/theme";
@@ -356,6 +356,7 @@ export function PeopleScreen() {
     <View style={styles.grow}>
       <Screen
         scrolls={!isSearching}
+        contentStyle={styles.overview}
         header={
           <>
             {header}
@@ -378,7 +379,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   wideHeader: { flexDirection: "row", alignItems: "center", paddingRight: 8 },
   search: { paddingHorizontal: 16, paddingBottom: 8 },
-  results: { paddingHorizontal: 16, paddingBottom: 16 },
+  overview: { paddingBottom: 22 },
+  results: { paddingHorizontal: 16, paddingTop: UNDER_HEADER, paddingBottom: 22 },
   tile: { borderRadius: radius.art, overflow: "hidden", padding: 16, minHeight: 150 },
   art: { position: "absolute", right: -14, bottom: 0 },
   besideArt: { paddingRight: 118, alignItems: "flex-start" },

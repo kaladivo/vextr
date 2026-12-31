@@ -8,9 +8,9 @@ import { Button } from "@/ui/Button";
 import { Bubble } from "@/ui/chat/Bubble";
 import { Icon, type IconName } from "@/ui/Icon";
 import { InfoRow, Note, SectionHeading } from "@/ui/Notes";
+import { UNDER_HEADER, underHeader } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
-import { space, useColours, useRoom } from "@/ui/theme";
-import { useMoreBelow } from "@/ui/useMoreBelow";
+import { space, useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
 import { AskFriendSheet, type FriendToAsk } from "@/screens/shared/AskFriendSheet";
 import { useOpenOffer } from "./ChatTop";
@@ -105,9 +105,7 @@ function Page({
 }: PageProps & { readonly footer: ReactNode; readonly children: ReactNode }) {
   const i18n = useI18n();
   const { t, format } = i18n;
-  const colours = useColours();
   const insets = useSafeAreaInsets();
-  const { hasMore, scrollProps } = useMoreBelow();
   const { isWide } = useRoom();
   const messages = useMessages(chat.id);
   const openOffer = useOpenOffer(chat.offer);
@@ -116,9 +114,8 @@ function Page({
   return (
     <>
       <ScrollView
-        {...scrollProps}
         keyboardShouldPersistTaps="handled"
-        style={styles.fill}
+        style={[styles.fill, underHeader]}
         contentContainerStyle={[styles.content, hasAside && styles.atBottom]}
         showsVerticalScrollIndicator={isWide}
       >
@@ -148,9 +145,7 @@ function Page({
         {children}
       </ScrollView>
       {footer && (
-        <View style={[styles.line, { borderColor: hasMore ? colours.raised : "transparent" }]}>
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.margin) }]}>{footer}</View>
-        </View>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.margin) }]}>{footer}</View>
       )}
       <AskFriendSheet friend={asked} about={null} onClose={() => setAsked(null)} />
     </>
@@ -223,11 +218,10 @@ const column = { width: "100%", maxWidth: 776, alignSelf: "center", paddingHoriz
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { ...column, paddingBottom: 16, flexGrow: 1 },
+  content: { ...column, paddingTop: UNDER_HEADER, paddingBottom: 26, flexGrow: 1 },
   atBottom: { justifyContent: "flex-end" },
   messages: { paddingVertical: 16, gap: 6 },
-  line: { borderTopWidth: 2, marginTop: -2 },
-  footer: { ...column, paddingTop: 12 },
+  footer: { ...column, paddingTop: space.seam },
   answers: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   status: { paddingVertical: 14, paddingHorizontal: 16, gap: 2 },
   statusTitle: { flexDirection: "row", alignItems: "center", gap: 10 },

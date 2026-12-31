@@ -5,9 +5,7 @@ import { space, useColours } from "../theme";
 
 /** Below this the messages have too little room, and the strip takes the place of the block. */
 const ROOM_FOR_MESSAGES = 240;
-/** The messages end a little below the trade, so that a bubble never sticks to it. */
-const EDGE = 6;
-const GAP = 6;
+const GAP = 10;
 const DURATION = 200;
 const isWeb = Platform.OS === "web";
 
@@ -101,7 +99,7 @@ function Layer({
     >
       <Animated.View
         style={{
-          paddingBottom: children ? EDGE : 0,
+          paddingBottom: space.seam,
           backgroundColor: colours.page,
           opacity: shown ? 1 : 0,
           transform: [{ translateY: shown ? 0 : shift }],
