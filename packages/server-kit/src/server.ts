@@ -34,6 +34,8 @@ export interface Service {
   route(path: string): Route | undefined;
   /** Runs at the start and every ten minutes. */
   cleanUp?(): void;
+  /** Ends what runs next to the requests. The database closes right after it. */
+  stop?(): void;
 }
 
 export interface ServiceDefinition<C extends ServerConfig> {
@@ -144,6 +146,7 @@ export function startService<C extends ServerConfig>(
       const forced = setTimeout(() => server.stop(true), SHUTDOWN_GRACE_MS);
       await server.stop();
       clearTimeout(forced);
+      service.stop?.();
       metrics.close();
       db.close();
     },

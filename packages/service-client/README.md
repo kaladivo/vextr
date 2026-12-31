@@ -29,3 +29,18 @@ If the loop throws, for example because the phone went offline, loop over the sa
 The sources are asked in this order. Put the directories first: only they can refuse a newcomer with `verifier_daily_limit`, and whoever was asked before has already charged.
 
 `verifier_daily_limit` means that the verifier brought too many new numbers today. Wait for `retryAfter`, then loop over the same `lookup` again. Another code would not help.
+
+## Push
+
+```ts
+// On Android the keys come from UnifiedPush, in a browser from the subscription.
+const applicationServerKey = await fetchVapidKey(pushServer);
+const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+const { endpoint: url, keys } = subscription.toJSON();
+
+const letter = sealLetter("Something new in Vextr", keys);
+await registerWake(pushServer, { url, letter }, key, now); // for each key, again every few days
+await registerWake(pushServer, { url, letter: null }, key, now); // ends it
+```
+
+A letter is sealed once and posted many times. It can have 512 bytes, which leaves 409 for the text.

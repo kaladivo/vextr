@@ -9,6 +9,7 @@ export {
   type LookupSource,
 } from "./lookUpContacts";
 export { secretKeySigner, type Signer } from "./signer";
+export { fetchVapidKey, registerWake, sealLetter, type PushKeys } from "./wake";
 export { schemeOf, type Scheme } from "./wire/identifiers";
 export type { EventTemplate, NostrEvent } from "./wire/nostrEvent";
 export type {

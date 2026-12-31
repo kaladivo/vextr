@@ -31,3 +31,8 @@ media.example.org {
 	}
 	reverse_proxy 127.0.0.1:3002
 }
+
+push.example.org {
+	import small
+	reverse_proxy 127.0.0.1:3003
+}

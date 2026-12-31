@@ -18,8 +18,9 @@ export interface Signature {
 export class SignedRequests {
   constructor(
     private readonly domain: string,
-    private readonly challenges: Challenges,
     private readonly clock: Clock,
+    /** Without them a request can be repeated. That only fits calls that change nothing the second time. */
+    private readonly challenges?: Challenges,
   ) {}
 
   check(request: Request, body: Uint8Array): Signature {
@@ -34,7 +35,7 @@ export class SignedRequests {
     if (singleTag(event, "payload") !== payload) throw unauthorized("is for another body");
     if (Math.abs(this.clock() - event.created_at) > MAX_CLOCK_DIFFERENCE) throw wrongClock();
     if (!hasValidSignature(event)) throw unauthorized("has a wrong signature");
-    this.challenges.consume(singleTag(event, "challenge") ?? "");
+    this.challenges?.consume(singleTag(event, "challenge") ?? "");
     return { pubkey: event.pubkey, payload };
   }
 }

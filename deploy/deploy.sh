@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: deploy/deploy.sh root@host service...
-# A service is vextr-verifier, vextr-media or vextr-directory@<name>, for example vextr-directory@1.
+# A service is vextr-verifier, vextr-media, vextr-push or vextr-directory@<name>, for example vextr-directory@1.
 # Builds each one, installs it and rolls back if it does not come up.
 set -euo pipefail
 
@@ -13,7 +13,7 @@ shift
 cd "$(dirname "$0")/.."
 
 for service in "$@"; do
-  if [[ ! $service =~ ^vextr-(verifier|media|directory@[a-z0-9]+)$ ]]; then
+  if [[ ! $service =~ ^vextr-(verifier|media|push|directory@[a-z0-9]+)$ ]]; then
     echo "Unknown service: $service" >&2
     exit 1
   fi

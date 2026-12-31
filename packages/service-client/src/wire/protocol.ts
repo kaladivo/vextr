@@ -75,6 +75,18 @@ export interface EvaluateResponse {
   remaining: number;
 }
 
+/** Something for `key` arrived, so post `letter` to `url`. Without a letter this ends. */
+export interface Wake {
+  url: string;
+  /** Base64. The phone or the page sealed it for itself, see `sealLetter`. */
+  letter: string | null;
+}
+
+export interface VapidResponse {
+  /** Base64url, as `applicationServerKey` of a browser takes it. */
+  public_key: string;
+}
+
 export type ErrorCode =
   | "unsupported_identifier"
   | "invalid_identifier"
@@ -98,11 +110,12 @@ export type ErrorCode =
   | "too_large"
   | "too_slow"
   | "internal_error"
+  // Media and push
+  | "insufficient_storage"
   // Media only
   | "forbidden"
   | "hash_mismatch"
   | "length_required"
-  | "insufficient_storage"
   | "unsupported_type";
 
 export interface ErrorBody {
