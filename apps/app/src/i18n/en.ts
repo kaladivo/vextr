@@ -966,7 +966,7 @@ export const en = {
       maxPhotos: "You can add up to 5 photos.",
       photoTooLarge: "This photo is over 5 MB. Choose a smaller one.",
       photoUploadFailed:
-        "Could not upload this photo. Check your connection and try again.",
+        "Could not upload this photo. Try again in a while, or go on without it.",
       missingTextError:
         "Add a title or short description so people know what this is.",
     },

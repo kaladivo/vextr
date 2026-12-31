@@ -998,7 +998,7 @@ export const sk: Copy = {
       maxPhotos: "Môžeš pridať najviac 5 fotiek.",
       photoTooLarge: "Táto fotka má vyše 5 MB. Vyber prosím menšiu.",
       photoUploadFailed:
-        "Fotku sa nepodarilo nahrať. Skontroluj pripojenie a skús to znova.",
+        "Fotku sa nepodarilo nahrať. Skús to o chvíľu znova, alebo pokračuj bez nej.",
       missingTextError:
         "Napíš názov alebo krátky popis, nech ľudia vedia, o čo ide.",
     },
