@@ -28,6 +28,7 @@
     "@vextr/native-crypto": "workspace:*",
     "@vextr/phone-numbers": "workspace:*",
     "@vextr/service-client": "workspace:*",
+    "@vextr/unified-push": "workspace:*",
     "barcode-detector": "3.2.6",
     "blurhash": "2.0.5",
     "expo": "~58.1.5",

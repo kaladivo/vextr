@@ -62,6 +62,7 @@ bun run preview:web
 | [`packages/phone-numbers`](packages/phone-numbers/README.md) | Turns a phone number, however it is written, into its one spelling |
 | [`packages/service-client`](packages/service-client/README.md) | The client for the verifier and the directories, and their wire format |
 | [`packages/server-kit`](packages/server-kit/README.md) | What the three services share |
+| [`packages/unified-push`](packages/unified-push/README.md) | Wakes the closed app on Android, without Google |
 | [`services/verifier`](services/verifier/README.md) | Checks a phone number or an npub once and signs that it did |
 | [`services/directory`](services/directory/README.md) | Holds one part of the secret behind contact circles |
 | [`services/media`](services/media/README.md) | Stores encrypted photos |
