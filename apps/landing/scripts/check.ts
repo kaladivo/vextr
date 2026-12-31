@@ -15,7 +15,7 @@ const isInRepository = async (link: string) => {
   return (await target.exists()) && (!heading || headingsIn(await target.text()).includes(heading));
 };
 const pages = [...files].filter((file) => file.endsWith(".html"));
-expect(pages.length === 10, `Expected 10 pages, found ${pages.length}`);
+expect(pages.length === 16, `Expected 16 pages, found ${pages.length}`);
 
 for (const page of pages) {
   const html = await Bun.file(`${dist}/${page}`).text();

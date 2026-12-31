@@ -8,7 +8,6 @@ import {
   noFilters,
   useClubs,
   useFilters,
-  useHiddenCircles,
   useSetup,
 } from "@/model";
 import { Crowd } from "@/ui/art/Crowd";
@@ -22,6 +21,7 @@ import { Text } from "@/ui/Text";
 import { space, usePane, useRoom } from "@/ui/theme";
 import { TARGET } from "@/ui/Touch";
 import { activeFilterWords } from "./filterWords";
+import { useHiddenCount } from "./hiddenNotice";
 import { repeatsEmpty, SetupCard } from "./SetupCard";
 
 /** Only a search is on, so the filters are not to blame. */
@@ -121,7 +121,7 @@ export function MarketEmpty({
         <Button label={t(`market.empty.${copy}.action`)} onPress={act} style={styles.button} />
       )}
       {reason === "no people" && <MoreWays />}
-      {reason === "no offers" && <HiddenCirclesLink />}
+      {reason === "no offers" && <HiddenLink />}
       {!isWide && reason !== "all filtered" && !isLoading && card}
     </ScrollView>
   );
@@ -171,13 +171,13 @@ function FiltersOn({ active }: { readonly active: readonly ActiveFilter[] }) {
   );
 }
 
-/** Hidden circles can be the reason why there is nothing here. */
-function HiddenCirclesLink() {
+/** What is hidden can be the reason why there is nothing here. */
+function HiddenLink() {
   const router = useRouter();
   const { t } = useI18n();
-  const circles = useHiddenCircles();
-  if (circles.length === 0) return null;
-  return <Button kind="text" label={t("market.hiddenCircles.title")} onPress={() => router.push("/hidden-circles")} />;
+  const count = useHiddenCount();
+  if (count === 0) return null;
+  return <Button kind="text" label={t("market.hidden.title")} onPress={() => router.push("/hidden")} />;
 }
 
 const styles = StyleSheet.create({

@@ -47,7 +47,8 @@ function Revealed({ chat }: { readonly chat: Chat }) {
   const { theirs, sent } = reveal;
   const fallback = { pathname: "/chat/[id]", params: { id } } as const;
   const goBack = useGoBack(fallback);
-  const [start] = useState(() => ({ isWaiting: theirs === null, isSeen: seen.has(id) }));
+  // The room of the start, because in a browser the keyboard makes the window short and would close the sheet it is for.
+  const [start] = useState(() => ({ isWaiting: theirs === null, isSeen: seen.has(id), isShort }));
   const photo = usePhotoSource(theirs?.photo ?? null);
   const isOpen = theirs !== null;
   const isFocused = useIsFocused();
@@ -90,7 +91,7 @@ function Revealed({ chat }: { readonly chat: Chat }) {
       </SheetScreen>
     );
   // On a small screen the other buttons would leave no room for what they showed.
-  const hasMoreInside = isShort && theirs !== null;
+  const hasMoreInside = start.isShort && theirs !== null;
   return (
     <Screen
       header={<BackHeader icon="close" onBack={goBack} />}

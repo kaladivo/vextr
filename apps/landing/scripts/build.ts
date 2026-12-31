@@ -8,6 +8,7 @@ import { friendsPage } from "../src/friends";
 import { networkPage } from "../src/network";
 import { frontPage, lostPage } from "../src/page";
 import { addressOf, places } from "../src/parts";
+import { privacyPage, rulesPage } from "../src/policies";
 import { site } from "../src/site";
 import { languages } from "../src/texts";
 
@@ -36,7 +37,7 @@ const [bundle] = client.outputs;
 if (!bundle) throw new Error("The script was not bundled");
 const script = await addAsset("page.js", await bundle.text());
 
-const pages = { front: frontPage, network: networkPage, friends: friendsPage };
+const pages = { front: frontPage, network: networkPage, friends: friendsPage, rules: rulesPage, privacy: privacyPage };
 const styles = new InlineStyles();
 const styleMark = "/assets/style";
 const marks = { style: styleMark, script, fonts: ["heading", "text", "strong"].map((name) => `/assets/font-${name}`) };

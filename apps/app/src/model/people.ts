@@ -61,7 +61,7 @@ export type PeopleModel = {
   leaveOut(id: Id, leftOut: boolean): void;
   /** Starts a new circle for everyone else. The person comes back with a new code, or when I add them again. */
   remove(id: Id): void;
-  /** Like `remove`, and nothing brings the person back before `unblock`. */
+  /** Like `remove`, and nothing brings the person back before `unblock`. Also blocks chats in which they proved who they are. */
   block(id: Id): void;
   /** By name. */
   useBlocked(): readonly NamedPerson[];

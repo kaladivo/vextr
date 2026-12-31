@@ -142,6 +142,22 @@ export const cs: Copy = {
       alreadyUse: "Vextr už používám",
       haveAccount: "Už mám účet",
     },
+    rules: {
+      title: "Než začneš",
+      intro: "Vextr je trh mezi kamarády a lidmi, které znají. Některé věci sem nepatří:",
+      items: {
+        illegal: "Cokoliv nezákonného nebo kradeného",
+        weaponsDrugs: "Zbraně, střelivo, drogy, léky na předpis, tabák a e-cigarety",
+        sexual: "Sexuální obsah a služby",
+        children: "Cokoliv, co ubližuje dětem nebo je zneužívá",
+        harassment: "Výhrůžky, nenávist a obtěžování",
+        scams: "Podvody a nepravdivé popisy",
+      },
+      noTolerance: "Nabídky ani lidi, kteří tahle pravidla porušují, netolerujeme. Nahlas je a zablokuj každého, kdo tě obtěžuje. Nikdo nabídky předem nekontroluje.",
+      age: "Vextr je pro lidi od 18 let.",
+      agree: "Souhlasím",
+      privacyLink: "Zásady soukromí",
+    },
     restore: {
       title: "Obnovit účet",
       body:
@@ -298,7 +314,6 @@ export const cs: Copy = {
       explainer: {
         title: "Najdi lidi, které znáš",
         body: "Vextr zjistí, kdo z tvých kontaktů ho už používá, a propojí tě přes společné kontakty. Jména se při kontrole nikdy neposílají a servery nevidí, na která čísla se ptáš.",
-        allow: "Povolit kontakty",
         skip: "Přeskočit",
       },
       picker: {
@@ -595,11 +610,15 @@ export const cs: Copy = {
     pick: "Otevři nabídku a uvidíš ji tady",
     pickMyOffer: "Otevři některou ze svých nabídek",
     circleHiddenToast: "Okruh skryt.",
-    hiddenCircles: {
-      title: "Skryté okruhy",
-      body: "Nabídky, které chodí jen přes tyhle okruhy, se na trhu neukazují.",
-      empty: "Žádný skrytý okruh.",
-      show: "Znovu ukázat",
+    hidden: {
+      title: "Skryté",
+      circlesHeading: "Skryté okruhy",
+      circlesBody: "Nabídky, které chodí jen přes tyhle okruhy, se na trhu neukazují.",
+      offersHeading: "Skryté nabídky",
+      empty: "Nic skrytého tu není.",
+      youHid: "Skryto tebou",
+      youReported: "Nahlášeno tebou",
+      showAgain: "Znovu ukázat",
     },
     refreshA11y: "Obnovit nabídky",
     newOffersPill: {
@@ -815,6 +834,12 @@ export const cs: Copy = {
       save: "Uložit nabídku",
       unsave: "Odebrat z uložených",
       hideOffer: "Skrýt nabídku",
+      reportOffer: "Nahlásit nabídku",
+      blockAuthor: "Zablokovat autora",
+      blockAuthorConfirm: {
+        title: "Zablokovat autora téhle nabídky?",
+        body: "Tuhle nabídku už neuvidíš a autor ti k ní nenapíše. Vextr nepozná, které další nabídky jsou jeho, protože nabídky neříkají, kdo je přidal. Autor uvidí jen to, že chat k ní skončil.",
+      },
       hideCircle: "Skrýt vše z tohoto okruhu",
       hideCircleConfirm: {
         title: "Skrýt vše z tohoto okruhu?",
@@ -879,6 +904,7 @@ export const cs: Copy = {
       },
       endedNote: "Tahle nabídka už skončila.",
       pausedNote: "Tahle nabídka je pozastavená. Může se ještě vrátit.",
+      hiddenByYouNote: "Tuhle nabídku máš skrytou.",
       yoursNote: "Tohle je tvoje nabídka.",
       manageOffer: "Spravovat nabídku",
     },
@@ -993,6 +1019,8 @@ export const cs: Copy = {
       photoTooLarge: "Tahle fotka má přes 5 MB. Vyber prosím menší.",
       photoUploadFailed:
         "Fotku se nepodařilo nahrát. Zkontroluj připojení a zkus to znovu.",
+      forbiddenWordError:
+        "Tahle nabídka obsahuje slovo \"{word}\", které pravidla aplikace Vextr nedovolují. Aby šlo pokračovat, uprav text.",
       missingTextError:
         "Napiš název nebo krátký popis, ať lidé vědí, o co jde.",
     },
@@ -1239,10 +1267,13 @@ export const cs: Copy = {
         body: "Přestanou ti sem chodit další zprávy. Už odeslané zprávy ale zůstanou v zařízení druhé strany.",
         confirm: "Opustit",
       },
+      report: "Nahlásit",
       blockPerson: "Zablokovat",
       blockConfirm: {
         title: "Zablokovat tohoto člověka?",
-        body: "V tomhle chatu ti už nenapíše. Pokud máte společný kontakt, nabídky od tohoto člověka se k tobě přes něj pořád můžou dostat.",
+        body: "V tomhle chatu ti už nenapíše a jeho nabídka zmizí z tvého trhu. Další jeho nabídky se ti ale pořád můžou ukázat, protože Vextr nepozná, že patří k sobě.",
+        bodyMine: "V tomhle chatu ti už nenapíše. Pokud se ozve k jiné tvojí nabídce, Vextr nepozná, že jde o stejného člověka.",
+        friendToo: "Zmizí i z tvých kamarádů, zablokují se další chaty, ve kterých má ověřené číslo nebo npub, a tvoje nabídky přestanou chodit přes jeho kontakt. Přes jiný společný kontakt ale nabídky pořád projít můžou.",
         confirm: "Zablokovat",
       },
       youLeft: "Už nejsi v tomhle chatu.",
@@ -1438,6 +1469,44 @@ export const cs: Copy = {
     },
   },
 
+  report: {
+    titleOffer: "Nahlásit nabídku",
+    titlePerson: "Nahlásit tohoto člověka",
+    titleMessage: "Nahlásit zprávu",
+    submit: "Nahlásit",
+    reasons: {
+      scam: "Podvod nebo nepravdivý popis",
+      goods: "Zbraně, drogy nebo jiné zakázané zboží",
+      sexual: "Sexuální obsah nebo služby",
+      hate: "Výhrůžky, nenávist nebo obtěžování",
+      child: "Ubližování dětem",
+      other: "Něco jiného proti pravidlům",
+    },
+    shortReasons: {
+      scam: "podvod",
+      goods: "zakázané zboží",
+      sexual: "sexuální obsah",
+      hate: "obtěžování",
+      child: "ubližování dětem",
+      other: "proti pravidlům",
+    },
+    whatHappens: "Nabídka zmizí z tvého trhu a případný chat k ní se zablokuje. Nikomu dalšímu se nic neposílá automaticky. V dalším kroku nám můžeš napsat.",
+    whatHappensToPerson: "Zablokuje toho člověka v tomhle chatu. Vextr ho v jiných chatech nepozná, takže nikomu dalšímu nic neposíláme.",
+    done: {
+      title: "Nahlášeno",
+      bodyOffer: "Nabídka zmizela z tvého trhu. Lidé, kteří provozují Vextr, hlášení automaticky nedostávají. Pokud jde o něco nezákonného nebo chceš odpověď, napiš nám. Uvidíme tvoji e-mailovou adresu a e-mail není end-to-end šifrovaný.",
+      bodyPerson: "Tenhle chat je uzavřený a zablokovaný. Lidé, kteří provozují Vextr, hlášení automaticky nedostávají. Pokud jde o něco nezákonného nebo chceš odpověď, napiš nám. Uvidíme tvoji e-mailovou adresu a e-mail není end-to-end šifrovaný.",
+      childDanger: "Pokud je v ohrožení dítě, zavolej nejdřív policii. Fotky nám neposílej.",
+      writeUs: "Napsat nám",
+    },
+    mail: {
+      subject: "Nahlášení: {reason}",
+      bodyOffer: "Co se stalo:\n\n\nNabídka: {title}\n{excerpt}",
+      bodyMessage: "Co se stalo:\n\n\nZpráva:\n{excerpt}",
+      photos: "Fotky: {urls}",
+    },
+  },
+
   people: {
     title: "Lidé",
     pick: "Vyber člověka nebo klub",
@@ -1575,13 +1644,15 @@ export const cs: Copy = {
       block: "Zablokovat",
       blockConfirm: {
         title: "{name}: zablokovat?",
-        body: "{name} zmizí z tvých kamarádů a nepropojí se s tebou, dokud blokování nezrušíš v záložce Lidé. Nabídky ale pořád můžou projít přes společný kontakt.",
+        body: "{name} zmizí z tvých kamarádů a nepropojí se s tebou, dokud blokování nezrušíš v záložce Lidé. Zablokují se i chaty, ve kterých má ověřené číslo nebo npub. Nabídky ale pořád můžou projít přes společný kontakt.",
         confirm: "Zablokovat",
       },
     },
     blocked: {
       heading: "Blokovaní lidé",
-      note: "Blokovaní lidé od tebe nedostávají nabídky napřímo. Blokování tady nezavře už otevřené chaty a samotné odblokování vás nepropojí. Znovu se můžete propojit novým QR kódem nebo odkazem.",
+      note: "Blokovaní lidé ti nenapíšou v blokovaných chatech a nedostávají od tebe nabídky napřímo. Odblokování chatu znovu ukáže nabídku, ale chat už neotevře. Odblokování kamaráda vás nepropojí a u jeho čísla zůstane zapnuté vynechání.",
+      friendsHeading: "Blokovaní kamarádi",
+      chatsHeading: "Blokované chaty",
       empty: "Nikoho neblokuješ.",
       unblock: "Odblokovat",
     },
@@ -1872,6 +1943,18 @@ export const cs: Copy = {
       diagnosticsError:
         "Diagnostiku se nepodařilo vytvořit. Zkus to prosím znovu.",
     },
+    safety: {
+      title: "Pravidla a bezpečnost",
+      reportsTitle: "Jak funguje nahlašování",
+      reportsBody: "Když nabídku nahlásíš, zmizí z tvého trhu a případný chat k ní se zablokuje. Nikdo v aplikaci Vextr o nabídkách nerozhoduje a neumíme je smazat z relayů, které provozují jiní. Pokud jde o něco nezákonného, napiš nám: nelegální fotky smažeme z našeho serveru a zneužívání dětí hlásíme policii.",
+      childrenTitle: "Bezpečnost dětí",
+      childrenBody: "Vextr netoleruje žádné zneužívání ani vykořisťování dětí. Nahlas to v aplikaci, nebo napiš na {email} bez fotek. Pokud je dítě v ohrožení, zavolej nejdřív policii. Nelegální fotky mažeme z našeho serveru a zneužívání dětí hlásíme policii.",
+    },
+    contact: {
+      title: "Kontakt",
+      body: "Napiš nám, pokud potřebuješ pomoc, chceš nahlásit něco nezákonného nebo máš otázku k aplikaci Vextr. E-mail není end-to-end šifrovaný a uvidíme tvoji e-mailovou adresu.",
+      openMail: "Napsat e-mail",
+    },
     deleteAccount: {
       action: "Smazat účet",
       confirmTitle: "Smazat tvůj účet?",
@@ -1892,7 +1975,7 @@ export const cs: Copy = {
       limits:
         "Relaye, synchronizační servery ani jiná zařízení nelze donutit smazat kopie, které už mají. Co na serverech zůstane z tvých nabídek, chatů a fotek, je zašifrované. V telefonu smaž i samotnou aplikaci Vextr.",
       lostKey:
-        "Chybí ti obnovovací klíč? Účet za tebe nikdo smazat neumí a tvoje nabídky skončí samy do 14 dní od chvíle, kdy Vextr naposledy otevřeš. Pokud se potřebuješ na něco zeptat, napiš na mail@davenov.com.",
+        "Chybí ti obnovovací klíč? Účet za tebe nikdo smazat neumí a tvoje nabídky skončí samy do 14 dní od chvíle, kdy Vextr naposledy otevřeš. Pokud se potřebuješ na něco zeptat, napiš na {email}.",
       unreachable: "Žádný server neodpověděl, takže se nic nesmazalo. Zkontroluj připojení k internetu a zkus to znovu.",
       nothingFound: "Servery pro tenhle klíč nic uloženého nemají, takže nebylo co smazat. Zkontroluj, jestli je správný.",
       incomplete: "Některé servery neodpověděly, takže nešlo smazat všechno. Zkus to za chvíli znovu.",
