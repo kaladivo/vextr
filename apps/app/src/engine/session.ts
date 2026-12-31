@@ -212,7 +212,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   async function removeAccount() {
     batch(() => {
       for (const { id } of state.identities.peek()) tables.identity.change(id, { removed: true });
-      photos.discard([...tables._picture.rows().values()].map(({ file }) => file));
+      photos.discard([...tables._picture.rows().values()].flatMap(({ id, file }) => (tables._discarded.get(id) ? [] : [file])));
       photos.discard(sentPictures());
     });
     await until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
