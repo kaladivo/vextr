@@ -29,6 +29,8 @@ const frame = (view: string, title: string, text: string) => `<div class="frame"
 
 const title = (text: string, below = "") => `<div class="title">${heading(text)}${below && `<p class="quiet">${below}</p>`}</div>`;
 
+const limitsLink = (t: Texts) => `<a href="#limits">${t.network.limitsLink}</a>`;
+
 const ways = (t: Texts) => {
   const { code, nostr, phone, leaves, ...words } = t.network.ways;
   const you = { text: t.people.you, x: 84, y: 24 };
@@ -37,7 +39,7 @@ const ways = (t: Texts) => {
     [nostr, scenes.byFollows, 3, [{ ...you, y: 36 }]],
     [phone, scenes.byPhone, 2, [{ ...you, x: 74, y: 28 }]],
   ] as const;
-  return `<section class="first">${title(words.title, words.text)}<div class="frames">${each(list, ([way, art, paper, labels]) =>
+  return `<section class="first">${title(words.title, `${words.text} ${limitsLink(t)}`)}<div class="frames">${each(list, ([way, art, paper, labels]) =>
     frame(picture({ art, paper, labels, about: way.picture }), way.title, `<p>${way.text}</p><p class="leaves"><b>${leaves}</b>${way.leaves}</p>`),
   )}</div></section>`;
 };
@@ -51,7 +53,7 @@ ${frame(picture({ art: scenes.share, height: scenes.TALL, paper: 6, about: share
 ${frame(picture({ art: scenes.post, height: scenes.TALL, paper: 5, about: post.picture, labels: [{ text: t.network.relay, x: 287, y: 94 }] }), post.title, `<p>${post.text}</p>`)}
 ${frame(`<div class="opened-offer">${picture({ art: scenes.read, height: scenes.TALL, paper: 0, about: read.picture, labels: [{ text: you, x: 262, y: 22 }] })}${offer}</div>`, read.title, `<p>${read.text}</p>`)}
 </div>
-<div class="panel"><div class="words"><h3>${number.title}</h3><p>${number.text}</p><p>${number.limit}</p></div>${picture({
+<div class="panel"><div class="words"><h3>${number.title}</h3><p>${number.text}</p><p>${number.limit}</p><p>${limitsLink(t)}</p></div>${picture({
     art: scenes.halves,
     height: scenes.TALLEST,
     paper: 1,
@@ -68,30 +70,30 @@ const phone = `<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="19" width="5
 
 const places = (t: Texts) => {
   const { places: words } = t.network;
-  const common = [
-    [phone, words.device],
-    [server("#5AAAA7", "#378486", "retry"), words.sync],
-    [server("#6C9BCB", "#4A78AB", "nodes"), words.relays],
-    [server("#8FA85A", "#5F7A33", "picture"), words.photos],
+  const label = (text: string) => `<p class="strong">${text}</p>`;
+  const list = [
+    ["home", phone, words.device],
+    ["", server("#5AAAA7", "#378486", "retry"), words.sync],
+    ["", server("#6C9BCB", "#4A78AB", "nodes"), words.relays],
+    ["", server("#8FA85A", "#5F7A33", "picture"), words.photos],
+    ["", server("#D9A441", "#A87A26", "bitcoin"), words.prices],
+    ["asks", server("#5AAAA7", "#378486", "check"), words.verifier, label(words.optional)],
+    ["asked", server("#B5A58A", "#8A7A60", "message"), words.sms, label(words.phoneOnly)],
+    ["", server("#D27A60", "#A34630", "doc") + server("#A67DBB", "#875F9C", "doc"), words.directories],
   ] as const;
-  const optional = [
-    [server("#5AAAA7", "#378486", "check"), words.verifier],
-    [server("#D27A60", "#A34630", "doc") + server("#A67DBB", "#875F9C", "doc"), words.directories],
-    [server("#B5A58A", "#8A7A60", "message"), words.sms],
-  ] as const;
-  const show = ([view, { title: name, holds, sees, cannot }]: (typeof common | typeof optional)[number]) =>
-    `<li><div class="spot">${view}</div><h3>${name}</h3><dl><div><dt>${words.holds}</dt><dd>${holds}</dd></div><div><dt>${words.sees}</dt><dd>${sees}</dd></div><div><dt>${words.cannot}</dt><dd>${cannot}</dd></div></dl></li>`;
-  return `<section id="places">${title(words.title, words.text)}<div class="places"><ul class="common">${each(common, show)}</ul><p class="strong">${words.optional}</p><ul>${each(optional, show)}</ul></div></section>`;
+  const show = ([look, view, { title: name, holds, sees, cannot }, above = ""]: (typeof list)[number]) =>
+    `<li class="${look}">${above}<div class="spot">${view}</div><h3>${name}</h3><dl><div><dt>${words.holds}</dt><dd>${holds}</dd></div><div><dt>${words.sees}</dt><dd>${sees}</dd></div><div><dt>${words.cannot}</dt><dd>${cannot}</dd></div></dl></li>`;
+  return `<section id="places">${title(words.title, words.text)}<ul class="places">${each(list, show)}</ul></section>`;
 };
 
 const reveal = (t: Texts) => {
   const { reveal: words } = t.network;
-  return `<section>${title(words.title)}<div class="frames two">${frame(picture({ art: scenes.hidden, paper: 7, about: words.beforeTitle }), words.beforeTitle, `<p>${words.before}</p>`)}${frame(picture({ art: scenes.revealed, paper: 7, about: words.afterTitle, look: "open", behind: `<div class="lamp">${lamp}</div>` }), words.afterTitle, `<p>${words.after}</p>`)}</div></section>`;
+  return `<section>${title(words.title)}<div class="frames two">${frame(picture({ art: scenes.hidden, paper: 7, about: words.beforePicture }), words.beforeTitle, `<p>${words.before}</p>`)}${frame(picture({ art: scenes.revealed, paper: 7, about: words.afterPicture, look: "open", behind: `<div class="lamp">${lamp}</div>` }), words.afterTitle, `<p>${words.after}</p>`)}</div></section>`;
 };
 
 const limits = (t: Texts) => {
   const { limits: words } = t.network;
-  return `<section><div class="fact limits"><h3>${icon("alert")}${words.title}</h3><p class="big">${words.operator}</p><p>${words.early}</p></div></section>`;
+  return `<section id="limits"><div class="fact limits"><h2>${icon("alert")}${words.title}</h2><p class="big">${words.operator}</p><p>${words.early}</p></div></section>`;
 };
 
 const standards = (t: Texts) => {

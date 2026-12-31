@@ -6,7 +6,7 @@ export type Via = "eva" | "tomas" | "jana";
 export type PlacedOffer = {
   readonly side: "sells" | "buys" | "offers" | "needs";
   readonly kind: "bitcoin" | "item" | "service";
-  readonly amount?: string;
+  readonly amount?: "sale" | "purchase";
 };
 type Known = { readonly via: Via; readonly offer?: PlacedOffer } | { readonly friend: "friend" | "number" };
 
@@ -22,7 +22,7 @@ export const friends: Readonly<Record<Via, Placed>> = {
   tomas: front(cast.flaps, 1346, 306, { friend: "friend" }),
   jana: front(cast.curls, 638, 316, { friend: "friend" }),
 };
-export const sellerOffer: PlacedOffer = { side: "sells", kind: "bitcoin", amount: "10 000 Kč" };
+export const sellerOffer: PlacedOffer = { side: "sells", kind: "bitcoin", amount: "sale" };
 export const seller = middle(cast.friend, 990, 164, { via: "eva", offer: sellerOffer });
 
 const background = [
@@ -47,8 +47,8 @@ export const crowd: readonly Placed[] = [
   middle(cast.phones, 522, 172, { via: "jana" }),
   middle(cast.someone, 752, 180, { via: "jana", offer: { side: "needs", kind: "service" } }),
   seller,
-  middle(cast.bobble, 1226, 182, { via: "eva", offer: { side: "sells", kind: "item" } }),
-  middle(cast.beret, 1462, 172, { via: "tomas", offer: { side: "buys", kind: "bitcoin", amount: "200 €" } }),
+  middle(cast.bobble, 1226, 182, { via: "eva", offer: { side: "buys", kind: "bitcoin", amount: "purchase" } }),
+  middle(cast.beret, 1462, 172, { via: "tomas", offer: { side: "sells", kind: "item" } }),
   middle(cast.crop, 1690, 184, { via: "tomas" }),
   middle(cast.roseCap, 1906, 176),
   front(cast.clayBeanie, -60, 306),

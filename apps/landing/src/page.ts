@@ -63,10 +63,10 @@ const offersOf = (t: Texts) => {
     side: "sells",
     kind: "bitcoin",
     details: {
-      price: `${money("10 000 –")} ${money("250 000 Kč")}`,
+      price: `${money(t.amounts.from)} ${money(t.amounts.to)}`,
       rate: t.offers.overMarket,
       text: t.offers.evening,
-      place: "Brno",
+      place: t.amounts.town,
       payment: t.offers.cash,
       age: t.offers.today,
     },
@@ -115,7 +115,7 @@ const peopleData = (t: Texts): readonly (Person | null)[] =>
     };
   });
 
-const amountOf = ({ amount }: PlacedOffer) => (amount ? `<b>${money(amount)}</b>` : "");
+const amountOf = (t: Texts, { amount }: PlacedOffer) => (amount ? `${icon("cash")}<b>${money(t.amounts[amount])}</b>` : "");
 
 const crowdField = (t: Texts) => {
   const first = route([pinOf(you), pinOf(friends.eva), pinOf(seller)]);
@@ -123,17 +123,18 @@ const crowdField = (t: Texts) => {
     `<span class="tip name ${look}" style="left:${one.x}px;top:${one.top - 11}px">${text}</span>`;
   const offers = each(crowd, (one, index) =>
     one.known && "offer" in one.known && one.known.offer
-      ? `<span class="tip offered" data-person="${index}"${one === seller ? " hidden" : ""} style="left:${one.x}px;top:${one.top - 4}px">${tag(t, one.known.offer.side, one.known.offer.kind, amountOf(one.known.offer))}</span>`
+      ? `<span class="tip offered" data-person="${index}"${one === seller ? " hidden" : ""} style="left:${one.x}px;top:${one.top}px">${tag(t, one.known.offer.side, one.known.offer.kind, amountOf(t, one.known.offer))}</span>`
       : "",
   );
-  return `<div class="crowd"><div class="field" data-first="${crowd.indexOf(seller)}" role="img" aria-label="${t.hero.crowd}"><svg viewBox="0 0 2000 580">${crowdPicture}<path class="route draw" pathLength="1" d="${first.line}"/><g class="knots">${first.knots}</g></svg>${offers}${label(you, "you", t.people.you)}${label(friends.eva, "via", t.people.eva)}<div class="tip full" style="left:${seller.x}px;top:${seller.top - 8}px">${t.connections.eva}${tag(t, "sells", "bitcoin", amountOf(sellerOffer))}</div></div><script type="application/json" id="people">${JSON.stringify(peopleData(t))}</script></div>`;
+  return `<div class="crowd"><div class="field" data-first="${crowd.indexOf(seller)}" role="img" aria-label="${t.hero.crowd}"><svg viewBox="0 0 2000 580">${crowdPicture}<path class="route draw" pathLength="1" d="${first.line}"/><g class="knots">${first.knots}</g></svg>${offers}${label(you, "you", t.people.you)}${label(friends.eva, "via", t.people.eva)}<div class="tip full" style="left:${seller.x}px;top:${seller.top - 8}px">${t.connections.eva}${tag(t, "sells", "bitcoin", amountOf(t, sellerOffer))}</div></div><script type="application/json" id="people">${JSON.stringify(peopleData(t))}</script></div>`;
 };
 
-const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><div><h1>${sentences(t.hero.title)}</h1><div class="points"><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q50 27 100 5Q150 27 200 5"/></svg><ul><li>${t.hero.network}</li><li>${t.hero.reveal}</li><li>${t.hero.open}</li></ul></div></div><div><p class="lead">${t.hero.lead} <span>${t.hero.direct}</span></p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note"><a href="${addressOf(language, "network")}">${t.hero.standards}</a> ${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
+const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><div><h1>${sentences(t.hero.title)}</h1><div class="points"><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q50 27 100 5Q150 27 200 5"/></svg><ul><li>${t.hero.network}</li><li>${t.hero.reveal}</li><li><a href="${addressOf(language, "network")}">${t.hero.open}</a></li></ul></div></div><div><p class="lead">${t.hero.lead} <span>${t.hero.direct}</span></p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note"><a href="${addressOf(language, "network")}">${t.hero.standards}</a> ${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
 
 const market = (t: Texts) => {
   const { evening, buyer, bikeOffer, tap } = offersOf(t);
-  return `<section class="market"><div class="title"><h2>${t.market.title}</h2><p class="quiet">${t.market.text}</p><p class="quiet example">${t.market.examples}</p></div><div class="stands" tabindex="0" role="group" aria-label="${t.market.examples}">${each([evening, buyer, bikeOffer, tap], (offer) => `<div class="stand">${figure(offer.who, 52)}${card(t, offer)}</div>`)}</div></section>`;
+  const stand = (offer: Offer) => `<div class="stand">${figure(offer.who, 52)}${card(t, offer)}</div>`;
+  return `<section class="market"><div class="title"><h2>${t.market.title}</h2><p class="quiet">${t.market.text}</p><p class="quiet example">${t.market.examples}</p></div><div class="stands">${stand(evening)}${stand(buyer)}<div class="more" tabindex="0" role="group" aria-label="${t.market.examples}">${stand(bikeOffer)}${stand(tap)}</div></div></section>`;
 };
 
 const step = ({ label, title }: { readonly label: string; readonly title: string }, text: string) =>
@@ -147,9 +148,9 @@ const steps = (t: Texts) => {
     ["phone", t.how.people.phone],
   ];
   const deal = [
-    [t.deal.amount, money("10 000 Kč")],
+    [t.deal.amount, money(t.amounts.sale)],
     [t.deal.time, t.deal.monday],
-    [t.deal.place, "Brno"],
+    [t.deal.place, t.amounts.town],
     [t.deal.payment, t.offers.cash],
   ] as const;
   const { people, offers, chat } = t.how;
