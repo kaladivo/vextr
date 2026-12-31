@@ -5,6 +5,6 @@
     "modules": ["NativeCryptoModule"]
   },
   "android": {
-    "modules": ["codes.roguedave.vextr.nativecrypto.NativeCryptoModule"]
+    "modules": ["app.vextr.nativecrypto.NativeCryptoModule"]
   }
 }

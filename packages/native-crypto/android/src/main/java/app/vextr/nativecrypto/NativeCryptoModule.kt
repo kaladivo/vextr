@@ -1,4 +1,4 @@
-package codes.roguedave.vextr.nativecrypto
+package app.vextr.nativecrypto
 
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition

@@ -34,7 +34,12 @@ type Bytes = Uint8Array<ArrayBuffer>;
 
 /** Pictures of mine on their way to the servers, and pictures of others on their way to the screen. */
 export function createPhotos({ tables, settings, config, keys }: State, { mine }: OffersState, device: Device, clockError: ReadonlySignal<number | null>) {
-  const servers = computed(() => settings.shared.get("photoServers") ?? config.photoServers);
+  const urlNow = (url: string) => {
+    const { origin } = new URL(url);
+    return url.replace(origin, config.movedPhotoServers[origin] ?? origin);
+  };
+  const serverOf = (url: string) => new URL(urlNow(url)).origin;
+  const servers = computed(() => [...new Set((settings.shared.get("photoServers") ?? config.photoServers).map(urlNow))]);
   const isTrusted = (url: string) => [...servers.value, ...config.photoServers].some((server) => hostOf(server) === hostOf(url));
   const files = new Map<string, MediaFile>();
   /** Pictures that are already here, by id. */
@@ -234,9 +239,10 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
     const file = files.get(id);
     const { state } = target.peek();
     if (!file || state === "ready" || busy.has(id)) return;
-    const [first = ""] = file.urls;
+    const named = file.urls.map(urlNow);
+    const [first = ""] = named;
     // The user allows the one server that was named, and no other.
-    const urls = file.urls.filter((url) => isTrusted(url) || (allowed.has(id) && hostOf(url) === hostOf(first)));
+    const urls = named.filter((url) => isTrusted(url) || (allowed.has(id) && hostOf(url) === hostOf(first)));
     if (urls.length === 0) {
       target.value = { state: "asks first", server: hostOf(first) };
       return;
@@ -338,7 +344,6 @@ async function decrypt(encrypted: Bytes, { key, nonce, encryptedHash, originalHa
 }
 
 const hostOf = (url: string) => new URL(url).host;
-const serverOf = (url: string) => new URL(url).origin;
 /** Another try gets the same answer. */
 const isRefusal = (error: unknown) => error instanceof ServerError && error.status < 500 && ![408, 429].includes(error.status);
 /** Or the server deletes nothing. A wrong clock is worth another try. */

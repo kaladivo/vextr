@@ -32,7 +32,7 @@ import { ServerError, type Signer as DirectorySigner } from "@vextr/service-clie
 import type { NostrProblem, NostrVia } from "@/model/nostr";
 import { fail, succeed } from "@/model/outcome";
 import type { Device } from "./device/device";
-import { isNetworkProblem, NotVerified, type Directories } from "./directories";
+import { hashNameOf, isNetworkProblem, NotVerified, type Directories } from "./directories";
 import type { DiscoveryLoop } from "./discovery";
 import type { Relays } from "./relays";
 import type { State } from "./state";
@@ -220,7 +220,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   }
 
   function lookUp(identifiers: readonly Identifier[]) {
-    return directories.lookUpNostr(identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[verifier.pubkey]));
+    return directories.lookUpNostr(identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[hashNameOf(verifier)]));
   }
 
   return {

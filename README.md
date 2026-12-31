@@ -2,7 +2,7 @@
 
 Vextr is an app for trading bitcoin, things and services with your friends and the people they know. It runs on iOS, Android and the web, and sends encrypted offers and chats over ordinary [nostr](https://github.com/nostr-protocol/nostr) relays.
 
-Website: <https://vextr.roguedave.codes>. Web app: <https://app.vextr.roguedave.codes>.
+Website: <https://vextr.app>. Web app: <https://web.vextr.app>.
 
 <img src="docs/images/offer.png" width="320" alt="An offer to sell bitcoin. Under the price, the app lists how it reached you: a friend of Marek, a shared contact Eva, and a club.">
 

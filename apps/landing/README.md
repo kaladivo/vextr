@@ -1,6 +1,6 @@
 # Landing page
 
-The page at <https://vextr.roguedave.codes>: static HTML in English, Czech and Slovak, one style sheet and one small script. It loads nothing from other servers and sets no cookies.
+The page at <https://vextr.app>: static HTML in English, Czech and Slovak, one style sheet and one small script. It loads nothing from other servers and sets no cookies.
 
 ```sh
 bun run build      # into dist
