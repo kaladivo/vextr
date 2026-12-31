@@ -33,10 +33,11 @@ const copies = {
   loading: "loadingFirst",
 } as const satisfies Record<Reason, string>;
 
-/** Without people there is no list to stand next to, so a wide window is one page. */
+/** Without people there is no list to stand next to, so a wide window is one page. Below an open invite it stays a list. */
 export const useHasOwnPage = (reason: Reason | null) => {
   const { isWide, hidesArt } = useRoom();
-  return reason === "no people" && isWide && !hidesArt;
+  const { isAlone } = usePane();
+  return reason === "no people" && isWide && isAlone && !hidesArt;
 };
 
 /** Instead of the list: why it is empty and the one thing to do about it. */
