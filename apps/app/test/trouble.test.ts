@@ -199,3 +199,16 @@ test("a new directory costs no lookups at the others", async () => {
   // Both contacts and my own number.
   expect(Object.fromEntries(asked)).toEqual({ [third.baseUrl]: 3 });
 });
+
+test("a device that restarts while an account is deleted has no account", async () => {
+  const cloud = createMemoryCloud();
+  const person = createPerson(servers.config, {
+    cloud,
+    overrides: { openDatabase: async () => ({ ...cloud.open(new Map()), destroy: () => new Promise(() => {}) }) },
+  });
+  await lookAround(person);
+  void person.account.deleteAccount();
+  await eventually(() => person.session.useSession().state === "none", "the welcome screen");
+  await Bun.sleep(0);
+  expect(person.secrets.size).toBe(0);
+});

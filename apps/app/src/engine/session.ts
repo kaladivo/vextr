@@ -223,10 +223,11 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     stage.value = { state: "none" };
     halt();
     return inTurn(async () => {
+      // First, so that a restart in between finds no account instead of an empty one.
+      await Promise.all([device.secrets.remove(ROOT), forgetSigner(device)]);
       await database.peek()?.destroy();
       forget();
       device.notifications.clear();
-      await Promise.all([device.secrets.remove(ROOT), forgetSigner(device)]);
     });
   }
 
