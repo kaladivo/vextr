@@ -5,6 +5,7 @@ import { type AddProblem, type DirectoryChange, model } from "@/model";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Joined } from "@/ui/Joined";
+import { Note } from "@/ui/Notes";
 import { Row } from "@/ui/Row";
 import { useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
@@ -17,7 +18,7 @@ const looks = {
 } as const;
 
 /** The new list before it is used. */
-export function DirectoryChangeRows({ change: { rows } }: { readonly change: DirectoryChange }) {
+export function DirectoryChangeRows({ change: { rows, relays } }: { readonly change: DirectoryChange }) {
   const { t } = useI18n();
   return (
     <View style={styles.rows}>
@@ -41,6 +42,9 @@ export function DirectoryChangeRows({ change: { rows } }: { readonly change: Dir
           );
         })}
       </Joined>
+      {relays.length > 0 && (
+        <Note>{t("account.network.directoriesInfo.relaysNotice", { relays: relays.join(", ") })}</Note>
+      )}
     </View>
   );
 }

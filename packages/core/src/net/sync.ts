@@ -20,6 +20,9 @@ export function addToPage(page: Page, event: NostrEvent): void {
   page.oldest = Math.min(page.oldest, event.created_at);
 }
 
+/** The whole page is from one second, which may have more events. They cannot be asked for. */
+export const isCrowded = ({ filter, count, oldest }: Page) => count >= (filter.limit ?? PAGE) && oldest === filter.until;
+
 /**
  * The next older page, or null when the relay has nothing more. `until` is inclusive, so events that share the
  * oldest second are asked for once more before the cursor steps below it.

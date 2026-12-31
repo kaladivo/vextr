@@ -1,10 +1,12 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { bytesToHex, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, phraseToRoot, unixNow } from "@vextr/core";
+import { bytesToHex, DAY, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, phraseToRoot, unixNow, type MediaFile } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import type { Blocked } from "@/model/app";
 import { done, fail, type Outcome } from "@/model/outcome";
 import type { PhraseFailure, RestoreStep, Session as Stage } from "@/model/session";
+import { photoIn } from "./chats";
+import { isMine } from "./chatsState";
 import { clean } from "./cleaning";
 import { forgetSigner } from "./nostr";
 import type { Parts } from "./parts";
@@ -14,6 +16,7 @@ import { clearTables, loadTables } from "./storage/tables";
 
 const ROOT = "vextr.root";
 const SYNC_TIMEOUT = 20_000;
+const PROLONG_EVERY = 7 * DAY;
 const BACKGROUND_TIME = 25_000;
 const END_TIMEOUT = 10_000;
 
@@ -86,7 +89,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     const timer = setInterval(() => {
       minute.value = unixNow();
     }, 60_000);
-    const renewal = setInterval(() => posting.renew(), HOUR * 1000);
+    const renewal = setInterval(() => void renew(), HOUR * 1000);
     stops = [
       effect(() => database.value?.useSyncRelays(syncRelays.value)),
       friends.start(),
@@ -102,10 +105,33 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       () => clearInterval(renewal),
     ];
     directories.refresh();
-    posting.renew();
+    void renew();
     void nostr.start();
     void parts.notices.readAccess();
     stage.value = { state: "ready" };
+  }
+
+  const isSynced = (addresses: readonly string[]) => {
+    // A relay is missing from the list until it has connected.
+    const synced = (database.value?.syncRelays.value ?? []).flatMap(({ address, state: relay }) => (relay === "synced" ? [withoutSlash(address)] : []));
+    return addresses.length > 0 && addresses.every((address) => synced.includes(withoutSlash(address)));
+  };
+
+  /** What would run out. After what my other devices did, or an offer that one of them ended would come back. */
+  async function renew() {
+    const opened = state.requiredDatabase();
+    await until(() => isSynced(syncRelays.value), SYNC_TIMEOUT);
+    await opened.catchUp();
+    if (database.peek() !== opened || stage.peek().state !== "ready") return;
+    directories.renew();
+    await photos.prolong([...posting.renew().flatMap(({ images }) => images), ...pausedPictures()]);
+  }
+
+  /** Once a week. A paused offer is not renewed and may come back after months. */
+  function pausedPictures(): readonly MediaFile[] {
+    if ((settings.local.get("prolongedAt") ?? 0) > unixNow() - PROLONG_EVERY) return [];
+    settings.local.set("prolongedAt", unixNow());
+    return [...parts.offers.mine.peek().values()].flatMap(({ offer }) => (offer.status === "paused" ? offer.images : []));
   }
 
   function halt() {
@@ -137,12 +163,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     const addresses = syncRelays.value;
     const opened = state.requiredDatabase();
     opened.useSyncRelays(addresses);
-    // A relay is missing from the list until it has connected.
-    const isDone = () => {
-      const synced = opened.syncRelays.value.flatMap(({ address, state: relay }) => (relay === "synced" ? [withoutSlash(address)] : []));
-      return addresses.length > 0 && addresses.every((address) => synced.includes(withoutSlash(address)));
-    };
-    const hasAll = await until(isDone, SYNC_TIMEOUT);
+    const hasAll = await until(() => isSynced(addresses), SYNC_TIMEOUT);
     await opened.catchUp();
     if (current !== searches || stage.peek().state !== "restoring") return;
     // The account may name other servers than this device started with.
@@ -172,8 +193,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
 
   /** Readers stop seeing my offers once a relay has the end of each. */
   async function endOffers(): Promise<boolean> {
-    const active = [...parts.offers.mine.peek().values()].filter(({ offer }) => offer.status !== "ended" && offer.expiresAt > unixNow());
-    for (const { offer } of active) posting.revise(offer.id, { status: "ended" }, inLastDay());
+    const all = [...parts.offers.mine.peek().values()].filter(({ offer }) => offer.status !== "ended");
+    for (const { offer } of all) posting.revise(offer.id, { status: "ended" }, inLastDay());
+    const active = all.filter(({ offer }) => offer.expiresAt > unixNow());
     const isEnded = () => active.every(({ offer }) => {
       const own = parts.offers.mine.value.get(offer.id);
       return !own || posting.progressOf(own).sent > 0;
@@ -181,9 +203,19 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     return until(isEnded, END_TIMEOUT);
   }
 
+  const sentPictures = () =>
+    [...parts.chatsState.chats.peek().values()].flatMap((chat) =>
+      chat.messages.flatMap(({ message }) => (isMine(chat, message) ? (photoIn(message) ?? []) : [])),
+    );
+
+  /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
   async function removeAccount() {
-    const withdrawals = state.attestations.peek().map(({ identifier, attestation }) => discovery.withdraw(identifier, attestation.hash));
-    await Promise.race([Promise.all(withdrawals), new Promise((resolve) => setTimeout(resolve, END_TIMEOUT))]);
+    batch(() => {
+      for (const { id } of state.identities.peek()) tables.identity.change(id, { removed: true });
+      photos.discard([...tables._picture.rows().values()].map(({ file }) => file));
+      photos.discard(sentPictures());
+    });
+    await until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
     await leave();
   }
 

@@ -14,6 +14,10 @@ export type SendProblem =
   | "daily limit"
   /** This number or this connection asked too often. See `sendAgainAt`. */
   | "too many requests"
+  /** Somebody, maybe not me, asked too often for codes for this number. See `sendAgainAt`. */
+  | "too many codes"
+  /** The clock of this device is wrong. */
+  | "wrong clock"
   | "offline"
   /** The verifier gave an answer that cannot be right. */
   | "failed";

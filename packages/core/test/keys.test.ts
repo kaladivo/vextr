@@ -15,7 +15,6 @@ import {
   hexToBytes,
   newRoot,
   nobleSecp,
-  nostrKeyFromRoot,
   offerKey,
   phraseToRoot,
   requestKey,
@@ -100,13 +99,4 @@ test("recovery phrase", () => {
   expect(phraseToRoot(`  ${rootToPhrase(root).toUpperCase().replaceAll(" ", "\n ")} `)).toEqual(root);
   expect(phraseToRoot("abandon ".repeat(12))).toBeNull();
   expect(phraseToRoot(`${"abandon ".repeat(23)}art`)).toBeNull();
-});
-
-test("nostr identity follows NIP-06", async () => {
-  const phrase = "leader monkey parrot ring guide accident before fence cannon height naive bean";
-  const phraseRoot = phraseToRoot(phrase);
-  if (!phraseRoot) throw new Error("phrase");
-  const { sk, pk } = await nostrKeyFromRoot(nobleSecp, phraseRoot);
-  expect(bytesToHex(sk)).toBe("7f7ff03d123792d6ac594bfa67bf6d0c0ab55b6b1fdb6249303fe861f1ccba9a");
-  expect(pk).toBe("17162c921dc4d2518f9a101db33695df1afb56ab82f5ff3e5da6eec3ca5cd917");
 });

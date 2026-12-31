@@ -1,6 +1,6 @@
 import { publicKeyOf, signEvent, type EventTemplate, type NostrEvent } from "./wire/nostrEvent";
 
-/** A local key, or a wrapper around NIP-07, NIP-46 or NIP-55. */
+/** A local key, or a wrapper around NIP-07 or NIP-46. */
 export interface Signer {
   pubkey: string;
   signEvent(template: EventTemplate): Promise<NostrEvent>;

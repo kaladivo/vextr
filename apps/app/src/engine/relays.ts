@@ -2,6 +2,7 @@ import { effect, signal } from "@preact/signals-core";
 import {
   createPool,
   DAY,
+  fitsMarket,
   probeRelay,
   subscribeInbox,
   subscribeWraps,
@@ -84,9 +85,9 @@ export function createRelays(state: State, intake: Intake, device: Device) {
     }
   }
 
-  /** Learns the limits of each relay. They count from the next start. */
+  /** Learns the limits of each relay, which count from the next start, and what an own relay is good for. */
   async function probe() {
-    const { local } = state.settings;
+    const { local, shared } = state.settings;
     const known = local.get("probes") ?? {};
     const relays = [...state.trustedRelays.peek()].filter((relay) => (known[relay]?.checkedAt ?? 0) < unixNow() - PROBE_AFTER);
     if (relays.length === 0) return;
@@ -94,6 +95,12 @@ export function createRelays(state: State, intake: Intake, device: Device) {
     if (!pool) return;
     const found = probes.filter(({ usable }) => usable).map(({ relay, limits, checkedAt }) => [relay, { limits, checkedAt }] as const);
     local.set("probes", { ...known, ...Object.fromEntries(found) });
+    const usable = new Map(probes.filter((one) => one.usable).map((one) => [one.relay, one]));
+    const own = state.ownRelays.peek().map((relay) => {
+      const now = usable.get(relay.url);
+      return now ? { ...relay, market: fitsMarket(now) } : relay;
+    });
+    if (own.length > 0) shared.set("relays", own);
   }
 
   return {

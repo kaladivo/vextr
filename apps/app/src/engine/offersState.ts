@@ -1,6 +1,7 @@
 import { computed } from "@preact/signals-core";
 import {
   bodiesToFollow,
+  compareOffers,
   crowdedCircles,
   DAY,
   hexToBytes,
@@ -78,8 +79,8 @@ export function createOffersState({ tables, keys, readers, minute, trusted }: St
 }
 export type OffersState = ReturnType<typeof createOffersState>;
 
-/** As readers see it: the highest revision, then the last edit. */
+/** All my devices pick the same one, as readers do. */
 function isNewer(a: RowOf<"offer">, b: RowOf<"offer">): boolean {
-  const difference = a.offer.revision - b.offer.revision || a.offer.editedAt - b.offer.editedAt;
-  return difference === 0 ? a.id < b.id : difference > 0;
+  const difference = compareOffers(a.offer, b.offer);
+  return difference === 0 ? a.id < b.id : difference < 0;
 }

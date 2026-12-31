@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { allowLocalServers, assignRoles, parseRelayUrl, type RelayProbe } from "../../src/index";
+import { allowLocalServers, fitsMarket, parseRelayUrl, type RelayProbe } from "../../src/index";
 import { matchesFilter, splitFilter } from "../../src/net/filter";
 import { parseRelayInfo } from "../../src/net/info";
 import { parseRelayMessage } from "../../src/net/message";
 import { classifyReason } from "../../src/net/reason";
-import { addToPage, nextPage, startPage } from "../../src/net/sync";
+import { addToPage, isCrowded, nextPage, startPage } from "../../src/net/sync";
 import { readWebUrl } from "../../src/net/url";
 import { wrapRequests } from "../../src/net/wraps";
 import { memoryCursor, newKey, wrapTo } from "./helpers";
@@ -92,6 +92,7 @@ test("paging steps below a second only after asking for it once more", () => {
   const same = startPage({ limit: 1, until: 50 });
   addToPage(same, event);
   expect(nextPage(same, [], limits)).toMatchObject({ until: 49 });
+  expect([first, same].map(isCrowded)).toEqual([false, true]);
   const short = startPage({ limit: 100 });
   addToPage(short, event);
   expect(nextPage(short, [], { ...limits, maxLimit: 100 })).toBeNull();
@@ -120,15 +121,12 @@ test("new keys get their own request and known keys start two days back", () => 
   ]);
 });
 
-const probe = (relay: string, access: "open" | "gated" | "broken"): RelayProbe => ({
-  relay, access, usable: true, checkedAt: 0, info: null, recipientCanDelete: false, latencyMs: 1,
+const probe = (access: "open" | "gated" | "broken", recipientCanDelete = false): RelayProbe => ({
+  relay: "a", access, usable: true, checkedAt: 0, info: null, recipientCanDelete, latencyMs: 1,
   limits: { maxMessageLength: 1, maxSubscriptions: 1 },
 });
 
-test("gated relays carry inboxes, filled up to two, open ones the market", () => {
-  const probes = [probe("a", "open"), probe("b", "gated"), probe("c", "broken")];
-  expect(assignRoles(probes)).toEqual({ inbox: ["b", "a"], market: ["a"] });
-  expect(assignRoles(probes.slice(0, 1))).toEqual({ inbox: ["a"], market: ["a"] });
-  const twoGated = [...probes, probe("d", "gated")];
-  expect(assignRoles(twoGated).inbox).toEqual(["b", "d"]);
+test("only an open relay where readers cannot delete carries the market", () => {
+  const probes = [probe("open"), probe("open", true), probe("gated"), probe("gated", true), probe("broken")];
+  expect(probes.map(fitsMarket)).toEqual([true, false, false, false, false]);
 });

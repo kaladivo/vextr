@@ -1,4 +1,4 @@
-import { discoveryKey, epochKeys, offerKey, requestKey, type EpochKeys, type Hex, type KeyPair, type OwnKey } from "@vextr/core";
+import { discoveryKey, epochKeys, offerKey, photoKey, requestKey, type EpochKeys, type Hex, type KeyPair, type OwnKey } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 
 /** The keys that come from the root, each made once. Making one costs a millisecond. */
@@ -13,6 +13,8 @@ export function createKeys(root: () => Uint8Array) {
     offer: (id: Hex): KeyPair => once(`offer ${id}`, () => offerKey(secp, root(), id)),
     request: (offerPubkey: Hex): KeyPair => once(`request ${offerPubkey}`, () => requestKey(secp, root(), offerPubkey)),
     epoch: (id: Hex): EpochKeys => once(`epoch ${id}`, () => epochKeys(secp, root(), id)),
+    /** Made again each time, because it is needed twice at most. */
+    photo: (encryptedHash: Hex): KeyPair => photoKey(secp, root(), encryptedHash),
     forget: () => made.clear(),
   };
 }

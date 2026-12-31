@@ -1,4 +1,4 @@
-import type { Hex, Identifier, RelayLimits, RelayRoles } from "@vextr/core";
+import type { Hex, Identifier, NostrEvent, RelayLimits, RelayUrl } from "@vextr/core";
 import type { Notifications, Preferences } from "@/model/account";
 import type { Filters } from "@/model/filters";
 import type { SetupCard } from "@/model/market";
@@ -7,6 +7,9 @@ import type { Language } from "@/model/shared";
 import type { DirectoryConfig } from "./config";
 import type { StoredPicture, Tables } from "./storage/tables";
 import { rowId } from "./storage/tables";
+
+/** Added to the pinned relays. All of them carry my inboxes, and only those that fit carry my offers, see `fitsMarket`. */
+export type OwnRelay = { readonly url: RelayUrl; readonly market: boolean };
 
 /** What an account keeps under one name. Null means the default. */
 export type Settings = {
@@ -17,8 +20,7 @@ export type Settings = {
   /** How I signed in to nostr, for devices without the signer. */
   readonly nostrVia: NostrVia;
   readonly preferences: Partial<Preferences>;
-  /** Added to the recommended relays. */
-  readonly relays: readonly string[];
+  readonly relays: readonly OwnRelay[];
   readonly syncRelays: readonly string[];
   readonly photoServers: readonly string[];
   readonly priceSources: readonly string[];
@@ -40,8 +42,6 @@ export type Verifying = {
 export type LocalSettings = {
   /** False until a restore is over. Before that nothing may be sent. */
   readonly mayBeSent: boolean;
-  /** By directory domain. */
-  readonly recommended: Readonly<Record<string, RelayRoles>>;
   readonly probes: Readonly<Record<string, { readonly limits: RelayLimits; readonly checkedAt: number }>>;
   readonly filters: Filters;
   readonly dismissed: readonly SetupCard["type"][];
@@ -55,6 +55,16 @@ export type LocalSettings = {
   readonly discoveredAt: number;
   /** When my discovery event was published, by its content. */
   readonly published: Readonly<Record<string, number>>;
+  /** Before this time no other event of mine is published again. */
+  readonly publishAfter: number;
+  /** Before this time no other confirmation of mine is renewed. */
+  readonly renewAfter: number;
+  /** Confirmations of my identifiers that somebody else holds. */
+  readonly foreign: readonly NostrEvent[];
+  /** When I put off questions about my own identifiers, by question. */
+  readonly postponed: Readonly<Record<string, number>>;
+  /** When the pictures of my paused offers were last looked at. */
+  readonly prolongedAt: number;
   /** Discovery hashes of phone numbers that somebody revealed. */
   readonly revealed: Readonly<Record<string, Hex>>;
   readonly notifications: Pick<Notifications, "isOn" | "types">;

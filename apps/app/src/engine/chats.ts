@@ -172,7 +172,7 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
 }
 export type Chats = ReturnType<typeof createChats>;
 
-function photoIn(message: ChatMessage): MediaFile | null {
+export function photoIn(message: ChatMessage): MediaFile | null {
   if (message.type === "file") return message.file;
   return message.type === "reveal-ok" ? message.reveal.values.photo : null;
 }

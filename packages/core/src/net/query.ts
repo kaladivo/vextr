@@ -1,7 +1,7 @@
 import type { NostrEvent } from "../event";
 import type { Hex } from "../secp";
 import type { Filter } from "./filter";
-import type { Pool, SharedLane } from "./pool";
+import type { Lane, Pool } from "./pool";
 import type { RelayUrl } from "./url";
 
 export type QueryResult = {
@@ -11,17 +11,19 @@ export type QueryResult = {
 };
 
 export type QueryOptions = {
-  readonly lane: SharedLane;
+  readonly lane: Lane;
   readonly relays: readonly RelayUrl[];
   readonly filter: Filter;
   readonly isKnown?: (id: Hex) => boolean;
+  /** All others are dropped and not counted. */
+  readonly isWanted?: (event: NostrEvent) => boolean;
   /** Stops early, so that a relay cannot fill the memory. */
   readonly maxEvents?: number;
 };
 
 /** Loads stored events once. */
 export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
-  const { lane, relays, filter, isKnown, maxEvents = 5_000 } = options;
+  const { lane, relays, filter, isKnown, isWanted = () => true, maxEvents = 5_000 } = options;
   const events: NostrEvent[] = [];
   const problems: { relay: RelayUrl; reason: string }[] = [];
   return new Promise((resolve) => {
@@ -35,7 +37,7 @@ export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
       live: false,
       requests: relays.map((relay) => ({ relay, filter })),
       onEvent(event, relay) {
-        if (events.length >= maxEvents) return;
+        if (events.length >= maxEvents || !isWanted(event)) return;
         events.push(event);
         if (events.length < maxEvents) return;
         problems.push({ relay, reason: "too many events" });

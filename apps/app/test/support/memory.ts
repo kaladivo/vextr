@@ -60,3 +60,17 @@ export function createMemoryCloud() {
   };
 }
 export type MemoryCloud = ReturnType<typeof createMemoryCloud>;
+
+/** What a device had when it was switched off. */
+export function copyOf({ shared }: MemoryCloud): MemoryCloud {
+  const copy = createMemoryCloud();
+  for (const [name, rows] of shared) copy.shared.set(name, new Map([...rows].map(([id, row]) => [id, { ...row }])));
+  return copy;
+}
+
+/** Both get the rows that only the other one has, and `newer` wins for the others. */
+export function sync(newer: MemoryCloud, older: MemoryCloud): void {
+  const [toNewer, toOlder] = [newer.open(), older.open()];
+  for (const [name, rows] of older.shared) for (const [id, row] of rows) if (!newer.shared.get(name)?.has(id)) toNewer.write(name, id, row);
+  for (const [name, rows] of newer.shared) for (const [id, row] of rows) toOlder.write(name, id, row);
+}

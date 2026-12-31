@@ -65,9 +65,6 @@ test("a removed friend comes back with a new code from either side, a blocked on
     publish(host, title, { to: "friends" });
   };
 
-  // Of two hellos in one second only the first one counts.
-  const nextSecond = () => Bun.sleep(1100);
-  await nextSecond();
   // The guest does not know about the removal, and the app says that they are friends. The code works anyway.
   host.people.remove(guestId());
   expect(guest.invites.read(readInvite(host, true))).toMatchObject({ problem: "already friends" });
@@ -76,7 +73,6 @@ test("a removed friend comes back with a new code from either side, a blocked on
   publishNext("Po návratu");
   await eventually(isBack, "an offer after the return");
 
-  await nextSecond();
   host.people.remove(guestId());
   const link = readInvite(guest);
   expect((await host.invites.addFriend(link, { nickname: "Guest", myName: "Host" })).ok).toBe(true);
@@ -93,7 +89,6 @@ test("a removed friend comes back with a new code from either side, a blocked on
 
   host.people.unblock(host.people.useBlocked()[0]?.id ?? "");
   expect(host.people.useBlocked()).toEqual([]);
-  await nextSecond();
   guest.invites.read(readInvite(host, true));
   await eventually(() => friendsOf(host) === 1, "a return after unblocking");
 });
@@ -162,8 +157,8 @@ test("follows on nostr become friends when both follow each other", async () => 
   const [mine, theirs] = [createLocalSigner(nobleSecp, myKey), createLocalSigner(nobleSecp, theirKey)];
   for (const [author, follows, name] of [[mine, theirs, "Já"], [theirs, mine, "Ona"]] as const) {
     const common = { created_at: 1_700_000_000 };
-    servers.relays[0]?.store(await author.signEvent({ ...common, kind: 3, tags: [["p", follows.publicKey]], content: "" }));
-    servers.relays[0]?.store(await author.signEvent({ ...common, kind: 0, tags: [], content: JSON.stringify({ name }) }));
+    servers.profiles.store(await author.signEvent({ ...common, kind: 3, tags: [["p", follows.publicKey]], content: "" }));
+    servers.profiles.store(await author.signEvent({ ...common, kind: 0, tags: [], content: JSON.stringify({ name }) }));
   }
 
   const [me, her] = [await newPerson(), await newPerson()];

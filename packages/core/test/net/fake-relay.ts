@@ -10,8 +10,8 @@ export type FakeRelayOptions = {
   /** Like strfry with NIP-59 rules: one login per connection, wraps only for their recipient. */
   gated?: boolean;
   maxLimit?: number;
-  /** Extra key in the NIP-11 document. Undefined limits are not declared. */
-  info?: object | string;
+  /** The NIP-11 document. Null: the relay has none. */
+  info?: object | string | null;
   recipientDeletes?: boolean;
   onReq?: (socket: Socket, id: string, filter: Filter) => boolean;
   onEvent?: (socket: Socket, event: NostrEvent) => boolean;
@@ -39,6 +39,10 @@ function matches(filter: Filter, event: NostrEvent): boolean {
   );
 }
 
+const isExpired = (event: NostrEvent) => Number(tagValue(event, "expiration") ?? Infinity) <= Date.now() / 1000;
+const isSameAddress = (a: NostrEvent, b: NostrEvent) =>
+  a.kind >= 30_000 && a.kind < 40_000 && a.kind === b.kind && a.pubkey === b.pubkey && tagValue(a, "d") === tagValue(b, "d");
+
 /** A small relay in this process. `log` holds every message with the number of the connection it came through. */
 export function startFakeRelay(options: FakeRelayOptions = {}) {
   let port = options.port ?? 0;
@@ -60,7 +64,7 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
     }
     const limit = Math.min(filter.limit ?? Infinity, options.maxLimit ?? 500);
     [...stored.values()]
-      .filter((event) => matches(filter, event) && mayRead(socket, event))
+      .filter((event) => matches(filter, event) && mayRead(socket, event) && !isExpired(event))
       .toSorted((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))
       .slice(0, limit)
       .forEach((event) => send(socket, "EVENT", id, event));
@@ -81,6 +85,10 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
     if (options.onEvent?.(socket, event)) return;
     if (!verifyEvent(nobleSecp, event)) return send(socket, "OK", event.id, false, "invalid: signature");
     if (stored.has(event.id)) return send(socket, "OK", event.id, true, "duplicate: have it");
+    if (isExpired(event)) return send(socket, "OK", event.id, false, "invalid: event expired");
+    const previous = [...stored.values()].find((other) => isSameAddress(other, event));
+    if (previous && previous.created_at >= event.created_at) return send(socket, "OK", event.id, false, "replaced: have newer event");
+    if (previous) stored.delete(previous.id);
     if (event.kind === 5) {
       const target = stored.get(tagValue(event, "e") ?? "");
       const byRecipient = options.recipientDeletes && target && tagValue(target, "p") === event.pubkey;
@@ -99,8 +107,9 @@ export function startFakeRelay(options: FakeRelayOptions = {}) {
           sessions += 1;
           return undefined;
         }
-        if (options.info === undefined) return new Response("no info", { status: 404, headers });
-        return new Response(typeof options.info === "string" ? options.info : JSON.stringify(options.info), { headers });
+        const { info = { supported_nips: [40] } } = options;
+        if (info === null) return new Response("no info", { status: 404, headers });
+        return new Response(typeof info === "string" ? info : JSON.stringify(info), { headers });
       },
       websocket: {
         open(socket) {

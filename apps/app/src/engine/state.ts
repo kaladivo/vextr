@@ -7,7 +7,6 @@ import {
   hexToBytes,
   networkFriends,
   parseAttestation,
-  parseRelayUrl,
   pubkeyOf,
   readersFor,
   toNpub,
@@ -15,6 +14,7 @@ import {
   type Attester,
   type Circle,
   type Friend,
+  type Hello,
   type Hex,
   type Identifier,
   type Network,
@@ -30,7 +30,7 @@ import type { Config } from "./config";
 import { createKeys } from "./keys";
 import { groups, remember } from "./reactive";
 import { createSettings } from "./settings";
-import { createTables, type ByDirectory, type RowOf, type Tables } from "./storage/tables";
+import { createTables, type ByServer, type RowOf, type Tables } from "./storage/tables";
 import type { Database } from "./storage/database";
 
 /** More would make every message about them longer. */
@@ -80,29 +80,38 @@ export function createState(config: Config) {
   const wantedDirectories = computed(() => settings.shared.get("nextDirectories") ?? directories.value);
   const attesters: readonly Attester[] = [config.verifier];
   const ownRelays = computed(() => settings.shared.get("relays") ?? []);
+  /** Those of the app, and those of directories that I added. */
   const roles = computed((): RelayRoles => {
-    const recommended = settings.local.get("recommended") ?? {};
-    const all = [config.verifier, ...directories.value].flatMap(({ domain }) => recommended[domain] ?? []);
-    const union = (use: keyof RelayRoles) => [...new Set(all.flatMap((one) => one[use]))].flatMap((relay) => parseRelayUrl(relay) ?? []);
-    const [inbox, market] = [union("inbox"), union("market")];
-    return { inbox: inbox.length > 0 ? inbox : config.roles.inbox, market: market.length > 0 ? market : config.roles.market };
+    const all = [config.roles, ...directories.value.flatMap(({ relays }) => relays ?? [])];
+    const union = (use: keyof RelayRoles) => [...new Set(all.flatMap((one) => one[use]))];
+    return { inbox: union("inbox"), market: union("market") };
   });
   /** Named in what strangers read. A relay of my own would show them that all my offers are from one person. */
   const offerRelays = computed(() => roles.value.market.slice(0, NAMED_RELAYS));
   /** Named in my discovery events, which everyone can read. */
   const publicInbox = computed(() => roles.value.inbox.slice(0, MAX_RELAYS));
   /** Named to friends, so that they also reach me where I read. */
-  const myRelays = computed(() => [...new Set([...offerRelays.value, ...ownRelays.value])].slice(0, MAX_RELAYS));
-  const inboxRelays = computed(() => [...new Set([...roles.value.inbox, ...ownRelays.value])].slice(0, MAX_RELAYS));
+  const myRelays = computed(() => {
+    const own = ownRelays.value.flatMap(({ url, market }) => (market ? [url] : []));
+    return [...new Set([...offerRelays.value, ...own])].slice(0, MAX_RELAYS);
+  });
+  /** Where I read my inboxes. My own come before those of directories, because not all of them are named. */
+  const inboxRelays = computed(() => [...new Set([...config.roles.inbox, ...ownRelays.value.map(({ url }) => url), ...roles.value.inbox])]);
+  /** Named to friends. */
+  const namedInbox = computed(() => inboxRelays.value.slice(0, MAX_RELAYS));
   /** Chosen by me or a directory. A relay that somebody else names would learn my address, so it is never contacted. */
   const trustedRelays = computed(
     (): ReadonlySet<RelayUrl> =>
-      new Set([...roles.value.inbox, ...roles.value.market, ...ownRelays.value, ...clubs.value.flatMap(({ relays }) => relays)]),
+      new Set([...roles.value.inbox, ...roles.value.market, ...ownRelays.value.map(({ url }) => url), ...clubs.value.flatMap(({ relays }) => relays)]),
   );
   const trusted = (relays: readonly RelayUrl[]) => relays.filter((relay) => trustedRelays.value.has(relay));
+  /** For everything about my npub. A relay with my circles must not learn who I am on nostr. */
+  const apart = (relays: readonly RelayUrl[]) => relays.filter((relay) => !trustedRelays.value.has(relay));
 
   // Me
 
+  /** Those that the verifier signed. */
+  const attestationsIn = remember((hello: Hello) => hello.attestations.flatMap((event) => parseAttestation(secp, event, attesters, unixNow()) ?? []));
   const identities = computed(() => [...tables.identity.rows().values()].filter(({ removed }) => !removed));
   const checkedIdentities = computed(() =>
     identities.value.flatMap(({ identifier, attestation: event }) => {
@@ -115,22 +124,22 @@ export function createState(config: Config) {
 
   // People
 
-  const circles = new WeakMap<ByDirectory, { readonly domains: string; readonly circle: Circle | null }>();
+  const circles = new WeakMap<ByServer, { readonly servers: string; readonly circle: Circle | null }>();
   /** Null until every directory has answered. */
-  function circleOf(outputs: ByDirectory | null): Circle | null {
+  function circleOf(outputs: ByServer | null): Circle | null {
     if (!outputs) return null;
-    const domains = directories.value.map(({ domain }) => domain);
+    const servers = directories.value.map(({ pubkey }) => pubkey).join();
     const known = circles.get(outputs);
-    if (known?.domains === domains.join()) return known.circle;
+    if (known?.servers === servers) return known.circle;
     const secret = contactSecret(
-      domains.map((domain) => ({ domain, output: outputs[domain] === undefined ? null : hexToBytes(outputs[domain]) })),
+      directories.value.map(({ domain, pubkey }) => ({ domain, output: outputs[pubkey] === undefined ? null : hexToBytes(outputs[pubkey]) })),
     );
     const circle = secret && circleFromSecret(secp, secret);
-    circles.set(outputs, { domains: domains.join(), circle });
+    circles.set(outputs, { servers, circle });
     return circle;
   }
 
-  const friendOf = remember(({ id: _id, name: _name, leftOut: _leftOut, ...row }: RowOf<"friend">): Friend => ({
+  const friendOf = remember(({ id: _id, name: _name, leftOut: _leftOut, saidAt: _saidAt, ...row }: RowOf<"friend">): Friend => ({
     ...row,
     helloSent: row.helloSent ?? false,
     lostCircle: row.lostCircle ?? false,
@@ -242,8 +251,11 @@ export function createState(config: Config) {
     publicInbox,
     myRelays,
     inboxRelays,
+    namedInbox,
     trustedRelays,
     trusted,
+    apart,
+    attestationsIn,
     identities,
     attestations,
     circleOf,

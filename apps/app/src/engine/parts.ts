@@ -1,6 +1,7 @@
 import { createAddressBook } from "./addressBook";
 import { createChats } from "./chats";
 import { createChatsState } from "./chatsState";
+import { createChecks } from "./checks";
 import type { Config } from "./config";
 import type { Device } from "./device/device";
 import { createDirectories } from "./directories";
@@ -26,15 +27,16 @@ export function createParts(config: Config, device: Device) {
   const intake = createIntake(state, offers, chatsState, notices.onMessage);
   const relays = createRelays(state, intake, device);
   const friends = createFriends(state, relays);
-  const discovery = createDiscovery(state, relays, friends);
+  const checks = createChecks(state);
+  const discovery = createDiscovery(state, relays, friends, checks);
   const directories = createDirectories(state, discovery);
-  const posting = createPosting(state, offers, relays);
-  const photos = createPhotos(state, device);
+  const photos = createPhotos(state, offers, device);
+  const posting = createPosting(state, offers, relays, photos);
   const nostr = createNostr(state, relays, directories, discovery, device);
   const reveal = createReveal(state, chatsState, directories, nostr, photos);
   const chats = createChats(state, chatsState, relays, photos, reveal.source);
   const prices = createPrices(state);
   const addressBook = createAddressBook(state, device);
-  return { device, state, offers, chatsState, notices, intake, relays, friends, discovery, directories, posting, photos, nostr, reveal, chats, prices, addressBook };
+  return { device, state, offers, chatsState, notices, intake, relays, friends, checks, discovery, directories, posting, photos, nostr, reveal, chats, prices, addressBook };
 }
 export type Parts = ReturnType<typeof createParts>;

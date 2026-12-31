@@ -4,11 +4,11 @@
  */
 import { base64 } from "@scure/base";
 import {
-  assignRoles,
   connectBunker,
   createPool,
   DAY,
   DEFAULT_ROLES,
+  fitsMarket,
   MINUTE,
   nobleSecp,
   parseBunkerUri,
@@ -44,8 +44,8 @@ const probes = await Promise.all(relays.map((relay) => probeRelay(nobleSecp, rel
 for (const { info, checkedAt: _, ...probe } of probes) {
   console.log("probe", JSON.stringify({ ...probe, software: info?.software.split("/").at(-1) }));
 }
-const roles = assignRoles(probes);
-console.log("roles", JSON.stringify(roles));
+const roles = DEFAULT_ROLES;
+console.log("fit the market", probes.filter(fitsMarket).map(({ relay }) => relay).join(", "));
 
 const limitsOf = (relay: string) => probes.find((probe) => probe.relay === relay)?.limits;
 const reading = createPool({ secp: nobleSecp, limitsOf, onError: (error) => console.log("error", error) });

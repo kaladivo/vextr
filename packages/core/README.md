@@ -141,7 +141,6 @@ It must be complete before anything is posted, because a missing circle looks li
 const fresh = newRoot();
 const words = rootToPhrase(fresh);
 const restored = phraseToRoot(words); // null for wrong words
-const nostr = await nostrKeyFromRoot(secp, fresh); // slow, keep the result
 ```
 
 A nostr identity held elsewhere is a `Signer`: `createLocalSigner` (imported nsec), `connectExtension` (browser),
@@ -170,7 +169,9 @@ for (const { attestation } of found.values()) {
 }
 ```
 
-To be found, publish `buildDiscovery(...)` on the lane `{ inbox: key }` of the same key, never on `discovery`: there the
+Anybody can publish junk of this kind. With a limit on the number of events, pass `isWanted`, so only valid ones count.
+
+To be found, publish `buildDiscovery(...)` with a time from `discoveryTime` on the lane `{ inbox: key }` of the same key, never on `discovery`: there the
 relay would learn who sends the friend messages.
 
 Read each inbox with `parseFriendMessage(secp, rumor, inboxKey)`. A received hello goes through `judgeHello`, then
@@ -224,6 +225,7 @@ if (!isValidOffer(offer)) return;
 - Up to 3 areas, each with a distance in kilometres, up to 5 photos, and `payments` from `PAYMENTS`.
 - A **paused** offer disappears for its readers and comes back with `reviseOffer(offer, { status: "active" }, now)`, also
   after months. It is not renewed, and nobody new gets it meanwhile.
+- An **ended** offer stays ended. `compareOffers` puts it before every other version, so merge the versions of two devices with it.
 
 Posting is the same call for a new offer, an edit, a renewal, a pause, an end, a new friend and a removed one:
 
@@ -325,8 +327,8 @@ for (const answer of state.reveal.received) {
 Lanes never share a connection, so a relay cannot tie a discovery key to the offers it receives. At most 24 relays that are
 not `isOwnRelay` are followed at a time, because strangers choose them. `onProblem` reports the others, and they start when
 there is room. So an offer should name at least one recommended relay. `roles` are the relays
-recommended by the directories, `DEFAULT_ROLES` without one. `probeRelay` tests a relay that the user adds, and
-`assignRoles` sorts tested relays by use. Personal relays are added to `roles.inbox` for reading. Do not add them to
+of the app, `DEFAULT_ROLES`, and those of directories the user added. `probeRelay` tests a relay that the user adds.
+Every usable one is read like `roles.inbox`, and one that `fitsMarket` may also be named to friends. Do not add them to
 `marketRelays`.
 
 ## Left to the app
@@ -343,8 +345,8 @@ recommended by the directories, `DEFAULT_ROLES` without one. `probeRelay` tests 
 ## Platforms
 
 Needs `WebSocket`, `fetch`, `crypto.getRandomValues`, `performance.now`, `TextEncoder`, `TextDecoder`, `URL` and `URLSearchParams` as
-globals. Bare Hermes lacks the last two and random values, so the app has to provide them. `nostrKeyFromRoot` is the only
-function whose curve work bypasses `Secp`. Android signer apps (NIP-55) are not implemented, see `src/signer/nip55.md`.
+globals. Bare Hermes lacks the last two and random values, so the app has to provide them. Android signer
+apps (NIP-55) are not implemented, see `src/signer/nip55.md`.
 
 ## Wire format
 

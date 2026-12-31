@@ -153,6 +153,10 @@ function trouble(): DemoState {
     status: { ...state.status, storage: "full" },
     network: brokenNetwork(),
     rate: "unknown",
+    questions: [
+      { type: "confirm again", id: "question-phone", reason: "somebody else", source: "phone", value: "+420 777 000 200" },
+      { type: "confirm again", id: "question-nostr", reason: "runs out", source: "nostr", value: MY_NPUB },
+    ],
     lookup: { state: "verify again" },
     follows: { state: "failed", reason: "no answer" },
     myCode: { state: "expired", name: "Terka", qr: "vextr:friend/own-1", link: "https://vextr.example/friend#own-1", expiresAt: now() - MINUTE },

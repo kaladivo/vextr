@@ -10,7 +10,7 @@ import { useValue, view, viewOf } from "../reactive";
 import type { Person } from "../state";
 import { rowId } from "../storage/tables";
 
-export function createPeople({ state, friends }: Parts) {
+export function createPeople({ state, friends, checks }: Parts) {
   const { people, peopleById, tables } = state;
 
   function friendRow({ id, name, identifier, leftOut, friend }: Person): FriendRow[] {
@@ -29,7 +29,7 @@ export function createPeople({ state, friends }: Parts) {
   const overview = view((): People => ({
     friends: friendRows.value.filter(({ isWaiting }) => !isWaiting).length,
     connecting: connectingRows.value.filter(({ leftOut }) => !leftOut).length,
-    questions: friends.questions.value,
+    questions: [...checks.questions.value, ...friends.questions.value],
   }));
   const friendsOf = viewOf((search: string) => friendRows.value.filter(({ name }) => matches(search, [name])));
   const connectingOf = viewOf((search: string) =>
@@ -68,7 +68,10 @@ export function createPeople({ state, friends }: Parts) {
     useFriends: (search) => useValue(friendsOf(search)),
     useConnecting: (search) => useValue(connectingOf(search)),
     useFriend: (id) => useValue(pageOf(id)),
-    answer: friends.answer,
+    answer(questionId, yes) {
+      if (!yes) checks.postpone(questionId);
+      friends.answer(questionId, yes);
+    },
     rename(id, typed) {
       const name = typed.trim().slice(0, MAX_NAME);
       const friend = peopleById.peek().get(id)?.friend;

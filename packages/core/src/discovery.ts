@@ -3,9 +3,10 @@ import { signEvent, tagValue, verifyEvent, type NostrEvent } from "./event";
 import { KIND } from "./kinds";
 import type { RelayUrl } from "./net/url";
 import { parsed, readJson } from "./parse";
-import type { Hex, KeyPair, Secp } from "./secp";
+import { randomBelow, type Hex, type KeyPair, type Secp } from "./secp";
 import { byText } from "./sorted";
 import { expirationTag, readExpiration, readRelays, relayTags } from "./tags";
+import { DAY } from "./time";
 
 /** Says where the holder of an identifier can be reached. */
 export type Discovery = {
@@ -17,27 +18,36 @@ export type Discovery = {
   readonly createdAt: number;
 };
 
+/**
+ * The time of my next event: a random second of the day before, because the real one would tell when I use the app, or
+ * right after `last`. Never one second for everybody, because relays are read page by page.
+ */
+export const discoveryTime = (now: number, last: number | null) =>
+  Math.max(now - (now % DAY) - 1 - randomBelow(DAY), last === null ? 0 : last + 1);
+
+/** `time` comes from `discoveryTime`, here and in `buildDiscoveryRemoval`. */
 export function buildDiscovery(
   secp: Secp,
   discovery: KeyPair,
   attestation: Attestation,
   inboxRelays: readonly RelayUrl[],
-  now: number,
+  time: number,
 ): NostrEvent {
   const tags = [["d", attestation.hash], expirationTag(attestation.expiresAt), ...relayTags(inboxRelays)];
   return signEvent(
     secp,
-    { kind: KIND.discovery, created_at: now, tags, content: JSON.stringify(attestation.event) },
+    { kind: KIND.discovery, created_at: time, tags, content: JSON.stringify(attestation.event) },
     discovery,
   );
 }
 
-export function buildDiscoveryRemoval(secp: Secp, discovery: KeyPair, hash: Hex, now: number): NostrEvent {
-  const tags = [
-    ["a", `${KIND.discovery}:${discovery.pk}:${hash}`],
-    ["k", String(KIND.discovery)],
-  ];
-  return signEvent(secp, { kind: KIND.delete, created_at: now, tags, content: "" }, discovery);
+/**
+ * Takes the place of my event for as long as somebody else could publish that one again. A NIP-09 deletion would stay for
+ * good, and some relays ignore it.
+ */
+export function buildDiscoveryRemoval(secp: Secp, discovery: KeyPair, { hash, expiresAt }: Attestation, time: number): NostrEvent {
+  const tags = [["d", hash], expirationTag(expiresAt)];
+  return signEvent(secp, { kind: KIND.discovery, created_at: time, tags, content: "" }, discovery);
 }
 
 /** Null for noise. Relays are not trusted, so a bad event is normal. */
@@ -81,7 +91,9 @@ function compareDiscoveries(a: Discovery, b: Discovery): number {
   );
 }
 
-/** Keys that a verifier attested for one of my identifiers although they are not mine. Show an alarm. */
-export function foreignKeys(mine: ReadonlyMap<Hex, Hex>, found: readonly Discovery[]): Discovery[] {
-  return found.filter((discovery) => mine.has(discovery.hash) && mine.get(discovery.hash) !== discovery.pubkey);
+/** `found` are the winners. Those of others for identifiers of mine, whom my friends find instead of me. */
+export function foreignStatements(mine: readonly Attestation[], found: readonly Attestation[]): Attestation[] {
+  return found.filter((other) =>
+    mine.some((own) => own.hash === other.hash && own.pubkey !== other.pubkey && compareAttestations(other, own) <= 0),
+  );
 }

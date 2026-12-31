@@ -26,14 +26,15 @@ import { createRevealView } from "./views/reveal";
 /** Everything the screens read and do, on top of a device. */
 export function createModel(config: Config, device: Device): Model {
   const parts = createParts(config, device);
-  const { state, relays, notices, photos, prices, friends, directories } = parts;
+  const { state, relays, notices, photos, prices, friends, checks, directories } = parts;
 
   const cards = createOfferCards(parts);
   const market = createMarket(parts, cards);
   const chats = createChatsView(parts, cards);
   const myOffers = createMyOffers(parts, cards, chats);
+  const drafts = createDrafts(parts, cards);
   const session = createSession(parts, () => {
-    const stops = [market.start(), notices.start(market.arrived, friends.questions)];
+    const stops = [market.start(), drafts.start(), notices.start(market.arrived, friends.questions)];
     return () => {
       for (const stop of stops) stop();
       invites.stop();
@@ -52,7 +53,7 @@ export function createModel(config: Config, device: Device): Model {
     };
   });
   const rateOf = viewOf(prices.rate);
-  const badges = view(() => ({ chats: chats.unread.value, people: friends.questions.value.length }));
+  const badges = view(() => ({ chats: chats.unread.value, people: checks.questions.value.length + friends.questions.value.length }));
   const camera = signal<Access>("not asked");
   void device.camera.access().then((access) => {
     camera.value = access;
@@ -104,7 +105,7 @@ export function createModel(config: Config, device: Device): Model {
     invites: invites.model,
     market: market.model,
     offers: myOffers.model,
-    drafts: createDrafts(parts, cards).model,
+    drafts: drafts.model,
     chats: chats.model,
     reveal: createRevealView(parts).model,
     people: createPeople(parts).model,

@@ -7,6 +7,8 @@ export type DirectoryConfig = {
   readonly baseUrl?: string;
   readonly pubkey: Hex;
   readonly oprfKeys: Readonly<Record<string, string>>;
+  /** The relays it named when the user added it by hand. */
+  readonly relays?: RelayRoles;
 };
 
 export type Config = {
@@ -14,17 +16,23 @@ export type Config = {
   readonly verifier: DirectoryConfig;
   /** Each holds a part of the secret of every contact circle. */
   readonly directories: readonly DirectoryConfig[];
-  /** Until the servers above recommend others. */
+  /** Pinned like the keys, so that no server can move people to relays of its choice. */
   readonly roles: RelayRoles;
   readonly syncRelays: readonly string[];
   readonly photoServers: readonly string[];
   readonly priceSources: readonly string[];
-  /** Where names, follow lists and signer apps are met. */
-  readonly nostrRelays: readonly string[];
+  /** Follow lists and names of nostr. Not in `roles`, or a relay could tie my npub to my circles. */
+  readonly profileRelays: readonly string[];
+  /** Where signer apps are met. Not in `roles` either. One of them has to keep answers while this app sleeps. */
+  readonly signerRelays: readonly string[];
   /** For links that work without the app. */
   readonly webApp: string;
   /** Relays take five events a second. A test may go faster with its own. */
   readonly eventInterval?: number;
+  /** Milliseconds over which a new circle goes out to my friends. A test does not wait. */
+  readonly circleSpread?: number;
+  /** After so many discovery events only those of my contacts are asked for. A test takes fewer. */
+  readonly maxDiscoveries?: number;
   readonly isTest?: boolean;
 };
 
@@ -53,7 +61,8 @@ const DEFAULTS: Config = {
   syncRelays: ["wss://evolu.eu.freedomrelay.dev", "wss://evolu.linky.fit"],
   photoServers: ["https://media.vextr.roguedave.codes", "https://nostr.download"],
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
-  nostrRelays: DEFAULT_ROLES.market,
+  profileRelays: ["wss://purplepag.es", "wss://user.kindpag.es", "wss://relay.primal.net"],
+  signerRelays: ["wss://relay.primal.net", "wss://relay.ditto.pub"],
   webApp: "https://app.vextr.roguedave.codes",
 };
 

@@ -1,5 +1,5 @@
 import { batch, computed } from "@preact/signals-core";
-import { MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type TimelineItem, type Trade as CoreTrade } from "@vextr/core";
+import { KIND, kindOf, MAX_TEXT, OFFER_LIMITS, type ChatContent, type ChatMessage, type TimelineItem, type Trade as CoreTrade } from "@vextr/core";
 import { chatNote, nextStep, searchTextsOf, type Chat, type ChatList, type ChatOffer, type ChatPhase, type ChatRow, type ChatsModel, type Delivery, type MessageContent, type MessageRow, type Preview } from "@/model/chats";
 import { readAmount } from "@/model/drafts";
 import { sorted } from "@/model/list";
@@ -242,14 +242,15 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       say(chatId, (chat) => {
         if (emoji) return { type: "reaction", re: messageId, emoji };
         const mine = chat.messages.flatMap(({ message }) => (message.type === "reaction" && message.re === messageId && isMine(chat, message) ? [message.id] : []));
-        return mine.length > 0 ? { type: "delete", ids: mine } : null;
+        return mine.length > 0 ? { type: "delete", ids: mine, kind: KIND.reaction } : null;
       });
     },
     deleteMessage(chatId, messageId) {
       const stored = find(chatId)?.messages.find(({ message }) => message.id === messageId);
       if (!stored) return;
+      if (stored.message.type === "file") photos.discard([stored.message.file]);
       if (!stored.sent && !sending.sending.peek().has(messageId)) sending.drop(messageId);
-      else say(chatId, () => ({ type: "delete", ids: [messageId] }));
+      else say(chatId, () => ({ type: "delete", ids: [messageId], kind: kindOf(stored.message) }));
     },
 
     propose(chatId, terms) {

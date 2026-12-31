@@ -15,7 +15,19 @@ export type FriendQuestion =
   /** "Did Eva change her phone?" A yes gives my circle to the new key. */
   | { readonly type: "new key"; readonly id: Id; readonly friend: NamedPerson; readonly source: "phone" | "nostr" }
   /** Somebody used my QR code long after I showed it. `name` is what they call themselves. */
-  | { readonly type: "late code"; readonly id: Id; readonly name: string };
+  | { readonly type: "late code"; readonly id: Id; readonly name: string }
+  /**
+   * About me: somebody else confirmed my number or npub, or my own confirmation runs out for good or has ended. A no puts
+   * it off for two weeks.
+   * After a yes, open the page where it is confirmed. `value` is the number or the npub.
+   */
+  | {
+      readonly type: "confirm again";
+      readonly id: Id;
+      readonly reason: "somebody else" | "runs out" | "ended";
+      readonly source: "phone" | "nostr";
+      readonly value: string;
+    };
 
 export type Friend = FriendRow & {
   /** Null for a QR code, which has nothing to show. */

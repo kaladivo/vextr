@@ -1,7 +1,7 @@
 export { BlossomClient } from "./blossom";
 export type { ServerAddress } from "./address";
 export { DirectoryClient, fetchDirectoryDocument, type DirectoryOptions } from "./directory";
-export { ServerError, UntrustedAnswerError, type Fetch } from "./http";
+export { download, ServerError, UntrustedAnswerError, type Fetch } from "./http";
 export {
   lookUpContacts,
   type ContactLookup,

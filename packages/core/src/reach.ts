@@ -55,7 +55,7 @@ export type Network = {
     readonly relays: readonly RelayUrl[];
   }[];
   readonly clubs: readonly { readonly circle: Circle; readonly relays: readonly RelayUrl[] }[];
-  /** The offer relays recommended by the directories. My own relays must not be here, or strangers would not meet. */
+  /** The offer relays of the app, and those of directories I added. My own relays must not be here, or strangers would not meet. */
   readonly marketRelays: readonly RelayUrl[];
 };
 

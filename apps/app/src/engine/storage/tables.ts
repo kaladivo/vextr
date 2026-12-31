@@ -24,12 +24,14 @@ import { createTable, type Table } from "./table";
 
 /** The circle of a friend with the seed as hex, because rows hold only JSON. */
 export type StoredGrant = Omit<NonNullable<Friend["grant"]>, "seed"> & { readonly seed: Hex };
-/** By the domain of the server. */
-export type ByDirectory = Readonly<Record<string, string>>;
+/** By the public key of the server, because a domain can get another owner. */
+export type ByServer = Readonly<Record<string, string>>;
 /** How somebody is connected to me. Names are looked up when it is shown. */
 export type StoredRoute = RequestRoute | { readonly via: "own number" };
 /** The owner is left out when it is the same key. */
 export type StoredTarget = readonly [type: TargetType, pubkey: Hex, owner?: Hex];
+/** The time of my last discovery event for an identifier, the relays that may hold it, and which confirmation a relay took. */
+export type Announced = { readonly at: number; readonly relays: readonly RelayUrl[]; readonly verifiedAt?: number | undefined };
 export type StoredBody = { readonly sk: Hex; readonly pk: Hex; readonly relays: readonly RelayUrl[]; readonly expiresAt: number };
 
 /**
@@ -42,7 +44,8 @@ const SYNCED = {
   identity: {
     identifier: text<Identifier>(),
     attestation: maybe(json<NostrEvent>()),
-    outputs: maybe(json<ByDirectory>()),
+    outputs: maybe(json<ByServer>()),
+    announced: maybe(json<Announced>()),
     removed: maybe(flag()),
   },
   /** People from the address book and chosen follows. `outputs` are what the directories answered, `hashes` what the verifier did. */
@@ -50,8 +53,8 @@ const SYNCED = {
     identifier: text<Identifier>(),
     name: text(),
     leftOut: maybe(flag()),
-    outputs: maybe(json<ByDirectory>()),
-    hashes: maybe(json<ByDirectory>()),
+    outputs: maybe(json<ByServer>()),
+    hashes: maybe(json<ByServer>()),
   },
   epoch: { epochId: text(), time: number(), relays: json<readonly RelayUrl[]>(), retired: maybe(flag()) },
   /** Who may hold an epoch of mine. Written before the circle is sent. */
@@ -65,6 +68,8 @@ const SYNCED = {
     verifiedAt: maybe(number()),
     invite: maybe(json<NonNullable<Friend["invite"]>>()),
     helloSent: maybe(flag()),
+    /** The time in my last message to this friend, who ignores one that is not newer. */
+    saidAt: maybe(number()),
     heardAt: maybe(number()),
     sentEpochId: maybe(text()),
     lostCircle: maybe(flag()),
@@ -133,6 +138,8 @@ const LOCAL = {
   _draft: { draft: json<OfferDraft>() },
   /** Pictures this device added, as data URIs, until servers have them. `uploads` are those that do. */
   _picture: { file: json<MediaFile>(), uri: text(), uploads: json<readonly string[]>() },
+  /** Pictures of mine that nobody needs any more since `at`. `servers` are those that still have to delete it. */
+  _discarded: { hash: text(), servers: json<readonly string[]>(), at: number() },
 } as const satisfies Record<string, Columns>;
 
 export type StoredPicture = { readonly uri: string; readonly width: number; readonly height: number; readonly blurhash: string | null };

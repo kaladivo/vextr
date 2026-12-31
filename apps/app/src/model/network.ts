@@ -40,6 +40,8 @@ export type DirectoryChange = {
     readonly name: string;
     readonly change: "stays" | "added" | "removed";
   }[];
+  /** Names of relays that come with a new directory. Nothing else would ever add them. */
+  readonly relays: readonly string[];
   /** People to look up again. */
   readonly contacts: number;
 };

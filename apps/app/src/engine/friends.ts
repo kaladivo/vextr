@@ -9,35 +9,38 @@ import {
   markSent,
   needsNewEpoch,
   newFriend,
-  parseAttestation,
   parseFriendMessage,
+  randomBelow,
   receiveGrant,
   receiveHello,
   startEpoch,
   unixNow,
+  type Epoch,
   type Friend,
   type FriendContext,
   type FriendMessage,
   type Hex,
   type Identifier,
-  type Rumor,
   type Verdict,
 } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { sorted } from "@/model/list";
 import type { FriendQuestion } from "@/model/people";
+import { prospectOf } from "./hellos";
 import { createLoop, remember } from "./reactive";
 import { wasTaken, type Relays } from "./relays";
 import type { State } from "./state";
 import { rowId, type RowOf } from "./storage/tables";
 
 const RETRY = 30_000;
+/** A new circle that went to everyone at once would show a relay who my friends are. */
+const CIRCLE_SPREAD = 3 * 60_000;
 
 type HelloRow = RowOf<"_hello">;
 
 /** Decides who becomes a friend, and keeps everyone in the possession of my current circle. */
 export function createFriends(state: State, relays: Relays) {
-  const { tables, keys, friends, attesters, tokens, epoch, sentTo, myRelays, inboxRelays, attestations, peopleByPeer } = state;
+  const { tables, keys, friends, attestationsIn, tokens, epoch, sentTo, myRelays, namedInbox, attestations, peopleByPeer } = state;
 
   const messageOf = remember(({ inbox, rumor }: HelloRow) => ({ message: parseFriendMessage(secp, rumor, keys.discovery(inbox)) }));
   /** People say hello in any order, but the first one to use a token gets it. */
@@ -46,9 +49,6 @@ export function createFriends(state: State, relays: Relays) {
       const { message } = messageOf(row);
       return message ? [{ id: row.id, own: row.inbox, rumor: row.rumor, message }] : [];
     }), (a, b) => a.rumor.created_at - b.rumor.created_at),
-  );
-  const attestationsIn = remember((rumor: Rumor) =>
-    rumor.tags.flatMap(([name, value]) => (name === "attestation" ? (parseAttestation(secp, readJson(value), attesters, unixNow()) ?? []) : [])),
   );
 
   const context = computed((): FriendContext => ({
@@ -62,7 +62,7 @@ export function createFriends(state: State, relays: Relays) {
   type HelloItem = (typeof hellos.value)[number];
   function judge({ own, rumor, message }: HelloItem): Verdict | null {
     if (message.type !== "hello") return null;
-    return judgeHello(rumor.pubkey, own, message, attestationsIn(rumor), context.value, unixNow());
+    return judgeHello(rumor.pubkey, own, message, attestationsIn(message), context.value, unixNow());
   }
 
   /** What only the user can decide. */
@@ -129,6 +129,11 @@ export function createFriends(state: State, relays: Relays) {
   /** Somebody I left out stays a contact, also when they say hello. */
   const isLeftOut = (identifier: Identifier) => tables.contact.get(rowId(identifier))?.leftOut ?? false;
 
+  /** For example after the confirmation of a stranger ran out. */
+  function forgetHellos() {
+    for (const { id, own, rumor, message } of hellos.peek()) if (prospectOf(state, own, rumor.pubkey, message) === "nothing") tables._hello.remove(id);
+  }
+
   function readHellos() {
     for (const hello of hellos.value) {
       const verdict = judge(hello);
@@ -146,6 +151,26 @@ export function createFriends(state: State, relays: Relays) {
   // Sending
 
   const sending = new Set<string>();
+  /** When a new circle goes to a friend who holds the one before and does not wait for it. */
+  const circleTimes = new Map<string, number>();
+  const spread = state.config.circleSpread ?? CIRCLE_SPREAD;
+  let spreadTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Milliseconds until this message should go out. */
+  function waitFor(friend: Friend, type: "hello" | "circle", current: Epoch): number {
+    if (type === "hello" || friend.sentEpochId === null || friend.lostCircle) return 0;
+    const id = `${friend.peer} ${current.id}`;
+    const at = circleTimes.get(id) ?? Date.now() + randomBelow(spread + 1);
+    circleTimes.set(id, at);
+    return Math.max(0, at - Date.now());
+  }
+
+  function nextTime(peer: Hex): number {
+    const id = rowId(peer);
+    const at = Math.max(unixNow(), (tables.friend.get(id)?.saidAt ?? 0) + 1);
+    tables.friend.change(id, { saidAt: at });
+    return at;
+  }
 
   function messageFor(friend: Friend, type: "hello" | "circle"): FriendMessage | null {
     const current = epoch.value;
@@ -156,7 +181,7 @@ export function createFriends(state: State, relays: Relays) {
     // Without a valid confirmation the friend could not know who it is.
     if (friend.own !== "qr" && own.length === 0) return null;
     const { token = null, name = null } = friend.invite ?? {};
-    return { type, relays: inboxRelays.value, attestations: own, token, name, holds: friend.grant?.epoch.id ?? null };
+    return { type, relays: namedInbox.value, attestations: own, token, name, holds: friend.grant?.epoch.id ?? null };
   }
 
   async function send(friend: Friend, type: "hello" | "circle") {
@@ -173,7 +198,7 @@ export function createFriends(state: State, relays: Relays) {
       }
     }
     const author = keys.discovery(friend.own);
-    const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: unixNow() });
+    const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: nextTime(friend.peer) });
     const to = inboxRelaysFor(state.trusted(friend.relays), state.roles.value.inbox);
     const isSent = wasTaken(await Promise.all(relays.publish(to, wrap, { lane: "discovery" })));
     sending.delete(id);
@@ -187,10 +212,12 @@ export function createFriends(state: State, relays: Relays) {
     batch(readHellos);
     const current = epoch.value;
     if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();
-    for (const friend of friends.value) {
-      const latest = epoch.value;
-      if (latest) for (const type of friendMessagesDue(friend, latest)) void send(friend, type);
-    }
+    const latest = epoch.value;
+    const due = latest ? friends.value.flatMap((friend) => friendMessagesDue(friend, latest).map((type) => ({ friend, type, wait: waitFor(friend, type, latest) }))) : [];
+    for (const { friend, type, wait } of due) if (wait === 0) void send(friend, type);
+    const waits = due.map(({ wait }) => wait).filter((wait) => wait > 0);
+    clearTimeout(spreadTimer);
+    if (waits.length > 0) spreadTimer = setTimeout(loop.wake, Math.min(...waits));
     return true;
   });
 
@@ -203,11 +230,13 @@ export function createFriends(state: State, relays: Relays) {
     questions,
     newCircle,
     /** Watches everything a decision depends on. */
-    start: () =>
-      effect(() => {
+    start() {
+      batch(forgetHellos);
+      return effect(() => {
         void [hellos.value, context.value, epoch.value, myRelays.value, attestations.value, tables.grantee.rows()];
         loop.wake();
-      }),
+      });
+    },
     answer(questionId: string, yes: boolean) {
       const found = pending.value.find(({ hello: { id } }) => id === questionId);
       if (!found) return;
@@ -255,15 +284,11 @@ export function createFriends(state: State, relays: Relays) {
       tables.friend.change(rowId(peer), { invite: { token, name: row.invite?.name ?? state.settings.shared.get("name") ?? "" }, helloSent: false });
     },
     context,
-    stop: () => loop.stop(),
+    stop() {
+      loop.stop();
+      clearTimeout(spreadTimer);
+      circleTimes.clear();
+    },
   };
 }
 export type Friends = ReturnType<typeof createFriends>;
-
-function readJson(text: string | undefined): unknown {
-  try {
-    return JSON.parse(text ?? "");
-  } catch {
-    return null;
-  }
-}

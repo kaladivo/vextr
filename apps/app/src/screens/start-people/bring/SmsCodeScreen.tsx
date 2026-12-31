@@ -96,7 +96,11 @@ export function SmsCodeScreen({ from }: { readonly from?: "account" | undefined 
                 onPress={() => model.phone.confirmCode(digits)}
               />
               {secondsLeft > 0 ? (
-                <Note>{t("bringPeople.smsCode.resendIn", { seconds: secondsLeft })}</Note>
+                <Note>
+                  {secondsLeft > 120
+                    ? t("bringPeople.smsCode.resendInMinutes", { minutes: String(Math.ceil(secondsLeft / 60)) })
+                    : t("bringPeople.smsCode.resendIn", { seconds: secondsLeft })}
+                </Note>
               ) : (
                 <Button kind="text" busy={sending} label={t("bringPeople.smsCode.resend")} onPress={sendAgain} />
               )}

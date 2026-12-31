@@ -8,7 +8,7 @@ import { check, parsed, readHex, readIntText, readOneOf, readText } from "./pars
 import type { RequestProof } from "./request";
 import { REVEAL_FIELDS, readReveal, revealTags, type Reveal, type RevealField } from "./reveal";
 import type { Hex } from "./secp";
-import { optionalTag, readRelays, relayTags } from "./tags";
+import { listTag, optionalTag, readRelays, relayTags } from "./tags";
 
 export const MAX_TEXT = 5000;
 
@@ -30,7 +30,8 @@ export type ChatContent =
   | { readonly type: "text"; readonly text: string; readonly re: Hex | null }
   | { readonly type: "file"; readonly file: MediaFile }
   | { readonly type: "reaction"; readonly re: Hex; readonly emoji: string }
-  | { readonly type: "delete"; readonly ids: readonly Hex[] }
+  /** Messages of one kind, see `kindOf`. */
+  | { readonly type: "delete"; readonly ids: readonly Hex[]; readonly kind: number }
   | {
       readonly type: "request";
       readonly text: string;
@@ -85,7 +86,7 @@ function encode(content: ChatContent): { kind: number; tags: Tag[]; text: string
     case "reaction":
       return { kind: KIND.reaction, tags: [["e", content.re]], text: content.emoji };
     case "delete":
-      return { kind: KIND.delete, tags: content.ids.map((id) => ["e", id]), text: "" };
+      return { kind: KIND.delete, tags: [...content.ids.map((id) => ["e", id]), ["k", String(content.kind)]], text: "" };
     case "request": {
       const { mac, circle } = content.proof;
       const proof = [["proof", mac], ...(circle ? [["circle", circle.pubkey, circle.mac]] : [])];
@@ -103,6 +104,8 @@ function encode(content: ChatContent): { kind: number; tags: Tag[]; text: string
       return control([["e", content.re]]);
   }
 }
+
+export const kindOf = (content: ChatContent) => encode(content).kind;
 
 /** Null when the rumor is not a valid message between these two keys. */
 export function parseChatMessage(rumor: Rumor, { offer, request }: ChatPair): ChatMessage | null {
@@ -123,7 +126,7 @@ function decode(rumor: Rumor): ChatContent {
     case KIND.reaction:
       return { type: "reaction", re: readHex(e, "e"), emoji: readText(rumor.content, "emoji", 32) };
     case KIND.delete:
-      return { type: "delete", ids: tagValues(rumor, "e").map((id) => readHex(id, "e")) };
+      return { type: "delete", ids: tagValues(rumor, "e").map((id) => readHex(id, "e")), kind: readIntText(tagValue(rumor, "k"), "k") };
     default:
       check(rumor.kind === KIND.control, "kind");
       return decodeControl(rumor);
@@ -172,7 +175,7 @@ function tradeTags({ sats, price, rate, place, time, payments }: Trade): Tag[] {
     ...(rate ? [["rate", rate.amount, rate.currency]] : []),
     ...(place === null ? [] : [["location", place]]),
     ...(time === null ? [] : [["time", String(time)]]),
-    ...payments.map((payment) => ["pm", payment]),
+    ...listTag("pm", payments),
   ];
 }
 

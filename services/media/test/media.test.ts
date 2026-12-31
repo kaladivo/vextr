@@ -48,7 +48,7 @@ test("upload, has, download, delete", async () => {
   const data = randomBytes(20_000);
   const key = newKey();
   const hash = hashOf(data);
-  expect(await media.has(hash)).toBe(false);
+  expect(await media.find(hash)).toBeNull();
   expect(await media.upload(data, key)).toEqual({
     url: `https://media.test/${hash}.bin`,
     sha256: hash,
@@ -56,12 +56,13 @@ test("upload, has, download, delete", async () => {
     type: "application/octet-stream",
     uploaded: expect.any(Number),
   });
-  expect(await media.has(hash)).toBe(true);
-  expect(await media.download(hash)).toEqual(data);
+  expect(await media.find(hash)).toEqual({ keptUntil: expect.any(Number) });
+  expect(await media.download(hash, data.length)).toEqual(data);
+  await expect(media.download(hash, data.length - 1)).rejects.toThrow("sent too much");
 
   expect(await codeOf(media.delete(hash, newKey()))).toBe("forbidden");
   await media.delete(hash, key);
-  expect(await media.has(hash)).toBe(false);
+  expect(await media.find(hash)).toBeNull();
   expect(await codeOf(media.delete(hash, key))).toBe("not_found");
   expect(files()).not.toContain(hash);
 });
@@ -229,9 +230,9 @@ test("blobs expire 90 days after their last upload", async () => {
     expect(again.status).toBe(200);
     expect(((await again.json()) as BlobDescriptor).uploaded).toBeGreaterThan(uploaded);
     node.timeShift = 169 * DAY;
-    expect(await media.has(hash)).toBe(true);
+    expect(await media.find(hash)).not.toBeNull();
     node.timeShift = 171 * DAY;
-    expect(await media.has(hash)).toBe(false);
+    expect(await media.find(hash)).toBeNull();
     expect(files()).toContain(hash);
     node.cleanUp();
     expect(files()).toEqual([]);
@@ -251,7 +252,7 @@ test("the oldest blobs make room for new ones", async () => {
     hashes.push((await client.upload(randomBytes(1000), newKey())).sha256);
   }
   expect(files(small)).toEqual(hashes.slice(1).toSorted());
-  expect(await client.has(hashes[0] ?? "")).toBe(false);
+  expect(await client.find(hashes[0] ?? "")).toBeNull();
   small.timeShift = 0;
   await client.upload(randomBytes(10), newKey());
   expect(files(small)).toHaveLength(3);
@@ -266,7 +267,7 @@ test("files without a row and rows without a file are cleaned up at start", asyn
   await other.restart();
   expect(files(other)).toEqual([kept]);
   expect(readdirSync(join(other.state, "uploads"))).toEqual([]);
-  expect(await client.has(kept)).toBe(true);
+  expect(await client.find(kept)).not.toBeNull();
 });
 
 test("uploads are limited by count and bytes per IP, in parallel and after a restart", async () => {

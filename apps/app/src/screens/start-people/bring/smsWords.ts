@@ -10,6 +10,8 @@ export const useSmsProblemWords = () => {
       "sms unavailable": t("bringPeople.smsCode.errors.smsUnavailable"),
       "daily limit": t("bringPeople.smsCode.errors.dailyLimit"),
       "too many requests": t("everywhere.errors.rateLimited"),
+      "too many codes": t("bringPeople.smsCode.errors.tooManyCodes"),
+      "wrong clock": t("everywhere.errors.wrongClock"),
       offline: t("everywhere.errors.network"),
       failed: t("everywhere.errors.unexpected"),
       "wrong code": t("bringPeople.smsCode.errors.wrongCode"),
@@ -17,6 +19,9 @@ export const useSmsProblemWords = () => {
       expired: t("bringPeople.smsCode.errors.expired"),
     })[problem];
 };
+
+/** The same button works again only at `sendAgainAt`. */
+export const needsPatience = (problem: CodeProblem | null) => problem === "too many requests" || problem === "too many codes";
 
 /** No code will come soon, so another door is the way on. */
 export const needsAnotherDoor = (problem: CodeProblem | null) =>

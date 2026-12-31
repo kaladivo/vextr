@@ -14,7 +14,7 @@ const WORDS = 12;
 const WORDS_TO_CHECK = 3;
 
 export function createAccount(parts: Parts, session: Session) {
-  const { state, photos, nostr, notices, device, discovery } = parts;
+  const { state, photos, nostr, notices, device } = parts;
   const { settings, tables, identities, attestations } = state;
 
   const me = view((): Me => {
@@ -78,9 +78,6 @@ export function createAccount(parts: Parts, session: Session) {
     },
     setMainPhone: (id) => settings.shared.set("mainPhone", id),
     removePhone(id) {
-      const phone = tables.identity.get(id);
-      const attestation = attestations.peek().find(({ identifier }) => identifier === phone?.identifier)?.attestation;
-      if (phone && attestation) void discovery.withdraw(phone.identifier, attestation.hash);
       tables.identity.change(id, { removed: true });
       if (settings.shared.get("mainPhone") === id) settings.shared.set("mainPhone", null);
     },

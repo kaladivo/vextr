@@ -14,7 +14,7 @@ import {
   type Trade,
 } from "../src/index";
 import { nextMessageTime } from "../src/chat";
-import { chatTemplate } from "../src/chat-message";
+import { chatTemplate, kindOf } from "../src/chat-message";
 import { toRumor } from "../src/event";
 import { key, NOW, photo, RELAYS, required } from "./fixtures";
 
@@ -52,6 +52,13 @@ const request = say(guest, 0, {
 });
 const accept = say(owner, 1, { type: "accept", re: request.id });
 
+test("a deletion names the kind of what it deletes", () => {
+  const file = say(owner, 1, { type: "file", file: photo });
+  expect(chatTemplate({ type: "delete", ids: [file.id], kind: kindOf(file) }, guest.pk, NOW).tags).toEqual([
+    ["p", guest.pk], ["e", file.id], ["k", "15"],
+  ]);
+});
+
 test("every message type round trips", () => {
   const id = "cd".repeat(32);
   const contents: ChatContent[] = [
@@ -59,7 +66,7 @@ test("every message type round trips", () => {
     { type: "text", text: "Ano", re: id },
     { type: "file", file: photo },
     { type: "reaction", re: id, emoji: "👍" },
-    { type: "delete", ids: [id] },
+    { type: "delete", ids: [id], kind: 14 },
     { type: "request", text: "", relays: RELAYS, proof: bare },
     { type: "accept", re: id },
     { type: "decline", re: id, reason: "Už je pryč" },
@@ -277,12 +284,12 @@ test("timeline with reactions and deletions", () => {
     file,
     say(owner, 4, { type: "reaction", re: text.id, emoji: "👍" }),
     say(owner, 5, { type: "reaction", re: text.id, emoji: "😂" }),
-    say(owner, 6, { type: "delete", ids: [text.id] }),
+    say(owner, 6, { type: "delete", ids: [text.id], kind: 14 }),
   ];
   const { timeline } = state(messages);
   expect(timeline.map(({ message }) => message.id)).toEqual([request.id, text.id, file.id]);
   expect(timeline[1]).toMatchObject({ type: "message", reactions: [{ from: owner.pk, emoji: "😂" }] });
-  const deleted = state([...messages, say(guest, 7, { type: "delete", ids: [text.id] })]);
+  const deleted = state([...messages, say(guest, 7, { type: "delete", ids: [text.id], kind: 14 })]);
   expect(deleted.timeline.map(({ type }) => type)).toEqual(["message", "deleted", "message"]);
 });
 
@@ -340,7 +347,7 @@ test("a message that is sent twice is one message", () => {
 
 test("thousands of deletions and reactions do not freeze the phone", () => {
   const texts = Array.from({ length: 4000 }, (_, i) => say(guest, i, { type: "text", text: String(i), re: null }));
-  const deletes = texts.map(({ id }, i) => say(guest, i, { type: "delete", ids: [id] }));
+  const deletes = texts.map(({ id }, i) => say(guest, i, { type: "delete", ids: [id], kind: 14 }));
   const reactions = texts.map(({ id }, i) => say(owner, i, { type: "reaction", re: id, emoji: "x" }));
   const started = performance.now();
   expect(state([request, ...texts, ...deletes, ...reactions]).timeline.filter(({ type }) => type === "message").length).toBe(1);

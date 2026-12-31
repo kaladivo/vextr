@@ -2,6 +2,7 @@ import { signEvent, type EventTemplate, type NostrEvent, type Tag } from "../eve
 import { KIND } from "../kinds";
 import { base64 } from "@scure/base";
 import { randomBytes, randomKeyPair, type Secp } from "../secp";
+import { expirationTag } from "../tags";
 import { MINUTE, unixNow } from "../time";
 import { authEvent } from "./auth";
 import { DEFAULT_LIMITS, fetchRelayInfo, type RelayInfo, type RelayLimits } from "./info";
@@ -31,17 +32,28 @@ export type RelayProbe = {
     }
 );
 
+/** Expiry of events. Without it old messages would stay for good. */
+const EXPIRATION_NIP = 40;
+
+/**
+ * Readers of the market never log in. They all hold the key of an offer, so where the recipient can delete, each of
+ * them could delete it for everyone. All other relays still fit the inboxes.
+ */
+export const fitsMarket = (probe: RelayProbe) => probe.usable && probe.access === "open" && !probe.recipientCanDelete;
+
 class ProbeFailure extends Error {}
 
 /** Tries the relay out with throwaway keys and one small wrap that expires in ten minutes. Sends at most four events. */
 export async function probeRelay(secp: Secp, relay: RelayUrl, timeoutMs = 8_000): Promise<RelayProbe> {
-  const [info, outcome] = await Promise.all([
+  const [info, tested] = await Promise.all([
     fetchRelayInfo(relay, timeoutMs),
     testWraps(secp, relay, timeoutMs).catch((error: unknown) => {
       if (error instanceof ProbeFailure) return { usable: false as const, reason: error.message };
       throw error;
     }),
   ]);
+  const expires = info?.supportedNips.includes(EXPIRATION_NIP) ?? false;
+  const outcome = tested.usable && !expires ? { usable: false as const, reason: "keeps messages forever" } : tested;
   return { relay, checkedAt: unixNow(), info, limits: info?.limits ?? DEFAULT_LIMITS, ...outcome };
 }
 
@@ -51,12 +63,13 @@ async function testWraps(secp: Secp, relay: RelayUrl, timeoutMs: number) {
   const session = await openSession(relay, timeoutMs);
   const now = unixNow();
   const template = (kind: number, tags: Tag[], content: string): EventTemplate => ({ kind, created_at: now, tags, content });
+  const expiration = expirationTag(now + 10 * MINUTE);
   const wrap = signEvent(
     secp,
-    template(KIND.wrap, [["p", reader.pk], ["expiration", String(now + 10 * MINUTE)]], base64.encode(randomBytes(300))),
+    template(KIND.wrap, [["p", reader.pk], expiration], base64.encode(randomBytes(300))),
     once,
   );
-  const deletion = template(KIND.delete, [["e", wrap.id], ["k", String(KIND.wrap)]], "");
+  const deletion = template(KIND.delete, [["e", wrap.id], ["k", String(KIND.wrap)], expiration], "");
 
   try {
     const started = Date.now();

@@ -38,6 +38,10 @@ export class UntrustedAnswerError extends Error {
 
 /** A server that never answers must not hold the app. */
 export const ANSWER_TIMEOUT_MS = 20_000;
+/** Enough for 5 MB over a bad connection. */
+export const TRANSFER_TIMEOUT_MS = 4 * 60_000;
+/** Until a download begins. A slow server is waited for, a silent one is not, because another one may have the file. */
+const SILENCE_MS = 10_000;
 
 export async function expectOk(server: string, response: Response): Promise<Response> {
   if (response.ok) return response;
@@ -45,6 +49,46 @@ export async function expectOk(server: string, response: Response): Promise<Resp
   const seconds = Number(response.headers.get("retry-after"));
   // Below a second, a hostile server could make the app ask it without a pause.
   throw new ServerError(server, response.status, body ?? {}, seconds >= 1 ? seconds : undefined);
+}
+
+/** Stops as soon as there are more than `maxBytes`, because the size in the headers is only a promise. Null then. */
+export async function readBytes(response: Response, maxBytes: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!response.body) return new Uint8Array();
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (let part = await reader.read(); !part.done; part = await reader.read()) {
+    size += part.value.length;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(part.value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    bytes.set(part, at);
+    at += part.length;
+  }
+  return bytes;
+}
+
+/** Null when there is more than `maxBytes`. */
+export function download(fetch: Fetch, url: string, maxBytes: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  return retryWhenBusy(async () => {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    let timer = setTimeout(abort, SILENCE_MS);
+    try {
+      const response = await expectOk(new URL(url).hostname, await fetch(url, { signal: controller.signal }));
+      clearTimeout(timer);
+      timer = setTimeout(abort, TRANSFER_TIMEOUT_MS);
+      return await readBytes(response, maxBytes);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
 }
 
 /** Long enough to sit out a limit per minute once. */

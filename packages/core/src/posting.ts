@@ -128,8 +128,9 @@ export function jobWrap(secp: Secp, root: Uint8Array, job: Job, now: number): No
   const { offer, generation } = job;
   const author = offerKey(secp, root, offer.id);
   const body = bodyKey(secp, root, offer.id, generation.id);
-  const send = (template: EventTemplate, to: Hex, relayExpiry?: number) =>
-    wrapRumor(secp, template, { author, to, now, relayExpiry }).wrap;
+  // The same for all, or the expiry would tell which kind of message a wrap holds.
+  const send = (template: EventTemplate, to: Hex) =>
+    wrapRumor(secp, template, { author, to, now, relayExpiry: now + POINTER_LIFETIME }).wrap;
   switch (job.type) {
     case "body":
       check(isValidOffer(offer), "offer");
@@ -137,6 +138,6 @@ export function jobWrap(secp: Secp, root: Uint8Array, job: Job, now: number): No
     case "pointer":
       return send(pointerTemplate(author.pk, body, generation.relays, job.target, now), job.target.pubkey);
     case "replaced":
-      return send(replacedTemplate(now), body.pk, now + POINTER_LIFETIME);
+      return send(replacedTemplate(now), body.pk);
   }
 }

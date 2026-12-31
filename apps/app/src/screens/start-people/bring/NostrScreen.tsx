@@ -61,6 +61,10 @@ const useProblemWords = () => {
         return t("bringPeople.nostr.signer.unsupported");
       case "directory unavailable":
         return t("bringPeople.nostr.directorySilent");
+      case "too many requests":
+        return t("everywhere.errors.rateLimited");
+      case "wrong clock":
+        return t("everywhere.errors.wrongClock");
       case "offline":
         return t("everywhere.errors.network");
       default:

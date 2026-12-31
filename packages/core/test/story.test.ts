@@ -7,7 +7,6 @@ import {
   discoveryKey,
   newOffer,
   nobleSecp,
-  nostrKeyFromRoot,
   parseEvent,
   proveReveal,
   requestText,
@@ -21,6 +20,7 @@ import {
   type TelIdentifier,
 } from "../src/index";
 import { freshConversationKey, nip44Decrypt } from "../src/nip44";
+import { randomKeyPair } from "../src/secp";
 import { createDirectory } from "./directory";
 import { bike, required, sats } from "./fixtures";
 import { startFakeRelay, until as untilWithin, type FakeRelay } from "./net/fake-relay";
@@ -84,8 +84,7 @@ async function reveal(person: Person, { offer, request }: ChatPair, ask: Hex, na
   const { root, number } = person.store;
   const { me } = person.chat({ offer, request });
   const to = me.pk === offer ? request : offer;
-  const npub = await nostrKeyFromRoot(nobleSecp, root);
-  const phone = discoveryKey(nobleSecp, root, number);
+  const [npub, phone] = [randomKeyPair(nobleSecp), discoveryKey(nobleSecp, root, number)];
   const values: RevealValues = { name, photo: null, phone: number, npub: `nostr:${npub.pk}` };
   const signers = [npub, phone].map(({ sk }) => createLocalSigner(nobleSecp, sk));
   const proofs = await Promise.all(signers.map((signer) => proveReveal(signer, { from: me.pk, to, ask, values })));

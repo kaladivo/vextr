@@ -14,6 +14,8 @@ const SEND_PROBLEMS: Readonly<Record<string, SendProblem>> = {
   "001": "sms unavailable",
   "002": "daily limit",
   "003": "too many requests",
+  "006": "too many codes",
+  "007": "wrong clock",
   "004": "offline",
   "005": "failed",
 };
@@ -30,7 +32,8 @@ const setVerification = (verification: Verification) => update({ verification })
 function send(number: string) {
   const current = getState().verification;
   const problem = getState().status.offline ? "offline" : (SEND_PROBLEMS[number.slice(-3)] ?? null);
-  const sendAgainAt = now() + (problem === "too many requests" ? 10 * MINUTE : MINUTE);
+  const isLimited = problem === "too many requests" || problem === "too many codes";
+  const sendAgainAt = now() + (isLimited ? 10 * MINUTE : MINUTE);
   setVerification(
     current.step === "code"
       ? { ...current, sending: true, problem: null }
@@ -39,7 +42,7 @@ function send(number: string) {
   later(800, () => {
     if (!problem) setVerification({ step: "code", number, checking: false, sending: false, problem: null, sendAgainAt });
     else if (current.step === "code") setVerification({ ...current, sending: false, problem, sendAgainAt });
-    else setVerification({ step: "number", sending: false, problem, sendAgainAt: problem === "too many requests" ? sendAgainAt : null });
+    else setVerification({ step: "number", sending: false, problem, sendAgainAt: isLimited ? sendAgainAt : null });
   });
 }
 

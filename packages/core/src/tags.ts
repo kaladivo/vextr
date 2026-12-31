@@ -21,6 +21,11 @@ export function readRelayList(values: readonly unknown[]): RelayUrl[] {
   return [...relays].slice(0, MAX_RELAYS);
 }
 
+/** All values in one tag, as in NIP-69. No tag without a value. */
+export function listTag(name: string, values: readonly string[]): Tag[] {
+  return values.length > 0 ? [[name, ...values]] : [];
+}
+
 /** Null when the tag is missing. */
 export function optionalTag<T>(event: Tagged, name: string, read: (value: string) => T): T | null {
   const value = tagValue(event, name);

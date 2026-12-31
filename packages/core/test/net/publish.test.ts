@@ -57,6 +57,15 @@ test("waits and repeats after a rate limit", async () => {
   expect((times.at(-1) ?? 0) - (times[0] ?? 0)).toBeGreaterThanOrEqual(100);
 });
 
+test("a relay that has a newer version needs no older one", async () => {
+  const target = relay();
+  const author = newKey();
+  const version = (time: number) => signEvent(nobleSecp, { kind: 31599, created_at: time, tags: [["d", "x"]], content: "" }, author);
+  target.store(version(2));
+  const [result] = await Promise.all(pool().publish([target.url], version(1), { lane: "market" }));
+  expect(result).toMatchObject({ status: "accepted", reason: "replaced: have newer event" });
+});
+
 test("gives up on an endless rate limit", async () => {
   const target = relay({ onEvent: (socket, event) => (target.send(socket, "OK", event.id, false, "rate-limited: no"), true) });
   const [result] = await Promise.all(pool().publish([target.url], wrapTo(someone), { lane: "market" }));
@@ -127,17 +136,20 @@ test("status tells the settings screen what happens", async () => {
 });
 
 test("probe tells open, gated and unusable relays apart", async () => {
-  const info = { name: "x", limitation: { max_limit: 100, max_message_length: 5000, max_subscriptions: 7 } };
+  const info = { name: "x", supported_nips: [40], limitation: { max_limit: 100, max_message_length: 5000, max_subscriptions: 7 } };
   const open = relay({ info });
-  const gated = relay({ gated: true, recipientDeletes: true, info: "<html>" });
+  const gated = relay({ gated: true, recipientDeletes: true });
+  const [forever, wordless] = [relay({ info: { name: "x" } }), relay({ info: "<html>" })];
   const closed = relay({ onEvent: (socket, event) => (closed.send(socket, "OK", event.id, false, "blocked: kind"), true) });
   const silent = relay({ onReq: () => true });
   const dead = relay();
   await dead.stop();
-  const probes = await Promise.all([open, gated, closed, silent, dead].map(({ url }) => probeRelay(nobleSecp, url, 300)));
+  const probes = await Promise.all([open, gated, forever, wordless, closed, silent, dead].map(({ url }) => probeRelay(nobleSecp, url, 300)));
   expect(probes).toMatchObject([
     { usable: true, access: "open", recipientCanDelete: false, limits: { maxLimit: 100, maxSubscriptions: 7 } },
-    { usable: true, access: "gated", recipientCanDelete: true, info: null, limits: { maxSubscriptions: 20 } },
+    { usable: true, access: "gated", recipientCanDelete: true, limits: { maxSubscriptions: 20 } },
+    { usable: false, reason: "keeps messages forever" },
+    { usable: false, info: null },
     { usable: false, reason: "blocked: kind" },
     { usable: false, reason: "no answer in time" },
     { usable: false },

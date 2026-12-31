@@ -27,6 +27,8 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
   const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000 }));
   const urls = relays.map(({ url }) => url);
+  /** For everything about an npub. Never one that carries circles. */
+  const profiles = startFakeRelay({ port: portOf(20) });
   const running: RunningServer[] = [];
 
   /** Each needs a name of its own. All of them lead to this machine. */
@@ -57,8 +59,8 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
   const theVerifier = await pinned(
     start(verifier, "127.0.0.1", 3, { ...lookups, OTP_PROVIDER: "fake", SMS_PER_IP_HOUR: "1000", SMS_PER_IP_DAY: "1000", SMS_PER_DAY: "1000" }),
   );
-  const startDirectory = (domain: string, offset: number, { domain: accepted, pubkey } = theVerifier) =>
-    start(directory, domain, offset, { ...lookups, DISCOVERY_RELAYS: urls.join(), OFFER_RELAYS: urls.join(), ACCEPTS: `${accepted}=${pubkey}`, NEW_NUMBERS_PER_DAY: String(newNumbersPerDay) });
+  const startDirectory = (domain: string, offset: number, { domain: accepted, pubkey } = theVerifier, named = urls.join()) =>
+    start(directory, domain, offset, { ...lookups, DISCOVERY_RELAYS: named, OFFER_RELAYS: named, ACCEPTS: `${accepted}=${pubkey}`, NEW_NUMBERS_PER_DAY: String(newNumbersPerDay) });
   const directories = await Promise.all([startDirectory("one.localhost", 4), startDirectory("two.localhost", 7)].map(pinned));
   const photos = start(media, "127.0.0.1", 8, { UPLOADS_PER_HOUR: "1000" });
 
@@ -69,18 +71,21 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     syncRelays,
     photoServers: [photos.baseUrl],
     priceSources: [],
-    nostrRelays: urls,
+    profileRelays: [profiles.url],
+    signerRelays: [profiles.url],
     webApp: "https://vextr.test",
     eventInterval,
+    circleSpread: 0,
     isTest: true,
   };
   return {
     config,
     relays,
+    profiles,
     /** One more, that nobody uses yet. */
     startDirectory,
     async stop() {
-      await Promise.all([...relays, ...running].map((server) => server.stop()));
+      await Promise.all([...relays, profiles, ...running].map((server) => server.stop()));
       rmSync(folder, { recursive: true, force: true });
     },
   };

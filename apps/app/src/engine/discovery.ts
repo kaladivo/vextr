@@ -1,33 +1,46 @@
-import { batch, effect } from "@preact/signals-core";
+import { batch, computed, effect } from "@preact/signals-core";
 import {
   buildDiscovery,
   buildDiscoveryRemoval,
   DAY,
+  discoveryTime,
   HOUR,
   judgeContact,
   KIND,
+  parseAttestation,
   parseDiscovery,
   query,
+  randomBelow,
   resolveDiscoveries,
+  tagValue,
   unixNow,
-  type Discovery,
+  type Filter,
   type Identifier,
+  type Lane,
+  type NostrEvent,
+  type RelayUrl,
 } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
+import type { Checks } from "./checks";
 import type { Friends } from "./friends";
-import { createLoop } from "./reactive";
+import { createLoop, view } from "./reactive";
 import { wasTaken, type Relays } from "./relays";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
 
 const PUBLISH_AGAIN = 30 * DAY;
+/** At most, between two events that are there already. */
+const PUBLISH_PAUSE = 5 * HOUR;
 const LOOK_AGAIN = 6 * HOUR;
-/** Everyone downloads all of them, so no relay learns who looks for whom. With more users this has to change. */
-const MAX_EVENTS = 20_000;
+/**
+ * Everyone downloads all of them, so no relay learns who looks for whom. With more of them only those of my contacts are
+ * asked for. A relay is read up to twice as far, so junk does not hide that there are more.
+ */
+const MAX_EVENTS = 10_000;
 
 /** Finds the people I know among everyone on Vextr, and lets them find me. */
-export function createDiscovery(state: State, relays: Relays, friends: Friends) {
-  const { settings, attestations, publicInbox, attesters, keys, roles } = state;
+export function createDiscovery(state: State, relays: Relays, friends: Friends, checks: Checks) {
+  const { tables, settings, attestations, publicInbox, attesters, keys, minute, roles } = state;
 
   /** My key that somebody known by this identifier can recognise: with my number for a phone contact, with my npub for a follow. */
   function ownFor(identifier: Identifier): Identifier | null {
@@ -37,38 +50,105 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends) 
     return mine.find((own) => rowId(own) === main) ?? mine[0] ?? null;
   }
 
+  /** `content` is what stands in my event for an identifier, apart from its time. */
+  const announcements = view(() =>
+    attestations.value.map((own) => ({ ...own, content: [own.attestation.event.id, ...publicInbox.value].join(" ") })),
+  );
+
+  /** Stored before sending, so that whatever comes later is newer for the relays. */
+  function nextTime(identifier: Identifier, addressees: readonly RelayUrl[]): number {
+    const id = rowId(identifier);
+    const before = tables.identity.get(id)?.announced;
+    const at = discoveryTime(unixNow(), before?.at ?? null);
+    tables.identity.change(id, { announced: { ...before, at, relays: [...new Set([...(before?.relays ?? []), ...addressees])] } });
+    return at;
+  }
+
+  const announcedOf = (identifier: Identifier) => tables.identity.get(rowId(identifier))?.announced;
+
+  /**
+   * One at a time. What I confirmed just now goes out at once, and everything else with hours in between, or relays would
+   * see which identifiers belong to one person.
+   */
   async function publish(): Promise<boolean> {
+    const now = unixNow();
     const published = settings.local.get("published") ?? {};
+    const due = announcements.value.filter(({ content }) => (published[content] ?? 0) <= now - PUBLISH_AGAIN);
+    const isPause = (settings.local.get("publishAfter") ?? 0) > now;
+    const confirmed = due.find(({ identifier, attestation }) => announcedOf(identifier)?.verifiedAt !== attestation.verifiedAt);
+    const next = confirmed ?? (isPause ? undefined : due[randomBelow(Math.max(1, due.length))]);
+    if (!next) return true;
+
+    const { identifier, attestation, content } = next;
+    const [key, named] = [keys.discovery(identifier), publicInbox.value];
+    const event = buildDiscovery(secp, key, attestation, named, nextTime(identifier, named));
+    if (!wasTaken(await Promise.all(relays.publish(named, event, { lane: { inbox: key } })))) return false;
+    batch(() => {
+      const announced = announcedOf(identifier);
+      if (announced) tables.identity.change(rowId(identifier), { announced: { ...announced, verifiedAt: attestation.verifiedAt } });
+      const current = Object.entries(published).filter(([known]) => announcements.value.some((one) => one.content === known));
+      settings.local.set("published", { ...Object.fromEntries(current), [content]: unixNow() });
+      settings.local.set("publishAfter", unixNow() + HOUR + randomBelow(PUBLISH_PAUSE));
+    });
+    return true;
+  }
+
+  /** Identifiers I gave up while relays still show them, until they would forget them by themselves. */
+  const withdrawals = view(() =>
+    [...tables.identity.rows().values()].flatMap(({ identifier, attestation: event, announced, removed }) => {
+      const attestation = removed && announced && event ? parseAttestation(secp, event, attesters, minute.value) : null;
+      return attestation && announced && announced.relays.length > 0 ? [{ identifier, attestation, relays: announced.relays }] : [];
+    }),
+  );
+
+  /** Every relay has to take it, because one that missed it goes on showing me. */
+  async function withdraw(): Promise<boolean> {
     const results = await Promise.all(
-      attestations.value.map(async ({ identifier, attestation }) => {
-        const content = [attestation.event.id, ...publicInbox.value].join(" ");
-        if ((published[content] ?? 0) > unixNow() - PUBLISH_AGAIN) return [content, published[content] ?? 0] as const;
+      withdrawals.value.map(async ({ identifier, attestation, relays: holders }) => {
         const key = keys.discovery(identifier);
-        const event = () => buildDiscovery(secp, key, attestation, publicInbox.value, unixNow());
-        const isPublished = wasTaken(await Promise.all(relays.publish(publicInbox.value, event, { lane: { inbox: key } })));
-        return isPublished ? ([content, unixNow()] as const) : null;
+        const at = nextTime(identifier, []);
+        const answers = await Promise.all(relays.publish(holders, buildDiscoveryRemoval(secp, key, attestation, at), { lane: { inbox: key } }));
+        const left = answers.filter(({ status }) => status !== "accepted").map(({ relay }) => relay);
+        // Unless the user came back in the meantime, and a newer event is out.
+        const now = tables.identity.get(rowId(identifier));
+        if (now?.removed && now.announced?.at === at) tables.identity.change(now.id, { announced: { at, relays: left } });
+        return left.length === 0;
       }),
     );
-    settings.local.set("published", Object.fromEntries(results.flatMap((result) => (result ? [result] : []))));
     return results.every(Boolean);
   }
 
-  /** Returns those of my contacts who are on Vextr. Null when no relay answered. */
-  async function look(): Promise<ReadonlyMap<Identifier, Discovery> | null> {
+  /** Finds those of my contacts who are on Vextr. False when no relay answered. */
+  async function look(): Promise<boolean> {
     const pool = relays.pool();
-    if (!pool) return null;
-    const { events, problems } = await query(pool, {
-      lane: "discovery",
-      relays: roles.value.inbox,
-      filter: { kinds: [KIND.discovery] },
-      maxEvents: MAX_EVENTS,
-    });
-    if (events.length === 0 && problems.length > 0) return null;
+    if (!pool) return false;
     const { contacts } = friends.context.value;
-    const wanted = events.filter(({ tags }) => tags.some(([name, hash]) => name === "d" && hash !== undefined && contacts.has(hash)));
-    const found = resolveDiscoveries(wanted.flatMap((event) => parseDiscovery(secp, event, attesters, unixNow()) ?? []));
+    const mine = attestations.value.map(({ attestation }) => attestation);
+    const hashes = new Set([...contacts.keys(), ...mine.map(({ hash }) => hash)]);
+    const maxEvents = state.config.maxDiscoveries ?? MAX_EVENTS;
+    const parse = (event: NostrEvent) => parseDiscovery(secp, event, attesters, unixNow());
+    const load = (lane: Lane, filter: Filter) =>
+      // Without junk, which costs nothing and would make everybody ask by hash.
+      query(pool, { lane, relays: roles.value.inbox, filter: { ...filter, kinds: [KIND.discovery] }, isWanted: (event) => parse(event) !== null, maxEvents });
+
+    const everyone = await load("discovery", {});
+    // The rest would stay unnoticed, so then the relays do learn whom I look for, but not which key of mine asks.
+    const loadKnown = () =>
+      Promise.all([
+        load("contacts", { "#d": [...contacts.keys()] }),
+        ...attestations.value.map(({ identifier, attestation }) => load({ inbox: keys.discovery(identifier) }, { "#d": [attestation.hash] })),
+      ]);
+    const answers = everyone.events.length >= maxEvents ? await loadKnown() : [everyone];
+    const events = answers.flatMap((answer) => answer.events);
+    if (events.length === 0 && answers.some(({ problems }) => problems.length > 0)) return false;
+
+    const wanted = events.filter((event) => hashes.has(tagValue(event, "d") ?? ""));
+    const found = resolveDiscoveries(wanted.flatMap((event) => parse(event) ?? []));
+    checks.report([...found.values()].map(({ attestation }) => attestation));
     batch(() => {
-      for (const { attestation, pubkey, relays: named } of found.values()) {
+      for (const { attestation, pubkey, relays: named, hash } of found.values()) {
+        // My own number can be in my address book, too.
+        if (mine.some((own) => own.hash === hash)) continue;
         const verdict = judgeContact(attestation, friends.context.value);
         const own = verdict.type === "contact" ? ownFor(verdict.identifier) : null;
         if (verdict.type !== "contact" || !own) continue;
@@ -77,40 +157,40 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends) 
       }
     });
     settings.local.set("discoveredAt", unixNow());
-    return new Map([...found.values()].flatMap((one) => {
-      const identifier = contacts.get(one.hash);
-      return identifier ? [[identifier, one] as const] : [];
-    }));
+    return true;
   }
 
   const publishing = createLoop(async () => !relays.pool() || publish(), { delay: 500 });
-  const looking = createLoop(async () => !relays.pool() || (await look()) !== null, { delay: 1000 });
+  const withdrawing = createLoop(async () => !relays.pool() || withdraw());
+  const looking = createLoop(async () => !relays.pool() || look(), { delay: 1000 });
 
   return {
     look,
     lookSoon: looking.wake,
     start() {
       const stopPublishing = effect(() => {
-        void [attestations.value, publicInbox.value];
+        void [announcements.value, minute.value];
         publishing.wake();
       });
+      const stopWithdrawing = effect(() => {
+        if (withdrawals.value.length > 0) withdrawing.wake();
+      });
       const stopLooking = effect(() => {
-        void state.minute.value;
-        const isKnown = friends.context.value.contacts.size > 0;
-        if (isKnown && (settings.local.get("discoveredAt") ?? 0) < unixNow() - LOOK_AGAIN) looking.wake();
+        void minute.value;
+        const hasReason = friends.context.value.contacts.size > 0 || attestations.value.length > 0;
+        if (hasReason && (settings.local.get("discoveredAt") ?? 0) < unixNow() - LOOK_AGAIN) looking.wake();
       });
       return () => {
         stopPublishing();
+        stopWithdrawing();
         stopLooking();
       };
     },
-    /** Nobody finds me by this identifier any more. */
-    async withdraw(identifier: Identifier, hash: string) {
-      const key = keys.discovery(identifier);
-      await Promise.all(relays.publish(publicInbox.value, buildDiscoveryRemoval(secp, key, hash, unixNow()), { lane: { inbox: key } }));
-    },
+    /** No relay shows an identifier that I gave up. */
+    isWithdrawn: computed(() => withdrawals.value.length === 0),
     stop() {
       publishing.stop();
+      withdrawing.stop();
       looking.stop();
     },
   };

@@ -17,6 +17,8 @@ export type Subscriber = {
   /** The relay will not be back soon. Ends what only loads stored events. */
   abandon(reason: string): void;
   event(id: string, event: NostrEvent): void;
+  /** This connection sent an event. When its key is read here as well, the relay sends it back. */
+  sent(): void;
   stored(id: string, hints: readonly string[]): void;
   closed(id: string, reason: string, waitMs?: number): void;
   stop(): void;
@@ -124,6 +126,9 @@ export function createSubscriber(link: SubscriberLink): Subscriber {
       if (!feed) return;
       if (feed.state() === "synced" && isLiveFlood()) return link.reject("sent too many events");
       feed.event(id, event);
+    },
+    sent() {
+      liveEvents -= 1;
     },
     stored: (id, hints) => find(id)?.stored(id, hints),
     closed: (id, reason, waitMs) => find(id)?.closed(reason, waitMs),

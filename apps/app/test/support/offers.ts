@@ -23,6 +23,12 @@ export function publish(person: Person, title: string, audience: Audience): stri
   return published.value;
 }
 
+export function createClub(person: Person, name = "Cyklisti"): string {
+  const created = person.clubs.create(name);
+  if (!created.ok) throw new Error(created.reason);
+  return created.value;
+}
+
 /** Offers of others in the market. */
 export function offersFor(person: Person) {
   person.market.showNew();

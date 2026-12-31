@@ -270,6 +270,8 @@ export const en = {
         expired: "That code expired. Request a new code.",
         smsUnavailable:
           "Text messages are unavailable right now. Wait a few minutes and try again, or add friends by QR code.",
+        tooManyCodes:
+          "Too many codes were requested for this number, maybe not by you. Wait a while, or add friends by QR code.",
         dailyLimit:
           "The daily text message limit has been reached. Try again tomorrow, or add friends by QR code.",
         countryNotSupported:
@@ -1335,6 +1337,19 @@ export const en = {
       rejectedNote:
         "Nothing changed. Your circle was not shared with the new account.",
     },
+    confirmAgain: {
+      title: "Confirm {number} again",
+      taken: "Another Vextr account confirmed this number too, and friends now find that one. If the number is yours, confirm it again.",
+      runsOut: "Your confirmation runs out soon and cannot be renewed by itself. Without a new one, friends stop finding you by this number.",
+      ended: "Your confirmation has run out, so friends no longer find you by this number.",
+      nostrTitle: "Confirm your Nostr account again",
+      nostrTaken: "Another Vextr account confirmed your npub too, and friends now find that one. Disconnect Nostr and connect it again.",
+      nostrRunsOut: "Your confirmation runs out soon and cannot be renewed by itself. Disconnect Nostr and connect it again.",
+      nostrEnded: "Your confirmation has run out, so friends no longer find you by your npub. Disconnect Nostr and connect it again.",
+      confirm: "Confirm again",
+      openAccount: "Open account",
+      later: "Not now",
+    },
     qrRequest: {
       lateCode:
         "Someone used your QR code long after you showed it and sent this name. Add them only if you know who it is.",
@@ -1606,7 +1621,9 @@ export const en = {
         singleOperatorTruth:
           "Right now, one operator runs the verifier and both default directories. They could compute contact circles and read friends-of-friends offers.",
         singleOperatorAuthor:
-          "Seeing which circles hold one offer can reveal whose address book it came from, which may identify the author. Neither directory gets your number and one directory alone can compute nothing. Both directories together, or a dishonest verifier that invents numbers and queries both, could still compute circles and read friends-of-friends offers.",
+          "Seeing which circles hold one offer can reveal whose address book it came from, which may identify the author. Neither directory gets your number and one directory alone cannot compute a circle. Both directories together, or a dishonest verifier that invents numbers and queries both, could still compute circles and read friends-of-friends offers.",
+        relaysNotice:
+          "Offers and circles also go through its relays: {relays}",
         changeConfirmTitle: "Change directories?",
         changeConfirmBody:
           "Your contacts will be looked up again, and you will only meet people who use the same directories. You do not need a new text code.",
@@ -1666,7 +1683,7 @@ export const en = {
         },
         directories: {
           title: "Directories",
-          body: "The two directories never get your phone number or npub. Each holds half of the secret behind friends-of-friends circles and sees only blinded requests and coded confirmations. One directory alone can compute nothing.",
+          body: "The two directories never get your phone number or npub. Each holds half of the secret behind friends-of-friends circles and sees only blinded requests and coded confirmations. One directory alone cannot compute a circle.",
           extra:
             "Both directories working together, or a dishonest verifier that invents numbers and queries both, could compute contact circles, read friends-of-friends offers, and may work out who posted them. Right now one operator runs all three.",
         },
@@ -1676,7 +1693,7 @@ export const en = {
         },
         photoServers: {
           title: "Photo servers",
-          body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address.",
+          body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address. Vextr asks them to delete a photo when you remove it or its offer ends.",
         },
         sync: {
           title: "Sync relays",

@@ -88,7 +88,7 @@ To try one on your computer, copy the commands from its README. The verifier has
 
 **In the app**, open Account, then Network. You can add nostr relays to the recommended ones, change the sync relays, photo servers and price sources, and change the directories. There must be at least two directories, and they must accept your verifier. The app cannot change the verifier.
 
-**In your own build**, change the defaults in [`apps/app/src/engine/config.ts`](apps/app/src/engine/config.ts). A verifier or directory needs its domain, its `pubkey` and its `oprfKeys`. The server shows the last two at `https://<domain>/.well-known/featherbook.json`, as `pubkey` and `oprf.keys`. The recommended nostr relays come from the settings of these servers, `DISCOVERY_RELAYS` and `OFFER_RELAYS`. The list in [`packages/core/src/net/roles.ts`](packages/core/src/net/roles.ts) is used until they answer.
+**In your own build**, change the defaults in [`apps/app/src/engine/config.ts`](apps/app/src/engine/config.ts). A verifier or directory needs its domain, its `pubkey` and its `oprfKeys`. The server shows the last two at `https://<domain>/.well-known/featherbook.json`, as `pubkey` and `oprf.keys`. The nostr relays are listed in [`packages/core/src/net/roles.ts`](packages/core/src/net/roles.ts). When somebody adds a directory by hand, the app also shows the relays from its settings, `DISCOVERY_RELAYS` and `OFFER_RELAYS`, and uses them after a yes.
 
 For a try without editing files, `EXPO_PUBLIC_VEXTR` replaces whole entries of these defaults:
 

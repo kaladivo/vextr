@@ -1,6 +1,6 @@
 // Account
-export { newRoot, nostrKeyFromRoot, phraseToRoot, rootToPhrase, evoluOwnerBytes, newId } from "./keys";
-export { discoveryKey, offerKey, bodyKey, requestKey } from "./keys";
+export { newRoot, phraseToRoot, rootToPhrase, evoluOwnerBytes, newId } from "./keys";
+export { discoveryKey, offerKey, bodyKey, photoKey, requestKey } from "./keys";
 export { bytesToHex, hexToBytes, keyPair, nobleSecp, randomBelow, type Hex, type KeyPair, type Secp } from "./secp";
 export { forgetKeys } from "./nip44";
 export { DAY, HOUR, MINUTE, unixNow } from "./time";
@@ -18,11 +18,12 @@ export {
   type NostrIdentifier,
   type TelIdentifier,
 } from "./identifier";
-export { discoveryHash, parseAttestation, type Attestation, type Attester } from "./attestation";
+export { compareAttestations, discoveryHash, MAX_VERIFIED_AGE, parseAttestation, type Attestation, type Attester } from "./attestation";
 export {
   buildDiscovery,
   buildDiscoveryRemoval,
-  foreignKeys,
+  discoveryTime,
+  foreignStatements,
   parseDiscovery,
   resolveDiscoveries,
   type Discovery,
@@ -30,7 +31,7 @@ export {
 
 // Events
 export { KIND } from "./kinds";
-export { parseEvent, parseRumor, type EventTemplate, type NostrEvent, type Rumor, type Tag } from "./event";
+export { parseEvent, parseRumor, tagValue, type EventTemplate, type NostrEvent, type Rumor, type Tag } from "./event";
 export { openWrap, type Opened, type OpenError } from "./wrap";
 
 // Circles and friends
@@ -98,6 +99,7 @@ export {
 
 // Offers
 export {
+  compareOffers,
   isRenewalDue,
   isValidOffer,
   newOffer,
@@ -140,7 +142,7 @@ export { decryptFile, encryptFile, MAX_FILE_BYTES, type FileKey, type MediaFile 
 
 // Chat
 export { checkRequest, proveRequest, requestText, type RequestProof, type RequestRoute } from "./request";
-export { MAX_TEXT, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
+export { kindOf, MAX_TEXT, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
 export {
   answerWithOtherFields,
   chatState,
@@ -184,9 +186,9 @@ export type { Filter } from "./net/filter";
 export type { Timing } from "./net/timing";
 export { subscribeInbox, subscribeWraps, type SyncCursor, type SyncPosition, type WrapHandlers, type WrapSource, type WrapSubscription } from "./net/wraps";
 export { query, type QueryOptions, type QueryResult } from "./net/query";
-export { probeRelay, type RelayProbe, type WrapAccess } from "./net/probe";
+export { fitsMarket, probeRelay, type RelayProbe, type WrapAccess } from "./net/probe";
 export type { RelayInfo, RelayLimits } from "./net/info";
-export { assignRoles, DEFAULT_ROLES, type RelayRoles } from "./net/roles";
+export { DEFAULT_ROLES, type RelayRoles } from "./net/roles";
 export { allowLocalServers, parseRelayUrl, type RelayUrl } from "./net/url";
 
 // Nostr identity

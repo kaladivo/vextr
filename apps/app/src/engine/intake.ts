@@ -13,6 +13,7 @@ import {
   unixNow,
   type ChatMessage,
   type ChatPair,
+  type FriendMessage,
   type Hex,
   type KeyPair,
   type NostrEvent,
@@ -24,6 +25,7 @@ import {
 } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import type { ChatsState } from "./chatsState";
+import { prospectOf } from "./hellos";
 import { dayOf, MAX_NEW_OFFERS, type OffersState } from "./offersState";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
@@ -45,9 +47,9 @@ const FLUSH_DELAY = 150;
 const MAX_WAITING = 100;
 /** Before a request is accepted. */
 const MAX_MESSAGES = 20;
-/** Messages that arrived before the request they belong to. */
+/** Messages to one key that arrived before the one they belong to. */
 const MAX_EARLY = 100;
-/** People who say hello without being known. Kept, because they may be in my contacts later. */
+/** Of strangers to one key. Kept, because they may be in my contacts later. */
 const MAX_HELLOS = 2000;
 const CHAT_LIFETIME = 100 * DAY;
 /** There is a position for every key on every relay. Two days are read again anyway, so an old one is good enough. */
@@ -109,8 +111,8 @@ export function createIntake(
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Counted once per flush. */
   let counts = new Map<string, number>();
-  /** By chat. Only in memory, because anyone who read an offer can write to it. */
-  let early: { readonly chat: string; readonly apply: () => void }[] = [];
+  /** Only in memory, because anyone can write to a discovery key, and to an offer after reading it. */
+  let early: { readonly to: Hex; readonly from: Hex; readonly apply: () => void }[] = [];
   /** By relay and key, without the hash of a row id, because relays are asked about thousands of keys. */
   const positions = new Map<string, { readonly latest: SyncPosition; readonly stored: SyncPosition | undefined }>();
   const newPositions = new Map<string, SyncPosition & { readonly relay: string; readonly key: Hex }>();
@@ -175,15 +177,16 @@ export function createIntake(
     const id = rowId(wrap.id);
     opened.add(id);
     const store = () => {
-      if (rumor && apply?.() === "too early") keepEarly(`${to} ${rumor.pubkey}`, store);
+      if (rumor && apply?.() === "too early") keepEarly({ to, from: rumor.pubkey, apply: store });
       else tables._wrap.put(id, { at: unixNow() });
     };
     later(store);
   }
 
-  function keepEarly(chat: string, apply: () => void) {
-    const isFull = early.length >= MAX_EARLY || early.filter((other) => other.chat === chat).length >= MAX_MESSAGES;
-    if (!isFull) early.push({ chat, apply });
+  function keepEarly(message: (typeof early)[number]) {
+    const toSame = early.filter(({ to }) => to === message.to);
+    const isFull = toSame.length >= MAX_EARLY || toSame.filter(({ from }) => from === message.from).length >= MAX_MESSAGES;
+    if (!isFull) early.push(message);
   }
 
   /** The slow part happens now, so a relay cannot send faster than this device reads. */
@@ -192,7 +195,7 @@ export function createIntake(
     switch (purpose.type) {
       case "inbox": {
         const message = parseFriendMessage(secp, rumor, key);
-        return message && (() => storeHello(purpose.own, message.type, rumor));
+        return message && (() => storeHello(purpose.own, message, rumor));
       }
       case "circle": {
         const reader = readers.value.get(key.pk);
@@ -217,11 +220,14 @@ export function createIntake(
     }
   }
 
-  function storeHello(inbox: OwnKey, type: string, rumor: Rumor) {
-    const id = rowId(inbox, rumor.pubkey, type);
+  function storeHello(inbox: OwnKey, message: FriendMessage, rumor: Rumor): void | "too early" {
+    const prospect = prospectOf(state, inbox, rumor.pubkey, message);
+    if (prospect === "nothing") return "too early";
+    const id = rowId(inbox, rumor.pubkey, message.type);
     const before = tables._hello.get(id);
-    if (before ? before.rumor.created_at < rumor.created_at : tables._hello.rows().size < MAX_HELLOS) tables._hello.put(id, { inbox, rumor });
+    if (before ? before.rumor.created_at < rumor.created_at : prospect === "expected" || hellosTo(inbox) < MAX_HELLOS) tables._hello.put(id, { inbox, rumor });
   }
+  const hellosTo = (own: OwnKey) => [...tables._hello.rows().values()].filter(({ inbox }) => inbox === own).length;
 
   type StoredBody = Parameters<typeof tables._arrival.put>[1]["body"];
   function storeArrival(offer: Hex, circle: Hex, body: StoredBody, sentAt: number) {

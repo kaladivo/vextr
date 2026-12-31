@@ -1,8 +1,7 @@
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { utf8ToBytes } from "@noble/hashes/utils.js";
-import { HDKey } from "@scure/bip32";
-import { entropyToMnemonic, mnemonicToEntropy, mnemonicToSeed } from "@scure/bip39";
+import { entropyToMnemonic, mnemonicToEntropy } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import type { Identifier } from "./identifier";
 import { bytesToHex, isValidSecretKey, keyPair, randomBytes, type Hex, type KeyPair, type Secp } from "./secp";
@@ -58,12 +57,8 @@ export const requestKey = (secp: Secp, root: Uint8Array, offerPubkey: Hex) =>
 export const bodyKey = (secp: Secp, root: Uint8Array, offerId: Hex, generationId: Hex) =>
   deriveKey(secp, root, `body/${offerId}/${generationId}`);
 
-export const evoluOwnerBytes = (root: Uint8Array) => deriveBytes(root, "evolu");
+/** Signs the upload and the deletion of one photo. The servers cannot tell which photos belong together. */
+export const photoKey = (secp: Secp, root: Uint8Array, encryptedHash: Hex) =>
+  deriveKey(secp, root, `photo/${encryptedHash}`);
 
-/** NIP-06, account 0. Runs PBKDF2 and BIP-32 in JavaScript, so call it once and keep the result. */
-export async function nostrKeyFromRoot(secp: Secp, root: Uint8Array): Promise<KeyPair> {
-  const seed = await mnemonicToSeed(rootToPhrase(root));
-  const { privateKey } = HDKey.fromMasterSeed(seed).derive("m/44'/1237'/0'/0/0");
-  if (!privateKey) throw new Error("BIP-32 returned no private key");
-  return keyPair(secp, privateKey);
-}
+export const evoluOwnerBytes = (root: Uint8Array) => deriveBytes(root, "evolu");

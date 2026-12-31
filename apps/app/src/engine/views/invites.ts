@@ -16,7 +16,7 @@ export function createInvites({ state, friends }: Parts) {
   function newCode() {
     const name = settings.shared.get("name");
     if (!name) return;
-    const { invite, token } = newFriendInvite(state.keys.discovery("qr").pk, name, state.inboxRelays.value, unixNow());
+    const { invite, token } = newFriendInvite(state.keys.discovery("qr").pk, name, state.namedInbox.value, unixNow());
     batch(() => {
       tables.token.put(rowId(token.token), { token: token.token, name, expiresAt: token.expiresAt });
       code.value = invite;

@@ -1,6 +1,6 @@
 import { tagValue, type EventTemplate, type Rumor } from "./event";
 import { KIND } from "./kinds";
-import { OFFER_LIFETIME, parseOffer, type OfferVersion } from "./offer";
+import { compareOffers, OFFER_LIFETIME, parseOffer, type OfferVersion } from "./offer";
 import type { Body, ReceivedOffer } from "./pointer";
 import type { Hex } from "./secp";
 import { byText, sorted } from "./sorted";
@@ -30,14 +30,14 @@ export type StoredOffer = {
   readonly forgetAt: number;
 };
 
-/** The highest revision wins, then the last edit, then the lowest id. The order of arrival does not matter. */
+/** The winner of `compareOffers`, then the lowest id. The order of arrival does not matter. */
 export function storeBody(stored: StoredOffer | null, { body, version }: BodyEvent): StoredOffer {
   const { replaced, forgetAt } = stored ?? { replaced: [], forgetAt: 0 };
   const current = stored?.version ?? null;
   if (!version) return { version: current, replaced: sorted(new Set([...replaced, body]), byText), forgetAt };
   const [winner = version] = sorted(
     current ? [current, version] : [version],
-    (a, b) => b.offer.revision - a.offer.revision || b.offer.editedAt - a.offer.editedAt || byText(a.rumorId, b.rumorId),
+    (a, b) => compareOffers(a.offer, b.offer) || byText(a.rumorId, b.rumorId),
   );
   return { version: winner, replaced, forgetAt: Math.max(forgetAt, version.offer.expiresAt) };
 }

@@ -13,6 +13,8 @@ export type NostrProblem =
   /** The signer lacks something Vextr needs. */
   | "unsupported"
   | "directory unavailable"
+  | "too many requests"
+  | "wrong clock"
   | "offline";
 
 export type NostrLogin =

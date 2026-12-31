@@ -53,16 +53,16 @@ export const network: NetworkModel = {
       const isIn = (rows: readonly ServerRow[], { address }: ServerRow) => rows.some((other) => other.address === address);
       const kept = before.map((item) => row(item, isIn(after, item) ? "stays" : "removed"));
       const added = after.filter((item) => !isIn(before, item)).map((item) => row(item, "added"));
-      return succeed({ rows: [...kept, ...added], contacts });
+      return succeed({ rows: [...kept, ...added], relays: [], contacts });
     }
     if ("remove" in plan) {
       const rows = before.map((item) => row(item, item.address === plan.remove ? "removed" : "stays"));
-      return succeed({ rows, contacts });
+      return succeed({ rows, relays: [], contacts });
     }
     const address = fullAddress("directories", plan.add);
     const problem = await check("directories", address);
     if (problem) return fail(problem);
-    return succeed({ rows: [...before.map((item) => row(item, "stays")), row(server(address), "added")], contacts });
+    return succeed({ rows: [...before.map((item) => row(item, "stays")), row(server(address), "added")], relays: ["relay.example.org"], contacts });
   },
   changeDirectories({ rows }) {
     const ours = new Set(recommended("directories").map(({ address }) => address));

@@ -266,6 +266,8 @@ export const sk: Copy = {
         expired: "Platnosť kódu vypršala. Nechaj si poslať nový kód.",
         smsUnavailable:
           "Posielanie SMS teraz nefunguje. Počkaj pár minút a skús to znova, alebo pridaj kamarátov cez QR kód.",
+        tooManyCodes:
+          "Na toto číslo sa poslalo priveľa kódov, možno o ne žiada niekto iný. Chvíľu počkaj, alebo pridaj kamarátov cez QR kód.",
         dailyLimit:
           "Denný limit SMS správ bol vyčerpaný. Skús to zajtra, alebo pridaj kamarátov cez QR kód.",
         countryNotSupported:
@@ -1373,6 +1375,19 @@ export const sk: Copy = {
       rejectedNote:
         "Nič sa nezmenilo. Tvoj okruh sme novému účtu neposlali.",
     },
+    confirmAgain: {
+      title: "Potvrď znova číslo {number}",
+      taken: "Toto číslo potvrdil aj iný účet Vextr a kamaráti teraz nájdu ten. Ak je číslo tvoje, potvrď ho znova.",
+      runsOut: "Platnosť potvrdenia sa čoskoro skončí a sama sa nepredĺži. Bez nového ťa kamaráti podľa tohto čísla prestanú nachádzať.",
+      ended: "Platnosť potvrdenia sa skončila, takže ťa kamaráti podľa tohto čísla už nenájdu.",
+      nostrTitle: "Potvrď znova svoj Nostr účet",
+      nostrTaken: "Tvoj npub potvrdil aj iný účet Vextr a kamaráti teraz nájdu ten. Odpoj Nostr a pripoj ho znova.",
+      nostrRunsOut: "Platnosť potvrdenia sa čoskoro skončí a sama sa nepredĺži. Odpoj Nostr a pripoj ho znova.",
+      nostrEnded: "Platnosť potvrdenia sa skončila, takže ťa kamaráti podľa npubu už nenájdu. Odpoj Nostr a pripoj ho znova.",
+      confirm: "Potvrdiť znova",
+      openAccount: "Otvoriť účet",
+      later: "Teraz nie",
+    },
     qrRequest: {
       lateCode:
         "Niekto použil tvoj QR kód dlho po zobrazení a poslal toto meno. Pridaj tento kontakt len vtedy, keď vieš, o koho ide.",
@@ -1650,7 +1665,9 @@ export const sk: Copy = {
         singleOperatorTruth:
           "Práve teraz overovač aj oba predvolené adresáre prevádzkuje jeden prevádzkovateľ. Môže spočítať kontaktné okruhy a čítať ponuky pre kamarátov kamarátov.",
         singleOperatorAuthor:
-          "Keď vidí, v ktorých okruhoch je rovnaká ponuka, môže spoznať, z koho kontaktov pochádza, a tak určiť autora. Žiadny z adresárov tvoje číslo nedostane a jeden adresár sám nespočíta nič. Oba adresáre dohromady, alebo nepoctivý overovač, ktorý si vymyslí čísla a opýta sa oboch, však stále môžu spočítať okruhy a čítať ponuky pre kamarátov kamarátov.",
+          "Keď vidí, v ktorých okruhoch je rovnaká ponuka, môže spoznať, z koho kontaktov pochádza, a tak určiť autora. Žiadny z adresárov tvoje číslo nedostane a jeden adresár sám žiadny okruh nespočíta. Oba adresáre dohromady, alebo nepoctivý overovač, ktorý si vymyslí čísla a opýta sa oboch, však stále môžu spočítať okruhy a čítať ponuky pre kamarátov kamarátov.",
+        relaysNotice:
+          "Ponuky a okruhy pôjdu aj cez jeho relaye: {relays}",
         changeConfirmTitle: "Zmeniť adresáre?",
         changeConfirmBody:
           "Tvoje kontakty sa znova overia a stretneš len ľudí, ktorí používajú rovnaké adresáre. Nový kód z SMS netreba.",
@@ -1710,7 +1727,7 @@ export const sk: Copy = {
         },
         directories: {
           title: "Adresáre",
-          body: "Oba adresáre tvoje telefónne číslo ani npub nikdy nedostanú. Každý drží polovicu tajomstva za okruhmi kamarátov kamarátov a vidí len zaslepené dopyty a zakódované potvrdenia. Jeden adresár sám nespočíta nič.",
+          body: "Oba adresáre tvoje telefónne číslo ani npub nikdy nedostanú. Každý drží polovicu tajomstva za okruhmi kamarátov kamarátov a vidí len zaslepené dopyty a zakódované potvrdenia. Jeden adresár sám žiadny okruh nespočíta.",
           extra:
             "Oba adresáre dohromady, alebo nepoctivý overovač, ktorý si vymyslí čísla a opýta sa oboch, môžu spočítať kontaktné okruhy, čítať ponuky pre kamarátov kamarátov a odhadnúť, kto ich pridal. Práve teraz všetky tri prevádzkuje jeden prevádzkovateľ.",
         },
@@ -1720,7 +1737,7 @@ export const sk: Copy = {
         },
         photoServers: {
           title: "Fotkové servery",
-          body: "Z fotiek sa odstráni poloha a pred nahraním sa zašifrujú. Fotkové servery ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu.",
+          body: "Z fotiek sa odstráni poloha a pred nahraním sa zašifrujú. Fotkové servery ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu. Keď fotku odoberieš alebo sa jej ponuka skončí, Vextr ich požiada o zmazanie.",
         },
         sync: {
           title: "Synchronizačné relaye",

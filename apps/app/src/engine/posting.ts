@@ -23,6 +23,7 @@ import { sorted } from "@/model/list";
 import { readMarks, writeMarks } from "./marks";
 import type { OffersState } from "./offersState";
 import { createLoop, groups } from "./reactive";
+import type { Photos } from "./photos";
 import type { Relays } from "./relays";
 import type { State } from "./state";
 import { rowId, type RowOf, type StoredTarget } from "./storage/tables";
@@ -48,7 +49,7 @@ export type Progress = {
 type Taken = { readonly key: string; readonly job: Job; readonly relay: string; readonly at: number };
 
 /** Brings every offer of mine to everyone who should see it: what should be there, minus what is there. */
-export function createPosting(state: State, { mine }: OffersState, relays: Relays) {
+export function createPosting(state: State, { mine }: OffersState, relays: Relays, photos: Photos) {
   const { tables, offerRelays, postingNetwork, epoch, minute, trusted } = state;
   /** Two devices post at the same time, so each one keeps its own marks. */
   const device = rowId(crypto.getRandomValues(new Uint8Array(16)).join());
@@ -244,6 +245,7 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     const own = mine.peek().get(id);
     if (!own || own.offer.status === "ended") return;
     store(reviseOffer(own.offer, changes, at), own.audience);
+    if (changes.status === "ended") photos.discard(own.offer.images);
     loop.wake();
   }
 
@@ -278,9 +280,11 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
         void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value];
         loop.wake();
       }),
-    /** Once an hour. */
-    renew() {
-      for (const { offer } of mine.peek().values()) if (isRenewalDue(offer, unixNow())) revise(offer.id, {}, inLastDay());
+    /** Once an hour. Returns the offers that live longer now. */
+    renew(): readonly Offer[] {
+      const due = [...mine.peek().values()].map(({ offer }) => offer).filter((offer) => isRenewalDue(offer, unixNow()));
+      for (const { id } of due) revise(id, {}, inLastDay());
+      return due;
     },
     stop() {
       loop.stop();

@@ -3,7 +3,8 @@ import {
   buildDiscovery,
   buildDiscoveryRemoval,
   DAY,
-  foreignKeys,
+  discoveryTime,
+  foreignStatements,
   nobleSecp,
   parseAttestation,
   parseDiscovery,
@@ -78,11 +79,32 @@ test("the last real verification wins, in any order", () => {
   ]) {
     expect(resolveDiscoveries(list).get(hash)).toBe(republished);
   }
-  expect(foreignKeys(new Map([[hash, mine.pk]]), [oldButRenewed, newHolder])).toEqual([newHolder]);
+  const [own, other] = [oldButRenewed.attestation, newHolder.attestation];
+  expect(foreignStatements([own], [own, other])).toEqual([other]);
+  // Whoever had the number before me is no reason to worry.
+  expect(foreignStatements([other], [own, other])).toEqual([]);
+  // Two of one day are equal, and friends find the one that won.
+  const twin = discover(thief, NOW - 100, NOW).attestation;
+  expect(foreignStatements([own], [twin])).toEqual([twin]);
 });
 
-test("removal names the exact event", () => {
-  const removal = buildDiscoveryRemoval(nobleSecp, mine, attestation.hash, NOW);
-  expect(removal.tags[0]).toEqual(["a", `31599:${mine.pk}:${attestation.hash}`]);
+test("the removal takes the place of the event for as long as that one is valid", () => {
+  const time = discoveryTime(NOW, event.created_at);
+  const removal = buildDiscoveryRemoval(nobleSecp, mine, attestation, time);
+  expect(removal).toMatchObject({ kind: event.kind, pubkey: event.pubkey, content: "" });
+  expect(removal.tags).toEqual([["d", attestation.hash], ["expiration", String(attestation.expiresAt)]]);
+  expect(removal.created_at).toBeGreaterThan(event.created_at);
   expect(verifyEvent(nobleSecp, removal)).toBe(true);
+  expect(parse(removal)).toBeNull();
+});
+
+test("the time of an event tells only the day, and is not the same for everybody", () => {
+  const midnight = NOW - (NOW % DAY);
+  const times = Array.from({ length: 100 }, () => discoveryTime(NOW, midnight - 2 * DAY));
+  expect(new Set(times).size).toBeGreaterThan(90);
+  for (const time of times) {
+    expect(time).toBeLessThan(midnight);
+    expect(time).toBeGreaterThanOrEqual(midnight - DAY);
+  }
+  expect(discoveryTime(NOW, midnight + 5)).toBe(midnight + 6);
 });

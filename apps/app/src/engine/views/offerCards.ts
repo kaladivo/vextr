@@ -166,7 +166,8 @@ export function createOfferCards({ state, offers, chatsState, photos }: Parts) {
       id: offer.id,
       avatar: avatarOf(state.keys.offer(offer.id).pk),
       connections: [],
-      status: statusOf(offer, minute.value),
+      // Readers do not see it anyway, and I may want it back after months.
+      status: offer.status === "paused" ? "paused" : statusOf(offer, minute.value),
       photo: first ? photos.photoOf(first) : null,
       age: ageOf(offer.publishedAt, today.value),
       saved: false,

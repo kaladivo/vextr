@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { signal } from "@preact/signals-core";
-import { chatWrap, DAY, KIND, newChatMessage, unixNow, type ChatContent, type MediaFile } from "@vextr/core";
+import { chatWrap, DAY, friendWrap, KIND, newChatMessage, unixNow, type ChatContent, type MediaFile } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { startFakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { newKey } from "../../../packages/core/test/net/helpers";
@@ -95,10 +95,14 @@ test("adding one person looks up nobody else", async () => {
 });
 
 test("only friends learn about a relay of my own", async () => {
-  const own = startFakeRelay({ info: { name: "own" } });
+  const own = startFakeRelay();
+  // Everyone who can read an offer there could delete it, so it fits only my own messages.
+  const inbox = startFakeRelay({ recipientDeletes: true });
+  const forever = startFakeRelay({ info: { name: "keeps everything", supported_nips: [1] } });
   const [ana, eva, cyril] = [await newPerson(), await newPerson(), await newPerson()];
   await confirmPhone(ana, "601100041");
-  expect((await ana.network.add("relays", own.url)).ok).toBe(true);
+  for (const { url } of [own, inbox]) expect((await ana.network.add("relays", url)).ok).toBe(true);
+  expect(await ana.network.add("relays", forever.url)).toEqual({ ok: false, reason: "unsupported" });
   await meet(eva, ana, { host: "Eva", guest: "Ana" });
   await meet(eva, cyril, { host: "Eva", guest: "Cyril" });
   const created = ana.clubs.create("Cyklisti");
@@ -108,7 +112,7 @@ test("only friends learn about a relay of my own", async () => {
   expect(cyril.market.request(offer.id, "Ahoj").ok).toBe(true);
   await eventually(() => ana.chats.useChats("").requests.length === 1, "the request");
 
-  const { tables, friends } = await insideOf(ana, servers.config);
+  const { tables, friends, myRelays } = await insideOf(ana, servers.config);
   const { tables: theirs } = await insideOf(cyril, servers.config);
   const named = [
     ...[...tables.offer.rows().values()].flatMap((row) => row.offer.relays),
@@ -117,10 +121,13 @@ test("only friends learn about a relay of my own", async () => {
   ];
   expect(named).toContain(servers.config.roles.market[0] ?? "");
   expect(named).not.toContain(own.url);
+  expect(named).not.toContain(inbox.url);
+  expect(myRelays.value).toContain(own.url);
+  expect(myRelays.value).not.toContain(inbox.url);
   expect(friends.value).toHaveLength(1);
   const { friends: known } = await insideOf(eva, servers.config);
-  expect(known.value.some(({ relays }) => relays.includes(own.url))).toBe(true);
-  await own.stop();
+  expect(known.value.some(({ relays }) => relays.includes(own.url) && relays.includes(inbox.url))).toBe(true);
+  await Promise.all([own, inbox, forever].map((relay) => relay.stop()));
 });
 
 test("only somebody who asked can write to an offer, and not too much", async () => {
@@ -335,3 +342,24 @@ test("offers that are renewed together do not share their time", async () => {
     expect(expiresAt).toBeGreaterThan(unixNow() + 12 * DAY);
   }
 });
+
+test("hellos that anybody can make take no place", async () => {
+  const local = new Map();
+  const ana = createPerson(servers.config, { local });
+  await lookAround(ana);
+  await confirmPhone(ana, "601300091");
+  const to = (await insideOf(ana, servers.config)).keys.discovery("tel:+420601300091").pk;
+  const message = { type: "hello", relays: servers.config.roles.inbox, attestations: [], token: null, name: null, holds: null } as const;
+  for (let i = 0; i < 300; i++) servers.relays[0]?.store(friendWrap(secp, message, { author: newKey(), to, now: unixNow() }));
+  await Bun.sleep(2000);
+  expect(local.get("_hello")?.size ?? 0).toBe(0);
+  const ben = await newPerson();
+  await meet(ana, ben);
+  // Somebody whose number I save only later.
+  const eva = await newPerson();
+  await bringPhone(eva, "601300092", "601300091, Ana");
+  await eventually(() => [...(local.get("_hello")?.values() ?? [])].some(({ inbox }) => inbox === "tel:+420601300091"), "the hello of a stranger");
+  ana.phone.typeContacts("601300092, Eva");
+  ana.phone.startLookup();
+  await eventually(() => ana.people.usePeople().friends === 2, "a friendship");
+}, 30_000);

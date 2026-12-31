@@ -80,6 +80,16 @@ test("bodies round trip", () => {
   expect(offerTemplate(bike).tags).toContainEqual(["price", "4500", "CZK"]);
 });
 
+test("tags are what NIP-69 and NIP-99 describe", () => {
+  const tagsOf = (offer: Offer, ...names: string[]) => offerTemplate(offer).tags.filter(([name = ""]) => names.includes(name));
+  const paid: Offer = { ...sats, payments: ["cash", "bank"], terms: { ...sats.terms, networks: ["onchain", "lightning"] } };
+  expect(tagsOf(paid, "pm", "layer")).toEqual([["pm", "cash", "bank"], ["layer", "onchain", "lightning"]]);
+  expect(version(paid).offer).toEqual(paid);
+  expect(tagsOf({ ...bike, price: { type: "free" }, payments: [] }, "pm", "price")).toEqual([["price", "0", "EUR"]]);
+  expect(tagsOf({ ...bike, text: `${"ř".repeat(120)}\nsecond line` }, "summary")).toEqual([["summary", "ř".repeat(100)]]);
+  expect(tagsOf({ ...bike, text: "" }, "summary")).toEqual([]);
+});
+
 test("bad bodies are rejected", () => {
   const { tags, content, kind } = offerTemplate(sats);
   const parse = (name: string, ...values: string[]) => {
@@ -145,10 +155,10 @@ test("an ended offer stays ended when an old version comes back", () => {
   const stored = store([ended, renewed, bike]);
   expect(visibleOffer(stored, received, NOW)).toBeNull();
   expect(stored.forgetAt).toBe(NOW + 24 * DAY);
-  const resumed = reviseOffer(ended, { status: "active" }, NOW + 12 * DAY);
-  const again = storeBody(stored, { body: body.pk, version: version(resumed, resumed.editedAt) });
-  expect(visibleOffer(again, received, NOW + 12 * DAY)?.offer).toEqual(resumed);
-  expect(visibleOffer(again, received, resumed.expiresAt)).toBeNull();
+  // Another phone of the author, which did not know of the end, renewed it twice.
+  const late = reviseOffer(reviseOffer(renewed, {}, NOW + 12 * DAY), {}, NOW + 13 * DAY);
+  expect(late.revision).toBeGreaterThan(ended.revision);
+  for (const list of [[late, ended], [ended, late]]) expect(store(list.map((offer) => version(offer, offer.editedAt))).version?.offer).toEqual(ended);
   expect([isRenewalDue(bike, NOW), isRenewalDue(bike, NOW + 8 * DAY), isRenewalDue(ended, NOW + 23 * DAY)]).toEqual([
     false,
     true,

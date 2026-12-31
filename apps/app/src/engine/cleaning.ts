@@ -24,7 +24,8 @@ export function clean({ tables, settings }: State) {
     removeOld(tables._arrival, ({ body }) => body.expiresAt < now);
     removeOld(tables._version, ({ forgetAt }) => forgetAt < now);
     removeOld(tables._wrap, ({ at }) => at < now - WRAP_LIFETIME);
-    removeOld(tables._picture, ({ file, uploads }) => uploads.length >= file.urls.length && !drafts.includes(file.encryptedHash));
+    removeOld(tables._picture, ({ id, file, uploads }) => (uploads.length >= file.urls.length || tables._discarded.get(id) !== undefined) && !drafts.includes(file.encryptedHash));
+    removeOld(tables._discarded, ({ id, servers }) => servers.length === 0 && !tables._picture.get(id));
     removeOld(tables.receipt, ({ batch: id }) => oldBatches.has(id));
     removeOld(tables.batch, ({ id }) => oldBatches.has(id));
     removeOld(tables.posted, ({ offerId }) => endedOffers.has(offerId));

@@ -93,7 +93,10 @@ export function createConnection(options: ConnectionOptions): Connection {
     pacer: options.eventPacer,
     maxMessageLength: limits.maxMessageLength,
     isOpen,
-    send: (event) => send(["EVENT", event]),
+    send(event) {
+      subscriber.sent();
+      send(["EVENT", event]);
+    },
     authenticate,
   });
   const subscriber = createSubscriber({

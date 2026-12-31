@@ -1,5 +1,5 @@
 import { batch } from "@preact/signals-core";
-import { parseRelayUrl, probeRelay } from "@vextr/core";
+import { fitsMarket, parseRelayUrl, probeRelay, type RelayRoles } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { BlossomClient, fetchDirectoryDocument, secretKeySigner, type DirectoryDocument } from "@vextr/service-client";
 import { done, fail, succeed } from "@/model/outcome";
@@ -12,11 +12,14 @@ import { useValue, view } from "../reactive";
 import { hasOneOperator } from "./myOffers";
 
 type Kind = Exclude<ServerKind, "directories">;
-const SETTING = { relays: "relays", sync: "syncRelays", photos: "photoServers", prices: "priceSources" } as const;
+type ListKind = Exclude<Kind, "relays">;
+const SETTING = { sync: "syncRelays", photos: "photoServers", prices: "priceSources" } as const;
 const CONNECT_TIMEOUT = 8000;
 /** One alone could compute every circle. */
 const MIN_DIRECTORIES = 2;
 const CIRCLE_KEY = "tel/circle/1";
+/** Of each kind, from one directory. More would only add connections. */
+const MAX_NAMED_RELAYS = 3;
 
 export function createNetwork({ state, relays, directories, photos, prices }: Parts) {
   const { settings, config, database } = state;
@@ -32,7 +35,7 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
   };
   /** What is in use. Own relays are added to the recommended ones, the other lists replace them. */
   const inUse: Record<Kind, () => readonly string[]> = {
-    relays: () => [...new Set([...recommended.relays(), ...state.ownRelays.value])],
+    relays: () => [...new Set([...recommended.relays(), ...state.ownRelays.value.map(({ url }) => url)])],
     sync: () => settings.shared.get("syncRelays") ?? config.syncRelays,
     photos: () => photos.servers.value,
     prices: () => prices.sources.value,
@@ -88,12 +91,7 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
   });
 
   /** Says what is wrong with a server, or null. */
-  const check: Record<Kind, (address: string) => Promise<AddProblem | null>> = {
-    async relays(address) {
-      const probe = await probeRelay(secp, address);
-      if (probe.usable && probe.access !== "broken") return null;
-      return probe.info || probe.usable ? "unsupported" : "unreachable";
-    },
+  const check: Record<ListKind, (address: string) => Promise<AddProblem | null>> = {
     sync: (address) => tryToConnect(address),
     async photos(address) {
       const client = new BlossomClient({ domain: new URL(address).hostname, baseUrl: address });
@@ -103,6 +101,19 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
     prices: (address) => fetchRates(address).then((rates) => (Object.keys(rates).length > 0 ? null : "unsupported"), problemOf),
   };
 
+  async function addRelay(url: string): Promise<AddProblem | null> {
+    const probe = await probeRelay(secp, url);
+    if (!probe.usable || probe.access === "broken") return probe.info || probe.usable ? "unsupported" : "unreachable";
+    settings.shared.set("relays", [...state.ownRelays.peek(), { url, market: fitsMarket(probe) }]);
+    return null;
+  }
+
+  async function addToList(kind: ListKind, address: string): Promise<AddProblem | null> {
+    const problem = await check[kind](address);
+    if (!problem) settings.shared.set(SETTING[kind], [...inUse[kind](), address]);
+    return problem;
+  }
+
   function rowOf(directory: DirectoryConfig, change: DirectoryChange["rows"][number]["change"]) {
     return { address: addressOf(directory), name: directory.domain, change };
   }
@@ -110,11 +121,14 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
   function changeTo(next: readonly DirectoryConfig[]): DirectoryChange {
     const before = state.directories.peek();
     const isIn = (list: readonly DirectoryConfig[], { domain }: DirectoryConfig) => list.some((other) => other.domain === domain);
+    const added = next.filter((directory) => !isIn(before, directory));
+    const known = recommended.relays();
     return {
       rows: [
         ...before.map((directory) => rowOf(directory, isIn(next, directory) ? "stays" : "removed")),
-        ...next.filter((directory) => !isIn(before, directory)).map((directory) => rowOf(directory, "added")),
+        ...added.map((directory) => rowOf(directory, "added")),
       ],
+      relays: [...new Set(added.flatMap(({ relays: named }) => (named ? [...named.inbox, ...named.market] : [])))].filter((relay) => !known.includes(relay)).map(nameOf),
       contacts: directories.selected.peek().length,
     };
   }
@@ -125,17 +139,14 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
       const address = readAddress(kind, typed);
       if (!address) return fail("invalid address");
       if (inUse[kind]().includes(address)) return fail("already added");
-      const problem = await check[kind](address);
-      if (problem) return fail(problem);
-      const list = kind === "relays" ? state.ownRelays.peek() : inUse[kind]();
-      settings.shared.set(SETTING[kind], [...list, address]);
-      return done;
+      const problem = await (kind === "relays" ? addRelay(address) : addToList(kind, address));
+      return problem ? fail(problem) : done;
     },
     remove(kind, address) {
-      const list = kind === "relays" ? state.ownRelays.peek() : inUse[kind]();
-      settings.shared.set(SETTING[kind], list.filter((other) => other !== address));
+      if (kind === "relays") settings.shared.set("relays", state.ownRelays.peek().filter(({ url }) => url !== address));
+      else settings.shared.set(SETTING[kind], inUse[kind]().filter((other) => other !== address));
     },
-    reset: (kind) => settings.shared.set(SETTING[kind], null),
+    reset: (kind) => settings.shared.set(kind === "relays" ? "relays" : SETTING[kind], null),
 
     async planDirectories(plan) {
       const before = state.directories.peek();
@@ -177,12 +188,16 @@ export function createNetwork({ state, relays, directories, photos, prices }: Pa
 const nameOf = (address: string) => address.replace(/^\w+:\/\//, "").replace(/\/$/, "");
 const problemOf = (error: unknown): AddProblem => (isNetworkProblem(error) ? "unreachable" : "unsupported");
 
-const configOf = ({ domain, pubkey }: DirectoryDocument, circleKey: string, address: string): DirectoryConfig => ({
+const configOf = ({ domain, pubkey, relays }: DirectoryDocument, circleKey: string, address: string): DirectoryConfig => ({
   domain,
   ...(address !== `https://${domain}` && { baseUrl: address }),
   pubkey,
   oprfKeys: { [CIRCLE_KEY]: circleKey },
+  relays: { inbox: readNamed(relays?.discovery), market: readNamed(relays?.offers) } satisfies RelayRoles,
 });
+
+const readNamed = (relays: unknown): readonly string[] =>
+  Array.isArray(relays) ? [...new Set(relays.flatMap((relay) => parseRelayUrl(relay) ?? []))].slice(0, MAX_NAMED_RELAYS) : [];
 
 /** Adds the scheme when nobody typed one. Null when it cannot be an address. */
 function readAddress(kind: ServerKind, typed: string): string | null {

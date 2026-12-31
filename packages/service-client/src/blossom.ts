@@ -3,14 +3,12 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { authorizationHeader } from "./wire/nostrEvent";
 import { createPacer } from "./wire/pacer";
 import { BLOB_TYPE, KIND_BLOSSOM_AUTH, type BlobDescriptor } from "./wire/protocol";
-import { ANSWER_TIMEOUT_MS, expectOk, retryWhenBusy, ServerError, UntrustedAnswerError } from "./http";
+import { ANSWER_TIMEOUT_MS, download, expectOk, retryWhenBusy, ServerError, TRANSFER_TIMEOUT_MS, UntrustedAnswerError } from "./http";
 import { resolveAddress, type ServerAddress } from "./address";
 import { now, type Signer } from "./signer";
 
 /** A token is valid this long before and after now, because the clocks of phones can be wrong. */
 const CLOCK_MARGIN = 10 * 60;
-/** Enough for 5 MB over a bad connection. */
-const TRANSFER_TIMEOUT_MS = 4 * 60_000;
 const HASH_CHUNK = 64 * 1024;
 
 /** Works with any Blossom server that takes encrypted blobs and has BUD-13, not only with ours. */
@@ -23,7 +21,7 @@ export class BlossomClient {
     this.address = resolveAddress(address);
   }
 
-  /** Use a fresh key per blob, so the server cannot group them, and keep it for `delete`. */
+  /** Use another key for each blob, so the server cannot group them, and the same one for `delete`. */
   async upload(data: Uint8Array<ArrayBuffer>, key: Signer): Promise<BlobDescriptor> {
     const hash = await hashOf(data);
     const init = {
@@ -44,21 +42,23 @@ export class BlossomClient {
     return blob;
   }
 
-  async download(hash: string): Promise<Uint8Array<ArrayBuffer>> {
-    const response = await this.request(this.urlOf(hash), {}, TRANSFER_TIMEOUT_MS);
-    const data = new Uint8Array(await response.arrayBuffer());
+  async download(hash: string, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+    const data = await download(this.address.fetch, this.urlOf(hash), maxBytes);
+    if (!data) throw new UntrustedAnswerError(this.domain, "sent too much");
     if ((await hashOf(data)) !== hash)
       throw new UntrustedAnswerError(this.domain, "sent a blob with another hash");
     return data;
   }
 
-  async has(hash: string): Promise<boolean> {
+  /** Null when the server does not have it. `keptUntil` is in Unix seconds, and null when the server does not say it. */
+  async find(hash: string): Promise<{ readonly keptUntil: number | null } | null> {
     try {
       // Browsers may answer from a cached download, even when the server no longer has the blob.
-      await this.request(this.urlOf(hash), { method: "HEAD", cache: "no-store" });
-      return true;
+      const { headers } = await this.request(this.urlOf(hash), { method: "HEAD", cache: "no-store" });
+      const sunset = Date.parse(headers.get("sunset") ?? "");
+      return { keptUntil: Number.isNaN(sunset) ? null : Math.floor(sunset / 1000) };
     } catch (error) {
-      if (error instanceof ServerError && error.status === 404) return false;
+      if (error instanceof ServerError && error.status === 404) return null;
       throw error;
     }
   }

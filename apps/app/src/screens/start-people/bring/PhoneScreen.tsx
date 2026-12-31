@@ -16,7 +16,7 @@ import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
 import { Columns, TWO_COLUMNS } from "../parts/Columns";
 import { useSecondsLeft } from "../parts/useSecondsLeft";
-import { needsAnotherDoor, useSmsProblemWords } from "./smsWords";
+import { needsAnotherDoor, needsPatience, useSmsProblemWords } from "./smsWords";
 
 const countryNames = { CZ: "bringPeople.phone.countries.cz", SK: "bringPeople.phone.countries.sk" } as const;
 
@@ -95,7 +95,7 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
   const sending = step === "number" && verification.sending;
   const problem = step === "number" ? verification.problem : null;
   const secondsLeft = useSecondsLeft(step === "number" ? verification.sendAgainAt : null);
-  const isBlocked = problem === "too many requests" && secondsLeft > 0;
+  const isBlocked = needsPatience(problem) && secondsLeft > 0;
 
   useEffect(() => {
     if (step !== "code" || !wasSent.current) return;

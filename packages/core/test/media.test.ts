@@ -32,6 +32,7 @@ test("detects tampering", () => {
 test("tags round trip", () => {
   expect(readFile(photo.urls[0], fileTags(photo))).toEqual(photo);
   expect(readImeta(fileToImeta(photo))).toEqual(photo);
+  expect(fileToImeta(photo)).toContain(`m ${photo.mimeType}`);
   expect(() => readImeta(["imeta", "url https://x.example"])).toThrow();
   expect(() => readFile("file:///etc/passwd", fileTags(photo))).toThrow();
 });

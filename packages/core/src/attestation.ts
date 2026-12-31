@@ -24,7 +24,8 @@ export type Attestation = {
   readonly event: NostrEvent;
 };
 
-const MAX_VERIFIED_AGE = 2 * 365 * DAY;
+/** After it nothing is renewed any more, and the person has to prove control again. */
+export const MAX_VERIFIED_AGE = 2 * 365 * DAY;
 const CLOCK_SKEW = HOUR;
 
 /** `output` is the unblinded result of the verifier's discovery key. */

@@ -4,7 +4,7 @@ import { matchesFilter, type Filter } from "./filter";
 import type { RelayLimits } from "./info";
 import type { Pacer } from "./pacer";
 import { classifyReason } from "./reason";
-import { addToPage, nextPage, pageSize, startPage } from "./sync";
+import { addToPage, isCrowded, nextPage, pageSize, startPage } from "./sync";
 import { createTimer } from "./timer";
 import { backoff, clock, type Timing } from "./timing";
 
@@ -219,6 +219,7 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
       if (pageId !== undefined) link.stopRequest(pageId);
       pageId = undefined;
       pages += 1;
+      if (isCrowded(page)) request.onProblem("too many events in one second");
       const next = nextPage(page, hints, link.limits);
       if (next && pages < MAX_PAGES) ask(next);
       else finishLoading(next?.until ?? null);

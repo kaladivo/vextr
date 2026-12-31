@@ -41,7 +41,7 @@ A scenario stays as it is until the user does something, then the network and th
 | `loading` | First load |
 | `many` | 1,500 offers, 1,750 people, 200 chats, 2,000 messages in chat `open` |
 | `offline`, `offline-empty` | Offline with and without content. `retryConnection` brings the connection back |
-| `trouble` | Storage full, broken servers, no rate, failed photos, unreachable signer, verification ran out, expired QR code, a hidden circle |
+| `trouble` | Storage full, broken servers, no rate, failed photos, unreachable signer, verification ran out, somebody else with my number, expired QR code, a hidden circle |
 | `notice` | Opened from a notification |
 | `other-tab`, `app-too-old`, `storage-failed`, `private-window` | Problems of the whole app |
 
@@ -51,7 +51,7 @@ What to type to get a certain answer:
 
 | Where | Input |
 | --- | --- |
-| Phone number ending in | `001` SMS unavailable, `002` daily limit, `003` too many requests, `004` offline, `005` failed |
+| Phone number ending in | `001` SMS unavailable, `002` daily limit, `003` too many requests, `004` offline, `005` failed, `006` too many codes, `007` wrong clock |
 | SMS code | `111111` wrong, `222222` too many tries, `333333` expired, `444444` offline. Everything else works |
 | Recovery phrase | any 12 words of 3 to 8 letters. `vextr` is an unknown word, `zoo` at the end gives wrong words |
 | Signer link | `bunker://demo`, or `bunker://refused`, `no-answer`, `unreachable`, `unsupported`, `directory-unavailable`, `offline` |

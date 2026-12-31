@@ -10,17 +10,20 @@ import {
   nostrIdentifier,
   parseBunkerUri,
   parseNip46Session,
+  parseRelayUrl,
   query,
   resumeNip46,
   SignerError,
   startNostrConnect,
   toNpub,
+  type Filter,
   type Hex,
   type Identifier,
   type Nip46Options,
   type Nip46Session,
   type NostrEvent,
   type NostrIdentifier,
+  type RelayUrl,
   type Signer,
 } from "@vextr/core";
 import { bech32 } from "@scure/base";
@@ -38,7 +41,9 @@ import { rowId } from "./storage/tables";
 const SECRET = "vextr.signer";
 const AUTHORS_PER_QUERY = 200;
 const MAX_FOLLOWS = 5000;
-const [CONTACT_LIST, PROFILE] = [3, 0];
+/** Of my own relay list. */
+const MAX_WRITE_RELAYS = 3;
+const [PROFILE, CONTACT_LIST, RELAY_LIST] = [0, 3, 10002];
 
 /** What this device needs to use the signer again after a restart. An extension is asked for the key each time. */
 type Stored =
@@ -80,7 +85,9 @@ export function createNostr(state: State, relays: Relays, directories: Directori
       await device.secrets.write(SECRET, JSON.stringify(stored));
       signer.value = connected;
       settings.shared.set("nostrVia", via);
-      void loadFollows();
+      follows.value = { state: "loading" };
+      isAsked = false;
+      loadWanted();
     } catch (error) {
       if (current === attempt) problem.value = problemOf(error, relays.isOffline.peek());
     } finally {
@@ -103,7 +110,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     const before = identity.peek();
     batch(() => {
       if (before && before.identifier !== identifier) tables.identity.change(before.id, { removed: true });
-      tables.identity.put(rowId(identifier), { identifier, attestation, removed: false });
+      directories.storeAttestation(identifier, attestation);
     });
   }
 
@@ -138,6 +145,19 @@ export function createNostr(state: State, relays: Relays, directories: Directori
 
   const follows = signal<FollowList>({ state: "loading" });
   const chosen = signal<ReadonlySet<string>>(new Set());
+  /** The screen with my follows was opened. Before that, no relay hears of my npub. */
+  let isWanted = false;
+  let isAsked = false;
+
+  function loadWanted() {
+    if (!isWanted || isAsked || !identity.peek() || !relays.pool()) return;
+    isAsked = true;
+    void loadFollows();
+  }
+
+  /** Where I publish, as NIP-65 says. */
+  const writeRelays = (list: NostrEvent | null): RelayUrl[] =>
+    state.apart((list?.tags ?? []).flatMap(([name, relay, use]) => (name === "r" && use !== "read" ? (parseRelayUrl(relay) ?? []) : []))).slice(0, MAX_WRITE_RELAYS);
 
   async function loadFollows() {
     const mine = identity.peek();
@@ -145,11 +165,14 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     if (!mine || !pool) return;
     follows.value = { state: "loading" };
     const pubkey = mine.identifier.slice("nostr:".length);
-    const load = (filter: Parameters<typeof query>[1]["filter"]) => query(pool, { lane: "signer", relays: state.config.nostrRelays, filter, maxEvents: MAX_FOLLOWS });
-    const { events, problems } = await load({ kinds: [CONTACT_LIST], authors: [pubkey] });
+    const profileRelays = state.apart(state.config.profileRelays);
+    const load = (asked: readonly RelayUrl[], filter: Filter) => query(pool, { lane: "signer", relays: asked, filter, maxEvents: MAX_FOLLOWS });
+    const { events: lists } = await load(profileRelays, { kinds: [RELAY_LIST], authors: [pubkey] });
+    const sources = [...new Set([...profileRelays, ...writeRelays(newest(lists))])];
+    const { events, problems } = await load(sources, { kinds: [CONTACT_LIST], authors: [pubkey] });
     const list = newest(events);
     if (!list) {
-      const isSilent = problems.length >= state.config.nostrRelays.length;
+      const isSilent = problems.length >= sources.length;
       follows.value = isSilent ? { state: "failed", reason: relays.isOffline.peek() ? "offline" : "no answer" } : { state: "none" };
       return;
     }
@@ -160,7 +183,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     }
     const names = new Map<Hex, string>();
     for (let start = 0; start < pubkeys.length; start += AUTHORS_PER_QUERY) {
-      const { events: profiles } = await load({ kinds: [PROFILE], authors: pubkeys.slice(start, start + AUTHORS_PER_QUERY) });
+      const { events: profiles } = await load(sources, { kinds: [PROFILE], authors: pubkeys.slice(start, start + AUTHORS_PER_QUERY) });
       for (const author of new Set(profiles.map((profile) => profile.pubkey))) {
         const name = nameIn(newest(profiles.filter((profile) => profile.pubkey === author)));
         if (name) names.set(author, name);
@@ -186,7 +209,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     });
     try {
       await lookUp(wanted.map(({ identifier }) => identifier));
-      if ((await discovery.look()) === null) return fail("offline");
+      if (!(await discovery.look())) return fail("offline");
     } catch (error) {
       if (error instanceof ServerError && error.code === "quota_exceeded") return fail("limit reached");
       return fail(isNetworkProblem(error) && device.isOffline() ? "offline" : "directory unavailable");
@@ -197,7 +220,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   }
 
   function lookUp(identifiers: readonly Identifier[]) {
-    return directories.lookUpNostr(identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[verifier.domain]));
+    return directories.lookUpNostr(identifiers.filter((identifier) => !tables.contact.get(rowId(identifier))?.hashes?.[verifier.pubkey]));
   }
 
   return {
@@ -208,6 +231,10 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     follows,
     chosen,
     loadFollows,
+    openFollows() {
+      isWanted = true;
+      loadWanted();
+    },
     addChosen,
     lookUp,
     isFriend: (id: string) => {
@@ -217,7 +244,9 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     startSigner: () =>
       void signIn("signer", (show) =>
         remote((options) => {
-          const connect = startNostrConnect(state.config.nostrRelays.slice(0, 2), options);
+          const signerRelays = state.apart(state.config.signerRelays);
+          if (signerRelays.length === 0) throw new SignerError("unreachable", "No relay for signers");
+          const connect = startNostrConnect(signerRelays, options);
           cancel = connect.cancel;
           show(connect.uri);
           return connect.signer;
@@ -245,23 +274,22 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     async signOut() {
       attempt++;
       const [mine, connected] = [identity.peek(), signer.peek()];
-      const attestation = state.attestations.peek().find(({ identifier }) => identifier === mine?.identifier)?.attestation;
       batch(() => {
         signer.value = null;
         follows.value = { state: "loading" };
         if (mine) tables.identity.change(mine.id, { removed: true });
       });
       await device.secrets.remove(SECRET);
-      if (mine && attestation) await discovery.withdraw(mine.identifier, attestation.hash);
       if (connected && "logout" in connected) await (connected as Signer & { logout(): Promise<void> }).logout();
       else connected?.close();
     },
     hasExtension,
     async start() {
       signer.value = await resume().catch(() => null);
-      if (identity.peek()) void loadFollows();
+      loadWanted();
     },
     stop() {
+      isWanted = isAsked = false;
       attempt++;
       cancel();
       signer.peek()?.close();
@@ -320,5 +348,7 @@ const PROBLEMS: Readonly<Record<SignerError["code"], NostrProblem>> = {
 
 function problemOf(error: unknown, isOffline: boolean): NostrProblem {
   if (error instanceof SignerError) return PROBLEMS[error.code];
+  if (error instanceof ServerError && error.code === "wrong_clock") return "wrong clock";
+  if (error instanceof ServerError && error.code === "rate_limited") return "too many requests";
   return isOffline ? "offline" : "directory unavailable";
 }

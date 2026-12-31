@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { toNpub } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { Follows, NostrLogin, NostrModel } from "@/model/nostr";
@@ -38,7 +39,10 @@ export function createNostrView({ state, device, nostr }: Parts) {
     cancelLogin: nostr.cancelLogin,
     signOut: () => void nostr.signOut(),
 
-    useFollows: (search) => useValue(followsOf(search)),
+    useFollows(search) {
+      useEffect(() => nostr.openFollows(), []);
+      return useValue(followsOf(search));
+    },
     retryFollows: () => void nostr.loadFollows(),
     choose(ids, chosen) {
       const next = new Set(nostr.chosen.peek());

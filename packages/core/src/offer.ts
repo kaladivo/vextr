@@ -7,7 +7,7 @@ import { readCurrency, readDecimal, type Decimal } from "./money";
 import type { RelayUrl } from "./net/url";
 import { check, parsed, readHex, readIntText, readOneOf, readText } from "./parse";
 import type { Hex } from "./secp";
-import { expirationTag, readExpiration, readRelays, relayTags } from "./tags";
+import { expirationTag, listTag, readExpiration, readRelays, relayTags } from "./tags";
 import { DAY } from "./time";
 import { fitsWrap } from "./wrap";
 
@@ -113,6 +113,12 @@ export function isValidOffer(offer: Offer): boolean {
   return fitsWrap(rumor) && parseOffer(rumor) !== null;
 }
 
+/** Sorts the winner first: an end is final, then the highest revision counts, then the last edit. */
+export function compareOffers(a: Offer, b: Offer): number {
+  const isEnded = ({ status }: Offer) => Number(status === "ended");
+  return isEnded(b) - isEnded(a) || b.revision - a.revision || b.editedAt - a.editedAt;
+}
+
 export function isRenewalDue(offer: Offer, now: number): boolean {
   return offer.status === "active" && offer.expiresAt - now < RENEW_BEFORE;
 }
@@ -124,6 +130,7 @@ export function offerTemplate(offer: Offer): EventTemplate {
     ["t", offer.type],
     ["k", offer.side],
     ["title", offer.title],
+    ...listTag("summary", summaryOf(offer.text)),
     ["published_at", String(offer.publishedAt)],
     ["status", offer.status === "ended" ? "sold" : offer.status],
     ["revision", String(offer.revision)],
@@ -132,7 +139,7 @@ export function offerTemplate(offer: Offer): EventTemplate {
       ["location", name, String(distance)],
       ["g", cell],
     ]),
-    ...offer.payments.map((payment) => ["pm", payment]),
+    ...listTag("pm", offer.payments),
     ...(offer.remote ? [["remote", "true"]] : []),
     ...offer.languages.map((language) => ["language", language]),
     ...(offer.type === "bitcoin" ? termsTags(offer.terms) : priceTags(offer.price)),
@@ -142,19 +149,25 @@ export function offerTemplate(offer: Offer): EventTemplate {
   return { kind: KIND.offer, created_at: offer.editedAt, tags, content: offer.text };
 }
 
+/** The first line, for other NIP-99 clients. */
+function summaryOf(text: string): string[] {
+  const [line = ""] = text.split("\n");
+  return line === "" ? [] : [[...line].slice(0, OFFER_LIMITS.title).join("")];
+}
+
 function termsTags(terms: BitcoinTerms): Tag[] {
   return [
     ["f", terms.currency],
     ["fa", terms.min, terms.max],
     ["premium", String(terms.premium)],
-    ...terms.networks.map((network) => ["layer", network]),
+    ...listTag("layer", terms.networks),
   ];
 }
 
-/** Other NIP-99 clients show a range as its lower end and "ask" as no price. */
+/** Other NIP-99 clients show a range as its lower end and "ask" as no price. They need a currency, also for nothing. */
 function priceTags(price: Price): Tag[] {
   if (price.type === "ask") return [];
-  if (price.type === "free") return [["price", "0"]];
+  if (price.type === "free") return [["price", "0", "EUR"]];
   const unit = [price.currency, ...(price.per ? [price.per] : [])];
   if (price.type === "amount") return [["price", price.amount, ...unit]];
   return [
@@ -221,7 +234,7 @@ function readAreas(rumor: Rumor): Area[] {
 }
 
 export function readPayments(rumor: Rumor): Payment[] {
-  return [...new Set(tagValues(rumor, "pm").map((value) => PAYMENTS.find((payment) => payment === value) ?? "other"))];
+  return [...new Set((findTag(rumor, "pm") ?? []).slice(1).map((value) => PAYMENTS.find((payment) => payment === value) ?? "other"))];
 }
 
 function readTerms(rumor: Rumor): BitcoinTerms {
@@ -232,7 +245,7 @@ function readTerms(rumor: Rumor): BitcoinTerms {
     currency: readCurrency(tagValue(rumor, "f")),
     ...readRange(min, max),
     premium: Number(premium),
-    networks: tagValues(rumor, "layer").map((network) => readOneOf(network, "network", BITCOIN_NETWORKS)),
+    networks: (findTag(rumor, "layer") ?? []).slice(1).map((network) => readOneOf(network, "network", BITCOIN_NETWORKS)),
   };
 }
 

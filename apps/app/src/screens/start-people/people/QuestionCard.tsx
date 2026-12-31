@@ -1,10 +1,18 @@
+import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type FriendQuestion, model } from "@/model";
 import { Button } from "@/ui/Button";
+import { Icon } from "@/ui/Icon";
 import { Initials } from "@/ui/Photo";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
+
+const CONFIRM_AGAIN = {
+  "somebody else": { phone: "people.confirmAgain.taken", nostr: "people.confirmAgain.nostrTaken" },
+  "runs out": { phone: "people.confirmAgain.runsOut", nostr: "people.confirmAgain.nostrRunsOut" },
+  ended: { phone: "people.confirmAgain.ended", nostr: "people.confirmAgain.nostrEnded" },
+} as const;
 
 const useQuestionWords = (question: FriendQuestion) => {
   const { t } = useI18n();
@@ -16,6 +24,17 @@ const useQuestionWords = (question: FriendQuestion) => {
       yes: t("bringPeople.qr.confirm.addButton"),
       no: t("common.actions.no"),
     };
+  if (question.type === "confirm again") {
+    const { value, source, reason } = question;
+    const isPhone = source === "phone";
+    return {
+      name: null,
+      title: isPhone ? t("people.confirmAgain.title", { number: value }) : t("people.confirmAgain.nostrTitle"),
+      body: t(CONFIRM_AGAIN[reason][source]),
+      yes: isPhone ? t("people.confirmAgain.confirm") : t("people.confirmAgain.openAccount"),
+      no: t("people.confirmAgain.later"),
+    };
+  }
   const { name } = question.friend;
   const isPhone = question.source === "phone";
   return {
@@ -36,14 +55,17 @@ export function QuestionCard({
   readonly onAnswer?: (yes: boolean) => void;
 }) {
   const { name, title, body, yes, no } = useQuestionWords(question);
+  const router = useRouter();
   const answer = (isYes: boolean) => {
     model.people.answer(question.id, isYes);
+    if (isYes && question.type === "confirm again")
+      router.push(question.source === "phone" ? "/bring/phone?from=account" : "/account/me");
     onAnswer?.(isYes);
   };
   return (
     <Tile style={styles.card}>
       <View style={styles.head}>
-        <Initials name={name} />
+        {name === null ? <Icon name="alert" size={24} colour="warn" /> : <Initials name={name} />}
         <View style={styles.words}>
           <Text variant="large" strong>
             {title}

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, setSystemTime, test } from "bun:test";
 import { bringPhone, confirmPhone, createPerson, eventually, lookAround } from "./support/person";
+import { startFakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -34,6 +35,8 @@ test("a new set of directories replaces the old one after everyone was looked up
   const third = servers.startDirectory("localhost", 0);
   const twin = await network.planDirectories({ add: third.baseUrl });
   if (!twin.ok) throw new Error(twin.reason);
+  // It names the relays of the app, and those need no word.
+  expect(twin.value.relays).toEqual([]);
   network.changeDirectories(twin.value);
   const addresses = () => network.useNetwork().servers.directories.map(({ address }) => address);
   await eventually(() => addresses().includes(third.baseUrl), "the third directory");
@@ -54,6 +57,44 @@ test("a new set of directories replaces the old one after everyone was looked up
   if (last.ok) network.changeDirectories(last.value);
   await Bun.sleep(500);
   expect(addresses().length).toBe(2);
+});
+
+test("the relays of a new directory are used only after I agreed to them", async () => {
+  const [person, extra] = [await newPerson(), startFakeRelay()];
+  const { network } = person;
+  const third = servers.startDirectory("localhost", 0, servers.config.verifier, extra.url);
+  const plan = await network.planDirectories({ add: third.baseUrl });
+  if (!plan.ok) throw new Error(plan.reason);
+  expect(plan.value.relays).toEqual([new URL(extra.url).host]);
+  await Bun.sleep(300);
+  expect(extra.log).toEqual([]);
+  network.changeDirectories(plan.value);
+  await eventually(() => network.useNetwork().servers.directories.some(({ address }) => address === third.baseUrl), "the directory");
+  person.setActive(true);
+  await eventually(() => extra.log.length > 0, "a question to its relay");
+  await extra.stop();
+});
+
+test("too many codes for one number are said as such, with the time to wait", async () => {
+  const person = await newPerson();
+  const { phone } = person;
+  const send = (number: string) => {
+    const checked = phone.checkNumber("CZ", number);
+    if (!checked.ok) throw new Error(checked.reason);
+    phone.sendCode(checked.value);
+  };
+  const problem = () => {
+    const now = phone.useVerification();
+    return now.step === "verified" ? null : now.problem;
+  };
+  for (let i = 0; i < 4; i++) {
+    phone.changeNumber();
+    send("601000051");
+    await eventually(() => phone.useVerification().step === "code" || problem() !== null, "an answer");
+  }
+  expect(problem()).toBe("too many codes");
+  const now = phone.useVerification();
+  expect(now.step !== "verified" && (now.sendAgainAt ?? 0)).toBeGreaterThan(Date.now() / 1000);
 });
 
 test("a directory that took too many new numbers today goes on tomorrow without another code", async () => {

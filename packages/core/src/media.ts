@@ -55,11 +55,14 @@ export function decryptFile(encrypted: Uint8Array, file: FileKey): Uint8Array | 
   }
 }
 
+/** NIP-17 and NIP-94 name the MIME type differently. */
+type TypeTag = "file-type" | "m";
+
 /** Tag names of NIP-17 kind 15, except that the first URL is the content of such a rumor. */
-export function fileTags(file: MediaFile): Tag[] {
+export function fileTags(file: MediaFile, typeTag: TypeTag = "file-type"): Tag[] {
   const { width, height } = file;
   return [
-    ["file-type", file.mimeType],
+    [typeTag, file.mimeType],
     ["encryption-algorithm", "aes-gcm"],
     ["decryption-key", file.key],
     ["decryption-nonce", file.nonce],
@@ -72,7 +75,7 @@ export function fileTags(file: MediaFile): Tag[] {
   ];
 }
 
-export function readFile(url: string | undefined, tags: readonly Tag[]): MediaFile {
+export function readFile(url: string | undefined, tags: readonly Tag[], typeTag: TypeTag = "file-type"): MediaFile {
   const value = (name: string) => tags.find(([key]) => key === name)?.[1];
   const [, width, height] = /^(\d{1,5})x(\d{1,5})$/.exec(value("dim") ?? "") ?? [];
   const blurhash = value("blurhash");
@@ -81,7 +84,7 @@ export function readFile(url: string | undefined, tags: readonly Tag[]): MediaFi
     urls: [url, ...tags.flatMap(([key, fallback]) => (key === "fallback" ? [fallback] : []))]
       .slice(0, MAX_URLS)
       .map(readWebUrl),
-    mimeType: readText(value("file-type"), "file type", 100),
+    mimeType: readText(value(typeTag), "file type", 100),
     key: readHex(value("decryption-key"), "file key"),
     nonce: readHex(value("decryption-nonce"), "file nonce", 12),
     encryptedHash: readHex(value("x"), "x"),
@@ -95,7 +98,7 @@ export function readFile(url: string | undefined, tags: readonly Tag[]): MediaFi
 
 /** One file in one tag, in the shape of NIP-92: `["imeta", "url https://…", "x …"]`. */
 export function fileToImeta(file: MediaFile): Tag {
-  return ["imeta", `url ${file.urls[0] ?? ""}`, ...fileTags(file).map((pair) => pair.join(" "))];
+  return ["imeta", `url ${file.urls[0] ?? ""}`, ...fileTags(file, "m").map((pair) => pair.join(" "))];
 }
 
 export function readImeta(tag: Tag): MediaFile {
@@ -103,5 +106,5 @@ export function readImeta(tag: Tag): MediaFile {
     const space = item.indexOf(" ");
     return [item.slice(0, space), item.slice(space + 1)];
   });
-  return readFile(pairs.find(([name]) => name === "url")?.[1], pairs);
+  return readFile(pairs.find(([name]) => name === "url")?.[1], pairs, "m");
 }

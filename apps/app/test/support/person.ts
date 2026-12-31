@@ -112,6 +112,19 @@ export async function lookAround(person: Person): Promise<void> {
   await eventually(() => person.session.useSession().state === "ready", "an account");
 }
 
+/** The app starts again on a device that kept `local`, or on another one. `cloud` is what that device has synced. */
+export async function reopen(person: Person, config: Config, { local = new Map(), cloud = person.cloud }: Pick<Options, "local" | "cloud"> = {}): Promise<Person> {
+  const again = createPerson(config, { cloud, secrets: person.secrets, local });
+  const stage = () => again.session.useSession();
+  await eventually(() => {
+    const now = stage();
+    return now.state === "ready" || (now.state === "restoring" && now.step.type !== "searching");
+  }, "the start");
+  if (stage().state === "restoring") again.session.finishRestore();
+  await eventually(() => stage().state === "ready", "the account");
+  return again;
+}
+
 export async function confirmPhone({ phone }: Person, number: string): Promise<void> {
   const checked = phone.checkNumber("CZ", number);
   if (!checked.ok) throw new Error(checked.reason);

@@ -131,3 +131,14 @@ test("a flood for one key hides nothing from the others", async () => {
   subscribeWraps(pool({ requestInterval: 0 }, { limitsOf }), sources(keys, [target.url]), handlers);
   await until(() => cursor.get(target.url, flooded ?? "")?.missingBefore === null);
 });
+
+test("a relay that sends back what I post to a key I also read is no flood", async () => {
+  const target = relay({ onEvent: (socket, event) => (target.store(event), target.send(socket, "OK", event.id, true, ""), true) });
+  const key = newKey().pk;
+  const running = pool({ eventInterval: 0, answerTimeout: 10_000 });
+  subscribeWraps(running, sources([key], [target.url]), { cursor: memoryCursor(), isKnown: () => true, onEvent: () => {} });
+  const wrap = wrapTo(key);
+  const copies = hexKeys(3_500).map((id) => ({ ...wrap, id }));
+  const results = await Promise.all(copies.flatMap((event) => running.publish([target.url], event, { lane: "market" })));
+  expect(results.filter(({ status }) => status !== "accepted")).toEqual([]);
+}, 30_000);

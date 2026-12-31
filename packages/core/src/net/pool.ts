@@ -15,13 +15,14 @@ import type { RelayUrl } from "./url";
 /**
  * What a connection is for. Connections of different lanes never share a socket.
  * `market`: pointers, bodies, chats. `discovery`: wraps sent to `D` keys and the download of discovery events, never an
- * event signed by a `D` key, because that would tell the relay who sends the wraps. `signer`: NIP-46.
+ * event signed by a `D` key, because that would tell the relay who sends the wraps. `contacts`: discovery events by the
+ * hashes of my contacts, when there are too many to download all. `signer`: NIP-46.
  */
-export type SharedLane = "market" | "discovery" | "signer";
+export type SharedLane = "market" | "discovery" | "contacts" | "signer";
 
 /**
  * Reads the wraps of one key and logs in with it when asked. One socket per key. The only thing to publish here is the
- * discovery event of the same key.
+ * discovery event of the same key, and the only one to ask for is what others claim about its hash.
  */
 export type InboxLane = { readonly inbox: KeyPair };
 
