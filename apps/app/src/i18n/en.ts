@@ -1149,6 +1149,7 @@ export const en = {
         title: "Cancel this request?",
         body: "The other person will see that you cancelled.",
         confirm: "Cancel request",
+        keep: "Keep request",
       },
       declinedTitle: "Request declined",
       showAll: "Show all requests ({count})",

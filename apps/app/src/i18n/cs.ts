@@ -1193,6 +1193,7 @@ export const cs: Copy = {
         title: "Zrušit tuhle žádost?",
         body: "Druhá strana uvidí, že žádost byla zrušena.",
         confirm: "Zrušit žádost",
+        keep: "Nechat žádost",
       },
       declinedTitle: "Žádost odmítnuta",
       showAll: "Zobrazit všechny žádosti ({count})",

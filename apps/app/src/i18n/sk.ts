@@ -1193,6 +1193,7 @@ export const sk: Copy = {
         title: "Zrušiť túto žiadosť?",
         body: "Druhá strana uvidí, že žiadosť bola zrušená.",
         confirm: "Zrušiť žiadosť",
+        keep: "Nechať žiadosť",
       },
       declinedTitle: "Žiadosť odmietnutá",
       showAll: "Zobraziť všetky žiadosti ({count})",
