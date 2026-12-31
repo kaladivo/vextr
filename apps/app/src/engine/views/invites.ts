@@ -38,7 +38,7 @@ export function createInvites({ state, friends }: Parts) {
   });
 
   function problemOf({ pubkey, expiresAt }: FriendInvite) {
-    if (pubkey === state.keys.discovery("qr").pk) return "own code";
+    if (state.root.value && pubkey === state.keys.discovery("qr").pk) return "own code";
     if (peopleByPeer.value.has(pubkey)) return "already friends";
     if (tables.friend.get(rowId(pubkey))?.blocked) return "blocked";
     return expiresAt <= unixNow() ? "expired" : null;

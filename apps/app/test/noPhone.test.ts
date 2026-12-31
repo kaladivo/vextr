@@ -84,3 +84,12 @@ test("everything but finding saved contacts works without a phone number", async
     expect(person.app.useStatus().offline).toBe(false);
   }
 }, 40_000);
+
+test("an invite of a friend can be the first thing that somebody opens", async () => {
+  const [host, guest] = [await newPerson("Dan"), createPerson(servers.config)];
+  const link = readInvite(host, true);
+  expect(guest.invites.read(link)).toMatchObject({ type: "friend", name: "Dan", problem: null });
+  await lookAround(guest);
+  expect((await guest.invites.addFriend(link, { nickname: "Dan", myName: "Eliška" })).ok).toBe(true);
+  await eventually(() => host.people.usePeople().friends === 1, "a friendship by a link");
+});
