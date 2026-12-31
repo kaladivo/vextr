@@ -1,5 +1,5 @@
-export const site = "https://vextr.roguedave.codes";
-export const app = "https://app.vextr.roguedave.codes";
+export const site = "https://vextr.app";
+export const app = "https://web.vextr.app";
 
 const repository = "https://github.com/kaladivo/vextr";
 

@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'codes.roguedave.vextr'
+group = 'app.vextr'
 version = '0.0.0'
 
 android {
-  namespace "codes.roguedave.vextr.nativecrypto"
+  namespace "app.vextr.nativecrypto"
   ndkVersion rootProject.ext.ndkVersion
   defaultConfig {
     versionCode 1

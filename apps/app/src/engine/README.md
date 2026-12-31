@@ -23,4 +23,4 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 
 ## Data files
 
-`data/places.json` comes from `scripts/places.ts`, `data/licences.json` from `scripts/licences.ts`. Run the second one again when dependencies change. `src/i18n/countryNames.json` comes from `scripts/countryNames.ts` and is only for phones. Browsers know the names of countries.
+`data/places.json` comes from `scripts/places.ts`. `src/i18n/countryNames.json` comes from `scripts/countryNames.ts` and is only for phones. Browsers know the names of countries.

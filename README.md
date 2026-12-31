@@ -2,7 +2,7 @@
 
 Vextr is an app for trading bitcoin, things and services with your friends and the people they know. It runs on iOS, Android and the web, and sends encrypted offers and chats over ordinary [nostr](https://github.com/nostr-protocol/nostr) relays.
 
-Website: <https://vextr.roguedave.codes>. Web app: <https://app.vextr.roguedave.codes>.
+Website: <https://vextr.app>. Web app: <https://web.vextr.app>.
 
 <img src="docs/images/offer.png" width="320" alt="An offer to sell bitcoin. Under the price, the app lists how it reached you: a friend of Marek, a shared contact Eva, and a club.">
 
@@ -126,4 +126,4 @@ Vextr is under the [MIT licence](LICENSE). Some things in this repository come f
 - The list of places in Czechia and Slovakia comes from [GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We shortened it.
 - The names of countries in the phone apps come from [Unicode CLDR](https://cldr.unicode.org), under the [Unicode licence](https://www.unicode.org/license.txt).
 
-The app lists the licences of everything it contains under Account.
+[THIRD_PARTY_LICENCES.md](THIRD_PARTY_LICENCES.md) lists the packages in the app with their licences.

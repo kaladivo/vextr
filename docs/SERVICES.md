@@ -20,7 +20,7 @@ All services:
 
 | Variable | Default | |
 |---|---|---|
-| `DOMAIN` | required | The one domain of this service. It is part of every signed request |
+| `DOMAIN` | required | The one domain of this service. It is part of every signed request. When the one of a verifier changes, every number and npub has to be confirmed again |
 | `STATE_DIRECTORY` | required | Database and photos. systemd sets it |
 | `SEED_FILE` | required | 32 bytes as hex. All keys come from it. A systemd credential |
 | `HOST`, `PORT` | `127.0.0.1`, `3000` | |

@@ -1,4 +1,4 @@
-package codes.roguedave.vextr.nativecrypto
+package app.vextr.nativecrypto
 
 import expo.modules.kotlin.exception.CodedException
 import javax.crypto.AEADBadTagException

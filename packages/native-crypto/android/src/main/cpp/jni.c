@@ -2,7 +2,7 @@
 
 #include "../../../../cpp/vextr_secp.h"
 
-#define SECP(name) Java_codes_roguedave_vextr_nativecrypto_Secp_##name
+#define SECP(name) Java_app_vextr_nativecrypto_Secp_##name
 
 typedef struct {
   uint8_t bytes[64];

@@ -65,7 +65,7 @@ export type LocalSettings = {
   readonly postponed: Readonly<Record<string, number>>;
   /** When the pictures of my paused offers were last looked at. */
   readonly prolongedAt: number;
-  /** Discovery hashes of phone numbers that somebody revealed. */
+  /** Discovery hashes of phone numbers that somebody revealed, by verifier and number. */
   readonly revealed: Readonly<Record<string, Hex>>;
   readonly notifications: Pick<Notifications, "isOn" | "types">;
   readonly rates: { readonly perBitcoin: Readonly<Record<string, number>>; readonly at: number };

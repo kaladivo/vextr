@@ -14,7 +14,7 @@ import { secp } from "@vextr/native-crypto";
 import type { MyDetails, Reveal, RevealedPerson, RevealField } from "@/model/reveal";
 import type { RevealSource } from "./chats";
 import type { ChatsState, OpenChat } from "./chatsState";
-import type { Directories } from "./directories";
+import { hashNameOf, type Directories } from "./directories";
 import type { Nostr } from "./nostr";
 import { formatNumber } from "@/model/phoneNumbers";
 import { fromDataUri, type Photos } from "./photos";
@@ -27,7 +27,7 @@ export class NotSet extends Error {}
 
 /** What I can show about myself, and what others showed me. */
 export function createReveal(state: State, { chats }: ChatsState, directories: Directories, nostr: Nostr, photos: Photos) {
-  const { settings, attestations, attesters, keys } = state;
+  const { settings, config, attestations, attesters, keys } = state;
 
   const myPhone = computed(() => {
     const phones = attestations.value.filter(({ identifier }) => identifier.startsWith("tel:"));
@@ -82,6 +82,9 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     })),
   );
 
+  /** Another domain of the verifier gives another hash. */
+  const hashKeyOf = (number: TelIdentifier) => `${hashNameOf(config.verifier)} ${number}`;
+
   /** What was shown last wins. `identifiers` are only the proven ones, because everybody can claim the number of a friend of mine. */
   function theirsOf(chat: OpenChat): (RevealedPerson & { readonly identifiers: readonly Identifier[] }) | null {
     const answers = checked(chat);
@@ -91,7 +94,7 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     const [phone, npub] = [last("phone"), last("npub")];
     const photo = last("photo")?.values.photo;
     const [number, profile] = [phone?.values.phone, npub?.values.npub];
-    const isPhoneProven = number != null && revealed[number] !== undefined && revealed[number] === phone?.check.phone?.hash;
+    const isPhoneProven = number != null && phone?.check.phone != null && revealed[hashKeyOf(number)] === phone.check.phone.hash;
     const isNpubProven = npub?.check.npub ?? false;
     return {
       name: last("name")?.values.name ?? null,
@@ -108,9 +111,9 @@ export function createReveal(state: State, { chats }: ChatsState, directories: D
     for (const chat of chats.value.values()) {
       if (chat.state.reveal.received.length === 0) continue;
       for (const { values, check } of checked(chat)) {
-        if (!values.phone || !check.phone || revealed[values.phone]) continue;
+        if (!values.phone || !check.phone || revealed[hashKeyOf(values.phone)]) continue;
         const hash = await directories.hashOf(values.phone);
-        if (hash) settings.local.set("revealed", { ...settings.local.get("revealed"), [values.phone]: hash });
+        if (hash) settings.local.set("revealed", { ...settings.local.get("revealed"), [hashKeyOf(values.phone)]: hash });
       }
     }
     return true;

@@ -1,4 +1,4 @@
-package codes.roguedave.vextr.nativecrypto
+package app.vextr.nativecrypto
 
 /** Implemented in src/main/cpp/jni.c. Every function throws IllegalArgumentException on bad input. */
 internal object Secp {

@@ -45,6 +45,9 @@ export type ServerState = "connected" | "connecting" | "unreachable" | "error";
 
 export const addressOf = ({ domain, baseUrl }: Pick<DirectoryConfig, "domain" | "baseUrl">) => baseUrl ?? `https://${domain}`;
 
+/** Names the hashes of a verifier. They depend on its domain, so after it moved everyone has to be looked up again. */
+export const hashNameOf = ({ domain, pubkey }: DirectoryConfig) => `${domain} ${pubkey}`;
+
 /** My number at the verifier, and the numbers of others at the verifier and the directories. */
 export function createDirectories(state: State, discovery: DiscoveryLoop) {
   const { tables, settings, keys, attestations, attesters, identities, wantedDirectories } = state;
@@ -97,7 +100,8 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   const verification = computed((): Verification => {
     const { sending, checking, problem, sendAgainAt } = step.value;
-    const verified = settings.local.get("verified");
+    const confirmed = settings.local.get("verified");
+    const verified = attestations.value.some(({ identifier }) => identifier === `tel:${confirmed}`) ? confirmed : null;
     const verifying = settings.local.get("verifying");
     if (verified) return { step: "verified", number: formatNumber(verified) };
     if (!verifying) return { step: "number", sending, problem: isSendProblem(problem) ? problem : null, sendAgainAt };
@@ -176,6 +180,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   // Numbers of others
 
   const problem = signal<LookupProblem | null>(null);
+  const hashName = hashNameOf(verifier);
   type Answers = Pick<RowOf<"contact">, "outputs" | "hashes">;
   /** Who still has to answer about at least one of them. */
   const circleQuestions = (rows: readonly Pick<Answers, "outputs">[]): readonly DirectoryConfig[] =>
@@ -183,7 +188,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   const questionsAbout = (rows: readonly Answers[]): readonly DirectoryConfig[] => [
     ...circleQuestions(rows),
     // Last, because a directory can refuse a new number, and then nobody has charged for it yet.
-    ...(rows.some(({ hashes }) => hashes?.[verifier.pubkey] === undefined) ? [verifier] : []),
+    ...(rows.some(({ hashes }) => hashes?.[hashName] === undefined) ? [verifier] : []),
   ];
 
   const selected = computed(() => {
@@ -194,8 +199,12 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
   const wanted = computed(() => {
     if (settings.local.get("isLookingUp")) return unanswered.value;
     const added = settings.local.get("added") ?? [];
-    return unanswered.value.filter(({ identifier }) => added.includes(identifier));
+    return unanswered.value.filter(({ identifier, hashes }) => added.includes(identifier) || isOutdated(hashes));
   });
+  const isOutdated = (hashes: RowOf<"contact">["hashes"]) => hashes !== null && hashes[hashName] === undefined;
+  const outdatedFollows = computed(() =>
+    [...tables.contact.rows().values()].flatMap(({ identifier, hashes }) => (identifier.startsWith("nostr:") && !tables.identity.get(rowId(identifier)) && isOutdated(hashes) ? [identifier] : [])),
+  );
 
   function sourcesFor(scheme: "tel" | "nostr", questions: readonly DirectoryConfig[]): LookupSource[] | null {
     const mine = attestations.value.find(({ attestation }) => attestation.scheme === scheme) ?? (scheme === "nostr" ? attestations.value[0] : undefined);
@@ -209,16 +218,16 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   /** Answers come in the order of the questions. */
   function storeAnswers(answers: readonly ContactLookup[], questions: readonly DirectoryConfig[]) {
-    const byServer = (values: readonly (string | undefined)[]) =>
-      Object.fromEntries(questions.flatMap(({ pubkey }, i) => (values[i] === undefined ? [] : [[pubkey, values[i]]])));
+    const byServer = (values: readonly (string | undefined)[], nameOf: (server: DirectoryConfig) => string) =>
+      Object.fromEntries(questions.flatMap((server, i) => (values[i] === undefined ? [] : [[nameOf(server), values[i]]])));
     batch(() => {
       for (const { identifier, answers: all } of answers) {
         const id = rowId(identifier);
         const isMe = tables.identity.get(id) !== undefined;
         const table = isMe ? tables.identity : tables.contact;
-        const outputs = { ...table.get(id)?.outputs, ...byServer(all.map(({ circleSecret }) => circleSecret && bytesToHex(circleSecret))) };
+        const outputs = { ...table.get(id)?.outputs, ...byServer(all.map(({ circleSecret }) => circleSecret && bytesToHex(circleSecret)), ({ pubkey }) => pubkey) };
         if (isMe) tables.identity.change(id, { outputs });
-        const hashes = { ...tables.contact.get(id)?.hashes, ...byServer(all.map(({ discoveryHash }) => discoveryHash)) };
+        const hashes = { ...tables.contact.get(id)?.hashes, ...byServer(all.map(({ discoveryHash }) => discoveryHash), hashNameOf) };
         if (!isMe) tables.contact.change(id, { outputs, hashes });
       }
     });
@@ -268,13 +277,17 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   const lookingUp = createLoop(async () => {
     if (isLimited()) return false;
-    const isWanted = settings.local.get("isLookingUp") || settings.local.get("added") !== null;
+    const isWanted = settings.local.get("isLookingUp") || settings.local.get("added") !== null || wanted.value.length > 0;
     const mine = identities.value.filter(({ identifier }) => identifier.startsWith("tel:"));
     if (attestations.value.length === 0) {
       if (isWanted) problem.value = { type: "verify again" };
       return true;
     }
     try {
+      if (outdatedFollows.value.length > 0) {
+        await lookUp(outdatedFollows.value, "nostr", [verifier]);
+        discovery.lookSoon();
+      }
       await lookUpMissing(mine, circleQuestions);
       await lookUpMissing(wanted.value, questionsAbout);
       problem.value = null;
@@ -337,7 +350,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   /** The discovery hash of one revealed number. It costs one lookup. */
   async function hashOf(identifier: TelIdentifier): Promise<Hex | null> {
-    const known = tables.contact.get(rowId(identifier))?.hashes?.[verifier.pubkey];
+    const known = tables.contact.get(rowId(identifier))?.hashes?.[hashName];
     if (known) return known;
     const sources = sourcesFor("tel", [verifier]);
     if (!sources) return null;
@@ -381,8 +394,8 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     hashOf,
     start: () =>
       effect(() => {
-        const isMissing = identities.value.some(({ identifier, outputs }) => identifier.startsWith("tel:") && !outputs) && attestations.value.length > 0;
-        if (isMissing || settings.local.get("isLookingUp") || settings.local.get("added")) lookingUp.wake();
+        const isMissing = identities.value.some(({ identifier, outputs }) => identifier.startsWith("tel:") && !outputs) || wanted.value.length > 0 || outdatedFollows.value.length > 0;
+        if ((isMissing && attestations.value.length > 0) || settings.local.get("isLookingUp") || settings.local.get("added")) lookingUp.wake();
       }),
     stop() {
       lookingUp.stop();

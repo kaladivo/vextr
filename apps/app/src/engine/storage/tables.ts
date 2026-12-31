@@ -24,7 +24,7 @@ import { createTable, type Table } from "./table";
 
 /** The circle of a friend with the seed as hex, because rows hold only JSON. */
 export type StoredGrant = Omit<NonNullable<Friend["grant"]>, "seed"> & { readonly seed: Hex };
-/** By the public key of the server, because a domain can get another owner. */
+/** By the public key of the server, because a domain can get another owner. Hashes are named by `hashNameOf`. */
 export type ByServer = Readonly<Record<string, string>>;
 /** How somebody is connected to me. Names are looked up when it is shown. */
 export type StoredRoute = RequestRoute | { readonly via: "own number" };
