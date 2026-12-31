@@ -215,12 +215,7 @@ export function ContactsScreen({
     "not asked": {
       title: t("bringPeople.contacts.explainer.title"),
       body: t("bringPeople.contacts.explainer.body"),
-      buttons: (
-        <>
-          <Button label={t("bringPeople.contacts.explainer.allow")} onPress={model.phone.readContacts} />
-          <Button kind="text" label={t("bringPeople.contacts.explainer.skip")} onPress={skip} />
-        </>
-      ),
+      buttons: <Button label={t("common.actions.continue")} onPress={model.phone.readContacts} />,
     },
     denied: {
       title: t("bringPeople.contacts.denied.title"),

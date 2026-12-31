@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Dimensions, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Dimensions, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg from "react-native-svg";
 import { useI18n } from "@/i18n";
 import { useChats, useClubs, useMarket, useMyOffers, usePeople } from "@/model";
@@ -81,16 +81,21 @@ function NothingOpen({ children }: { readonly children: ReactNode }) {
   const colours = useColours();
   const { height: window } = useWindowDimensions();
   const { width, left, right } = usePane();
+  const { hidesArt } = useRoom();
   const size = Math.min(window * 0.3, width * 0.4);
   return (
     <View style={[styles.room, { paddingLeft: left, paddingRight: right, backgroundColor: colours.page }]}>
       <View style={[styles.tile, { backgroundColor: colours.tile }]}>
-        <View style={styles.content}>{children}</View>
-        <Svg width={size * 2.8} height={size * 1.06} viewBox="-31 -6 280 106" aria-hidden>
-          <StandingPerson look={cast.stoneCurls} x={-9} y={14} size={86} />
-          <StandingPerson look={cast.beret} x={141} y={14} size={86} />
-          <StandingPerson look={cast.redHelmet} x={59} y={0} size={100} />
-        </Svg>
+        <ScrollView contentContainerStyle={styles.scrolled}>
+          <View style={styles.content}>{children}</View>
+          {!hidesArt && (
+            <Svg width={size * 2.8} height={size * 1.06} viewBox="-31 -6 280 106" aria-hidden>
+              <StandingPerson look={cast.stoneCurls} x={-9} y={14} size={86} />
+              <StandingPerson look={cast.beret} x={141} y={14} size={86} />
+              <StandingPerson look={cast.redHelmet} x={59} y={0} size={100} />
+            </Svg>
+          )}
+        </ScrollView>
       </View>
     </View>
   );
@@ -98,8 +103,9 @@ function NothingOpen({ children }: { readonly children: ReactNode }) {
 
 const styles = StyleSheet.create({
   room: { flex: 1, paddingVertical: 16 },
-  tile: { flex: 1, alignItems: "center", borderRadius: radius.art, overflow: "hidden" },
-  content: { flex: 1, width: "100%", alignItems: "center", justifyContent: "center", gap: 24, padding: 24 },
+  tile: { flex: 1, borderRadius: radius.art, overflow: "hidden" },
+  scrolled: { flexGrow: 1, alignItems: "center" },
+  content: { flexGrow: 1, width: "100%", alignItems: "center", justifyContent: "center", gap: 24, padding: 24 },
   pick: { maxWidth: 360 },
   panel: { width: "100%", maxWidth: 420 },
 });

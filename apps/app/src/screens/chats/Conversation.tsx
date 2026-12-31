@@ -146,7 +146,7 @@ export function Conversation({
     <>
       <View ref={page} style={[styles.column, styles.fill]}>
         <Dock chat={chat} trade={trade} hasAside={hasAside} folded={isTyping || distance !== "end"}>
-          {(paddingTop) => (
+          {(paddingTop, pinned) => (
             <Messages
               list={list}
               messages={messages}
@@ -154,6 +154,7 @@ export function Conversation({
               chat={chat}
               actions={isOpen ? actions : undefined}
               paddingTop={paddingTop}
+              pinned={pinned}
               onScroll={onScroll}
               onResize={keepEnd}
             />
@@ -174,7 +175,7 @@ export function Conversation({
         )}
       </OnKeyboard>
       <NewMessage chat={chat} messages={messages} />
-      <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
+      <MessageMenu chat={chat} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
       <LightStatusBar on={photo !== null} />
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />}
     </>
@@ -192,7 +193,7 @@ function Dock({
   readonly trade: TradeActions;
   readonly hasAside: boolean;
   readonly folded: boolean;
-  readonly children: (paddingTop: number) => ReactNode;
+  readonly children: (paddingTop: number, pinned: ReactNode) => ReactNode;
 }) {
   const { height } = useWindowDimensions();
   const { hasRail } = useRoom();
@@ -241,6 +242,7 @@ function Messages({
   chat,
   actions,
   paddingTop,
+  pinned,
   onScroll,
   onResize,
 }: {
@@ -250,6 +252,7 @@ function Messages({
   readonly chat: Chat;
   readonly actions: MessageActions | undefined;
   readonly paddingTop: number;
+  readonly pinned: ReactNode;
   readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   readonly onResize: () => void;
 }) {
@@ -280,6 +283,8 @@ function Messages({
           actions={actions}
         />
       )}
+      ListHeaderComponent={<>{pinned}</>}
+      ListHeaderComponentStyle={styles.header}
       ListFooterComponent={
         <View style={styles.sending}>
           {sending.map((photo) => (
@@ -324,6 +329,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { width: "100%", maxWidth: 776, alignSelf: "center" },
   closed: { paddingHorizontal: space.margin, paddingTop: 8, paddingBottom: 24 },
+  // Its box would keep what is pinned from staying in view.
+  header: { display: "contents" },
   sending: { gap: 6 },
   above: { position: "absolute", bottom: "100%", left: 0, right: 0 },
   strip: { gap: 2 },

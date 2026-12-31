@@ -1,7 +1,7 @@
 import { type Href, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { i18nFor } from "@/i18n";
-import { model, type Notice, type NoticeText, type Preferences, useOpenedNotice } from "@/model";
+import { model, type Notice, type NoticeText, type Preferences, useOpenedNotice, useSession } from "@/model";
 import { removeSheets } from "@/ui/sheet";
 
 const describe = (notice: Notice, language: Preferences["language"]): NoticeText => {
@@ -50,11 +50,12 @@ const pageOf = (notice: Notice): Href => {
 export const useNotices = () => {
   const router = useRouter();
   const opened = useOpenedNotice();
+  const isReady = useSession().state === "ready";
 
   useEffect(() => {
-    if (!opened) return;
+    if (!opened || !isReady) return;
     model.app.forgetOpenedNotice();
     removeSheets();
     router.navigate(pageOf(opened));
-  }, [opened, router]);
+  }, [isReady, opened, router]);
 };

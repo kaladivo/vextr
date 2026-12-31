@@ -1,6 +1,6 @@
 # Landing page
 
-The page at <https://vextr.app>: static HTML in English, Czech and Slovak, one style sheet and one small script. A second page at `/network/`, `/cs/sit/` and `/sk/siet/` explains how the network is built and what lies where. A third one at `/friends-of-friends/`, `/cs/kamaradi-kamaradu/` and `/sk/kamarati-kamaratov/` shows step by step how a friend of a friend opens an offer. The site loads nothing from other servers and sets no cookies.
+The page at <https://vextr.app>: static HTML in English, Czech and Slovak, one style sheet and one small script. A second page at `/network/`, `/cs/sit/` and `/sk/siet/` explains how the network is built and what lies where. A third one at `/friends-of-friends/`, `/cs/kamaradi-kamaradu/` and `/sk/kamarati-kamaratov/` shows step by step how a friend of a friend opens an offer. The rules are at `/rules/`, `/cs/pravidla/` and `/sk/pravidla/`, the privacy policy at `/privacy/`, `/cs/soukromi/` and `/sk/sukromie/`. The stores and the app link to both. The site loads nothing from other servers and sets no cookies.
 
 ```sh
 bun run build      # into dist
@@ -15,8 +15,9 @@ bun run share      # takes the pictures for shared links again, after a build
 | Where | What |
 |---|---|
 | `src/texts` | One file per language. A missing text fails the typecheck |
-| `src/site.ts` | The addresses of the page, the app and the repository |
-| `src/page.ts`, `src/network.ts`, `src/friends.ts` | The HTML of the three pages |
+| `src/site.ts` | The addresses of the page, the app and the repository, and the one for mail |
+| `src/page.ts`, `src/network.ts`, `src/friends.ts` | The HTML of the three pages with pictures |
+| `src/policies.ts` | The rules and the privacy policy. The list of what has no place on Vextr comes from the texts of `apps/app` |
 | `src/parts.ts` | What the pages share: head, header, footer, offers, pictures with labels |
 | `src/style.css` | Layout, colours and movement |
 | `src/art` | The pictures. People, goods, icons and lamplight come from `apps/app`, so they change with the app |

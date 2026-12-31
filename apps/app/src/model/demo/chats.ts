@@ -145,6 +145,28 @@ function agreeTo({ trade, messages }: StoredChat): Partial<StoredChat> {
   return { trade: { ...trade, state: "agreed" }, messages: withEvent(messages, { type: "event", event: "agreed", terms: trade.terms, isCurrent: true }) };
 }
 
+const BLOCKED = { phase: { type: "blocked" }, unread: 0 } as const;
+const CLOSED = { phase: { type: "left", by: "me" } } as const;
+
+/** The chat about an offer goes with it. */
+export const blockOffer = (offerId: Id, reported: boolean) =>
+  update(({ offers, chats: all }) => ({
+    offers: offers.map((offer) => (offer.id === offerId ? { ...offer, hidden: true, reported, chatId: null } : offer)),
+    chats: all.map((chat) => (chat.offer.id === offerId ? { ...chat, ...BLOCKED } : chat)),
+  }));
+
+export const showOffer = (offerId: Id) =>
+  update(({ offers, chats: all }) => ({
+    offers: offers.map((offer) => (offer.id === offerId ? { ...offer, hidden: false, reported: false } : offer)),
+    chats: all.map((chat) => (chat.offer.id === offerId && chat.phase.type === "blocked" ? { ...chat, ...CLOSED } : chat)),
+  }));
+
+function blockChat(chatId: Id, reported: boolean) {
+  const offer = findChat(chatId)?.offer;
+  if (offer?.mine) changeChat(chatId, () => BLOCKED);
+  else if (offer) blockOffer(offer.id, reported);
+}
+
 export const chats: ChatsModel = {
   useChats: (search) => useDemo(chatList, search),
   useChat: (id) => useDemo(chatPage, id),
@@ -162,7 +184,13 @@ export const chats: ChatsModel = {
     changeChat(chatId, () => ({ phase: { type: "declined", by: "me", reason: reason?.trim() || null, askAgainAt: null }, unread: 0 })),
   cancelRequest: (chatId) => changeChat(chatId, () => ({ phase: { type: "cancelled", by: "me" } })),
   leave: (chatId) => changeChat(chatId, () => ({ phase: { type: "left", by: "me" }, unread: 0 })),
-  block: (chatId) => changeChat(chatId, () => ({ phase: { type: "blocked" }, unread: 0 })),
+  block: (chatId) => blockChat(chatId, false),
+  unblock(chatId) {
+    const offer = findChat(chatId)?.offer;
+    if (offer?.mine) changeChat(chatId, () => CLOSED);
+    else if (offer) showOffer(offer.id);
+  },
+  report: (chatId) => blockChat(chatId, true),
 
   sendText(chatId, text, replyTo) {
     const trimmed = text.trim();

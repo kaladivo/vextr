@@ -52,6 +52,25 @@ async function saveRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   return asked;
 }
 
+/** On a phone the chat hides the list it was opened from. Gives the colour of the list, and the one of the page. */
+async function goDarkInChat({ page }: BrowserPerson) {
+  const size = page.viewportSize();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.locator('a[href="/chats"]').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const chat = page.locator('a[href^="/chat/"]');
+  await chat.click();
+  await page.getByPlaceholder("Napiš zprávu").waitFor();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => getComputedStyle(document.body).color === "rgb(247, 247, 244)");
+  await page.goBack();
+  const name = chat.getByText("Cyril", { exact: true });
+  const colours = await name.evaluate((element) => [element, document.body].map((each) => getComputedStyle(each).color));
+  await page.emulateMedia({ colorScheme: null });
+  if (size) await page.setViewportSize(size);
+  return colours;
+}
+
 /** A wrong one first, then the right one as somebody may have written it down. */
 async function typeRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   await page.goto(new URL("/restore", page.url()).href);
@@ -194,6 +213,9 @@ try {
     path: "/account/recovery-key",
     forms: 0,
   });
+  const [name, ink] = await goDarkInChat(ana);
+  expect(name).toBe(ink);
+  step("the system went dark while Ana had a chat open, and so did the list behind it");
   // WebKit loses what was written in the last moment before a page closes.
   await Bun.sleep(1000);
   await ana.load();

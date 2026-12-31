@@ -1,18 +1,19 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
 import { MAX_TEXT, proveRequest } from "@vextr/core";
 import { activeFilters, applyFilters, knownFilters, noFilters, type Filters } from "@/model/filters";
-import { crowdOf, toRows, type Crowd, type HiddenCircle, type Market, type MarketEmpty, type MarketModel, type OfferCard, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "@/model/market";
+import { crowdOf, toRows, type Crowd, type HiddenCircle, type HiddenOffer, type Market, type MarketEmpty, type MarketModel, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "@/model/market";
 import { fail, succeed } from "@/model/outcome";
 import type { Parts } from "../parts";
 import { until, useValue, view, viewOf } from "../reactive";
 import { preferencesOf } from "../settings";
 import { rowId, type StoredRoute } from "../storage/tables";
-import { circleOf, type OfferCards } from "./offerCards";
+import type { ChatsView } from "./chats";
+import { circleOf, type OfferCards, type TheirOffer } from "./offerCards";
 
 const FIRST_LOAD = 15_000;
 const REFRESH = 10_000;
 
-export function createMarket(parts: Parts, cards: OfferCards) {
+export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: ChatsView) {
   const { state, offers, chats, relays, intake, directories, notices, prices } = parts;
   const { tables, settings, people, peopleByIdentifier } = state;
   const { visible, theirs, mine } = cards;
@@ -82,9 +83,10 @@ export function createMarket(parts: Parts, cards: OfferCards) {
 
   // One offer
 
-  function footerOf({ id, status }: OfferCard): OfferFooter {
+  function footerOf({ card: { id, status }, hidden }: TheirOffer): OfferFooter {
     const { chatId, askAgainAt } = cards.talkAbout(id);
     if (chatId) return { state: "talking", chatId };
+    if (hidden) return { state: "hidden" };
     if (status !== "active") return { state: status };
     return askAgainAt === null ? { state: "can request" } : { state: "cooling down", until: askAgainAt };
   }
@@ -96,7 +98,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
       return { state: "ready", offer: { ...own.card, photos: images.map(parts.photos.photoOf), endsAt: expiresAt, footer: { state: "mine" } } };
     }
     const offer = theirs.value.get(id);
-    if (offer) return { state: "ready", offer: { ...offer.card, photos: offer.photos, endsAt: offer.endsAt, footer: footerOf(offer.card) } };
+    if (offer) return { state: "ready", offer: { ...offer.card, photos: offer.photos, endsAt: offer.endsAt, footer: footerOf(offer) } };
     return { state: isLoading.value ? "loading" : "gone" };
   });
 
@@ -105,6 +107,10 @@ export function createMarket(parts: Parts, cards: OfferCards) {
       connection,
       offers: [...theirs.value.values()].filter(({ card }) => cards.isHidden(card) && card.connections.some((item) => circleOf(item) === circleOf(connection))).length,
     })),
+  );
+
+  const hiddenOffers = view((): readonly HiddenOffer[] =>
+    [...theirs.value.values()].flatMap(({ card, hidden, reported }) => (hidden && card.status === "active" ? [{ offer: card, reported }] : [])),
   );
 
   /** Everything that can be hidden: the circles I read, by their id on the screen. */
@@ -154,7 +160,10 @@ export function createMarket(parts: Parts, cards: OfferCards) {
     useCrowd: (personId) => useValue(crowdOfPerson(personId)),
     useOffer: (id) => useValue(offerPage(id)),
     save: (id, saved) => tables.mark.put(rowId(id), { offer: id, saved }),
-    hide: (id, hidden) => tables.mark.put(rowId(id), { offer: id, hidden }),
+    hide: (id, hidden) => (hidden ? tables.mark.put(rowId(id), { offer: id, hidden }) : cards.showAgain(id)),
+    block: (id) => blockOffer(id, false),
+    report: (id) => blockOffer(id, true),
+    useHiddenOffers: () => useValue(hiddenOffers),
     useHiddenCircles: () => useValue(hiddenCircles),
     hideCircle(circle, hidden) {
       const route = routes.peek().get(circle) ?? tables.hiddenCircle.get(rowId(circle))?.route;
@@ -168,6 +177,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
       const offer = theirs.peek().get(offerId);
       const { chatId, askAgainAt } = cards.talkAbout(offerId);
       if (chatId) return fail("already talking");
+      if (offer?.hidden) return fail("hidden");
       if (askAgainAt !== null) return fail("cooling down");
       const { pk: request } = state.keys.request(offerId);
       const proof = offer?.card.status === "active" ? proveRequest(offer.received, request) : null;

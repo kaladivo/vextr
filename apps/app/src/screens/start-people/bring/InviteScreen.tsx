@@ -22,6 +22,7 @@ import { AfterFriend } from "../parts/AfterFriend";
 import { inviteRoute, openedInvite } from "../parts/openedInvite";
 import { useShare } from "../parts/share";
 import { useWithAccount } from "../parts/useWithAccount";
+import { RulesScreen } from "../start/RulesScreen";
 import { useFriendStatus } from "./friendWords";
 import { NewFriendFields } from "./NewFriendFields";
 import { type FriendInvite, useNewFriend } from "./useNewFriend";
@@ -57,8 +58,12 @@ function InvitePage({
 }) {
   const { t } = useI18n();
   // For many people this is the first page of Vextr they ever see.
-  const isFirst = useSession().state !== "ready";
-  if (useIsDialog())
+  const { state } = useSession();
+  const isFirst = state !== "ready";
+  const isDialog = useIsDialog();
+  // In the place of the invite, which goes on after the answer.
+  if (state === "rules") return <RulesScreen />;
+  if (isDialog)
     return (
       <SheetScreen fallback="/market" title={title} art={picture ? undefined : art} footer={footer}>
         {(picture || body) && (
