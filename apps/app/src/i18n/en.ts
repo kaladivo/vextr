@@ -91,7 +91,7 @@ export const en = {
       requestSharedContact: "Is {name}, or has {name}'s number",
       requestFriendOfFriend: "Either {name} or a friend of {name}",
       requestClub: "In {club}",
-      requestUnproven: "Could read your offer",
+      requestUnproven: "No proven connection",
       nobodyVouches:
         "This only shows how the offer reached you. Nobody vouches for this person.",
       more: {
@@ -141,7 +141,8 @@ export const en = {
       promise:
         "Trade bitcoin, things, and services with friends and people they know.",
       note: "No sign-up form, no phone number needed. Your device starts fresh on its own.",
-      lookAround: "Look around",
+      getStarted: "Get started",
+      alreadyUse: "I already use Vextr",
       haveAccount: "I have an account",
     },
     restore: {
@@ -200,6 +201,14 @@ export const en = {
         pickerNote:
           "Everyone you do not choose stays left out, and any friends among them are removed.",
         skip: "Continue without anyone",
+        removeConfirm: {
+          title: {
+            one: "Remove {count} friend?",
+            other: "Remove {count} friends?",
+          },
+          body: "Anyone you did not choose stops getting your direct offers. To reconnect later, use a new QR code or link.",
+          confirm: "Remove",
+        },
       },
       error: {
         title: "Could not reach sync servers",
@@ -308,8 +317,14 @@ export const en = {
           one: "{count} contact selected",
           other: "{count} contacts selected",
         },
-        selectAll: "Select all",
-        clearAll: "Clear all",
+        select: {
+          one: "Select {count} contact",
+          other: "Select {count} contacts",
+        },
+        leaveOut: {
+          one: "Leave out {count} contact",
+          other: "Leave out {count} contacts",
+        },
         leftOut: "Left out",
         includeA11y: "Include {name}",
         submit: "Continue",
@@ -459,7 +474,7 @@ export const en = {
         scan: "Scan",
         link: "Paste link",
       },
-      nicknameLabel: "Your nickname",
+      nicknameLabel: "Your name",
       nicknamePlaceholder: "How your friend knows you",
       nicknameHelper: "Friends you add see it, and people you reveal it to. Never shown on offers.",
       createCodeNote: "Next you get a QR code and a link to send.",
@@ -486,7 +501,7 @@ export const en = {
       confirm: {
         title: "Add {name} as a friend?",
         yourNicknameLabel: "Name you save them under",
-        myNicknameLabel: "Your nickname",
+        myNicknameLabel: "Your name",
         addButton: "Add friend",
       },
       waiting: {
@@ -513,9 +528,9 @@ export const en = {
     clubConfirm: {
       title: "Join {club}?",
       body: "You will see offers shared in this club and can post to it too. Nobody sees a member list, so treat club offers with more care than offers from friends.",
-      relaysHeading: "Relays this club adds",
+      relaysHeading: "Servers this club adds",
       relaysNote:
-        "Joining connects your app to these relays so you can read and post in the club.",
+        "Joining connects your app to these servers so you can read and post in the club.",
       join: "Join club",
       decline: "No thanks",
       errors: {
@@ -703,7 +718,7 @@ export const en = {
       },
       myOffers: {
         title: "No offers yet",
-        body: "Post bitcoin, a bike, or a skill. Only the people you pick will see it.",
+        body: "Post bitcoin, a bike, or a skill. You choose if it goes to friends, to their friends too, or to clubs.",
         action: "New offer",
       },
     },
@@ -918,7 +933,7 @@ export const en = {
       titleLabel: "Title",
       titlePlaceholder: "What are you trading?",
       textLabel: "Details",
-      textPlaceholder: "Condition, timing, or anything helpful",
+      textPlaceholder: "Timing, meeting place, or anything helpful",
       noText: "No text",
       bitcoinHint: "Optional. Leave blank if the price says enough.",
       charCount: "{used} / {max}",
@@ -1005,6 +1020,10 @@ export const en = {
         "Offers do not go through these contacts. They may still see an offer another way, such as through a club or another shared contact. Leaving someone out is not blocking.",
       excludedFromFriends: "They do not get this offer.",
       editExcluded: "Edit",
+      leftOutPage: {
+        included: "Included again",
+        note: "This counts for all your offers. Leaving someone out is not blocking: they may still see an offer another way.",
+      },
       directoryLine:
         "Right now one operator runs the verifier and both directories, so they could read friends-of-friends offers and may work out who posted them.",
       directoryDetailsLink: "Privacy details",
@@ -1304,7 +1323,7 @@ export const en = {
       askAbout: "Ask {friend} about {name}",
       sendFriendLink: "Send my friend link",
       alreadyFriends: "Added to your friends",
-      backToTrade: "Back to the trade",
+      backToChat: "Back to chat",
       subtitle:
         "Pick what to exchange. Nothing is sent until both of you agree.",
       fields: {
@@ -1465,6 +1484,8 @@ export const en = {
           "Anyone with this link or QR code can join, and it cannot be taken back yet.",
         shareLink: "Share link",
         showQr: "Show QR",
+        seeOffers: "See club offers",
+        post: "Post to this club",
         leave: "Leave club",
       },
       leaveConfirm: {
@@ -1584,7 +1605,7 @@ export const en = {
         messages: "Messages",
         messagesHelper: "New chat messages and trade proposals",
         offers: "New offers",
-        offersHelper: "When matching offers arrive in your circle",
+        offersHelper: "When new offers arrive in your circle",
         friends: "Friends",
         friendsHelper: "New friends and phone change checks",
       },
@@ -1714,7 +1735,7 @@ export const en = {
         },
         offers: {
           title: "How offers work",
-          body: "Every offer uses a different hidden avatar, so it looks like a separate person. People who share several contacts with you may still guess it is you. Photos have location data removed and are encrypted before upload.",
+          body: "Every offer uses a different hidden figure, so it looks like a separate person. People who share several contacts with you may still guess it is you. Photos have location data removed and are encrypted before upload.",
         },
         reveal: {
           title: "How reveal works",
@@ -1727,6 +1748,7 @@ export const en = {
       },
       privacyTitle: "Privacy",
       privacyIntro: "What each party sees, and what they do not.",
+      privacyEarly: "This is early software. Nobody has audited the code or the protocol.",
       privacyParties: {
         otherUsers: {
           title: "Other people on Vextr",
@@ -1775,12 +1797,12 @@ export const en = {
       action: "Delete account",
       confirmTitle: "Delete your account?",
       confirmBody:
-        "This ends your active offers, leaves your clubs, and removes your data from this device. Copies already on relays or other people's devices cannot be guaranteed deleted. Without your 12 words, you cannot get this account back.",
+        "This ends your active offers, withdraws any confirmed number or Nostr identity, and removes your data from this device. Copies already on servers or other people's devices cannot be guaranteed deleted. Without your 12 words, you cannot get this account back.",
       confirmInputLabel: "Type {word} to confirm",
       confirmWord: "DELETE",
       confirmButton: "Delete account",
       offersNotEnded:
-        "No relay accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 14 days.",
+        "No server accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 14 days.",
       deleteAnyway: "Delete anyway",
     },
   },
@@ -1796,6 +1818,8 @@ export const en = {
       title: "Could not open app data",
       body: "Vextr could not read its local data. Restart the app to try again.",
       action: "Restart Vextr",
+      webBody: "Vextr could not read its local data. Reload the page to try again.",
+      webAction: "Reload",
     },
     offlineBanner: {
       title: "You are offline",

@@ -251,7 +251,7 @@ function Waiting({ chat: { reveal } }: { readonly chat: Chat }) {
 
 function Back({ isOnly, onPress }: { readonly isOnly: boolean; readonly onPress: () => void }) {
   const { t } = useI18n();
-  return <Button kind={isOnly ? "quiet" : "text"} label={t("chats.reveal.backToTrade")} onPress={onPress} />;
+  return <Button kind={isOnly ? "quiet" : "text"} label={t("chats.reveal.backToChat")} onPress={onPress} />;
 }
 
 /** What can be done with somebody who is no longer hidden. */

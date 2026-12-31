@@ -215,6 +215,23 @@ test("messages wait while offline and go out later", async () => {
   assert.equal(read(demo.app.useStatus).offline, false);
 });
 
+test("contacts are chosen and left out only among those that the search found", () => {
+  load("lookup");
+  const { phone } = demo;
+  const listFor = (search: string) => {
+    const contacts = read(() => phone.useContacts(search));
+    return contacts.state === "ready" ? contacts : assert.fail(contacts.state);
+  };
+  const before = listFor("").selected;
+  const found = listFor("adam").rows.filter(({ leftOut }) => !leftOut);
+  assert.ok(found.length > 0 && found.length < before);
+  phone.leaveOut(found.map(({ id }) => id), true);
+  assert.equal(listFor("").selected, before - found.length);
+  phone.leaveOut(found.map(({ id }) => id), false);
+  assert.equal(listFor("").selected, before);
+  assert.equal(listFor("zzzzz").rows.length, 0);
+});
+
 test("the numbers on different screens agree", () => {
   load("market");
   const { friends, connecting } = read(demo.people.usePeople);

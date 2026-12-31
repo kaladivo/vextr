@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Club, model, useClub } from "@/model";
+import { type Club, model, noFilters, useClub, useFilters } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { ClubArt } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
@@ -33,6 +33,26 @@ function Head({ club: { id, name } }: { readonly club: Club }) {
   );
 }
 
+function Offers({ club: { id } }: { readonly club: Club }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const { currency } = useFilters().price;
+  const see = () => {
+    model.market.setFilters({ ...noFilters(currency), club: id });
+    router.dismissTo("/market");
+  };
+  const post = () => {
+    model.drafts.change("new", { audience: { to: null, clubs: [id] } });
+    router.push("/new-offer");
+  };
+  return (
+    <View style={styles.buttons}>
+      <Button label={t("people.clubs.detail.seeOffers")} onPress={see} />
+      <Button kind="quiet" label={t("people.clubs.detail.post")} onPress={post} />
+    </View>
+  );
+}
+
 function Invite({ club: { name, link } }: { readonly club: Club }) {
   const { t } = useI18n();
   const { copied, share } = useShare();
@@ -40,6 +60,7 @@ function Invite({ club: { name, link } }: { readonly club: Club }) {
   return (
     <View style={styles.buttons}>
       <Button
+        kind="quiet"
         {...(copied && { icon: "check" })}
         label={t(copied ? "common.actions.copied" : "people.clubs.detail.shareLink")}
         onPress={() => void share(link)}
@@ -92,13 +113,14 @@ function ClubPage({ club }: { readonly club: Club }) {
   return (
     <Screen maxWidth={TWO_COLUMNS} header={!isWide && <BackHeader onBack={goBack} />}>
       <Head club={club} />
-      <Columns>
+      <Columns rowGap={16}>
+        <>
+          <Offers club={club} />
+          <InfoRow icon="people">{t("people.clubs.detail.membersNote")}</InfoRow>
+        </>
         <>
           <Invite club={club} />
           <InfoRow icon="alert">{t("people.clubs.detail.shareNote")}</InfoRow>
-        </>
-        <>
-          <InfoRow icon="people">{t("people.clubs.detail.membersNote")}</InfoRow>
           <Leave club={club} />
         </>
       </Columns>

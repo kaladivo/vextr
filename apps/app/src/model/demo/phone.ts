@@ -95,7 +95,6 @@ function contacts({ contacts: state, people }: DemoState, search: string, isRevi
       ? sorted(rows, (a, b) => Number(!a.friend) - Number(!b.friend) || byName(a, b)).map((row) => ({ ...row, leftOut: true, isFriend: row.friend !== null }))
       : sorted(rows, (a, b) => Number(b.leftOut) - Number(a.leftOut) || byName(a, b)),
     selected: all.filter(({ leftOut }) => !leftOut).length,
-    total: all.length,
   };
 }
 
@@ -110,11 +109,11 @@ function importNumbers(numbers: readonly { readonly name: string; readonly numbe
   addPeople(numbers.map((entry) => ({ id: newId("contact"), ...entry, npub: null, leftOut: false, connects: false, friend: null })));
 }
 
-function leaveOut(chosen: readonly string[] | "everyone", leftOut: boolean) {
-  const ids = chosen === "everyone" ? null : new Set(chosen);
+function leaveOut(chosen: readonly string[], leftOut: boolean) {
+  const ids = new Set(chosen);
   update(({ people }) => ({
     people: people.map((person) =>
-      person.number !== null && person.leftOut !== leftOut && (!ids || ids.has(person.id)) ? { ...person, leftOut } : person,
+      person.number !== null && person.leftOut !== leftOut && ids.has(person.id) ? { ...person, leftOut } : person,
     ),
   }));
 }

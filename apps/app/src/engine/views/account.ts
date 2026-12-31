@@ -41,7 +41,7 @@ export function createAccount(parts: Parts, session: Session) {
   });
 
   const isBackedUp = view(() => settings.shared.get("isBackedUp") ?? false);
-  const preferences = view(() => preferencesOf(settings.shared.get("preferences")));
+  const preferences = view(() => preferencesOf(settings.shared.get("preferences"), device.linkLanguage));
   const notifications = view((): Notifications => {
     const { isOn, types } = notices.chosen();
     const access = notices.access.value;
@@ -106,10 +106,11 @@ export function createAccount(parts: Parts, session: Session) {
 
     usePreferences: () => useValue(preferences),
     setPreferences(changes) {
-      const next = { ...preferencesOf(settings.shared.get("preferences")), ...changes };
-      settings.shared.set("preferences", next);
-      const filters = settings.local.get("filters") ?? noFilters(next.currency);
-      settings.local.set("filters", { ...filters, price: { ...filters.price, currency: next.currency } });
+      const picked = { ...settings.shared.get("preferences"), ...changes };
+      settings.shared.set("preferences", picked);
+      const { currency } = preferencesOf(picked);
+      const filters = settings.local.get("filters") ?? noFilters(currency);
+      settings.local.set("filters", { ...filters, price: { ...filters.price, currency } });
     },
 
     useAbout() {

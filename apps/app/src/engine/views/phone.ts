@@ -35,7 +35,6 @@ export function createPhone({ state, device, directories, addressBook, friends }
     limited: settings.local.get("contactAccess") === "limited",
     rows: all.filter(({ name, number }) => matches(search, [name, number ?? "", number?.replace(/\s/g, "") ?? ""])),
     selected: all.filter(({ leftOut }) => !leftOut).length,
-    total: all.length,
   });
   const reviewOf = viewOf((search: string) => (reviewed.value.length > 0 ? readyWith(reviewed.value, search) : contactsOf(search).value));
 
@@ -77,7 +76,7 @@ export function createPhone({ state, device, directories, addressBook, friends }
     chooseContacts: addressBook.choose,
     importContacts: addressBook.importFile,
     typeContacts: addressBook.type,
-    leaveOut: (contacts, leftOut) => leaveOut(contacts === "everyone" ? rows.peek().map(({ id }) => id) : contacts, leftOut),
+    leaveOut,
     useReview: (search) => useValue(reviewOf(search)),
     finishReview(chosen) {
       const all = reviewed.peek();

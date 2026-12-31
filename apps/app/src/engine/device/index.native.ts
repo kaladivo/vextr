@@ -17,6 +17,7 @@ import { run } from "@/evolu/run";
 import type { Access, Notice } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
+import { linkLanguage } from "./linkLanguage";
 import { callingCodeOf } from "./region";
 
 /** Not in backups and not on other devices of the same Apple account. Readable while the phone is locked, for background work. */
@@ -49,6 +50,7 @@ export const device: Device = {
   openSettings: () => void Linking.openSettings(),
   callingCode: callingCodeOf(getLocales()[0]?.regionCode),
   languages: getLocales().map(({ languageCode }) => languageCode ?? ""),
+  linkLanguage,
   isActive: () => AppState.currentState === "active",
   onActive: (listener) => void AppState.addEventListener("change", (state) => listener(state === "active")),
   sleepsInBackground: true,

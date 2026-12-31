@@ -22,19 +22,17 @@ const hasNoAddressBook = Platform.OS === "web";
 
 type Ready = Extract<Contacts, { state: "ready" }>;
 
-type Include = (ids: "everyone" | readonly Id[], isIncluded: boolean) => void;
+type Include = (ids: readonly Id[], isIncluded: boolean) => void;
 
 const include: Include = (ids, isIncluded) => model.phone.leaveOut(ids, !isIncluded);
 
 /** After lost blocks nobody is chosen for me. The choice counts when it is confirmed. */
 const useReviewed = (search: string) => {
   const [chosen, setChosen] = useState<ReadonlySet<Id>>(new Set());
-  const everyone = useReview("");
   const found = useReview(search);
   const change: Include = (ids, isIncluded) => {
     const next = new Set(chosen);
-    const changed = ids === "everyone" ? (everyone.state === "ready" ? everyone.rows.map(({ id }) => id) : []) : ids;
-    for (const id of changed) {
+    for (const id of ids) {
       if (isIncluded) next.add(id);
       else next.delete(id);
     }
@@ -89,8 +87,8 @@ function Picker({
   readonly onDone: () => void;
 }) {
   const { t } = useI18n();
-  const { selected, total, limited, rows } = contacts;
-  const areAllOn = selected === total;
+  const { selected, limited, rows } = contacts;
+  const areAllOn = rows.length > 0 && rows.every(({ leftOut }) => !leftOut);
   return (
     <PickPeople
       people={rows}
@@ -135,8 +133,11 @@ function Picker({
             <Button
               small
               kind="text"
-              label={t(areAllOn ? "bringPeople.contacts.picker.clearAll" : "bringPeople.contacts.picker.selectAll")}
-              onPress={() => onInclude("everyone", !areAllOn)}
+              label={t(areAllOn ? "bringPeople.contacts.picker.leaveOut" : "bringPeople.contacts.picker.select", {
+                count: rows.length,
+              })}
+              disabled={rows.length === 0}
+              onPress={() => onInclude(rows.map(({ id }) => id), !areAllOn)}
               style={styles.all}
             />
           </View>

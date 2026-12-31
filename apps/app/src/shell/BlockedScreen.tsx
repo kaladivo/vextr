@@ -1,4 +1,4 @@
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Blocked, model } from "@/model";
 import { Button } from "@/ui/Button";
@@ -6,6 +6,8 @@ import { Logo } from "@/ui/Logo";
 import { Intro } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { update } from "./update";
+
+const isWeb = Platform.OS === "web";
 
 /** Instead of the whole app when no screen can work. */
 export function BlockedScreen({ reason }: { readonly reason: Blocked }) {
@@ -23,8 +25,13 @@ export function BlockedScreen({ reason }: { readonly reason: Blocked }) {
     },
     "storage failed": {
       title: t("everywhere.storageFailed.title"),
-      body: t("everywhere.storageFailed.body"),
-      action: <Button label={t("everywhere.storageFailed.action")} onPress={model.app.restart} />,
+      body: t(isWeb ? "everywhere.storageFailed.webBody" : "everywhere.storageFailed.body"),
+      action: (
+        <Button
+          label={t(isWeb ? "everywhere.storageFailed.webAction" : "everywhere.storageFailed.action")}
+          onPress={model.app.restart}
+        />
+      ),
     },
   }[reason];
   return (

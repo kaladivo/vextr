@@ -120,7 +120,6 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
   const [hasKeptOld, setHasKeptOld] = useState(false);
   const { id, name, question, details, isWaiting } = friend;
   const rename = () => setIsRenaming(true);
-  const canLeaveOut = details.some(({ source }) => source !== "qr");
   return (
     <View style={styles.grow}>
       <Screen
@@ -160,7 +159,7 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
             )}
           </>
           <>
-            {canLeaveOut && <LeaveOut friend={friend} />}
+            <LeaveOut friend={friend} />
             {isWide && <Leaving friend={friend} />}
           </>
         </Columns>

@@ -34,7 +34,8 @@ const languageLinks = (current: Language) =>
 
 const logo = (language: Language) => `<a class="logo" href="${language.path}">${logoMark("currentColor")}Vextr</a>`;
 
-const openApp = (text: string, look: string) => `<a class="button ${look}" href="${app}">${text}</a>`;
+/** The app reads the language and takes it out of the address. No server gets what stands after #. */
+const openApp = ({ code }: Language, text: string, look: string) => `<a class="button ${look}" href="${app}/#lang=${code}">${text}</a>`;
 
 // ---------- offers, as the app shows them ----------
 
@@ -158,7 +159,7 @@ const standing = (who: Look, { name, look = "", face, height = 56, pin = 43.2, .
 // ---------- sections ----------
 
 const header = (language: Language, t: Texts) => `<a class="skip" href="#main">${t.nav.skip}</a>
-<header>${logo(language)}<nav class="links" aria-label="${t.nav.main}"><a href="#how">${t.nav.how}</a><a href="#privacy">${t.nav.privacy}</a><a href="#open">${t.nav.open}</a><a href="#questions">${t.nav.questions}</a></nav><nav class="languages" aria-label="${t.nav.language}">${languageLinks(language)}</nav>${openApp(t.nav.openApp, "tiled")}</header>`;
+<header>${logo(language)}<nav class="links" aria-label="${t.nav.main}"><a href="#how">${t.nav.how}</a><a href="#privacy">${t.nav.privacy}</a><a href="#open">${t.nav.open}</a><a href="#questions">${t.nav.questions}</a></nav><nav class="languages" aria-label="${t.nav.language}">${languageLinks(language)}</nav>${openApp(language, t.nav.openApp, "tiled")}</header>`;
 
 const viaNames: Readonly<Record<Via, string>> = { eva: "Eva", tomas: "Tomáš", jana: "Jana" };
 
@@ -186,7 +187,7 @@ const crowdField = (t: Texts) => {
   return `<div class="crowd"><div class="field" data-first="${crowd.indexOf(seller)}" role="img" aria-label="${t.hero.crowd}"><svg viewBox="0 0 2000 580">${crowdPicture}<path class="route draw" pathLength="1" d="${first.line}"/><g class="knots">${first.knots}</g></svg>${offers}${label(you, "you", t.people.you)}${label(friends.eva, "via", t.people.eva)}<div class="tip full" style="left:${seller.x}px;top:${seller.top - 8}px">${t.connections.eva}${tag(t, "sells", "bitcoin")}</div></div><script type="application/json" id="people">${JSON.stringify(peopleData(t))}</script></div>`;
 };
 
-const hero = (t: Texts) => `<div class="hero"><div class="pitch"><h1>${t.hero.title}</h1><div><p class="lead wide">${t.hero.lead}</p><p class="lead narrow">${t.hero.leadShort}</p><div class="actions">${openApp(t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note">${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
+const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><h1>${t.hero.title}</h1><div><p class="lead wide">${t.hero.lead}</p><p class="lead narrow">${t.hero.leadShort}</p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note">${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
 
 const market = (t: Texts) => {
   const { bikeOffer, buyer, tap } = offersOf(t);
@@ -265,7 +266,7 @@ const questions = (t: Texts) => {
   return `<section id="questions"><div class="ask"><h2>${t.questions.title}</h2><div class="list">${each(list, ([who, { question, answer }], index) => `<details${index === 0 ? " open" : ""}><summary>${avatar(who)}<span>${question}</span>${icon("next")}</summary><p>${answer}</p></details>`)}</div></div></section>`;
 };
 
-const closing = (t: Texts) => `<section><div class="stall" role="img" aria-label="${t.closing.stall}"><div>${stallPicture}${each(stallPins, ({ left, top }, index) => knot({ order: 20 + index }, left, top))}</div></div><div class="end">${heading(t.closing.title)}<p class="quiet">${t.closing.text}</p>${openApp(t.closing.openApp, "main")}</div></section>`;
+const closing = (language: Language, t: Texts) => `<section><div class="stall" role="img" aria-label="${t.closing.stall}"><div>${stallPicture}${each(stallPins, ({ left, top }, index) => knot({ order: 20 + index }, left, top))}</div></div><div class="end">${heading(t.closing.title)}<p class="quiet">${t.closing.text}</p>${openApp(language, t.closing.openApp, "main")}</div></section>`;
 
 const footer = (language: Language, t: Texts) => `<footer>${logo(language)}<div class="languages">${languageLinks(language)}</div><p class="quiet">${t.footer.tagline}</p><nav class="project" aria-label="${t.nav.project}"><a href="${source.code}">${t.footer.code}</a><a href="${source.protocol}">${t.footer.protocol}</a><a href="${source.ownServer}">${t.footer.ownServer}</a></nav></footer>`;
 
@@ -287,14 +288,14 @@ export const page = (language: Language, t: Texts, assets: Assets) => {
 <script type="module" src="${assets.script}" blocking="render"></script></head>
 <body>${header(language, t)}
 <main id="main"><svg class="thread" aria-hidden="true"><path/></svg>
-${hero(t)}
+${hero(language, t)}
 ${market(t)}
 ${steps(t)}
 ${shared(t)}
 ${privacy(t)}
 ${open(t)}
 ${questions(t)}
-${closing(t)}
+${closing(language, t)}
 </main>
 ${footer(language, t)}</body></html>
 `;

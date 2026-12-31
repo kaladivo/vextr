@@ -84,7 +84,7 @@ export const sk: Texts = {
       title: "Ako to funguje podrobne",
       verifier: "Overovač kontroluje české alebo slovenské číslo jedným SMS kódom cez Prelude, alebo kontroluje Nostr npub. Identifikátor vidí pri kontrole, neukladá ho a drží len zakódované počítadlo limitov. Prelude vidí overené čísla a potvrdzuje kód bez pevnej doby zmazania.",
       directories: "Dva adresáre držia každý polovicu tajomstva za kontaktnými okruhmi. Tvoje číslo ani npub nikdy nedostanú, ale vidia IP adresy, počet dopytov, zaslepené VOPRF dopyty a zakódované identifikátory. Jeden adresár sám okruh nevypočíta.",
-      circles: "Oba dokopy, alebo nepoctivý overovač v rámci denných limitov, môžu spočítať kontaktné okruhy, čítať ponuky poslané do nich a určiť, aké čísla má uložené človek za ponukou. Ktokoľvek s tvojím potvrdeným číslom a kvótou dopytov zistí, že používaš Vextr, a môže čítať okruh toho čísla.",
+      circles: "Oba dokopy, alebo nepoctivý overovač v rámci denných limitov, môžu spočítať kontaktné okruhy, čítať ponuky poslané do nich a určiť, aké čísla má uložené človek za ponukou. Ktokoľvek s voľnou kvótou dopytov môže zistiť, či je číslo potvrdené vo Vextr, a čítať okruh akéhokoľvek čísla, potvrdeného aj nepotvrdeného.",
       relays: "Relaye prenášajú zašifrované správy, ale v reálnom čase vidia IP adresy a na aké adresy sa pripojenie pýta alebo posiela. VPN alebo Tor skryje len IP adresu.",
       photos: "Fotkové servery ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu.",
       sync: "Tvoje kontakty, chaty, ponuky a nastavenia sa pred synchronizáciou zašifrujú tvojimi 12 obnovovacími slovami. Synchronizačné relaye obsah nikdy nevidia, len tvoju IP adresu, časovanie a približnú veľkosť dát.",

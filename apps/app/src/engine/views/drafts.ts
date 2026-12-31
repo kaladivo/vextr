@@ -25,7 +25,7 @@ export function createDrafts({ state, photos, posting, relays, device }: Parts, 
 
   function draftWith(id: string): OfferDraft | null {
     const stored = tables._draft.get(rowId(id))?.draft;
-    const preferences = preferencesOf(settings.shared.get("preferences"));
+    const preferences = preferencesOf(settings.shared.get("preferences"), device.linkLanguage);
     if (id === "new") return stored ? { ...stored, photos: stored.photos.map((photo) => photoWith(photo.id)) } : emptyDraft(preferences.currency, languageOf(preferences, device.languages));
     const own = cards.mine.value.find(({ card }) => card.id === id);
     if (!own || own.card.status === "ended") return null;

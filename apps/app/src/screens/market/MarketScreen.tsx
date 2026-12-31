@@ -6,6 +6,7 @@ import { useI18n } from "@/i18n";
 import {
   CHIPS,
   type Chip as ChipName,
+  fillLines,
   type MarketRow,
   model,
   type OfferCard,
@@ -38,6 +39,9 @@ import { useSearch } from "./useSearch";
 const chips = Object.keys(CHIPS) as readonly ChipName[];
 const keyOf = ({ type, id }: MarketRow) => `${type} ${id}`;
 const typeOf = ({ type }: MarketRow) => type;
+const spanCrowd = (layout: { span?: number }, { type }: MarketRow, _: number, columns: number) => {
+  layout.span = type === "crowd" ? columns : 1;
+};
 
 export function MarketScreen() {
   const { t } = useI18n();
@@ -103,8 +107,9 @@ function Offers() {
       <FlashList
         ref={list}
         maintainVisibleContentPosition={STARTS_AGAIN}
-        data={rows}
+        data={fillLines(rows, columns)}
         numColumns={columns}
+        overrideItemLayout={spanCrowd}
         extraData={openId}
         keyExtractor={keyOf}
         getItemType={typeOf}

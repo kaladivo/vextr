@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type AudienceChoice, emptyDraft, draftProblems, previewOf, readAmount, readPrice } from "./drafts";
 import { activeFilters, applyFilters, noFilters } from "./filters";
-import { toRows, type OfferCard } from "./market";
+import { fillLines, toRows, type OfferCard } from "./market";
 import { namesOf } from "./places";
 import { premiumEffect, premiumOf, satsFor, withPremium } from "./prices";
 import { changedTerms, NO_TERMS, safetyTips } from "./trade";
@@ -69,6 +69,16 @@ test("a crowded circle is one row and the other rows keep their object", () => {
   const crowd = rows.at(-1);
   assert.ok(crowd?.type === "crowd" && crowd.count === 41 && crowd.avatars.length === 3);
   assert.equal(toRows(all, crowded)[0], rows[0]);
+});
+
+test("a crowd never leaves a hole beside it", () => {
+  const all = toRows([...offers(), ...taxiOffers()], new Set(["contact-taxi"]));
+  const [crowd = assert.fail(), ...others] = all.toReversed();
+  const placeOf = (rows: typeof all, columns: number) => fillLines(rows, columns).indexOf(crowd);
+  assert.equal(placeOf([others[0] ?? crowd, crowd, ...others.slice(1)], 2), 2);
+  assert.equal(placeOf([others[0] ?? crowd, crowd, ...others.slice(1)], 1), 1);
+  assert.equal(placeOf([crowd, ...others], 2), 0);
+  assert.equal(fillLines(all, 2).length, all.length);
 });
 
 test("amounts are read as people type them", () => {

@@ -20,7 +20,7 @@ export function WelcomeScreen() {
     <StartFrame
       footer={
         <View style={[styles.buttons, isWide && styles.beside]}>
-          <Button label={t("start.welcome.lookAround")} onPress={model.session.lookAround} />
+          <Button label={t("start.welcome.getStarted")} onPress={model.session.lookAround} />
           <Button kind="text" label={t("start.welcome.haveAccount")} onPress={() => router.push("/restore")} />
         </View>
       }

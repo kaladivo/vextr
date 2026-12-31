@@ -133,6 +133,24 @@ export function toRows(
   return [...rows.values()];
 }
 
+/** A crowd is as wide as all columns, so it waits until the line above it is full. */
+export function fillLines(rows: readonly MarketRow[], columns: number): readonly MarketRow[] {
+  const filled: MarketRow[] = [];
+  let waiting: MarketRow[] = [];
+  let inLine = 0;
+  for (const row of rows) {
+    if (row.type === "crowd") waiting.push(row);
+    else {
+      filled.push(row);
+      inLine = (inLine + 1) % columns;
+    }
+    if (inLine > 0) continue;
+    filled.push(...waiting);
+    waiting = [];
+  }
+  return [...filled, ...waiting];
+}
+
 export function crowdOf({ connections }: OfferCard, crowded: ReadonlySet<Id>) {
   const isCrowded = (item: Connection) => item.via === "contact" && crowded.has(item.circle);
   if (connections.length === 0 || !connections.every(isCrowded)) return null;

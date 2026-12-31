@@ -66,9 +66,8 @@ export type Contacts =
       readonly limited: boolean;
       /** Left out people first, then by name. Only those that match the search. */
       readonly rows: readonly ContactRow[];
-      /** These two count everyone. */
+      /** Counts everyone. */
       readonly selected: number;
-      readonly total: number;
     };
 
 export type LookupServer = { readonly name: string; readonly answers: boolean };
@@ -122,7 +121,7 @@ export type PhoneModel = {
   /** One number per line, with an optional name after a comma. */
   typeContacts(lines: string): Outcome<{ readonly reason: "invalid numbers"; readonly numbers: readonly string[] }>;
   /** Remembered. Before the lookup it also keeps the number from being looked up. */
-  leaveOut(contacts: readonly Id[] | "everyone", leftOut: boolean): void;
+  leaveOut(contacts: readonly Id[], leftOut: boolean): void;
   /**
    * After an incomplete restore: the contacts and all friends, by name. Everybody is left out, because who was blocked is
    * not known any more.
