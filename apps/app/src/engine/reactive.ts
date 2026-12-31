@@ -3,7 +3,8 @@ import { useSyncExternalStore } from "react";
 
 /** The value of a signal for a component. */
 export function useValue<T>(value: ReadonlySignal<T>): T {
-  const read = () => value.value;
+  // Not `value.value`: the React compiler would keep reading the signal before this one while both hold the same value.
+  const read = () => value.peek();
   return useSyncExternalStore((listener) => value.subscribe(listener), read, read);
 }
 

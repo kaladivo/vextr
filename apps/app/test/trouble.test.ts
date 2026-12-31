@@ -4,7 +4,7 @@ import { bytesToHex, HOUR } from "@vextr/core";
 import type { Database, StorageHealth, SyncRelay } from "@/engine/storage/database";
 import { createMemoryCloud, type MemoryCloud } from "./support/memory";
 import { meet, offersFor, openChat, publish, titles } from "./support/offers";
-import { confirmPhone, createPerson, eventually, lookAround, PICTURE, type Person } from "./support/person";
+import { confirmPhone, createPerson, eventually, lookAround, PICTURE, recoveryKeyOf, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -26,11 +26,6 @@ function redirect(address: string, answer: (...request: FetchArguments) => Promi
   globalThis.fetch = Object.assign(changed, { preconnect: realFetch.preconnect });
 }
 
-const phraseOf = async (person: Person) => {
-  const phrase = await person.account.readPhrase();
-  if (!phrase.ok) throw new Error("No phrase");
-  return phrase.value.join(" ");
-};
 const isRestored = (person: Person, step: string) => () => {
   const session = person.session.useSession();
   return session.state === "restoring" && session.step.type === step;
@@ -45,7 +40,7 @@ test("a restore waits for every sync relay", async () => {
     overrides: { openDatabase: async () => ({ ...first.cloud.open(), syncRelays, useSyncRelays: () => {} }) },
   });
   await eventually(() => second.session.useSession().state === "none", "no account");
-  void second.session.restore(await phraseOf(first));
+  void second.session.restore(recoveryKeyOf(first));
   syncRelays.value = [{ address: "wss://one.test", state: "synced" }];
   await Bun.sleep(300);
   expect(second.session.useSession()).toEqual({ state: "restoring", step: { type: "searching" } });
@@ -159,7 +154,7 @@ test("a second device sends a picture only once it is uploaded", async () => {
   const chat = await openChat(ana, cyril);
   const second = createPerson(servers.config, { cloud: ana.cloud });
   await eventually(() => second.session.useSession().state === "none", "no account");
-  void second.session.restore(await phraseOf(ana));
+  void second.session.restore(recoveryKeyOf(ana));
   await eventually(isRestored(second, "found"), "the account");
   second.session.finishRestore();
 
@@ -198,4 +193,17 @@ test("a new directory costs no lookups at the others", async () => {
   await eventually(() => person.network.useNetwork().servers.directories.length === 3 && person.phone.useLookup().state === "finished", "the change");
   // Both contacts and my own number.
   expect(Object.fromEntries(asked)).toEqual({ [third.baseUrl]: 3 });
+});
+
+test("a device that restarts while an account is deleted has no account", async () => {
+  const cloud = createMemoryCloud();
+  const person = createPerson(servers.config, {
+    cloud,
+    overrides: { openDatabase: async () => ({ ...cloud.open(new Map()), destroy: () => new Promise(() => {}) }) },
+  });
+  await lookAround(person);
+  void person.account.deleteAccount();
+  await eventually(() => person.session.useSession().state === "none", "the welcome screen");
+  await Bun.sleep(0);
+  expect(person.secrets.size).toBe(0);
 });

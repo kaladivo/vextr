@@ -13,7 +13,7 @@ import { Touch } from "@/ui/Touch";
 
 const cards = {
   "bring people": { copy: "bringPeople", href: "/bring" },
-  "recovery phrase": { copy: "recoveryPhrase", href: "/account/phrase" },
+  "recovery key": { copy: "recoveryKey", href: "/account/recovery-key" },
   notifications: { copy: "notifications", href: "/account/notifications" },
   "first offer": { copy: "firstOffer", href: "/new-offer" },
 } as const satisfies Record<Exclude<Setup["type"], "lookup">, { copy: string; href: Href }>;

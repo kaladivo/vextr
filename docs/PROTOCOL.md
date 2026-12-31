@@ -6,7 +6,7 @@ Everything private is a NIP-59 gift wrap: rumor, seal (kind 13), wrap (kind 1059
 
 ## 1. Keys
 
-The account root is the 16 bytes of entropy behind a 12-word BIP-39 phrase.
+The account root is 16 random bytes. People save it as their **recovery key**: the root in bech32 (BIP-173) with the prefix `vextr`, 38 characters that start with `vextr1`. Reading one ignores white space and letter case, and refuses any other prefix or length and a wrong checksum.
 
 `bytes(label) = HKDF-SHA256(ikm = root, salt = "vextr/v1", info = label, length 32)`
 `sk(label)`: `bytes(label)`; while it is zero or not below n, use `bytes(label + "/" + counter)` from 1.
@@ -30,7 +30,7 @@ Epoch, offer and generation ids are 16 random bytes.
 
 **Our own clocks**: devices can disagree about the time, so a new epoch or body generation is stamped `max(now, stamp of the one it replaces + 1)`. The highest stamp wins, then the lowest id.
 
-**Nostr identity `N`**: an imported nsec, or held by a signer (NIP-46 everywhere, NIP-07 in browsers). Used only to prove an npub to a verifier and to reveal it to one person. No app key derives from it. Recovery is the 12 words only.
+**Nostr identity `N`**: an imported nsec, or held by a signer (NIP-46 everywhere, NIP-07 in browsers). Used only to prove an npub to a verifier and to reveal it to one person. No app key derives from it. Recovery is the recovery key only.
 
 **Identifiers** are `tel:+<digits>` and `nostr:<hex>`. The second one is an input for hashes and only looks like a NIP-21 link. A phone number has exactly one spelling, the same in every app and in the verifier, or two people who saved it get different hashes. SERVICES.md says which one.
 
@@ -174,8 +174,8 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 - **On an open relay anybody can watch, not only its operator.** Whoever knows a key sees at once when a wrap for it arrives. `D` keys are public in discovery events. All readers of an offer know its `O`, so they can count the requests and messages its author gets and see their times.
 - Relays and photo servers are asked to delete, and nobody can check that they did. When an account is deleted without a connection, its discovery events stay until the attestation expires, and its photos until the servers drop them. With a connection all discovery events are taken back in one go, so a relay can see by the time that they belong together. The empty event that takes one back shows the hash until the attestation would have expired.
 - A relay sees IP addresses, which keys one connection asks for, and which keys it sends to, at the moment it happens. The keys asked for are an address book under fixed pseudonyms, and a relay with quota can resolve any number it looks up. Sending shows which connection posted an offer and to how many circles, and which two chat keys talk to each other. Random timestamps hide this from people who read the relay later, not from the relay. A reader who is online all the time also sees which offers are renewed at the same moment. Tor or a VPN hides the IP address only.
-- After a restore with the 12 words and no Evolu data, offers, chats, clubs, exclusions and the lists of removed and blocked people are gone. Old offers stay visible until they expire, at most 14 days, and nobody answers requests to them.
-- The text of a deleted message is removed from the app's tables. The encrypted history that Evolu keeps on the user's devices and sync servers still has it, and whoever has the 12 words can read it.
+- After a restore with the recovery key and no Evolu data, offers, chats, clubs, exclusions and the lists of removed and blocked people are gone. Old offers stay visible until they expire, at most 14 days, and nobody answers requests to them.
+- The text of a deleted message is removed from the app's tables. The encrypted history that Evolu keeps on the user's devices and sync servers still has it, and whoever has the recovery key can read it.
 - Anybody can flood a relay with false discovery events. The app reads up to 20,000 events per relay, so somebody who floods all discovery relays can keep new contacts from finding each other. People who are friends already are not affected.
 - A friend can leak `C`. Resetting the circle ends it.
 - Two of my friends who know different identifiers of mine can link them.

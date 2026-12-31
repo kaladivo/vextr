@@ -5,8 +5,8 @@ import { keepPhoto } from "./photos";
 import { SCENARIOS } from "./scenarios";
 import { getState, update, useDemo, wait } from "./store";
 
-/** Words from the BIP-39 list without a valid checksum, so nobody can use them for real. */
-const WORDS = ["lamp", "river", "orange", "bicycle", "window", "garden", "tiger", "pencil", "ocean", "bread", "forest", "salt"];
+/** Its checksum is wrong, so nobody can use it for real. */
+const RECOVERY_KEY = "vextr1q9m4x7dk2pzt8wva5jhn3lc6seu0gyfr";
 
 const changeMe = (change: Partial<Me>) => update(({ me }) => ({ me: { ...me, ...change } }));
 
@@ -31,9 +31,9 @@ export const account: AccountModel = {
   },
 
   useBackedUp: () => useDemo(({ isBackedUp }) => isBackedUp),
-  readPhrase: async () => succeed(WORDS),
+  useRecoveryKey: () => RECOVERY_KEY,
   markBackedUp: () =>
-    update(({ setup }) => ({ isBackedUp: true, setup: setup.filter(({ type }) => type !== "recovery phrase") })),
+    update(({ setup }) => ({ isBackedUp: true, setup: setup.filter(({ type }) => type !== "recovery key") })),
 
   useNotifications: () => useDemo(({ notifications }) => notifications),
   async setNotifications(on) {

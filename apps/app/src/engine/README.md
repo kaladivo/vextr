@@ -19,6 +19,7 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 
 - `bun run test` runs whole people against local relays, a verifier, directories and photo servers in one process, and two devices against a local Evolu relay.
 - `bun test/browser/story.ts [folder]` builds the app and plays the story in one browser, with a separate storage for each person. The build stays in `folder` for the next run and must be deleted after a change.
+- `BROWSER=webkit bun test/browser/reload.ts [folder]` reloads the page soon after a change, 50 times in a minute, and fails when a change is lost.
 - `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.
 
 ## Data files

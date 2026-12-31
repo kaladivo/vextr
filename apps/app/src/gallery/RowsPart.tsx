@@ -22,7 +22,7 @@ export function RowsPart() {
         <Joined>
           <SettingsRow
             icon="key"
-            label="Recovery phrase"
+            label="Recovery key"
             value={
               <>
                 <TodoDot />

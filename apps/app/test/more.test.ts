@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
 import { createLocalSigner, nobleSecp, parseLink, type RelayUrl, toAppLink, toNpub } from "@vextr/core";
+import { startFakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { readInvite } from "./support/invites";
 import { publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, type Person } from "./support/person";
@@ -50,6 +51,16 @@ test("friends by QR code see offers, pauses, edits and ends", async () => {
   publish(host, "Jen pro ostatní", { to: "friends" });
   await Bun.sleep(1500);
   expect(titles(guest)).toEqual([]);
+});
+
+test("a relay that never answers does not hold up a friendship", async () => {
+  const silent = startFakeRelay({ onEvent: () => true });
+  const [first = ""] = servers.config.roles.inbox;
+  const config = { ...servers.config, roles: { ...servers.config.roles, inbox: [first, silent.url] } };
+  const [host, guest] = [createPerson(config), createPerson(config)];
+  await Promise.all([host, guest].map(lookAround));
+  await meet(host, guest);
+  await silent.stop();
 });
 
 test("friends in two countries find each other, however they saved the numbers", async () => {

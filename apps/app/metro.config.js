@@ -10,9 +10,12 @@ const sqliteWasm = path.join(
 );
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  // @evolu/web names its workers `new URL("Db.worker.js", import.meta.url)`, which Metro reads as a package.
+  // @evolu/web names its workers `new URL("Db.worker.js", import.meta.url)`. Ours stay awake and load those of Evolu.
   if (moduleName === "Db.worker.js" || moduleName === "Shared.worker.js")
-    return context.resolveRequest(context, `./${moduleName}`, platform);
+    return {
+      type: "sourceFile",
+      filePath: path.join(__dirname, "src/evolu/workers", moduleName.replace(".js", ".ts")),
+    };
   // Metro does not emit files located by import.meta.url, so the wasm URL comes from an asset import instead.
   if (
     moduleName === "./WasmUrl.js" &&

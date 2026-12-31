@@ -1,30 +1,29 @@
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { utf8ToBytes } from "@noble/hashes/utils.js";
-import { entropyToMnemonic, mnemonicToEntropy } from "@scure/bip39";
-import { wordlist } from "@scure/bip39/wordlists/english.js";
+import { bech32 } from "@scure/base";
 import type { Identifier } from "./identifier";
 import { bytesToHex, isValidSecretKey, keyPair, randomBytes, type Hex, type KeyPair, type Secp } from "./secp";
 
 const SALT = utf8ToBytes("vextr/v1");
 const ROOT_LENGTH = 16;
+const RECOVERY_PREFIX = "vextr";
 
 export function newRoot(): Uint8Array {
   return randomBytes(ROOT_LENGTH);
 }
 
-export function rootToPhrase(root: Uint8Array): string {
-  return entropyToMnemonic(root, wordlist);
+/** One word with a checksum: `vextr1` and 32 more characters. */
+export function rootToRecoveryKey(root: Uint8Array): string {
+  return bech32.encode(RECOVERY_PREFIX, bech32.toWords(root));
 }
 
-/** Accepts any spacing and letter case. Null unless it is a valid 12-word phrase. */
-export function phraseToRoot(phrase: string): Uint8Array | null {
-  try {
-    const root = mnemonicToEntropy(phrase.trim().toLowerCase().split(/\s+/).join(" "), wordlist);
-    return root.length === ROOT_LENGTH ? root : null;
-  } catch {
-    return null;
-  }
+/** Accepts any spacing and letter case. Null for anything that is not a whole recovery key. */
+export function recoveryKeyToRoot(text: string): Uint8Array | null {
+  const decoded = bech32.decodeUnsafe(text.replace(/\s/g, "").toLowerCase());
+  if (decoded?.prefix !== RECOVERY_PREFIX) return null;
+  const root = bech32.fromWordsUnsafe(decoded.words);
+  return root?.length === ROOT_LENGTH ? root : null;
 }
 
 /** Ids of epochs, offers and generations: 16 random bytes. */

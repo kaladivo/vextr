@@ -24,7 +24,7 @@ export function OfflineNotice() {
         icon="alert"
         title={t("everywhere.temporaryStorage.title")}
         note={t("everywhere.temporaryStorage.body")}
-        action={{ label: t("everywhere.temporaryStorage.action"), onPress: () => router.push("/account/phrase") }}
+        action={{ label: t("everywhere.temporaryStorage.action"), onPress: () => router.push("/account/recovery-key") }}
       />
     );
   return null;

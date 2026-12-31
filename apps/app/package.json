@@ -23,7 +23,6 @@
     "@noble/hashes": "2.5.1",
     "@preact/signals-core": "1.15.0",
     "@scure/base": "2.5.1",
-    "@scure/bip39": "2.5.0",
     "@shopify/flash-list": "~2.3.2",
     "@vextr/core": "workspace:*",
     "@vextr/native-crypto": "workspace:*",

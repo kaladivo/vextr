@@ -16,7 +16,6 @@ The packages, fonts and data in the Vextr app, with their licences. Many package
 | @noble/curves | 2.4.0 | MIT | [8](#text-8) |
 | @noble/curves | 2.5.2 | MIT | [8](#text-8) |
 | @noble/hashes | 2.4.0 | MIT | [8](#text-8) |
-| @noble/hashes | 2.5.0 | MIT | [8](#text-8) |
 | @noble/hashes | 2.5.1 | MIT | [8](#text-8) |
 | @preact/signals-core | 1.15.0 | MIT | [9](#text-9) |
 | @radix-ui/react-compose-refs | 1.1.7 | MIT | [10](#text-10) |
@@ -30,7 +29,6 @@ The packages, fonts and data in the Vextr app, with their licences. Many package
 | @scure/base | 2.4.0 | MIT | [8](#text-8) |
 | @scure/base | 2.5.1 | MIT | [8](#text-8) |
 | @scure/bip39 | 2.4.0 | MIT | [12](#text-12) |
-| @scure/bip39 | 2.5.0 | MIT | [12](#text-12) |
 | @shopify/flash-list | 2.3.3 | MIT | [13](#text-13) |
 | @ungap/structured-clone | 1.4.1 | ISC | [14](#text-14) |
 | abort-controller | 3.0.0 | MIT | [15](#text-15) |
@@ -751,7 +749,7 @@ THE SOFTWARE.
 
 ## Text 8
 
-@noble/curves 2.4.0, @noble/curves 2.5.2, @noble/hashes 2.4.0, @noble/hashes 2.5.0, @noble/hashes 2.5.1, @scure/base 2.4.0, @scure/base 2.5.1
+@noble/curves 2.4.0, @noble/curves 2.5.2, @noble/hashes 2.4.0, @noble/hashes 2.5.1, @scure/base 2.4.0, @scure/base 2.5.1
 
 ~~~~text
 The MIT License (MIT)
@@ -863,7 +861,7 @@ SOFTWARE.
 
 ## Text 12
 
-@scure/bip39 2.4.0, @scure/bip39 2.5.0
+@scure/bip39 2.4.0
 
 ~~~~text
 The MIT License (MIT)

@@ -115,6 +115,12 @@ export async function lookAround(person: Person): Promise<void> {
   await eventually(() => person.session.useSession().state === "ready", "an account");
 }
 
+export function recoveryKeyOf(person: Person): string {
+  const recoveryKey = person.account.useRecoveryKey();
+  if (!recoveryKey) throw new Error("No recovery key");
+  return recoveryKey;
+}
+
 /** The app starts again on a device that kept `local`, or on another one. `cloud` is what that device has synced. */
 export async function reopen(person: Person, config: Config, { local = new Map(), cloud = person.cloud }: Pick<Options, "local" | "cloud"> = {}): Promise<Person> {
   const again = createPerson(config, { cloud, secrets: person.secrets, local });
