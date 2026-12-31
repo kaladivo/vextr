@@ -7,6 +7,8 @@ type Props = { readonly children: ReactNode; readonly onRequestClose: () => void
 /** Starts at the heading, so that a screen reader says what opened. A field that asks for the focus keeps it. */
 function StartAtHeading({ children }: { readonly children: ReactNode }) {
   const ref = useRef<ViewInstance>(null);
+  // In here and not around the Modal, which would have the last word when it closes over another sheet.
+  useFocusBack();
   useEffect(() => {
     const box: unknown = ref.current;
     if (!(box instanceof HTMLElement) || box.contains(document.activeElement)) return;
@@ -24,7 +26,6 @@ function StartAtHeading({ children }: { readonly children: ReactNode }) {
 
 /** Above everything, with the focus kept inside and Escape as the way out. */
 export function Portal({ children, onRequestClose }: Props) {
-  useFocusBack();
   return (
     <Modal transparent animationType="none" onRequestClose={onRequestClose}>
       <StartAtHeading>{children}</StartAtHeading>

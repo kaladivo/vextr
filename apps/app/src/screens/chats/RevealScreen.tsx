@@ -49,14 +49,19 @@ function Reveal({ chat }: { readonly chat: Chat }) {
   const i18n = useI18n();
   const { t } = i18n;
   const mine = useMyDetails();
+  const now = chat.reveal.question;
   // The sheet shows the question it was opened with, also while it slides away after the answer.
-  const [question, setQuestion] = useState<RevealQuestion>(chat.reveal.question);
+  const [question, setQuestion] = useState<RevealQuestion>(now);
+  // Their answer to my question can come while it is open.
+  const isAnswered = question.state === "you asked" && now.state !== "you asked";
+  if (isAnswered && now.state !== "none") setQuestion(now);
   const asked = question.state === "they asked" ? question.fields : null;
-  const [chosen, setChosen] = useState(() => suggested(chat, mine, asked));
+  const [changed, setChosen] = useState<readonly RevealField[] | null>(null);
+  const chosen = changed ?? suggested(chat, mine, asked);
   const [isLeafClosed, setIsLeafClosed] = useState(false);
   const chatPage = { pathname: "/chat/[id]", params: { id: chat.id } } as const;
 
-  if (question.state === "waiting for theirs")
+  if (question.state === "waiting for theirs" || isAnswered)
     return <Redirect href={{ pathname: "/chat/[id]/revealed", params: { id: chat.id } }} />;
   if (question.state === "you asked")
     return (
@@ -86,7 +91,7 @@ function Reveal({ chat }: { readonly chat: Chat }) {
             questionId={question.id}
             asked={asked}
             chosen={chosen}
-            onChanged={() => setQuestion(chat.reveal.question)}
+            onChanged={() => setQuestion(now)}
             onDecline={() => setIsLeafClosed(true)}
           />
         ) : (
@@ -109,7 +114,11 @@ function Reveal({ chat }: { readonly chat: Chat }) {
       />
       {isAsking && <Note>{`${t("chats.reveal.previewNote")} ${t("chats.reveal.askIsFinal")}`}</Note>}
       {asked && chosen.length > 0 && (
-        <Note>{t(isSame(asked, chosen) ? "chats.reveal.sharingIsFinal" : "chats.reveal.askLessNote")}</Note>
+        <Note>
+          {isSame(asked, chosen)
+            ? t("chats.reveal.sharingIsFinal")
+            : `${t("chats.reveal.askLessNote")} ${t("chats.reveal.askIsFinal")}`}
+        </Note>
       )}
     </SheetScreen>
   );

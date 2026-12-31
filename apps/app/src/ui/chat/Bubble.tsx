@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { type I18n, keepTogether, useI18n } from "@/i18n";
 import type { Delivery } from "@/model/chats";
@@ -77,6 +77,7 @@ export function Bubble({
   const i18n = useI18n();
   const { t } = i18n;
   const colours = useColours();
+  const contentId = useId();
   const status = statusWords(i18n, delivery, time);
   const author = mine ? t("chats.chat.you") : (theirName ?? t("chats.hiddenName"));
   const label = [
@@ -96,7 +97,7 @@ export function Bubble({
   const ink2 = mine ? "onsoft2" : "ink2";
   const content = (
     <>
-      <View style={[styles.bubble, photo && styles.photoBubble, { backgroundColor: colours[mine ? "soft" : "tile"] }]}>
+      <View id={contentId} style={[styles.bubble, photo && styles.photoBubble, { backgroundColor: colours[mine ? "soft" : "tile"] }]}>
         {quote && (
           <View style={[styles.quote, photo && styles.padded, { borderColor: colours[ink2] }]}>
             <Text variant="meta" strong colour={ink2} numberOfLines={1}>
@@ -149,8 +150,14 @@ export function Bubble({
   const style = [styles.message, { maxWidth }, mine ? styles.mine : styles.theirs];
   if (!onPress && !onLongPress)
     return (
-      // A browser reads what is inside a group as well.
-      <View accessible role="group" aria-label={Platform.OS === "web" ? author : label} style={style}>
+      // A browser reads what is inside a group as well, but with the focus on it only what describes it.
+      <View
+        accessible
+        role="group"
+        aria-label={Platform.OS === "web" ? author : label}
+        {...{ "aria-describedby": contentId }}
+        style={style}
+      >
         {content}
       </View>
     );
@@ -181,7 +188,7 @@ export function SystemLine({ children, done = false }: { readonly children: Reac
 }
 
 const styles = StyleSheet.create({
-  message: { minHeight: 44, justifyContent: "center" },
+  message: { minHeight: 44, justifyContent: "center", borderRadius: 20 },
   mine: { alignSelf: "flex-end", alignItems: "flex-end" },
   theirs: { alignSelf: "flex-start", alignItems: "flex-start" },
   bubble: { borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, maxWidth: "100%" },

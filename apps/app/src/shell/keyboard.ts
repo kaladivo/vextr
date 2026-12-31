@@ -74,7 +74,7 @@ const nextRow = (rows: readonly HTMLElement[], from: HTMLElement, direction: Dir
   return distances.toSorted((a, b) => a.distance - b.distance)[0]?.row;
 };
 
-/** A list draws only the rows near the view, in any order, so its first and last one are known only after a jump. */
+/** A list draws only the rows near the view, so its first and last one are known only after a jump. */
 const goToEnd = (row: HTMLElement, end: "Home" | "End", focus: (row: HTMLElement) => void) => {
   let list: HTMLElement | null = row.parentElement;
   while (list && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;

@@ -5,7 +5,7 @@ import type { Money, OfferPrice, Payment } from "@/model/shared";
 import type { Trade, TradeTerm, TradeTerms } from "@/model/trade";
 import type { TermLine, TradeState } from "@/ui/chat/Trade";
 import type { I18n } from ".";
-import { bitcoinQuestions, paymentWords, premiumWords, priceWords } from "./words";
+import { bitcoinQuestions, offerPaymentWords, paymentWords, premiumWords, priceWords } from "./words";
 
 /** Whose turn it is, for the block and the strip in the chat. */
 export const tradeState = (trade: Trade): TradeState => {
@@ -116,7 +116,7 @@ export const termLines = (
 export const termWords = (i18n: I18n, { price, sats, time, place, payments }: TradeTerms) =>
   [moneyWords(i18n, price), sats !== null && i18n.format.bitcoin(sats), time !== null && timeInLine(i18n, time), place]
     .filter(Boolean)
-    .join(", ") || paymentWords(i18n, payments, "or");
+    .join(", ") || offerPaymentWords(i18n, { type: "bitcoin", payments }, "or");
 
 /** "Agree to 10 000 Kč, Mon 4 Jan, 17:30" */
 export const agreeWords = (i18n: I18n, { price, time }: Pick<TradeTerms, "price" | "time">) => {

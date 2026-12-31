@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useColours } from "../theme";
@@ -39,15 +39,23 @@ export function TradeDock({
   const isMeasured = room > 0 && blockHeight > 0;
   const fits = room - blockHeight >= ROOM_FOR_MESSAGES;
   const showsStrip = isMeasured && (folded || !fits);
+  const [moves, setMoves] = useState(false);
+  // The trade is in its place when the chat opens, and moves only later.
+  useEffect(() => {
+    if (!isMeasured) return;
+    const timer = setTimeout(() => setMoves(true), DURATION);
+    return () => clearTimeout(timer);
+  }, [isMeasured]);
+  const duration = moves ? DURATION : 0;
   const shift = isStill ? 0 : -24;
 
   return (
     <View style={styles.fill} onLayout={onRoom}>
       {children((fits ? blockHeight : stripHeight) + GAP)}
-      <Layer shown={isMeasured && !showsStrip} shift={shift} onLayout={onBlock}>
+      <Layer shown={isMeasured && !showsStrip} shift={shift} duration={duration} onLayout={onBlock}>
         {block}
       </Layer>
-      <Layer shown={showsStrip} shift={shift} onLayout={onStrip} keepsFocus>
+      <Layer shown={showsStrip} shift={shift} duration={duration} onLayout={onStrip} keepsFocus>
         {strip}
       </Layer>
     </View>
@@ -57,12 +65,14 @@ export function TradeDock({
 function Layer({
   shown,
   shift,
+  duration,
   keepsFocus = false,
   onLayout,
   children,
 }: {
   readonly shown: boolean;
   readonly shift: number;
+  readonly duration: number;
   readonly keepsFocus?: boolean;
   readonly onLayout: (event: LayoutChangeEvent) => void;
   readonly children: ReactNode;
@@ -75,7 +85,7 @@ function Layer({
       pointerEvents={shown ? "box-none" : "none"}
       aria-hidden={!shown}
       importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
-      style={[styles.layer, Platform.OS === "web" && (shown ? webShown : webHidden)]}
+      style={[styles.layer, Platform.OS === "web" && webVisibility(shown, duration)]}
     >
       <Animated.View
         style={{
@@ -84,7 +94,7 @@ function Layer({
           opacity: shown ? 1 : 0,
           transform: [{ translateY: shown ? 0 : shift }],
           transitionProperty: ["opacity", "transform"],
-          transitionDuration: DURATION,
+          transitionDuration: duration,
         }}
       >
         {children}
@@ -97,12 +107,12 @@ function Layer({
 const keepFocus = { onMouseDown: (event: Event) => event.preventDefault() } as object;
 
 // Buttons that cannot be seen must not get the focus of the keyboard. The change waits for the end of the movement.
-const webShown = {
-  visibility: "visible",
-  transitionProperty: "visibility",
-  transitionDuration: `${DURATION}ms`,
-} as object;
-const webHidden = { ...webShown, visibility: "hidden" } as object;
+const webVisibility = (shown: boolean, duration: number) =>
+  ({
+    visibility: shown ? "visible" : "hidden",
+    transitionProperty: "visibility",
+    transitionDuration: `${duration}ms`,
+  }) as object;
 
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: "hidden" },

@@ -17,5 +17,8 @@
   },
   "devDependencies": {
     "oxlint": "^1.100.0"
+  },
+  "patchedDependencies": {
+    "@shopify/flash-list@2.3.3": "patches/@shopify%2Fflash-list@2.3.3.patch"
   }
 }

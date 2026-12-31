@@ -3,7 +3,8 @@ import { Platform, StyleSheet, TextInput, type TextInputInstance, View } from "r
 import { useI18n } from "@/i18n";
 import { IconButton } from "../IconButton";
 import { useTypeStyle } from "../Text";
-import { useColours } from "../theme";
+import { useColours, useTextScale } from "../theme";
+import { scalesItself } from "../theme/textScale";
 import { type } from "../theme/type";
 import { TARGET } from "../Touch";
 import { useInputColours } from "../useInputColours";
@@ -43,6 +44,9 @@ export function Composer({
   const inputColours = useInputColours();
   const typeStyle = useTypeStyle("large");
   const line = typeStyle.lineHeight ?? type.large.line;
+  const textScale = Math.min(useTextScale(), type.large.cap);
+  // An empty field of iOS can stay too low for large letters.
+  const lowest = Math.max(48, TARGET, line * (scalesItself ? textScale : 1) + PADDING * 2);
   const label = placeholder ?? t("chats.chat.composerPlaceholder");
   return (
     <View style={styles.composer}>
@@ -72,7 +76,7 @@ export function Composer({
         style={[
           styles.field,
           typeStyle,
-          { color: colours.ink, backgroundColor: colours.tile, maxHeight: line * MAX_LINES + PADDING * 2 },
+          { color: colours.ink, backgroundColor: colours.tile, minHeight: lowest, maxHeight: line * MAX_LINES + PADDING * 2 },
           webField,
         ]}
       />
@@ -89,7 +93,6 @@ const styles = StyleSheet.create({
   field: {
     flex: 1,
     minWidth: 0,
-    minHeight: Math.max(48, TARGET),
     borderRadius: 24,
     paddingTop: PADDING,
     paddingBottom: PADDING,

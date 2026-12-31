@@ -1,0 +1,30 @@
+diff --git a/dist/recyclerview/ViewHolderCollection.js b/dist/recyclerview/ViewHolderCollection.js
+index 8e3db51b445ff1826368354c355e2c46142b5f3c..d4bf309b84199afd0185a8f50f83a4fe9245299d 100644
+--- a/dist/recyclerview/ViewHolderCollection.js
++++ b/dist/recyclerview/ViewHolderCollection.js
+@@ -3,10 +3,16 @@
+  * It handles the rendering of a collection of list items, manages layout updates,
+  * and coordinates with the RecyclerView context for layout changes.
+  */
++import { Platform } from "react-native";
+ import React, { useEffect, useImperativeHandle, useLayoutEffect } from "react";
+ import { ViewHolder } from "./ViewHolder";
+ import { CompatView } from "./components/CompatView";
+ import { useRecyclerViewContext } from "./RecyclerViewContextProvider";
++// A screen reader in a browser reads the rows in the order of the page.
++const inPageOrder = (renderStack) => {
++    const rows = Array.from(renderStack.entries());
++    return Platform.OS === "web" ? rows.sort(([, a], [, b]) => a.index - b.index) : rows;
++};
+ /**
+  * ViewHolderCollection component that manages the rendering of multiple ViewHolder instances
+  * and handles layout updates for the entire collection
+@@ -74,7 +80,7 @@ export const ViewHolderCollection = (props) => {
+     // );
+     return (React.createElement(CompatView, { style: hasData && containerStyle }, containerLayout &&
+         hasData &&
+-        Array.from(renderStack.entries(), ([reactKey, { index }]) => {
++        inPageOrder(renderStack).map(([reactKey, { index }]) => {
+             const item = data[index];
+             // Suppress separators for items in the last row to prevent
+             // height mismatch. The last data item has no separator (no

@@ -30,11 +30,12 @@ type Props = {
 };
 
 /** A field for money. It groups the digits, but not while the middle of a number is edited, or the caret would jump. */
-export function AmountField({ value, onChange, next, onEnter, ...rest }: Props) {
+export function AmountField({ value, onChange, next, onEnter, placeholder = "", ...rest }: Props) {
   const [typed, setTyped] = useState(() => groupDigits(value));
   return (
     <Field
       {...rest}
+      placeholder={groupDigits(placeholder)}
       enterKeyHint={next ? "next" : "done"}
       submitBehavior={next || onEnter ? "submit" : "blurAndSubmit"}
       onSubmitEditing={() => (next ? next.current?.focus() : onEnter?.())}

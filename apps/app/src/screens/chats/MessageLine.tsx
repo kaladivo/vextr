@@ -36,7 +36,7 @@ type Props = {
 export const MessageLine = memo(function MessageLine({ message, showsDay, ...rest }: Props) {
   const i18n = useI18n();
   return (
-    <View style={styles.line}>
+    <View {...(message.content.type !== "event" && { dataSet: { message: "" } })} style={styles.line}>
       {showsDay && <SystemLine>{dayWords(i18n, message.at)}</SystemLine>}
       <Content message={message} {...rest} />
     </View>
