@@ -72,9 +72,9 @@ export async function openChat(host: Person, guest: Person, title?: string): Pro
 }
 
 /** The tables and keys of a person, opened a second time. */
-export async function insideOf({ cloud, secrets }: Person, config: Config) {
+export async function insideOf({ cloud, secrets }: Person, config: Config, local?: Parameters<Person["cloud"]["open"]>[0]) {
   const state = createState(config);
-  state.database.value = cloud.open();
+  state.database.value = cloud.open(local);
   state.root.value = hexToBytes(secrets.get("vextr.root") ?? "");
   await loadTables(state.tables, state.requiredDatabase());
   return state;

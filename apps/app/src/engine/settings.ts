@@ -71,6 +71,8 @@ export type LocalSettings = {
   readonly revealed: Readonly<Record<string, Hex>>;
   /** Switches that a newer version added are missing. */
   readonly notifications: { readonly isOn: boolean; readonly types: Partial<Notifications["types"]> };
+  /** Open questions about a new key of a friend, so that the next start in the background does not tell them again. */
+  readonly announced: readonly string[];
   readonly push: {
     /** The app that wakes this one. Null: the system does it from time to time. */
     readonly distributor: string | null;

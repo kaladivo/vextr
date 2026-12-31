@@ -283,6 +283,33 @@ test("offers of a new friend are told together with those of others, and an old 
   expect(ana.shown.slice(1)).toEqual([{ type: "new friend" }, { type: "offers", count: 2 }]);
 }, 60_000);
 
+test("a new key of a friend is told once, however often the system starts the app", async () => {
+  const local = new Map();
+  const [ana, dana, newDana] = [await newPhone(local), await newPhone(), await newPhone()];
+  await bringPhone(ana, "601400041", "601400042, Dana");
+  await bringPhone(dana, "601400042", "601400041, Ana");
+  await eventually(() => ana.people.usePeople().friends === 1, "Dana");
+  await Bun.sleep(500);
+  ana.setActive(false);
+  await bringPhone(newDana, "601400042", "601400041, Ana");
+  await Bun.sleep(1000);
+
+  const first = await coldStart(ana, local);
+  await first.wake();
+  expect(first.shown).toEqual([{ type: "friend check", name: "Dana" }]);
+  first.setActive(false);
+  const second = await coldStart(ana, local);
+  await second.wake();
+  expect(second.shown).toEqual([]);
+
+  const announced = async () => (await insideOf(ana, servers.config, local)).settings.local.get("announced");
+  expect(await announced()).toHaveLength(1);
+  second.people.answer(second.people.usePeople().questions[0]?.id ?? "", true);
+  await eventually(() => second.people.usePeople().questions.length === 0, "the end of the question");
+  await Bun.sleep(500);
+  expect(await announced()).toEqual([]);
+}, 60_000);
+
 test("a request that was taken back, or is about an offer that has ended, is not told", async () => {
   const [ana, ben] = [await newPhone(), await newPhone()];
   await meet(ana, ben);

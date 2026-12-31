@@ -116,9 +116,12 @@ export function createNotices({ settings }: State, device: Device) {
         lastCount = count;
       });
       const stopQuestions = effect(() => {
-        for (const question of questions.value) {
-          if (question.type === "new key") show(question.id, "friends", { type: "friend check", name: question.friend.name });
-        }
+        const open = questions.value.filter((question) => question.type === "new key");
+        untracked(() => {
+          const before = settings.local.get("announced") ?? [];
+          for (const { id, friend } of open) if (!before.includes(id)) show(id, "friends", { type: "friend check", name: friend.name });
+          settings.local.set("announced", open.map(({ id }) => id));
+        });
       });
       return () => {
         stopEnding();
