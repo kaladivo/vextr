@@ -179,7 +179,7 @@ test("a new directory costs no lookups at the others", async () => {
   const person = createPerson(servers.config);
   await lookAround(person);
   await confirmPhone(person, "601200001");
-  person.phone.typeContacts("601200002, Eva\n601200003, Jan");
+  await person.phone.typeContacts("601200002, Eva\n601200003, Jan");
   person.phone.startLookup();
   await eventually(() => person.phone.useLookup().state === "finished", "a lookup");
   await Bun.sleep(300);

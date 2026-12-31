@@ -253,13 +253,10 @@ export const en = {
       directoryNotice:
         "The verifier sees your number while checking it and does not store it, keeping only a coded limit counter. It can tell which numbers use Vextr, and checks your contacts without seeing who you ask about. The two directories never get your number.",
       countryLabel: "Country",
-      countryHelper: "Available for Czechia and Slovakia for now.",
-      countries: {
-        cz: "Czechia (+420)",
-        sk: "Slovakia (+421)",
-      },
+      countryHelper: "Pick your country, or start with +.",
+      countrySearch: "Name or code",
+      noCountry: "No country matches. Try its code, such as +49.",
       numberLabel: "Phone number",
-      numberPlaceholder: "777 123 456",
       submit: "Send code",
       confirmSend: {
         title: "Send code to {number}?",
@@ -269,9 +266,9 @@ export const en = {
       },
       errors: {
         invalidNumber:
-          "That does not look like a valid phone number. Check the digits and try again.",
+          "That is not a mobile number of this country. Check the digits and the country.",
         countryNotSupported:
-          "Phone verification works in Czechia and Slovakia for now. Add friends by QR code or Nostr instead.",
+          "We do not send codes to this country yet. Add friends by QR code or Nostr instead.",
       },
     },
     smsCode: {
@@ -295,8 +292,6 @@ export const en = {
           "Too many codes were requested for this number, maybe not by you. Wait a while, or add friends by QR code.",
         dailyLimit:
           "The daily text message limit has been reached. Try again tomorrow, or add friends by QR code.",
-        countryNotSupported:
-          "This country is not supported yet. Only Czechia and Slovakia work right now. Add friends by QR code or Nostr instead.",
         network:
           "Could not verify the code because of a connection problem. Check your internet and try again.",
       },

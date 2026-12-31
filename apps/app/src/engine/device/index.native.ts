@@ -18,7 +18,6 @@ import type { Access, Notice } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
 import { linkLanguage } from "./linkLanguage";
-import { callingCodeOf } from "./region";
 import { versionOf } from "./version";
 
 /** Not in backups and not on other devices of the same Apple account. Readable while the phone is locked, for background work. */
@@ -52,7 +51,7 @@ export const device: Device = {
   restart: () => void reloadAppAsync(),
   openLink: (url) => void Linking.openURL(url),
   openSettings: () => void Linking.openSettings(),
-  callingCode: callingCodeOf(getLocales()[0]?.regionCode),
+  region: getLocales()[0]?.regionCode ?? null,
   languages: getLocales().map(({ languageCode }) => languageCode ?? ""),
   linkLanguage,
   isActive: () => AppState.currentState === "active",

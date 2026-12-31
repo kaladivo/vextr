@@ -250,13 +250,10 @@ export const cs: Copy = {
       directoryNotice:
         "Ověřovač tvoje číslo vidí při kontrole, neukládá ho a drží si jen zakódované počítadlo limitů. Umí zjistit, která čísla používají Vextr, a ověří tvoje kontakty, aniž vidí, na koho se ptáš. Oba adresáře tvoje číslo nikdy nedostanou.",
       countryLabel: "Země",
-      countryHelper: "Zatím funguje pro Česko a Slovensko.",
-      countries: {
-        cz: "Česko (+420)",
-        sk: "Slovensko (+421)",
-      },
+      countryHelper: "Vyber zemi, nebo číslo začni znakem +.",
+      countrySearch: "Název nebo předvolba",
+      noCountry: "Žádná země neodpovídá. Zkus předvolbu, třeba +49.",
       numberLabel: "Telefonní číslo",
-      numberPlaceholder: "777 123 456",
       submit: "Poslat kód",
       confirmSend: {
         title: "Poslat kód na {number}?",
@@ -266,9 +263,9 @@ export const cs: Copy = {
       },
       errors: {
         invalidNumber:
-          "Tohle nevypadá jako platné telefonní číslo. Zkontroluj číslice a zkus to znovu.",
+          "Tohle není mobilní číslo téhle země. Zkontroluj číslice i zemi.",
         countryNotSupported:
-          "Ověření čísla zatím funguje jen pro Česko a Slovensko. Kamarády ale můžeš přidat přes QR kód nebo Nostr.",
+          "Do téhle země zatím kódy neposíláme. Kamarády můžeš přidat přes QR kód nebo Nostr.",
       },
     },
     smsCode: {
@@ -292,8 +289,6 @@ export const cs: Copy = {
           "Na tohle číslo se poslalo moc kódů, možná o ně žádá někdo jiný. Chvíli počkej, nebo přidej kamarády přes QR kód.",
         dailyLimit:
           "Denní limit SMS zpráv byl vyčerpán. Zkus to zítra, nebo přidej kamarády přes QR kód.",
-        countryNotSupported:
-          "Tuhle zemi zatím nepodporujeme. Funguje jen Česko a Slovensko. Kamarády můžeš přidat přes QR kód nebo Nostr.",
         network:
           "Kód se nepodařilo ověřit kvůli připojení. Zkontroluj internet a zkus to znovu.",
       },

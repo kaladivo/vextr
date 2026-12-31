@@ -32,7 +32,7 @@ Epoch, offer and generation ids are 16 random bytes.
 
 **Nostr identity `N`**: an imported nsec, or held by a signer (NIP-46 everywhere, NIP-07 in browsers). Used only to prove an npub to a verifier and to reveal it to one person. No app key derives from it. Recovery is the 12 words only.
 
-**Identifiers** are `tel:+<digits>` and `nostr:<hex>`. The second one is an input for hashes and only looks like a NIP-21 link.
+**Identifiers** are `tel:+<digits>` and `nostr:<hex>`. The second one is an input for hashes and only looks like a NIP-21 link. A phone number has exactly one spelling, the same in every app and in the verifier, or two people who saved it get different hashes. SERVICES.md says which one.
 
 **Follows** are read when the user opens their screen, not before: first the relay list of `N` (NIP-65), then the follow list and names from three profile relays and up to three write relays of `N`. Signer apps are met on two more relays. None of all these may be a relay from section 7 or one of my own, which would learn who reads which circle. The app skips those that are.
 

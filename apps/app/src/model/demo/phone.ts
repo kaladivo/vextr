@@ -1,7 +1,7 @@
 import { byName, sorted } from "../list";
+import { formatNumber, loadNumberPlans } from "../phoneNumbers";
 import { done, fail, succeed } from "../outcome";
 import type { Contacts, PhoneModel, SendProblem, Verification } from "../phone";
-import { COUNTRIES } from "../phone";
 import { matches } from "../search";
 import { MINUTE, newId, now } from "./data/make";
 import { offers, taxiOffers } from "./data/offers";
@@ -45,8 +45,6 @@ function send(number: string) {
     else setVerification({ step: "number", sending: false, problem, sendAgainAt: isLimited ? sendAgainAt : null });
   });
 }
-
-const spaced = (digits: string) => digits.replace(/(\d{3})(?=\d)/g, "$1 ");
 
 /** Finishes what `state.lookup` says. */
 export function goOnLooking() {
@@ -122,13 +120,17 @@ const looksLikeNumber = (text: string) => /^(\+|00)?\d{9,14}$/.test(text.replace
 
 export const phone: PhoneModel = {
   useVerification: () => useDemo(({ verification }) => verification),
-  checkNumber(country, typed) {
-    const { callingCode = "" } = COUNTRIES.find(({ id }) => id === country) ?? {};
-    const digits = typed.replace(/[\s()-]/g, "").replace(/^00/, "+");
-    if (/^\d{9}$/.test(digits)) return succeed(`${callingCode} ${spaced(digits)}`);
-    const known = COUNTRIES.find((item) => digits.startsWith(item.callingCode));
-    if (known && digits.length === 13) return succeed(`${known.callingCode} ${spaced(digits.slice(4))}`);
-    return fail(digits.startsWith("+") && !known ? "country not supported" : "invalid number");
+  useCountries() {
+    if (!getState().countries) {
+      void loadNumberPlans().then((plans) => plans && update({ countries: { own: "CZ", all: plans.countries, of: plans.countryOf } }));
+    }
+    return useDemo(({ countries }) => countries);
+  },
+  async checkNumber(country, typed) {
+    const plans = await loadNumberPlans();
+    if (!plans) return fail("offline");
+    const number = plans.readMobile(typed, country ?? "CZ");
+    return number ? succeed(formatNumber(number)) : fail("invalid number");
   },
   sendCode: send,
   sendCodeAgain() {
@@ -158,7 +160,7 @@ export const phone: PhoneModel = {
     later(800, () => addPeople(getState().addressBook));
   },
   chooseContacts: () => addPeople(getState().addressBook),
-  importContacts(vcf) {
+  async importContacts(vcf) {
     if (!/BEGIN:VCARD/i.test(vcf)) return fail("unreadable file");
     const cards = vcf.split(/BEGIN:VCARD/i).slice(1);
     const numbers = cards.flatMap((card) => {
@@ -170,7 +172,7 @@ export const phone: PhoneModel = {
     importNumbers(numbers);
     return done;
   },
-  typeContacts(lines) {
+  async typeContacts(lines) {
     const entries = lines
       .split("\n")
       .map((line) => line.split(",").map((part) => part.trim()))

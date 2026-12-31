@@ -109,7 +109,7 @@ test("every footer, next step and note is in the market scenario", () => {
 test("a new person becomes connected and sees offers", async () => {
   load("new");
   const { phone } = demo;
-  const number = phone.checkNumber("CZ", "777 000 200");
+  const number = await phone.checkNumber("CZ", "777 000 200");
   assert.ok(number.ok);
   phone.sendCode(number.value);
   await settle();

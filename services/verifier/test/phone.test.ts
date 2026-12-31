@@ -37,7 +37,7 @@ test("the document describes the verifier", async () => {
     api: "https://verify.test/v1",
     attests: true,
     identifiers: ["tel", "nostr"],
-    sms_countries: ["+420", "+421"],
+    sms_countries: [],
     lifetime: 31536000,
     max_verified_age: 63072000,
     max_batch: 100,
@@ -130,9 +130,29 @@ test.each([
   [`nostr:${"A".repeat(64)}`, "invalid_identifier"],
   ["mailto:a@example.com", "unsupported_identifier"],
   ["TEL:+420601000000", "unsupported_identifier"],
-  ["tel:+436601234567", "country_not_supported"],
+  // Each of these reaches the phone of another spelling.
+  ["tel:+5215512345678", "invalid_identifier"],
+  ["tel:+541123456789", "invalid_identifier"],
+  ["tel:+3903471234567", "invalid_identifier"],
+  // Premium, toll-free, a landline and a satellite phone.
+  ["tel:+420900123456", "invalid_identifier"],
+  ["tel:+18005550100", "invalid_identifier"],
+  ["tel:+420212345678", "invalid_identifier"],
+  ["tel:+881612345678", "country_not_supported"],
 ])("%s is refused with %s", async (identifier, code) => {
   expect(await codeOf((await client()).verifyPhone(identifier, newKey()))).toBe(code);
+});
+
+test("mobile numbers of all countries get a code, unless the settings name some", async () => {
+  const phones = ["tel:+420601000000", "tel:+43664123456", "tel:+12015550123"];
+  const answers = async (server: typeof node) => {
+    const directory = await server.directoryClient("192.0.2.200");
+    return outcomes(phones.map((phone) => directory.verifyPhone(phone, newKey())));
+  };
+  expect(await answers(node)).toEqual({ ok: 3 });
+  const austrian = createVerifier({ SMS_COUNTRIES: "+43" });
+  expect(await answers(austrian)).toEqual({ ok: 1, country_not_supported: 2 });
+  expect((await (await austrian.directoryClient("192.0.2.1")).info()).sms_countries).toEqual(["+43"]);
 });
 
 test("a challenge works once, also in parallel and after a restart", async () => {

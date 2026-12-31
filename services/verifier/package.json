@@ -16,6 +16,7 @@
     "@noble/ciphers": "2.5.0",
     "@noble/curves": "2.5.2",
     "@noble/hashes": "2.5.1",
+    "@vextr/phone-numbers": "workspace:*",
     "@vextr/server-kit": "workspace:*",
     "@vextr/service-client": "workspace:*"
   },

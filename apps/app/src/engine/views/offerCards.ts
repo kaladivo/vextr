@@ -15,7 +15,7 @@ import { sorted } from "@/model/list";
 import type { OfferCard } from "@/model/market";
 import type { Age, Connection, Language, OfferStatus, OfferSummary, Photo } from "@/model/shared";
 import type { Parts } from "../parts";
-import { formatNumber } from "../phoneNumbers";
+import { formatNumber } from "@/model/phoneNumbers";
 import { remember } from "../reactive";
 import { KNOWN_LANGUAGES } from "../settings";
 import { rowId, type StoredRoute } from "../storage/tables";

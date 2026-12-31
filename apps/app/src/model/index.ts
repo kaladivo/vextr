@@ -7,7 +7,7 @@ export const model: Model = process.env.EXPO_PUBLIC_DEMO
 
 export const { useStatus, useBadges, useCamera, useOpenedNotice } = model.app;
 export const { useSession } = model.session;
-export const { useVerification, useContacts, useReview, useLookup } = model.phone;
+export const { useVerification, useCountries, useContacts, useReview, useLookup } = model.phone;
 export const { useLogin, useFollows } = model.nostr;
 export const { useMyCode } = model.invites;
 export const { useMarket, useFilters, useMatches, useCrowd, useOffer, useHiddenCircles, useSetup } = model.market;

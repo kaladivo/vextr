@@ -78,8 +78,8 @@ test("the relays of a new directory are used only after I agreed to them", async
 test("too many codes for one number are said as such, with the time to wait", async () => {
   const person = await newPerson();
   const { phone } = person;
-  const send = (number: string) => {
-    const checked = phone.checkNumber("CZ", number);
+  const send = async (number: string) => {
+    const checked = await phone.checkNumber("CZ", number);
     if (!checked.ok) throw new Error(checked.reason);
     phone.sendCode(checked.value);
   };
@@ -89,7 +89,7 @@ test("too many codes for one number are said as such, with the time to wait", as
   };
   for (let i = 0; i < 4; i++) {
     phone.changeNumber();
-    send("601000051");
+    await send("601000051");
     await eventually(() => phone.useVerification().step === "code" || problem() !== null, "an answer");
   }
   expect(problem()).toBe("too many codes");
@@ -102,7 +102,7 @@ test("a directory that took too many new numbers today goes on tomorrow without 
   const late = await newPerson();
   const { phone } = late;
   await confirmPhone(late, "601000041");
-  expect(phone.typeContacts("601000032, Dana").ok).toBe(true);
+  expect((await phone.typeContacts("601000032, Dana")).ok).toBe(true);
   phone.startLookup();
   const lookup = await eventually(() => {
     const now = phone.useLookup();

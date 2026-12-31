@@ -22,6 +22,7 @@ const newcomer = (): DemoState => ({
   openedNotice: null,
   unsent: {},
   verification: { step: "number", sending: false, problem: null, sendAgainAt: null },
+  countries: null,
   contacts: "not asked",
   people: [],
   blocked: [],

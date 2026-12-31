@@ -1,17 +1,20 @@
-import { batch, computed } from "@preact/signals-core";
-import { isPersonalNumber, telIdentifier } from "@vextr/core";
+import { batch, computed, signal } from "@preact/signals-core";
 import { byName, sorted } from "@/model/list";
+import { formatNumber, loadNumberPlans, type NumberPlans } from "@/model/phoneNumbers";
 import { fail, succeed } from "@/model/outcome";
-import { COUNTRIES, type ContactRow, type Contacts, type PhoneModel } from "@/model/phone";
+import type { ContactRow, Contacts, Countries, PhoneModel } from "@/model/phone";
 import { matches } from "@/model/search";
+import { ownCountry } from "../phoneNumbers";
 import type { Parts } from "../parts";
-import { formatNumber } from "../phoneNumbers";
 import { useValue, view, viewOf } from "../reactive";
 
 export function createPhone({ state, device, directories, addressBook, friends }: Parts) {
   const { tables, settings, people, peopleById } = state;
   const verification = view(() => directories.verification.value);
   const lookup = view(() => directories.lookup.value);
+
+  const plans = signal<NumberPlans | null>(null);
+  const countries = view((): Countries | null => plans.value && { own: ownCountry(state, device, plans.value), all: plans.value.countries, of: plans.value.countryOf });
 
   /** Left out ones first, then by name. */
   const rows = computed((): readonly ContactRow[] =>
@@ -55,13 +58,15 @@ export function createPhone({ state, device, directories, addressBook, friends }
 
   const model: PhoneModel = {
     useVerification: () => useValue(verification),
-    checkNumber(country, typed) {
-      const callingCode = COUNTRIES.find(({ id }) => id === country)?.callingCode.slice(1);
-      const identifier = telIdentifier(typed, callingCode);
-      if (!identifier) return fail("invalid number");
-      const number = identifier.slice("tel:".length);
-      if (!COUNTRIES.some((known) => number.startsWith(known.callingCode))) return fail("country not supported");
-      return isPersonalNumber(identifier) ? succeed(formatNumber(number)) : fail("invalid number");
+    useCountries() {
+      if (!plans.peek()) void loadNumberPlans().then((loaded) => (plans.value = loaded));
+      return useValue(countries);
+    },
+    async checkNumber(country, typed) {
+      const loaded = await loadNumberPlans();
+      if (!loaded) return fail("offline");
+      const number = loaded.readMobile(typed, country ?? ownCountry(state, device, loaded));
+      return number ? succeed(formatNumber(number)) : fail("invalid number");
     },
     sendCode: (number) => void directories.sendCode(number),
     sendCodeAgain() {

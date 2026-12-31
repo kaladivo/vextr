@@ -5,7 +5,7 @@ import { noFilters } from "@/model/filters";
 import { sorted } from "@/model/list";
 import { done, fail, succeed } from "@/model/outcome";
 import type { Parts } from "../parts";
-import { formatNumber } from "../phoneNumbers";
+import { formatNumber } from "@/model/phoneNumbers";
 import { useValue, view } from "../reactive";
 import type { Session } from "../session";
 import { preferencesOf } from "../settings";

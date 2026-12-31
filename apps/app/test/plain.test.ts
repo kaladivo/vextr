@@ -1,8 +1,13 @@
 import { expect, mock, test } from "bun:test";
 import { signal } from "@preact/signals-core";
-import { formatNumber, readNumber } from "@/engine/phoneNumbers";
+import { countries, countryOf } from "@vextr/phone-numbers";
+import { telIdentifier } from "@/engine/phoneNumbers";
 import { readMarks, writeMarks } from "@/engine/marks";
 import { readCards } from "@/engine/vcf";
+import { countryNames } from "@/i18n/countryNames";
+import { countryNames as namesOnPhones } from "@/i18n/countryNames.native";
+import { formatNumber } from "@/model/phoneNumbers";
+import { findCountries, listCountries } from "@/screens/start-people/bring/countrySearch";
 
 mock.module("react", () => ({ useSyncExternalStore: (_: unknown, read: () => unknown) => read(), useEffect() {}, useLayoutEffect() {} }));
 const { createLoop, share, until } = await import("@/engine/reactive");
@@ -34,23 +39,32 @@ test("a file of contacts from old and new phones", () => {
   expect(readCards("name,number")).toBeNull();
 });
 
-test.each([
-  ["777 123 456", "tel:+420777123456"],
-  ["00420 777 123 456", "tel:+420777123456"],
-  ["420777123456", "tel:+420777123456"],
-  ["+44 (0)20 7946 0958", "tel:+442079460958"],
-  ["777123456,,12", "tel:+420777123456"],
-  ["112", null],
-  ["800 123 456", null],
-  ["1188", null],
-  ["", null],
-])("the number %p", (typed, identifier) => {
-  expect(readNumber(typed, "420") as string | null).toBe(identifier);
+test("numbers are easy to read, and keep their identifier", () => {
+  expect(formatNumber("+420777123456")).toBe("+420 777 123 456");
+  expect(formatNumber("+4915123456789")).toBe("+49 151 234 567 89");
+  expect(formatNumber("+12015550123")).toBe("+1 201 555 0123");
+  expect(telIdentifier("+1 201 555 0123")).toBe("tel:+12015550123");
+  for (const { callingCode } of countries) expect(formatNumber(`${callingCode}123456`)).toBe(`${callingCode} 123 456`);
 });
 
-test("numbers are easy to read", () => {
-  expect(formatNumber("+420777123456")).toBe("+420 777 123 456");
-  expect(formatNumber("+4915112345678")).toBe("+4915112345678");
+test("a country is found by its name, its code and its letters", () => {
+  const all = listCountries({ own: "SK", all: countries, of: countryOf }, countryNames("cs"));
+  const find = (search: string) => findCountries(all, search, countryOf).map(({ id }) => id);
+  expect(find("").slice(0, 2)).toEqual(["SK", "AF"]);
+  expect(find("nemec")).toEqual(["DE"]);
+  expect(find("+49")).toEqual(["DE"]);
+  expect(find("0049")).toEqual(["DE"]);
+  expect(find("420")).toEqual(["CZ"]);
+  expect(find("de")[0]).toBe("DE");
+  expect(find("1")[0]).toBe("US");
+  expect(find("xyz")).toEqual([]);
+});
+
+test("phones have a name for every country, too", () => {
+  for (const language of ["en", "cs", "sk"] as const) {
+    const nameOf = namesOnPhones(language);
+    expect(countries.filter(({ id }) => nameOf(id) === id)).toEqual([]);
+  }
 });
 
 test("marks keep a set of numbers", () => {

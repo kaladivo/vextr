@@ -6,7 +6,6 @@ import {
   MINUTE,
   parseAttestation,
   randomBelow,
-  telIdentifier,
   unixNow,
   type Hex,
   type Identifier,
@@ -25,10 +24,11 @@ import {
 } from "@vextr/service-client";
 import { secp } from "@vextr/native-crypto";
 import type { CodeProblem, Lookup, SendProblem, Verification } from "@/model/phone";
+import { formatNumber } from "@/model/phoneNumbers";
 import { endsSoon, isLast } from "./checks";
 import type { DirectoryConfig } from "./config";
 import type { DiscoveryLoop } from "./discovery";
-import { formatNumber } from "./phoneNumbers";
+import { telIdentifier } from "./phoneNumbers";
 import { createLoop, remember } from "./reactive";
 import type { State } from "./state";
 import { rowId, type RowOf } from "./storage/tables";
@@ -104,9 +104,9 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return { step: "code", number: formatNumber(verifying.number), checking, sending, problem, sendAgainAt: verifying.sendAgainAt };
   });
 
-  async function sendCode(typed: string) {
-    const identifier = telIdentifier(typed);
-    if (!identifier || step.peek().sending) return;
+  async function sendCode(number: string) {
+    if (step.peek().sending) return;
+    const identifier = telIdentifier(number);
     settings.local.set("verified", null);
     setStep({ sending: true, problem: null });
     try {
@@ -123,8 +123,8 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
 
   async function confirmCode(code: string) {
     const verifying = settings.local.get("verifying");
-    const identifier = verifying && telIdentifier(verifying.number);
-    if (!verifying || !identifier || step.peek().checking) return;
+    if (!verifying || step.peek().checking) return;
+    const identifier = telIdentifier(verifying.number);
     if (!verifying.session) return setStep({ problem: "expired" });
     setStep({ checking: true, problem: null });
     try {
@@ -414,6 +414,7 @@ export function isNetworkProblem(error: unknown): boolean {
 
 const PROBLEMS: Partial<Record<ErrorCode | "unknown", CodeProblem>> = {
   country_not_supported: "country not supported",
+  invalid_identifier: "invalid number",
   sms_unavailable: "sms unavailable",
   sms_daily_limit: "daily limit",
   rate_limited: "too many requests",

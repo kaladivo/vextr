@@ -10,7 +10,7 @@ import type { Network } from "../network";
 import type { Follow, Follows, NostrLogin } from "../nostr";
 import type { MyOfferCard, Publishing } from "../offers";
 import type { FriendQuestion, FriendSource } from "../people";
-import type { Contacts, Lookup, Verification } from "../phone";
+import type { Contacts, Countries, Lookup, Verification } from "../phone";
 import type { LoadedPhoto } from "../photos";
 import type { Session } from "../session";
 import type { Id, NamedPerson, Photo, Seconds } from "../shared";
@@ -53,6 +53,7 @@ export type DemoState = {
   readonly openedNotice: Notice | null;
 
   readonly verification: Verification;
+  readonly countries: Countries | null;
   readonly contacts: Exclude<Contacts["state"], "ready"> | "ready" | "limited";
   readonly people: readonly StoredPerson[];
   /** What the system gives once it is asked for the contacts. */

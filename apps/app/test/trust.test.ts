@@ -90,7 +90,7 @@ test("a friend by QR code can be left out of my offers", async () => {
 test("adding one person looks up nobody else", async () => {
   const [ana, cyril] = [await newPerson(), await newPerson()];
   await Promise.all([confirmPhone(ana, "601100031"), confirmPhone(cyril, "601100032")]);
-  expect(ana.phone.typeContacts("601100033, Šéf").ok).toBe(true);
+  expect((await ana.phone.typeContacts("601100033, Šéf")).ok).toBe(true);
   await meet(ana, cyril, { host: "Ana", guest: "C" });
   const chat = await openChat(ana, cyril);
   ana.reveal.ask(chat, ["phone"]);
@@ -232,7 +232,7 @@ test("after an incomplete restore only those who were kept stay friends", async 
   await meet(ana, eva, { host: "Ana", guest: "Eva" });
   await meet(ana, petr, { host: "Ana", guest: "Petr" });
   await confirmPhone(ana, "601100071");
-  ana.phone.typeContacts("601100072, Olga");
+  await ana.phone.typeContacts("601100072, Olga");
   const words = await ana.account.readPhrase();
   if (!words.ok) throw new Error("No words");
 
@@ -328,7 +328,7 @@ test("friends from my contacts know me by my main number", async () => {
   await confirmPhone(ana, "601100082");
   ana.account.setMainPhone(ana.account.useMe().phones.find(({ number }) => number.endsWith("082"))?.id ?? "");
   await bringPhone(ben, "601100083", "601100082, Ana");
-  ana.phone.typeContacts("601100083, Ben");
+  await ana.phone.typeContacts("601100083, Ben");
   ana.phone.startLookup();
   await eventually(isFriendOf(ben, "Ana"), "a friendship by the main number");
   const { friends } = await insideOf(ana, servers.config);
@@ -376,7 +376,7 @@ test("hellos that anybody can make take no place", async () => {
   const eva = await newPerson();
   await bringPhone(eva, "601300092", "601300091, Ana");
   await eventually(() => [...(local.get("_hello")?.values() ?? [])].some(({ inbox }) => inbox === "tel:+420601300091"), "the hello of a stranger");
-  ana.phone.typeContacts("601300092, Eva");
+  await ana.phone.typeContacts("601300092, Eva");
   ana.phone.startLookup();
   await eventually(() => ana.people.usePeople().friends === 2, "a friendship");
 }, 30_000);

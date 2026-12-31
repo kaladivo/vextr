@@ -47,6 +47,7 @@ const others: readonly Entry[] = [
   { name: "Schibsted Grotesk", licence: "OFL-1.1", text: read("apps/app/assets/fonts/OFL-SchibstedGrotesk.txt") },
   { name: "Unbounded", licence: "OFL-1.1", text: read("apps/app/assets/fonts/OFL-Unbounded.txt") },
   { name: "GeoNames", licence: "CC-BY-4.0", text: "Names and positions of places in Czechia and Slovakia, shortened.\nhttps://www.geonames.org\nhttps://creativecommons.org/licenses/by/4.0/" },
+  { name: "Unicode CLDR", licence: "Unicode-3.0", text: "Names of countries.\nhttps://cldr.unicode.org\nhttps://www.unicode.org/license.txt" },
 ];
 
 const byName = new Map([...[...folders].flatMap(readPackage), ...others].map((entry) => [entry.name, entry]));
