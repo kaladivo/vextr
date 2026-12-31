@@ -43,14 +43,22 @@ test("an account from before all servers moved asks for the number again and the
   publish(ana, "Kolo", { to: "friends" });
   await eventually(() => offersFor(eva)[0]?.photo, "the offer");
   await seesNumber(eva, ana, "Stan");
+  await eva.drafts.addPhotos("new", [PICTURE]);
+  const unwanted = await eventually(() => eva.drafts.useDraft("new")?.draft.photos.find(({ state }) => state === "ready")?.id, "another upload");
 
   const config = await servers.move();
+  const isKept = async () => (await fetch(`${config.photoServers[0]}/${unwanted}`, { method: "HEAD" })).ok;
+  expect(await isKept()).toBe(true);
+  // The old server is gone already, so the deletion waits.
+  eva.drafts.removePhoto("new", unwanted);
   ana.setActive(false);
   eva.setActive(false);
   const [newAna, newEva] = [await reopen(ana, config), await reopen(eva, config, { local })];
   const addresses = [...config.directories.map(({ baseUrl }) => baseUrl ?? ""), ...config.photoServers];
   expect(serversOf(newAna)).toEqual(addresses);
   await eventually(() => newAna.network.useNetwork().servers.directories.every(({ status }) => status === "connected"), "the directories");
+  for (const end = Date.now() + 8000; Date.now() < end && (await isKept()); ) await Bun.sleep(50);
+  expect(await isKept()).toBe(false);
 
   for (const person of [newAna, newEva]) {
     expect(person.account.useMe().phones).toMatchObject([{ verified: false }]);

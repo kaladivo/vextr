@@ -187,7 +187,7 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
 
   async function deletePicture({ id, hash, servers: holders, at }: RowOf<"_discarded">) {
     if (isInUse(hash)) return tables._discarded.remove(id);
-    const answers = await Promise.all(holders.map((server) => clientOf(server).delete(hash, signerOf(hash)).then(() => true, isGone)));
+    const answers = await Promise.all(holders.map((server) => clientOf(urlNow(server)).delete(hash, signerOf(hash)).then(() => true, isGone)));
     const left = at < unixNow() - DELETE_FOR ? [] : holders.filter((_, i) => !answers[i]);
     // Writing wakes the loop at once, so only after progress.
     if (left.length === holders.length) return;
