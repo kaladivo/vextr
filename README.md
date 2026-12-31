@@ -96,7 +96,7 @@ bun run android --port 4709     # or ios, in another terminal
 
 - The small relays are a test program. They return at most 500 events at once, and the one that carries only inboxes wants a login first. But they never slow anybody down or refuse an event, and they keep everything until it expires. `--strfry` runs a real relay program, which also takes everything here and wants no login.
 - The Evolu relay is the real one. It is always reachable from your network, also without `--lan`.
-- The verifier, the directories and the photo server are the real programs with their limits lifted, one process, and keys that anybody can work out. Never use them for anything else. The verifier refuses the fake code with `NODE_ENV=production`, and for any `DOMAIN` that is not local or an IP address.
+- The verifier, the directories and the photo server are the real programs with their limits lifted, one process, and keys that anybody can work out. Never use them for anything else. The verifier refuses the fake code with `NODE_ENV=production`, and for any `DOMAIN` that can be reached from the internet.
 - One bitcoin always costs 90,000 dollars.
 
 ## What is where

@@ -1,3 +1,4 @@
+import { BlockList } from "node:net";
 import {
   ConfigError,
   integer,
@@ -29,8 +30,16 @@ export interface VerifierConfig extends LookupConfig {
   npubsPerIpDay: number;
 }
 
-/** Nobody can have a certificate for the names, and the app takes only servers with one. */
-const LOCAL_DOMAIN = /^((.+\.)?(localhost|test)|\d+(\.\d+){3})$/;
+const LOCAL_NAME = /^(.+\.)?(localhost|test)$/;
+/** Addresses of this machine, of home networks and of VPNs. */
+const localNetworks = new BlockList();
+localNetworks.addSubnet("127.0.0.0", 8);
+localNetworks.addSubnet("10.0.0.0", 8);
+localNetworks.addSubnet("172.16.0.0", 12);
+localNetworks.addSubnet("192.168.0.0", 16);
+localNetworks.addSubnet("100.64.0.0", 10);
+
+const isLocal = (domain: string) => LOCAL_NAME.test(domain) || localNetworks.check(domain);
 
 export const loadConfig = (env: Environment): VerifierConfig => ({
   ...readLookupConfig(env),
@@ -71,8 +80,8 @@ function smsProvider(env: Environment): SmsConfig["provider"] {
     case "fake":
       if (env.NODE_ENV === "production")
         throw new ConfigError("OTP_PROVIDER=fake is not allowed with NODE_ENV=production");
-      if (!LOCAL_DOMAIN.test(env.DOMAIN ?? ""))
-        throw new ConfigError("OTP_PROVIDER=fake is only for a DOMAIN such as localhost or an IP address");
+      if (!isLocal(env.DOMAIN ?? ""))
+        throw new ConfigError("OTP_PROVIDER=fake is only for a DOMAIN such as localhost or a private IP address");
       return { type: "fake" };
     default:
       throw new ConfigError("OTP_PROVIDER must be prelude or fake");

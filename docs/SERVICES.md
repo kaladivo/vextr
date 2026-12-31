@@ -37,7 +37,7 @@ Verifier:
 
 | Variable | Default | |
 |---|---|---|
-| `OTP_PROVIDER` | none | `prelude`, `fake`, or empty to verify npubs only (refused when a token is set). `fake` accepts the code 000000 and refuses to start with `NODE_ENV=production`, or when `DOMAIN` is neither local (`localhost`, `*.localhost`, `*.test`) nor an IP address |
+| `OTP_PROVIDER` | none | `prelude`, `fake`, or empty to verify npubs only (refused when a token is set). `fake` accepts the code 000000 and refuses to start with `NODE_ENV=production`, or when `DOMAIN` is neither local (`localhost`, `*.localhost`, `*.test`) nor a private IP address |
 | `PRELUDE_API_TOKEN` | | Required with `prelude` |
 | `SMS_COUNTRIES` | all | Calling codes such as `+420,+421`, to send codes only there. Whether a message arrives in a country depends on the SMS provider, your account there and the network of the phone |
 | `SMS_PER_NUMBER_HOUR`, `SMS_PER_NUMBER_DAY` | `3`, `5` | Past them the answer is `too_many_codes`. Anyone can do this to any number, see below |
