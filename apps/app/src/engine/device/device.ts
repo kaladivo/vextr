@@ -1,6 +1,7 @@
 import type { Preferences } from "@/model/account";
 import type { Access, Notice, NoticeText } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
+import type { UnifiedPush } from "@vextr/unified-push";
 import type { Database } from "../storage/database";
 
 export type AddressBook = {
@@ -59,6 +60,9 @@ export type Device = {
     ask(): Promise<Access>;
     /** One with the same `id` replaces the one before. */
     show(id: string, text: NoticeText, notice: Notice): void;
+    /** Shown by the system at a time in seconds, also when the app is closed. Null takes it back. Browsers cannot do it. */
+    plan(id: string, planned: { readonly text: NoticeText; readonly notice: Notice; readonly at: number } | null): void;
+    /** Also what is planned. */
     clear(): void;
     onOpened(listener: (notice: Notice) => void): void;
     readonly canBeLate: boolean;
@@ -74,6 +78,10 @@ export type Device = {
     clear(): void;
   };
   addToCalendar(event: { readonly title: string; readonly place: string | null; readonly at: number }): Promise<"added" | "denied" | "unavailable">;
-  /** The system calls `run` from time to time while the app is in the background. */
+  /** Null where nothing can wake the app. */
+  readonly push: UnifiedPush | null;
+  /** A push does not start the app. Its letter is what the browser shows. */
+  readonly showsLetters: boolean;
+  /** The system calls `run` when something wakes the app, and from time to time while the app is in the background. */
   runInBackground(run: () => Promise<void>): void;
 };

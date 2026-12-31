@@ -34,7 +34,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
    - Good: `Trade complete!`
    - Bad: `Awesome!! You're live — happy trading!`
 
-8. **No outside names.** Leave out the name of any person or company except Prelude, which sends the verification SMS, and Linky, where people look for their contacts.
+8. **No outside names.** Leave out the name of any person or company except Prelude, which sends the verification SMS, and Linky, where people look for their contacts. The notification settings also name the push apps that can wake Vextr, Sunup and ntfy.
 
 ## Word list
 
@@ -83,4 +83,4 @@ The website and the app use the same word for the same thing. Write what people 
 - **Vextr** takes none. After a preposition say "v aplikaci Vextr".
 - **In Slovak** something "sa nedá" done, "nejde" is Czech. A purpose takes "na", not "pre": "na potvrdenie napíš".
 
-**Words we never use:** counterparty, trustless, anonymous (as a blanket guarantee), delete forever, vouch, KYC, onboarding, wallet, seed phrase, crypto, blockchain, user (say "person" or "someone"), or outside project and company names other than Prelude and Linky.
+**Words we never use:** counterparty, trustless, anonymous (as a blanket guarantee), delete forever, vouch, KYC, onboarding, wallet, seed phrase, crypto, blockchain, user (say "person" or "someone"), or outside project and company names other than those of rule 8.

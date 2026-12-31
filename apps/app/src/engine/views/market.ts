@@ -15,7 +15,7 @@ const LOADING_PAUSE = 15_000;
 const REFRESH = 10_000;
 
 export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: ChatsView) {
-  const { state, offers, chats, relays, intake, directories, reports, notices, prices } = parts;
+  const { device, state, offers, chats, relays, intake, directories, reports, notices, prices } = parts;
   const { tables, settings, people, peopleByIdentifier } = state;
   const { visible, theirs, mine } = cards;
 
@@ -36,6 +36,11 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
   const showNew = () => {
     shownAt.value = Date.now();
   };
+
+  // Loading can take minutes and goes on in the background, where only what comes from now on is new.
+  device.onActive((isActive) => {
+    if (!isActive && isLoading.peek() && !isHeld.peek()) showNew();
+  });
 
   // Crowds
 
@@ -222,12 +227,13 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
 
   return {
     model,
-    arrived,
-    /** The first load and a new circle go straight to the list. */
+    /** Null while they load, because until then nobody knows how many are new. */
+    arrived: computed(() => (isLoading.value ? null : arrived.value)),
+    /** The first load and a new circle go straight to the list, but what came while nobody looked still counts as new. */
     start() {
+      shownAt.value = Date.now();
       let hasStopped = false;
-      const isComplete = () =>
-        intake.isCaughtUp.value && intake.unreadCircles.value === 0 && offers.bodies.value.every(({ offer }) => offers.storedOf(offer) !== null);
+      const isComplete = () => intake.isCaughtUp.value && intake.unreadCircles.value === 0;
       const stored = () => tables._arrival.rows().size + tables._version.rows().size;
       async function untilLoaded(): Promise<void> {
         const before = stored();
@@ -239,7 +245,7 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
         await untilLoaded();
         if (hasStopped) return;
         batch(() => {
-          if (!isHeld.peek()) showNew();
+          if (device.isActive() && !isHeld.peek()) showNew();
           isLoading.value = false;
         });
       }
@@ -249,8 +255,8 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
           if (intake.unreadCircles.value > 0 && !isLoading.peek()) void load();
         }),
         effect(() => {
-          // An empty list has nothing that could jump.
-          if (!isLoading.value && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) showNew();
+          // An empty list has nothing that could jump. A moment later, so that the notifications see that something arrived.
+          if (!isLoading.value && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) queueMicrotask(showNew);
         }),
       ];
       return () => {

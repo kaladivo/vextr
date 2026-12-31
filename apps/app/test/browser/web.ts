@@ -17,14 +17,14 @@ const WEB_PORT = FIRST_PORT + 9;
 const browserType = [webkit, firefox].find((type) => type.name() === process.env.BROWSER) ?? chromium;
 
 /** Servers on fixed ports, and the app built for them. The build stays in `site` for the next run. */
-export async function startWeb({ site, ...options }: { readonly site?: string | undefined; readonly eventInterval?: number } = {}) {
+export async function startWeb({ site, channel, ...options }: { readonly site?: string | undefined; readonly channel?: string; readonly eventInterval?: number } = {}) {
   const folder = await mkdtemp(join(tmpdir(), "vextr-web-"));
   process.chdir(folder);
   const syncRelays = [await startSyncRelay(FIRST_PORT + 5), await startSyncRelay(FIRST_PORT + 6)];
   const servers = await startServers({ port: FIRST_PORT, syncRelays: syncRelays.map(({ url }) => url), ...options });
   const pages = site ?? join(folder, "site");
   if (!existsSync(pages)) await build(servers.config, pages);
-  const context = await browserType.launchPersistentContext(join(folder, "profile"), { locale: "cs-CZ" });
+  const context = await browserType.launchPersistentContext(join(folder, "profile"), { locale: "cs-CZ", ...(channel && { channel }) });
   const hosts: ReturnType<typeof startHost>[] = [];
 
   /** An origin of their own in the one browser. WebKit in Playwright shares OPFS between profiles, and other contexts have none. */

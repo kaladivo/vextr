@@ -3,6 +3,7 @@ import type { Device } from "@/engine/device/device";
 import { copyOf, createMemoryCloud, type MemoryCloud } from "./support/memory";
 import { chatOf, meet, openChat, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, type Person, PICTURE, recoveryKeyOf } from "./support/person";
+import { DISTRIBUTOR } from "./support/push";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -42,8 +43,13 @@ test("the recovery key alone ends the offers, the photos and the number of an ac
 
   // The phone is off, so it does none of the work.
   const synced = copyOf(host.cloud);
-  const visitor = await newVisitor(synced);
-  const [key, secrets] = [recoveryKeyOf(visitor), new Map(visitor.secrets)];
+  const phone = servers.pushServer.createPhone();
+  const visitor = await newVisitor(synced, { push: phone });
+  await visitor.account.setNotifications(true);
+  visitor.account.setWaking(DISTRIBUTOR);
+  publish(visitor, "Lampa", { to: "friends" });
+  await eventually(() => Object.keys(phone.addresses()).length === 2, "push addresses");
+  const [key, secrets, planned, addresses] = [recoveryKeyOf(visitor), new Map(visitor.secrets), new Map(visitor.planned), phone.addresses()];
   expect(await visitor.session.erase(recoveryKeyOf(host))).toMatchObject({ ok: true });
   await eventually(() => titles(guest).length === 0, "the end");
   expect(await isKept()).toBe(false);
@@ -52,6 +58,8 @@ test("the recovery key alone ends the offers, the photos and the number of an ac
   expect(visitor.session.useSession()).toEqual({ state: "ready" });
   expect(recoveryKeyOf(visitor)).toBe(key);
   expect(visitor.secrets).toEqual(secrets);
+  expect(visitor.planned).toEqual(planned);
+  expect(phone.addresses()).toEqual(addresses);
   expect(await visitor.session.erase(recoveryKeyOf(host))).toMatchObject({ ok: true });
 }, 60_000);
 

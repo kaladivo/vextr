@@ -20,6 +20,8 @@ export type Config = {
   readonly roles: RelayRoles;
   readonly syncRelays: readonly string[];
   readonly photoServers: readonly string[];
+  /** Wakes phones. Not pinned, because it gets only what it needs and sends nothing that the app trusts. */
+  readonly pushService: { readonly domain: string; readonly baseUrl?: string };
   /** New addresses by old ones. Offers, messages and settings keep the address that a photo server had then. */
   readonly movedPhotoServers: Readonly<Record<string, string>>;
   readonly priceSources: readonly string[];
@@ -74,6 +76,7 @@ const DEFAULTS: Config = {
   roles: DEFAULT_ROLES,
   syncRelays: ["wss://evolu.eu.freedomrelay.dev", "wss://evolu.linky.fit"],
   photoServers: ["https://media.vextr.app", "https://nostr.download"],
+  pushService: { domain: "push.vextr.app" },
   movedPhotoServers: { "https://media.vextr.roguedave.codes": "https://media.vextr.app" },
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
   profileRelays: ["wss://relay.primal.net", "wss://purplepag.es"],

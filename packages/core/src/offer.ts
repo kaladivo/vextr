@@ -11,8 +11,9 @@ import { expirationTag, listTag, readExpiration, readRelays, relayTags } from ".
 import { DAY, HOUR } from "./time";
 import { fitsWrap } from "./wrap";
 
-export const OFFER_LIFETIME = 14 * DAY;
-const RENEW_BEFORE = 7 * DAY;
+/** Renewed only while the author has the app open, so an offer ends 14 to 28 days after that. */
+export const OFFER_LIFETIME = 28 * DAY;
+const RENEW_BEFORE = 14 * DAY;
 
 export const OFFER_LIMITS = { title: 100, text: 5000, images: 5, areas: 3, distance: 500, place: 100, languages: 10 };
 

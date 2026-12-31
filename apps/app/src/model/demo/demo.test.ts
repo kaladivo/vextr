@@ -59,7 +59,7 @@ test("every hook answers in every scenario", () => {
         demo.chats.useChats(""), demo.chats.useChat(chats[0]?.id ?? "x"), demo.chats.useMessages(chats[0]?.id ?? "x"),
         reveal.useMyDetails(), demo.people.usePeople(), demo.people.useFriends(""), demo.people.useConnecting(""),
         demo.people.useFriend(people[1]?.id ?? "x"), demo.clubs.useClubs(), demo.clubs.useClub(clubs[0]?.id ?? "x"),
-        account.useMe(), account.useBackedUp(), account.useNotifications(), account.usePreferences(), account.useAbout(),
+        account.useMe(), account.useBackedUp(), account.useNotifications(), account.useWaking(), account.usePreferences(), account.useAbout(),
         network.useNetwork(), prices.useRate("CZK"), photos.usePhoto(null), places.usePlaces("brno"),
       ];
     });

@@ -25,6 +25,7 @@
         "@vextr/native-crypto": "workspace:*",
         "@vextr/phone-numbers": "workspace:*",
         "@vextr/service-client": "workspace:*",
+        "@vextr/unified-push": "workspace:*",
         "barcode-detector": "3.2.6",
         "blurhash": "2.0.5",
         "expo": "~58.1.5",
@@ -71,6 +72,7 @@
         "@types/react-dom": "^19.3.0",
         "@vextr/directory": "workspace:*",
         "@vextr/media": "workspace:*",
+        "@vextr/push": "workspace:*",
         "@vextr/server-kit": "workspace:*",
         "@vextr/verifier": "workspace:*",
         "playwright-core": "1.66.1",
@@ -147,6 +149,7 @@
       "name": "@vextr/service-client",
       "version": "0.0.0",
       "dependencies": {
+        "@noble/ciphers": "2.5.0",
         "@noble/curves": "2.5.2",
         "@noble/hashes": "2.5.1",
       },
@@ -156,6 +159,16 @@
         "@vextr/server-kit": "workspace:*",
         "@vextr/verifier": "workspace:*",
         "typescript": "~6.0.3",
+      },
+    },
+    "packages/unified-push": {
+      "name": "@vextr/unified-push",
+      "version": "0.0.0",
+      "devDependencies": {
+        "typescript": "~6.0.3",
+      },
+      "peerDependencies": {
+        "expo": "*",
       },
     },
     "services/directory": {
@@ -175,6 +188,21 @@
       "name": "@vextr/media",
       "version": "0.0.0",
       "dependencies": {
+        "@vextr/server-kit": "workspace:*",
+        "@vextr/service-client": "workspace:*",
+      },
+      "devDependencies": {
+        "@noble/hashes": "2.5.1",
+        "@types/bun": "^1.5.0",
+        "typescript": "~6.0.3",
+      },
+    },
+    "services/push": {
+      "name": "@vextr/push",
+      "version": "0.0.0",
+      "dependencies": {
+        "@noble/ciphers": "2.5.0",
+        "@noble/curves": "2.5.2",
         "@vextr/server-kit": "workspace:*",
         "@vextr/service-client": "workspace:*",
       },
@@ -643,9 +671,13 @@
 
     "@vextr/phone-numbers": ["@vextr/phone-numbers@workspace:packages/phone-numbers"],
 
+    "@vextr/push": ["@vextr/push@workspace:services/push"],
+
     "@vextr/server-kit": ["@vextr/server-kit@workspace:packages/server-kit"],
 
     "@vextr/service-client": ["@vextr/service-client@workspace:packages/service-client"],
+
+    "@vextr/unified-push": ["@vextr/unified-push@workspace:packages/unified-push"],
 
     "@vextr/verifier": ["@vextr/verifier@workspace:services/verifier"],
 

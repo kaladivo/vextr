@@ -136,7 +136,7 @@ export const en = {
     description: "How your network grows in Vextr, what each server holds and can see, how identity reveal works, and which open standards power it.",
     back: "Back to the front page",
     relay: "Relay",
-    limitsLink: "One operator runs three of the servers today. See today’s limits.",
+    limitsLink: "One operator runs the verifier, both directories, and our push server today. See today’s limits.",
     ways: {
       title: "How your network grows",
       text: "No server gets a readable list of who knows whom. Pick one way or mix all three.",
@@ -168,6 +168,7 @@ export const en = {
     places: {
       title: "Where your data goes",
       text: "Every part has one narrow job. The server that loads the web app also sees your internet address.",
+      pushOnly: "Only if your browser or another app may wake Vextr",
       optional: "Only if you confirm a phone number or npub",
       phoneOnly: "Only if you confirm a phone number",
       holds: "Holds",
@@ -203,6 +204,18 @@ export const en = {
         sees: "Your internet address, and when the app asks for the rate.",
         cannot: "Your account, offers, or chats.",
       },
+      push: {
+        title: "Our push server",
+        holds: "The keys your device waits on, scrambled, and the encrypted address that wakes it. For up to 15 days after the app last renewed them.",
+        sees: "Your internet address, which keys belong to your device, when something arrives, and which keys chat with each other when both sides use push.",
+        cannot: "Any name, phone number, message, or offer.",
+      },
+      waker: {
+        title: "The server of your browser or push app",
+        holds: "The address that wakes your device. How long it stays is up to whoever runs the server.",
+        sees: "Your internet address, that you use Vextr, and when something arrives.",
+        cannot: "What arrived, who it is from, or any name or phone number.",
+      },
       verifier: {
         title: "The verifier",
         holds: "No numbers or npubs on disk, only scrambled counters that stop misuse.",
@@ -233,7 +246,7 @@ export const en = {
     },
     limits: {
       title: "Today’s limits",
-      operator: "One operator runs the verifier and both directories today, so together they could read offers shared through phone contacts and see which numbers an author saved.",
+      operator: "One operator runs the verifier, both directories, and our push server today. That operator could read offers shared through phone contacts and see which numbers an author saved. If you use push, they could also connect the keys of your device with your number.",
       early: "Vextr is early software. Nobody has audited the code or the protocol yet.",
     },
     standards: {
@@ -267,17 +280,17 @@ export const en = {
     refs: { protocol: "Protocol", code: "Source code", standards: "Standards" },
     post: {
       title: "Your offer goes into a locked box",
-      text: "When you post, your device encrypts the offer with a new key made only for it. That is the locked box. Relays, servers that store messages and pass them on, keep the box without its key. An offer lasts 14 days, and the app renews it while you use Vextr.",
+      text: "When you post, your device encrypts the offer with a new key made only for it. That is the locked box. Relays, servers that store messages and pass them on, keep the box without its key. An offer stays for 2 to 4 weeks after you last opened Vextr, and opening the app renews it by itself.",
       picture: "The offer goes from your phone into a box with a yellow lock. The box lies next to a relay, and the yellow key stays with you.",
       topic: "NIP-99 event in a NIP-59 gift wrap",
-      exact: "The offer is a NIP-99 event, `kind 30402`. Bitcoin offers use the same kind with the NIP-69 tags `k`, `f`, `fa`, `pm`, `premium` and `layer`. It is sealed with `O`, the key of this one offer, and gift wrapped to `B`, the key pair of its body. The secret key of `B` is what goes into the note. `sk(label)` derives a key from your recovery key with HKDF-SHA256.\nAn edit or a renewal is a new revision, usually published to the same `B`, so the notes still fit. When somebody loses access, the offer moves to a new `B` and gets new notes.\nThe app renews an offer once it has less than 7 days left. When it renews several at once, each gets its own random time within the last day, so that equal times do not give away one author.",
+      exact: "The offer is a NIP-99 event, `kind 30402`. Bitcoin offers use the same kind with the NIP-69 tags `k`, `f`, `fa`, `pm`, `premium` and `layer`. It is sealed with `O`, the key of this one offer, and gift wrapped to `B`, the key pair of its body. The secret key of `B` is what goes into the note. `sk(label)` derives a key from your recovery key with HKDF-SHA256.\nAn edit or a renewal is a new revision, usually published to the same `B`, so the notes still fit. When somebody loses access, the offer moves to a new `B` and gets new notes.\nAn offer lasts 28 days, and the app renews it once less than 14 days are left, only while Vextr is open. When it renews several at once, each gets its own random time within the last day, so that equal times do not give away one author.",
     },
     hide: {
       title: "The offer’s key goes into a locked note for Eva’s circle",
       text: "Eva’s circle is everyone who looks up her number in Vextr. They all get the same key to it. Your app already has that key, as step 4 shows. Now it puts the offer’s key into a small note and locks the note with the key to Eva’s circle. The note waits on the relays and is valid for 35 days. The circles of your other contacts get notes, too, unless you leave somebody out. Eva does not need Vextr for this.",
       picture: "You put the yellow key into a note and lock it with the two-coloured key that your app already has. Eva stands by, grey and without a key. The locked note now lies on the counter next to the box.",
       topic: "Pointer, kind 1597, one per circle",
-      exact: "The note is a pointer, `kind 1597`. It holds the secret key of `B`, the relays where the body is, the type of the target, and a MAC that only somebody with the key of the circle can make. It is sealed with `O` and gift wrapped to the public key of the circle. Everyone in the circle has the secret key.\nFor friends of friends, one pointer goes to the contact circle of every saved number that is not excluded, and one to the circle `C` of every mutual friend. For friends only, one goes to the private mailbox `M` of each friend.\nWhile the app runs and the offer is active, each pointer is sent again after 30 days.\nThe dates on the outside are random within a day, so equal times do not show later which pointers belong to one offer. A relay that watches live still sees that they came over one connection.",
+      exact: "The note is a pointer, `kind 1597`. It holds the secret key of `B`, the relays where the body is, the type of the target, and a MAC that only somebody with the key of the circle can make. It is sealed with `O` and gift wrapped to the public key of the circle. Everyone in the circle has the secret key.\nFor friends of friends, one pointer goes to the contact circle of every saved number that is not excluded, and one to the circle `C` of every mutual friend. For friends only, one goes to the private mailbox `M` of each friend.\nWhile Vextr is open and the offer is active, each pointer is sent again after 21 days.\nThe dates on the outside are random within a day, so equal times do not show later which pointers belong to one offer. A relay that watches live still sees that they came over one connection.",
     },
     confirm: {
       title: "Tom joins and confirms his number",
@@ -337,7 +350,7 @@ export const en = {
         earlier: "Once Tom has the key, he can open these, too.",
       },
       topic: "Circle message, kind 1596",
-      exact: "Once both have sent `hello`, friends exchange a `circle` message, `kind 1596`, gift wrapped between their discovery keys `D`. Friends who found each other by phone number do this, too. The message holds a 32-byte seed, the public key of the mailbox `M`, the epoch with its time, relays, and a proof that convinces only the receiver. The key of the circle `C` follows from the seed and `M`.\nWith Eva’s `C`, Tom opens pointers that you, also a friend of Eva, posted there before. Friends-only offers go to the mailbox `M` of each friend, so those reach Tom only once he is your friend himself.\nRemoving a friend starts a new epoch with a new `C` and `M`, and active offers that reached them move to a new `B`.",
+      exact: "Once both have sent `hello`, friends exchange a `circle` message, `kind 1596`, gift wrapped between their discovery keys `D`. Friends who found each other by phone number do this, too. Whoever opens an invite sends theirs right behind the first `hello`. The message holds a 32-byte seed, the public key of the mailbox `M`, the epoch with its time, relays, and a proof that convinces only the receiver. The key of the circle `C` follows from the seed and `M`.\nWith Eva’s `C`, Tom opens pointers that you, also a friend of Eva, posted there before. Friends-only offers go to the mailbox `M` of each friend, so those reach Tom only once he is your friend himself.\nRemoving a friend starts a new epoch with a new `C` and `M`, and active offers that reached them move to a new `B`.",
     },
     limits: {
       title: "The weak points",
@@ -356,7 +369,7 @@ export const en = {
       },
       relays: {
         title: "Relays see the traffic",
-        text: "They get offers and chats encrypted, but they see IP addresses, times, sizes, and which circles and chats a connection uses. Whoever runs a relay and looks up a number can tell by its circle which connections belong to its owner and to people who saved it. On the relays for offers, anybody can watch messages arrive. A VPN or Tor hides only the IP address.",
+        text: "They get offers and chats encrypted, but they see IP addresses, times, sizes, and which circles and chats a connection uses. Whoever runs a relay and looks up a number can tell by its circle which connections belong to its owner or to people who saved it. On the relays for offers, anybody can watch messages arrive. A VPN or Tor hides only the IP address.",
       },
       vouch: {
         title: "Nobody vouches for anybody",
@@ -433,7 +446,7 @@ export const en = {
     relays: {
       title: "Nostr relays",
       text: "Carry encrypted offers, reports of offers, chats, and messages between friends, plus public hashes of confirmed numbers and npubs. They cannot read offers, reports, or chats, but they see IP addresses, times and sizes of messages, and which keys a connection asks for or sends to. From that they can tell when a connection reports an offer.",
-      time: "An offer runs out after 14 days unless its author’s app renews it. Vextr asks relays to drop their encrypted copies of offers and reports after 35 days, chats after 90 days, and the public hashes after 1 year at most. Messages between friends have no end date. Relays are independent, and nobody can force them to delete anything.",
+      time: "An offer runs out 2 to 4 weeks after its author last opened Vextr. Vextr asks relays to drop their encrypted copies of offers and reports after 35 days, chats after 90 days, and the public hashes after 1 year at most. Messages between friends have no end date. Relays are independent, and nobody can force them to delete anything.",
     },
     sync: {
       title: "Sync servers",
@@ -443,6 +456,11 @@ export const en = {
       title: "Photo servers",
       text: "Location data is removed from photos, and they are encrypted on your device before upload. By default each one goes to our server, media.vextr.app, and to nostr.download, which somebody else runs by their own rules. Both see the size of the file, the times of upload and download, and IP addresses.",
       time: "Our server deletes a file 90 days after its last upload, or sooner when the disk is full. While an offer runs, the app uploads its photos again when needed. Vextr asks the servers to delete a photo when you remove it, end the offer, or delete your account.",
+    },
+    push: {
+      title: "Push servers",
+      text: "Used only if you let another app wake Vextr, or let your browser tell you about news while Vextr is closed. When something arrives, our push server, push.vextr.app, sends an encrypted signal through the server of that app or browser, for example from Google, Mozilla, Apple, or ntfy. That server sees your IP address, that you use Vextr, and when something arrives. Ours sees your IP address, which keys belong to your device, and which of them chat with each other when both sides use push. Neither sees names, numbers, or messages.",
+      time: "Our server keeps the list of keys, with the address that the signal goes to, for up to 15 days after the app last renewed it. When you turn this off or delete your account on that device, the app asks for it to be deleted right away. IP addresses are stored only as hashes, for a day. The other servers follow their own rules. The same operator runs the verifier today, and could connect the keys with your number.",
     },
     others: {
       title: "Other services",

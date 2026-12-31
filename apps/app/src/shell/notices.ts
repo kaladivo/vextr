@@ -6,7 +6,7 @@ import { removeSheets } from "@/ui/sheet";
 
 const describe = (notice: Notice, language: Preferences["language"]): NoticeText => {
   const { t } = i18nFor(language);
-  const text = (name: "newRequest" | "newMessage" | "tradeUpdate" | "reveal"): NoticeText => ({
+  const text = (name: "newRequest" | "newMessage" | "tradeUpdate" | "tradeAgreed" | "reveal" | "revealed"): NoticeText => ({
     title: t(`account.notifications.push.${name}Title`),
     body: t(`account.notifications.push.${name}Body`),
   });
@@ -17,18 +17,33 @@ const describe = (notice: Notice, language: Preferences["language"]): NoticeText
       return text("newMessage");
     case "trade":
       return text("tradeUpdate");
+    case "agreed":
+      return text("tradeAgreed");
     case "reveal":
-      return text("reveal");
+    case "revealed":
+      return text(notice.type);
     case "offers":
       return {
         title: t("account.notifications.push.newOffersTitle"),
         body: t("account.notifications.push.newOffersBody", { count: notice.count }),
+      };
+    case "ending":
+      return {
+        title: t("account.notifications.push.endingTitle", { count: notice.count }),
+        body: t("account.notifications.push.endingBody", { count: notice.count }),
+      };
+    case "new friend":
+      return {
+        title: t("account.notifications.push.newFriendTitle"),
+        body: t("account.notifications.push.newFriendBody"),
       };
     case "friend check":
       return {
         title: t("account.notifications.push.friendChangeTitle"),
         body: t("account.notifications.push.friendChangeBody", { name: notice.name }),
       };
+    case "something new":
+      return { title: t("account.notifications.push.somethingNew"), body: "" };
   }
 };
 
@@ -39,8 +54,13 @@ const pageOf = (notice: Notice): Href => {
   switch (notice.type) {
     case "offers":
       return "/market";
+    case "ending":
+      return "/my-offers";
+    case "new friend":
     case "friend check":
       return "/people";
+    case "something new":
+      return "/chats";
     default:
       return { pathname: "/chat/[id]", params: { id: notice.chatId } };
   }

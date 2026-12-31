@@ -203,7 +203,7 @@ export const sk: Copy = {
       },
       nothingFound: {
         title: "Zatiaľ sme nič nenašli",
-        body: "Na synchronizačných serveroch zatiaľ pre tento obnovovací kľúč nič nie je. Ak Vextr používaš inde, skús ešte počkať. Keď začneš načisto, staré ponuky, chaty, kluby, blokovaní ľudia ani vynechané kontakty sa nevrátia. Staré ponuky môžu ostať viditeľné ešte až 14 dní, ale nikto na ne neodpovie.",
+        body: "Na synchronizačných serveroch zatiaľ pre tento obnovovací kľúč nič nie je. Ak Vextr používaš inde, skús ešte počkať. Keď začneš načisto, staré ponuky, chaty, kluby, blokovaní ľudia ani vynechané kontakty sa nevrátia. Staré ponuky môžu ostať viditeľné ešte až 4 týždne, ale nikto na ne neodpovie.",
         keepWaiting: "Počkať dlhšie",
         startFresh: "Začať načisto",
       },
@@ -1141,8 +1141,8 @@ export const sk: Copy = {
       editHint: "Ťuknutím na ľubovoľný riadok ho upravíš.",
       editHintMouse: "Kliknutím na ľubovoľný riadok ho upravíš.",
       autoRenewNote:
-        "Kým Vextr používaš, predlžuje sa automaticky. Bez aktivity vyprší {date}.",
-      renew: "Predĺžiť o 14 dní",
+        "Ostane viditeľná 2 až 4 týždne od chvíle, keď Vextr naposledy otvoríš. Otvorením sa sama predĺži. Bez aktivity vyprší {date}.",
+      renew: "Predĺžiť o 4 týždne",
       renewed: "Predĺžené. Bez aktivity vyprší {date}.",
       gone: "Táto ponuka tu nie je.",
       audienceHeading: "Komu ide",
@@ -1162,7 +1162,7 @@ export const sk: Copy = {
       },
       endConfirm: {
         title: "Ukončiť túto ponuku?",
-        body: "Ukončená ponuka sa už nedá znova otvoriť. Ak chceš len pauzu, radšej ju pozastav. Kópie už odoslané na servery vypršia do 14 dní.",
+        body: "Ukončená ponuka sa už nedá znova otvoriť. Ak chceš len pauzu, radšej ju pozastav. Kópie už odoslané na servery vypršia do 4 týždňov.",
         pauseInstead: "Radšej pozastaviť",
         end: "Ukončiť ponuku",
       },
@@ -1755,30 +1755,69 @@ export const sk: Copy = {
       masterToggle: "Povoliť upozornenia",
       deniedBanner: "Upozornenia sú vypnuté v nastaveniach zariadenia.",
       browserBlocked:
-        "Prehliadač blokuje upozornenia pre Vextr. Povoľ ich v nastaveniach pre tento web.",
+        "Upozornenia sú v nastaveniach prehliadača vypnuté. Povoľ ich tam pre Vextr a potom sa vráť.",
       types: {
+        friends: "Kamaráti",
+        friendsHelper: "Noví kamaráti a kamaráti s novým telefónom",
         requests: "Žiadosti",
         requestsHelper: "Keď niekto odpovie na tvoju ponuku",
         messages: "Správy",
-        messagesHelper: "Nové správy v chate a návrhy obchodu",
+        trades: "Obchody",
+        tradesHelper: "Nové a upravené návrhy obchodu",
+        reveals: "Odhalenia",
+        revealsHelper: "Žiadosti o výmenu údajov a odhalené profily",
         offers: "Nové ponuky",
         offersHelper: "Keď v tvojom okruhu pribudnú nové ponuky",
-        friends: "Kamaráti",
-        friendsHelper: "Noví kamaráti a kamaráti s novým telefónom",
+        ending: "Skôr než zmiznú moje ponuky",
+        endingHelper: "Pripomienka deň predtým, než ponuka vyprší",
       },
       lateNote:
         "Zariadenie samo rozhoduje, kedy skontroluje novinky na pozadí. Keď je Vextr zavretý, upozornenia môžu prísť aj o hodiny neskôr.",
       browserNote:
-        "Upozornenia chodia len vtedy, keď je Vextr otvorený v niektorej karte.",
+        "V prehliadači upozornenia chodia len vtedy, keď je Vextr otvorený na niektorej karte.",
+      closed: {
+        heading: "Keď je Vextr zatvorený",
+        selfTitle: "Vextr kontroluje sám",
+        selfHelper:
+          "Najviac každých 15 minút, pri občasnom používaní menej často.",
+        distributorTitle: "Budiť cez {name}",
+        distributorHelper:
+          "Server tejto aplikácie vidí tvoju IP adresu a kedy niečo príde. Náš push server zistí, ktoré kľúče patria k tomuto telefónu, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Ani jeden nevidí mená, čísla ani správy.",
+        noneInstalled:
+          "Na rýchlejšie upozornenia pri zatvorenej aplikácii si nainštaluj push aplikáciu, napríklad Sunup alebo ntfy.",
+        sunupLink: "Sunup, bez nastavovania",
+        ntfyLink: "ntfy, funguje aj s vlastným serverom na porte 443",
+        lastWokenToday: "Naposledy zobudené dnes o {time}",
+        lastWokenYesterday: "Naposledy zobudené včera o {time}",
+        lastWokenDate: "Naposledy zobudené {date} o {time}",
+        neverWoken: "Zatiaľ nezobudené",
+        tryButton: "Vyskúšať",
+        trying: "Posielame skúšobné zobudenie...",
+        tryOk: "Funguje to. Vextr sa zobudil.",
+        tryFailed:
+          "Zobudenie neprišlo. Skontroluj {name} a nastavenia batérie pre Vextr, potom to skús znova.",
+      },
+      browser: {
+        title: "Aj keď je Vextr zatvorený",
+        helper:
+          "Pri žiadostiach a chatoch uvidíš len „V aplikácii Vextr je niečo nové“. Push server tvojho prehliadača vidí tvoju IP adresu a kedy niečo príde. Náš push server zistí, ktoré kľúče tvojich chatov patria k sebe, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Ani jeden nevidí mená, čísla ani správy.",
+        failed:
+          "Nepodarilo sa to zapnúť. Skontroluj pripojenie a či tvoj prehliadač povoľuje push, potom to skús znova.",
+      },
       push: {
+        somethingNew: "V aplikácii Vextr je niečo nové",
         newRequestTitle: "Nová žiadosť",
         newRequestBody: "Niekto odpovedal na tvoju ponuku.",
         newMessageTitle: "Nová správa",
         newMessageBody: "Máš novú správu v aplikácii Vextr.",
-        tradeUpdateTitle: "Zmena v obchode",
-        tradeUpdateBody: "Pozri sa do chatu, čo je nové.",
+        tradeUpdateTitle: "Návrh obchodu",
+        tradeUpdateBody: "V chate máš návrh obchodu.",
+        tradeAgreedTitle: "Dohodnuté",
+        tradeAgreedBody: "Druhá strana súhlasí s tvojím návrhom.",
         revealTitle: "Žiadosť o odhalenie",
         revealBody: "Niekto si chce vymeniť údaje.",
+        revealedTitle: "Identita odhalená",
+        revealedBody: "Druhá strana ti poslala svoje údaje.",
         newOffersTitle: "Nové ponuky",
         newOffersBody: {
           one: "{count} nová ponuka v tvojom okruhu.",
@@ -1786,6 +1825,16 @@ export const sk: Copy = {
           many: "{count} novej ponuky v tvojom okruhu.",
           other: "{count} nových ponúk v tvojom okruhu.",
         },
+        endingTitle: {
+          one: "Tvoja ponuka zajtra zmizne",
+          other: "Tvoje ponuky zajtra zmiznú",
+        },
+        endingBody: {
+          one: "Otvor Vextr a ostane tu ďalšie 4 týždne.",
+          other: "Otvor Vextr a ostanú tu ďalšie 4 týždne.",
+        },
+        newFriendTitle: "Nový kamarát",
+        newFriendBody: "Máš v aplikácii Vextr nového kamaráta.",
         friendChangeTitle: "Nový telefón?",
         friendChangeBody: "Over, či má kontakt {name} nový telefón.",
       },
@@ -1959,6 +2008,10 @@ export const sk: Copy = {
           title: "Servery na fotky",
           body: "Z fotiek pred nahraním odstránime polohu a zašifrujeme ich. Servery na fotky ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu. Keď fotku odoberieš alebo ponuka skončí, Vextr ich požiada o zmazanie.",
         },
+        push: {
+          title: "Push servery",
+          body: "Len keď necháš Vextr budiť inou aplikáciou, alebo keď ti prehliadač smie dať vedieť, aj keď je Vextr zatvorený. Server tej aplikácie alebo prehliadača vidí tvoju IP adresu a kedy niečo príde. Náš push server si necháva zoznam tvojich kľúčov až 15 dní, a ak push používajú obe strany, spozná, ktoré kľúče si spolu píšu. Mená, čísla ani správy nevidí ani jeden. Overovací server však dnes prevádzkuje ten istý človek a mohol by si kľúče spojiť s tvojím číslom.",
+        },
         sync: {
           title: "Synchronizačné servery",
           body: "Tvoje kontakty, chaty, ponuky a nastavenia sa pred synchronizáciou zašifrujú tvojím obnovovacím kľúčom. Synchronizačné servery obsah nikdy nevidia, len tvoju IP adresu, kedy sa dáta synchronizujú a ich približnú veľkosť.",
@@ -1994,7 +2047,7 @@ export const sk: Copy = {
       confirmWord: "ZMAZAŤ",
       confirmButton: "Zmazať účet",
       offersNotEnded:
-        "Žiadny server neprijal správu, že tvoje ponuky končia. Ak účet aj tak zmažeš, môžu ostať viditeľné ešte až 14 dní.",
+        "Žiadny server neprijal správu, že tvoje ponuky končia. Ak účet aj tak zmažeš, môžu ostať viditeľné ešte až 4 týždne.",
       numberNotWithdrawn:
         "Niektoré servery neodpovedali, takže ľudia s tvojím číslom možno stále uvidia, že používaš Vextr. Skús to o chvíľu znova. Ak účet aj tak zmažeš, zmizne to, keď potvrdenie čísla samo vyprší.",
       deleteAnyway: "Aj tak zmazať",
@@ -2007,7 +2060,7 @@ export const sk: Copy = {
       limits:
         "Relaye, synchronizačné servery ani iné zariadenia sa nedajú donútiť zmazať kópie, ktoré už majú. Čo na serveroch ostane z tvojich ponúk, chatov a fotiek, je zašifrované. V telefóne zmaž aj samotnú aplikáciu Vextr.",
       lostKey:
-        "Chýba ti obnovovací kľúč? Účet za teba nikto zmazať nevie a tvoje ponuky skončia samy do 14 dní od chvíle, keď Vextr naposledy otvoríš. Ak sa potrebuješ na niečo opýtať, napíš na {email}.",
+        "Chýba ti obnovovací kľúč? Účet za teba nikto zmazať nevie a tvoje ponuky skončia samy do 28 dní od chvíle, keď Vextr naposledy otvoríš. Ak sa potrebuješ na niečo opýtať, napíš na {email}.",
       unreachable: "Žiadny server neodpovedal, takže sa nič nezmazalo. Skontroluj pripojenie na internet a skús to znova.",
       nothingFound: "Servery pre tento kľúč nemajú nič uložené, takže nebolo čo zmazať. Skontroluj, či je správny.",
       incomplete: "Niektoré servery neodpovedali, takže sa nedalo zmazať všetko. Skús to o chvíľu znova.",

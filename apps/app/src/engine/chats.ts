@@ -72,7 +72,7 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
   }
 
   const loop = createLoop(async () => {
-    if (!relays.pool()) return true;
+    if (!relays.maySend()) return true;
     for (const chat of chats.value.values()) {
       emptyDeleted(chat);
       if (chat.state.phase !== "accepted" || chat.row.blocked) tables._unsent.remove(chat.id);
@@ -112,7 +112,7 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
     const wrap = () => chatWrap(secp, message, me, pair, unixNow());
     const isStillWanted = () => {
       const now = chats.peek().get(id);
-      return now !== undefined && isWanted(now, message);
+      return now !== undefined && isWanted(now, message) && relays.maySend();
     };
     const results = relays.publish(to, wrap, { lane: "market", urgent: true, isWanted: isStillWanted });
     const isTaken = await takenByOne(results);
@@ -160,7 +160,7 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
     drop: (messageId: Hex) => tables.message.remove(rowId(messageId)),
     start: () =>
       effect(() => {
-        void [chats.value, failed.value, tables._picture.rows(), state.trustedRelays.value, state.database.value?.health.value];
+        void [chats.value, failed.value, tables._picture.rows(), state.trustedRelays.value, relays.maySend(), state.database.value?.health.value];
         loop.wake();
       }),
     stop() {

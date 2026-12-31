@@ -1,3 +1,4 @@
+import { createNotices } from "./notices";
 import { createVersions } from "./versions";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -20,4 +21,11 @@ self.addEventListener("fetch", (event) => {
   if (answer) event.respondWith(answer);
 });
 
-// Push notifications belong here: the events "push" and "notificationclick".
+const notices = createNotices({
+  registration: self.registration,
+  pages: () => self.clients.matchAll({ type: "window", includeUncontrolled: true }),
+  openPage: (path) => self.clients.openWindow(path),
+});
+
+self.addEventListener("push", (event) => event.waitUntil(notices.show(event.data?.text() ?? "Vextr")));
+self.addEventListener("notificationclick", (event) => event.waitUntil(notices.open(event.notification)));

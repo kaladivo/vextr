@@ -87,6 +87,8 @@ export async function openEvolu(
   let isOver = false;
   let readAgain = false;
   let stopSync: (() => void) | undefined;
+  /** When each sync relay was last sent something before the last question, by transport. */
+  let sentBefore: ReadonlyMap<string, number | null> = new Map();
 
   function mutate(kind: Write["kind"], table: string, id: string, values: Write["values"]) {
     const row = `${table} ${id}`;
@@ -165,10 +167,12 @@ export async function openEvolu(
     syncState.subscribe(readSyncState),
   ];
 
+  const relayStates = () => syncStateToRelaySyncStates(syncState.get(), evolu.name, appOwner.id);
+
   function readSyncState() {
-    syncRelays.value = syncStateToRelaySyncStates(syncState.get(), evolu.name, appOwner.id).map((relay) => ({
+    syncRelays.value = relayStates().map((relay) => ({
       address: relay.transport.label.replace(/\/$/, ""),
-      state: stateOf(relay),
+      state: stateOf(relay, sentBefore.get(relay.transport.id)),
     }));
   }
 
@@ -202,6 +206,11 @@ export async function openEvolu(
       previous?.();
       readSyncState();
     },
+    syncAgain() {
+      sentBefore = new Map(relayStates().map(({ transport, route }) => [transport.id, route.lastSentAt]));
+      evolu.requestSync(appOwner.id);
+      readSyncState();
+    },
     syncRelays,
     health,
     async destroy() {
@@ -233,9 +242,9 @@ export class StorageRefused extends Error {
   }
 }
 
-function stateOf(relay: Parameters<typeof relaySyncStateToStatus>[0]): SyncRelay["state"] {
+function stateOf(relay: Parameters<typeof relaySyncStateToStatus>[0], sentBefore: number | null | undefined): SyncRelay["state"] {
   const { type } = relaySyncStateToStatus(relay);
-  if (type === "Synced") return "synced";
+  if (type === "Synced") return relay.route.lastSentAt === sentBefore ? "syncing" : "synced"; // Not by time, because the clock can be set back.
   if (type === "Error") return "error";
   if (type === "Disconnected") return "unreachable";
   return relay.transport.connection.type === "Connecting" ? "connecting" : "syncing";

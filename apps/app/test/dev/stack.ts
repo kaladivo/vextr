@@ -62,6 +62,8 @@ const servers = await startServers({
   host,
   folder,
   syncRelays: [(await startSyncRelay(port + 5, { name: "sync", host })).url],
+  // The first one wants a login.
+  pushRelay: strfry?.urls[1] ?? `ws://${host}:${port + 1}`,
   lookupQuota: 1_000_000,
   newNumbersPerDay: 1_000_000,
 });
@@ -92,6 +94,7 @@ Evolu relay        ${config.syncRelays.join("  ")}
 Verifier           ${config.verifier.baseUrl}
 Directories        ${config.directories.map(({ baseUrl }) => baseUrl).join("  ")}
 Photo server       ${config.photoServers.join("  ")}
+Push service       ${config.pushService.baseUrl}
 Data and settings  ${folder}
 
 People to trade with:  bun run dev:people 50${options.port === DEFAULT_PORT ? "" : ` --port ${port}`}

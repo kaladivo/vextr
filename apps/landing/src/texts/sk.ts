@@ -137,7 +137,7 @@ export const sk: Texts = {
     description: "Ako v aplikácii Vextr rastie tvoja sieť, čo jednotlivé servery ukladajú a čo vidia, ako funguje odhalenie identity a na akých otvorených štandardoch to stojí.",
     back: "Späť na úvod",
     relay: "Relay",
-    limitsLink: "Tri zo serverov dnes bežia u jedného prevádzkovateľa. Pozri si aktuálne obmedzenia.",
+    limitsLink: "Overovací server, oba adresáre aj náš push server dnes bežia u jedného prevádzkovateľa. Pozri si aktuálne obmedzenia.",
     ways: {
       title: "Ako si postavíš sieť",
       text: "Žiadny server nedostane čitateľný zoznam toho, kto koho pozná. Vyber si jednu cestu, alebo skombinuj všetky tri.",
@@ -169,6 +169,7 @@ export const sk: Texts = {
     places: {
       title: "Kde sú tvoje dáta",
       text: "Každá časť robí len jednu vec. Tvoju IP adresu vidí aj server, z ktorého sa webová aplikácia načíta.",
+      pushOnly: "Len keď necháš Vextr budiť prehliadačom alebo inou aplikáciou",
       optional: "Len keď si potvrdíš číslo alebo npub",
       phoneOnly: "Len keď si potvrdíš číslo",
       holds: "Uložené",
@@ -204,6 +205,18 @@ export const sk: Texts = {
         sees: "Tvoju IP adresu a kedy sa aplikácia pýta na kurz.",
         cannot: "Tvoj účet, ponuky ani chaty.",
       },
+      push: {
+        title: "Náš push server",
+        holds: "Hashe kľúčov, na ktoré tvoje zariadenie čaká, a zašifrovaná adresa, cez ktorú sa budí. Najviac 15 dní od chvíle, keď ich aplikácia naposledy obnovila.",
+        sees: "Tvoju IP adresu, ktoré kľúče patria k tvojmu zariadeniu, kedy niečo príde, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu.",
+        cannot: "Žiadne meno, telefónne číslo, správu ani ponuku.",
+      },
+      waker: {
+        title: "Server prehliadača alebo aplikácie, ktorá Vextr budí",
+        holds: "Adresa, cez ktorú sa tvoje zariadenie budí. Ako dlho, záleží na tom, kto server prevádzkuje.",
+        sees: "Tvoju IP adresu, že používaš Vextr a kedy niečo príde.",
+        cannot: "Čo prišlo ani od koho, žiadne meno ani telefónne číslo.",
+      },
       verifier: {
         title: "Overovací server",
         holds: "Žiadne čísla ani npuby, len počítadlá proti zneužitiu pod hashom.",
@@ -234,7 +247,7 @@ export const sk: Texts = {
     },
     limits: {
       title: "Aktuálne obmedzenia",
-      operator: "Overovací server aj oba adresáre dnes bežia u jedného prevádzkovateľa, takže by mohol čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené.",
+      operator: "Overovací server, oba adresáre aj náš push server dnes bežia u jedného prevádzkovateľa, takže by mohol čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené. Ak používaš push, mohol by si aj spojiť kľúče tvojho zariadenia s tvojím číslom.",
       early: "Vextr je zatiaľ v ranej verzii. Kód ani protokol ešte nikto neauditoval.",
     },
     standards: {
@@ -268,17 +281,17 @@ export const sk: Texts = {
     refs: { protocol: "Protokol", code: "Zdrojový kód", standards: "Štandardy" },
     post: {
       title: "Ponuka ide do zamknutej krabičky",
-      text: "Keď pridáš ponuku, tvoje zariadenie ju zašifruje novým kľúčom, ktorý patrí len k nej. To je tá zamknutá krabička. Leží na relayoch, teda na serveroch, ktoré správy ukladajú a posielajú ďalej. Kľúč k nej nemajú. Ponuka platí 14 dní, a kým Vextr používaš, aplikácia ju predlžuje.",
+      text: "Keď pridáš ponuku, tvoje zariadenie ju zašifruje novým kľúčom, ktorý patrí len k nej. To je tá zamknutá krabička. Leží na relayoch, teda na serveroch, ktoré správy ukladajú a posielajú ďalej. Kľúč k nej nemajú. Ponuka ostane viditeľná 2 až 4 týždne od chvíle, keď Vextr naposledy otvoríš, a otvorením sa sama predĺži.",
       picture: "Ponuka ide z tvojho telefónu do krabičky so žltým zámkom. Krabička leží vedľa relaya a žltý kľúč ostáva u teba.",
       topic: "Udalosť NIP-99 v gift wrape NIP-59",
-      exact: "Ponuka je udalosť NIP-99, `kind 30402`. Ponuky bitcoinu majú rovnaký kind a k tomu tagy NIP-69 `k`, `f`, `fa`, `pm`, `premium` a `layer`. Aplikácia ju zapečatí kľúčom `O`, ktorý patrí len k tejto ponuke, a zabalí do gift wrapu pre `B`, dvojicu kľúčov jej tela. Do lístka potom ide súkromný kľúč `B`. `sk(label)` odvodí kľúč z obnovovacieho kľúča cez HKDF-SHA256.\nÚprava alebo predĺženie je nová revízia, ktorá zvyčajne ide na rovnaké `B`, takže lístky platia ďalej. Keď niekto stratí prístup, ponuka prejde na nové `B` a dostane nové lístky.\nAplikácia ponuku predĺži, keď jej ostáva menej ako 7 dní. Keď ich predlžuje viac naraz, každá dostane vlastný náhodný čas v rámci posledného dňa, aby rovnaké časy neprezradili spoločného autora.",
+      exact: "Ponuka je udalosť NIP-99, `kind 30402`. Ponuky bitcoinu majú rovnaký kind a k tomu tagy NIP-69 `k`, `f`, `fa`, `pm`, `premium` a `layer`. Aplikácia ju zapečatí kľúčom `O`, ktorý patrí len k tejto ponuke, a zabalí do gift wrapu pre `B`, dvojicu kľúčov jej tela. Do lístka potom ide súkromný kľúč `B`. `sk(label)` odvodí kľúč z obnovovacieho kľúča cez HKDF-SHA256.\nÚprava alebo predĺženie je nová revízia, ktorá zvyčajne ide na rovnaké `B`, takže lístky platia ďalej. Keď niekto stratí prístup, ponuka prejde na nové `B` a dostane nové lístky.\nPonuka platí 28 dní a aplikácia ju predĺži, keď jej ostáva menej ako 14 dní, vždy len pri otvorenej aplikácii. Keď ich predlžuje viac naraz, každá dostane vlastný náhodný čas v rámci posledného dňa, aby rovnaké časy neprezradili spoločného autora.",
     },
     hide: {
       title: "Kľúč k ponuke ide do zamknutého lístka pre Evin okruh",
       text: "Evin okruh sú všetci, ktorí v aplikácii Vextr vyhľadajú jej číslo. Každý z nich dostane rovnaký kľúč k okruhu. Tvoja aplikácia ho už má. Odkiaľ, uvidíš v kroku 4. Teraz vloží kľúč k ponuke do lístka a lístok zamkne kľúčom k Evinmu okruhu. Lístok čaká na relayoch a platí 35 dní. Lístky dostanú aj okruhy tvojich ostatných kontaktov, ak niekoho nevynecháš. Eva na to Vextr nepotrebuje.",
       picture: "Žltý kľúč vkladáš do lístka a zamykáš ho dvojfarebným kľúčom, ktorý už tvoja aplikácia má. Eva stojí vedľa, sivá a bez kľúča. Zamknutý lístok teraz leží na pulte vedľa krabičky.",
       topic: "Pointer, kind 1597, jeden pre každý okruh",
-      exact: "Lístok je pointer, `kind 1597`. Je v ňom súkromný kľúč `B`, relaye, na ktorých je telo ponuky, typ cieľa a MAC, ktorý vie vypočítať len ten, kto má kľúč k okruhu. Aplikácia ho zapečatí kľúčom `O` a zabalí do gift wrapu pre verejný kľúč okruhu. Súkromný kľúč má každý v okruhu.\nPri ponuke pre kamarátov kamarátov ide jeden pointer do okruhu každého uloženého čísla, ktoré nie je vynechané, a jeden do okruhu `C` každého vzájomného kamaráta. Pri ponuke len pre kamarátov ide jeden do súkromnej schránky `M` každého kamaráta.\nKým aplikácia beží a ponuka je aktívna, pošle sa každý pointer po 30 dňoch znova.\nČasy zvonku sú náhodne posunuté až o deň, takže zhodné časy spätne neprezradia, ktoré pointery patria k jednej ponuke. Relay, ktorý sa pozerá naživo, však vidí, že prišli jedným pripojením.",
+      exact: "Lístok je pointer, `kind 1597`. Je v ňom súkromný kľúč `B`, relaye, na ktorých je telo ponuky, typ cieľa a MAC, ktorý vie vypočítať len ten, kto má kľúč k okruhu. Aplikácia ho zapečatí kľúčom `O` a zabalí do gift wrapu pre verejný kľúč okruhu. Súkromný kľúč má každý v okruhu.\nPri ponuke pre kamarátov kamarátov ide jeden pointer do okruhu každého uloženého čísla, ktoré nie je vynechané, a jeden do okruhu `C` každého vzájomného kamaráta. Pri ponuke len pre kamarátov ide jeden do súkromnej schránky `M` každého kamaráta.\nKeď je Vextr otvorený a ponuka je aktívna, pošle sa každý pointer po 21 dňoch znova.\nČasy zvonku sú náhodne posunuté až o deň, takže zhodné časy spätne neprezradia, ktoré pointery patria k jednej ponuke. Relay, ktorý sa pozerá naživo, však vidí, že prišli jedným pripojením.",
     },
     confirm: {
       title: "Tom sa pridá a potvrdí svoje číslo",
@@ -338,7 +351,7 @@ export const sk: Texts = {
         earlier: "Len čo má Tom kľúč, otvorí aj tie.",
       },
       topic: "Správa circle, kind 1596",
-      exact: "Keď si obe strany pošlú `hello`, vymenia si správu `circle`, `kind 1596`, v gift wrape medzi svojimi discovery kľúčmi `D`. Robia to aj kamaráti, ktorí sa našli podľa telefónneho čísla. V správe je 32-bajtový seed, verejný kľúč schránky `M`, epocha a jej čas, relaye a dôkaz, ktorý presvedčí len príjemcu. Kľúč k okruhu `C` sa odvodí zo seedu a `M`.\nS Eviným `C` otvorí Tom aj pointery, ktoré doň skôr prišli od teba, lebo aj ty sa kamarátiš s Evou. Ponuky len pre kamarátov chodia do schránok `M` jednotlivých kamarátov, takže k Tomovi dorazia, až keď sa prepojíte priamo.\nOdobratím kamaráta sa začne nová epocha s novým `C` aj `M` a aktívne ponuky, ktoré k nemu dorazili, prejdú na nové `B`.",
+      exact: "Keď si obe strany pošlú `hello`, vymenia si správu `circle`, `kind 1596`, v gift wrape medzi svojimi discovery kľúčmi `D`. Robia to aj kamaráti, ktorí sa našli podľa telefónneho čísla. Kto otvorí pozvánku, pošle svoju správu hneď za prvým `hello`. V správe je 32-bajtový seed, verejný kľúč schránky `M`, epocha a jej čas, relaye a dôkaz, ktorý presvedčí len príjemcu. Kľúč k okruhu `C` sa odvodí zo seedu a `M`.\nS Eviným `C` otvorí Tom aj pointery, ktoré doň skôr prišli od teba, lebo aj ty sa kamarátiš s Evou. Ponuky len pre kamarátov chodia do schránok `M` jednotlivých kamarátov, takže k Tomovi dorazia, až keď sa prepojíte priamo.\nOdobratím kamaráta sa začne nová epocha s novým `C` aj `M` a aktívne ponuky, ktoré k nemu dorazili, prejdú na nové `B`.",
     },
     limits: {
       title: "Slabé miesta",
@@ -357,7 +370,7 @@ export const sk: Texts = {
       },
       relays: {
         title: "Relaye vidia prevádzku",
-        text: "Ponuky a chaty dostávajú zašifrované, ale vidia IP adresy, časy, veľkosti a to, ktoré okruhy a chaty pripojenie používa. Kto prevádzkuje relay a vyhľadá si nejaké číslo, spozná podľa okruhu, ktoré pripojenia patria jeho majiteľovi a ľuďom, ktorí ho majú uložené. Na relayoch s ponukami môže príchod správ sledovať ktokoľvek. VPN alebo Tor skryje len IP adresu.",
+        text: "Ponuky a chaty dostávajú zašifrované, ale vidia IP adresy, časy, veľkosti a to, ktoré okruhy a chaty pripojenie používa. Kto prevádzkuje relay a vyhľadá si nejaké číslo, spozná podľa okruhu, ktoré pripojenia patria jeho majiteľovi alebo ľuďom, ktorí ho majú uložené. Na relayoch s ponukami môže príchod správ sledovať ktokoľvek. VPN alebo Tor skryje len IP adresu.",
       },
       vouch: {
         title: "Nikto sa za nikoho nezaručuje",
@@ -434,7 +447,7 @@ export const sk: Texts = {
     relays: {
       title: "Nostr relaye",
       text: "Prenášajú zašifrované ponuky, ich nahlásenia, chaty a správy medzi kamarátmi a verejné hashe potvrdených čísel a npubov. Ponuky, nahlásenia ani chaty neprečítajú, ale vidia IP adresy, časy a veľkosti správ a na aké kľúče sa pripojenie pýta alebo im niečo posiela. Podľa toho spoznajú, že niekto z toho pripojenia nahlásil ponuku.",
-      time: "Ponuka vyprší po 14 dňoch, ak ju aplikácia autora neobnoví. Vextr žiada relaye, aby zašifrované kópie ponúk a nahlásení zmazali po 35 dňoch, chaty po 90 dňoch a verejné hashe najneskôr po 1 roku. Správy medzi kamarátmi žiadny koniec nemajú. Relaye sú nezávislé a nikto ich nedonúti čokoľvek zmazať.",
+      time: "Ponuka vyprší 2 až 4 týždne od chvíle, keď jej autor naposledy otvoril Vextr. Vextr žiada relaye, aby zašifrované kópie ponúk a nahlásení zmazali po 35 dňoch, chaty po 90 dňoch a verejné hashe najneskôr po 1 roku. Správy medzi kamarátmi žiadny koniec nemajú. Relaye sú nezávislé a nikto ich nedonúti čokoľvek zmazať.",
     },
     sync: {
       title: "Synchronizačné servery",
@@ -444,6 +457,11 @@ export const sk: Texts = {
       title: "Servery na fotky",
       text: "Z fotiek sa zmaže poloha a zašifrujú sa v zariadení ešte pred nahratím. Keď nič nezmeníš, každá ide na náš server media.vextr.app a na nostr.download, ktorý prevádzkuje niekto iný podľa vlastných pravidiel. Oba vidia veľkosť súboru, časy nahratia aj stiahnutia a IP adresy.",
       time: "Náš server súbor zmaže 90 dní po poslednom nahratí, alebo skôr, keď dôjde miesto. Kým ponuka beží, aplikácia jej fotky v prípade potreby nahrá znova. Keď fotku odoberieš, ukončíš ponuku alebo zmažeš účet, Vextr servery požiada o jej zmazanie.",
+    },
+    push: {
+      title: "Push servery",
+      text: "Používajú sa len vtedy, keď necháš Vextr budiť inou aplikáciou, alebo keď ti prehliadač smie dať vedieť, aj keď je Vextr zatvorený. Keď niečo príde, náš push server push.vextr.app pošle zašifrovaný signál cez server tej aplikácie alebo prehliadača, napríklad od Googlu, Mozilly, Applu alebo ntfy. Ten vidí tvoju IP adresu, že používaš Vextr a kedy niečo príde. Náš server vidí tvoju IP adresu, ktoré kľúče patria k tvojmu zariadeniu, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Mená, čísla ani správy nevidí ani jeden.",
+      time: "Náš server si zoznam kľúčov a adresu, na ktorú signál posiela, necháva najviac 15 dní od chvíle, keď ich aplikácia naposledy obnovila. Keď to vypneš alebo v tom zariadení zmažeš účet, aplikácia požiada o zmazanie hneď. IP adresy ukladá len ako hashe, na jeden deň. Ostatné servery majú vlastné pravidlá. Overovací server dnes beží u toho istého prevádzkovateľa, ktorý by si kľúče mohol spojiť s tvojím číslom.",
     },
     others: {
       title: "Ďalšie služby",

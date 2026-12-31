@@ -20,7 +20,7 @@ function offer(written: Written): StoredOffer {
     saved: false,
     chatId: null,
     mine: false,
-    endsAt: now() + 10 * DAY,
+    endsAt: now() + 20 * DAY,
     hiddenBy: null,
     coolingDownUntil: null,
     ...written,

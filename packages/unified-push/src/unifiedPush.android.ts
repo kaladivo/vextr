@@ -1,0 +1,19 @@
+import { requireNativeModule } from "expo";
+import type { UnifiedPush } from "./types";
+
+type VextrUnifiedPush = Omit<UnifiedPush, "onAddresses"> & {
+  addListener(event: "onAddresses", listener: () => void): void;
+};
+
+const native = requireNativeModule<VextrUnifiedPush>("VextrUnifiedPush");
+
+export const unifiedPush: UnifiedPush | null = {
+  distributors: native.distributors,
+  use: native.use,
+  register: native.register,
+  addresses: native.addresses,
+  onAddresses: (listener) => native.addListener("onAddresses", listener),
+  lastWake: native.lastWake,
+  woken: native.woken,
+  forgetWoken: native.forgetWoken,
+};

@@ -206,7 +206,7 @@ export const en = {
       },
       nothingFound: {
         title: "Nothing found yet",
-        body: "Sync servers have not returned saved data for this recovery key yet. Wait longer if you used Vextr elsewhere. Starting fresh cannot restore old offers, chats, clubs, blocks, or excluded contacts, and old offers may stay visible for up to 14 days without answers.",
+        body: "Sync servers have not returned saved data for this recovery key yet. Wait longer if you used Vextr elsewhere. Starting fresh cannot restore old offers, chats, clubs, blocks, or excluded contacts, and old offers may stay visible for up to 4 weeks without answers.",
         keepWaiting: "Keep waiting",
         startFresh: "Start fresh",
       },
@@ -1099,8 +1099,8 @@ export const en = {
       editHint: "Tap any line to edit it.",
       editHintMouse: "Click any line to edit it.",
       autoRenewNote:
-        "Renews automatically while you use Vextr. Expires on {date} if unused.",
-      renew: "Renew for 14 days",
+        "Stays up for 2 to 4 weeks after you last opened Vextr. Opening Vextr renews it by itself. Expires on {date} if unused.",
+      renew: "Renew for 4 weeks",
       renewed: "Renewed. Expires on {date} if unused.",
       gone: "This offer is not here.",
       audienceHeading: "Who it goes to",
@@ -1118,7 +1118,7 @@ export const en = {
       },
       endConfirm: {
         title: "End this offer?",
-        body: "Ended offers cannot be reopened. Pause it instead if you only need a break. Copies already on servers expire within 14 days.",
+        body: "Ended offers cannot be reopened. Pause it instead if you only need a break. Copies already on servers expire within 4 weeks.",
         pauseInstead: "Pause instead",
         end: "End offer",
       },
@@ -1703,34 +1703,83 @@ export const en = {
       masterToggle: "Allow notifications",
       deniedBanner: "Notifications are turned off in device settings.",
       browserBlocked:
-        "This browser blocks notifications from Vextr. Allow them in site settings.",
+        "Notifications are turned off in your browser settings. Allow them for Vextr there, then come back.",
       types: {
+        friends: "Friends",
+        friendsHelper: "New friends and phone change checks",
         requests: "Requests",
         requestsHelper: "When someone answers your offer",
         messages: "Messages",
-        messagesHelper: "New chat messages and trade proposals",
+        trades: "Trades",
+        tradesHelper: "New and changed trade proposals",
+        reveals: "Reveals",
+        revealsHelper: "Requests to share details and revealed profiles",
         offers: "New offers",
         offersHelper: "When new offers arrive in your circle",
-        friends: "Friends",
-        friendsHelper: "New friends and phone change checks",
+        ending: "Before my offers disappear",
+        endingHelper: "A reminder the day before an offer expires",
       },
       lateNote:
         "Your device decides when to check in the background. Notifications can arrive hours late while Vextr is closed.",
-      browserNote: "Notifications arrive only while Vextr is open in a tab.",
+      browserNote:
+        "In a browser, notifications arrive only while Vextr is open in a tab.",
+      closed: {
+        heading: "When Vextr is closed",
+        selfTitle: "Vextr checks by itself",
+        selfHelper: "At best every 15 minutes, less often if you rarely use it.",
+        distributorTitle: "Wake through {name}",
+        distributorHelper:
+          "Its server sees your IP address and when something arrives. Our push server learns which keys belong to this phone, and which of them chat with each other when both sides use push. Neither sees names, numbers or messages.",
+        noneInstalled:
+          "For faster wake-ups while Vextr is closed, install a push app like Sunup or ntfy.",
+        sunupLink: "Sunup, nothing to set up",
+        ntfyLink: "ntfy, own server on port 443 possible",
+        lastWokenToday: "Last woken today at {time}",
+        lastWokenYesterday: "Last woken yesterday at {time}",
+        lastWokenDate: "Last woken on {date} at {time}",
+        neverWoken: "Not woken yet",
+        tryButton: "Try it",
+        trying: "Sending a test wake-up...",
+        tryOk: "It worked. Vextr woke up.",
+        tryFailed:
+          "No wake-up arrived. Check {name} and battery settings for Vextr, then try again.",
+      },
+      browser: {
+        title: "Also when Vextr is closed",
+        helper:
+          "You only see “Something new in Vextr”, for requests and in chats. The push server of your browser sees your IP address and when something arrives. Our push server learns which keys of your chats belong together, and which of them chat with each other when both sides use push. Neither sees names, numbers or messages.",
+        failed:
+          "Could not turn this on. Check your connection and whether your browser allows push, then try again.",
+      },
       push: {
+        somethingNew: "Something new in Vextr",
         newRequestTitle: "New request",
         newRequestBody: "Someone answered your offer.",
         newMessageTitle: "New message",
-        newMessageBody: "You have a new message on Vextr.",
-        tradeUpdateTitle: "Trade update",
-        tradeUpdateBody: "There is an update in your chat.",
+        newMessageBody: "You have a new message in Vextr.",
+        tradeUpdateTitle: "Trade proposal",
+        tradeUpdateBody: "New trade proposal in your chat.",
+        tradeAgreedTitle: "Trade agreed",
+        tradeAgreedBody: "The other person agreed to your proposal.",
         revealTitle: "Reveal request",
         revealBody: "Someone asked to exchange details.",
+        revealedTitle: "Identity revealed",
+        revealedBody: "Someone shared their details with you.",
         newOffersTitle: "New offers",
         newOffersBody: {
           one: "{count} new offer in your circle.",
           other: "{count} new offers in your circle.",
         },
+        endingTitle: {
+          one: "Your offer disappears tomorrow",
+          other: "Your offers disappear tomorrow",
+        },
+        endingBody: {
+          one: "Open Vextr to keep it for 4 more weeks.",
+          other: "Open Vextr to keep them for 4 more weeks.",
+        },
+        newFriendTitle: "New friend",
+        newFriendBody: "You have a new friend on Vextr.",
         friendChangeTitle: "Friend check",
         friendChangeBody: "Check if {name} changed their phone.",
       },
@@ -1905,6 +1954,10 @@ export const en = {
           title: "Photo servers",
           body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address. Vextr asks them to delete a photo when you remove it or the offer ends.",
         },
+        push: {
+          title: "Push servers",
+          body: "Only when you let another app wake Vextr, or your browser tell you about news while Vextr is closed. The server of that app or browser sees your IP address and when something arrives. Our push server keeps a list of your keys for up to 15 days, and can tell which keys chat with each other when both sides use push. Neither sees names, numbers, or messages. But the same person runs the verifier today, and could connect the keys with your number.",
+        },
         sync: {
           title: "Sync relays",
           body: "Your contacts, chats, offers, and settings are encrypted with your recovery key before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
@@ -1939,7 +1992,7 @@ export const en = {
       confirmWord: "DELETE",
       confirmButton: "Delete account",
       offersNotEnded:
-        "No server accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 14 days.",
+        "No server accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 4 weeks.",
       numberNotWithdrawn:
         "Some servers did not answer, so people who have your number may still see that you use Vextr. Try again in a moment. If you delete anyway, they can see it until the confirmation of your number runs out.",
       deleteAnyway: "Delete anyway",
@@ -1952,7 +2005,7 @@ export const en = {
       limits:
         "Relays, sync servers, and other devices cannot be forced to delete copies they already hold. What servers keep of your offers, chats, and photos stays encrypted. On a phone, delete the Vextr app too.",
       lostKey:
-        "Lost your recovery key? Nobody can delete the account for you, and your offers end by themselves within 14 days after you last opened Vextr. Write to {email} if you have questions.",
+        "Lost your recovery key? Nobody can delete the account for you, and your offers end by themselves within 28 days after you last opened Vextr. Write to {email} if you have questions.",
       unreachable: "No server answered, so nothing was deleted. Check your internet connection and try again.",
       nothingFound: "Servers have nothing stored for this key, so there was nothing to delete. Check that it is the right key.",
       incomplete: "Some servers did not answer, so not everything could be deleted. Try again in a moment.",

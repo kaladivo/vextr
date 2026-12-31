@@ -22,8 +22,8 @@ const COPIES = 2;
 const MAX_LOADED = 200;
 /** Servers take only some transfers at once from one address. */
 const MAX_LOADING = 4;
-/** Before the server deletes it. This is looked at every week, so there are some tries. */
-const PROLONG_BEFORE = 30 * DAY;
+/** Before the server deletes it. An offer can live for 28 days after the next look a week later, and a try may fail. */
+const PROLONG_BEFORE = 45 * DAY;
 /** A server that refuses or is gone for so long is not asked again. */
 const DELETE_FOR = 30 * DAY;
 /** The type comes from a stranger, and a browser would run other types as a page of this app. */

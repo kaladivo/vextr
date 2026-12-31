@@ -3,6 +3,7 @@ import type { Config } from "@/engine/config";
 import type { AddressBook, Device } from "@/engine/device/device";
 import { createMemoryCloud, type MemoryCloud } from "./memory";
 import type { Notice } from "@/model/app";
+import type { Phone } from "./push";
 import type { Model } from "@/model/model";
 import type { Country } from "@/model/phone";
 
@@ -20,10 +21,14 @@ export const PICTURE = { uri: "file://picture.jpg", width: 800, height: 600 };
 export type Person = Model & {
   readonly device: Device;
   readonly shown: readonly Notice[];
+  /** Shown by the phone at this time, whether the app runs or not. */
+  readonly planned: ReadonlyMap<string, { readonly notice: Notice; readonly at: number }>;
   /** The same account on another device with the same cloud. */
   readonly cloud: MemoryCloud;
   readonly secrets: Map<string, string>;
   setActive(isActive: boolean): void;
+  /** The system wakes the app that nobody looks at. */
+  wake(): Promise<void>;
 };
 
 type Options = {
@@ -34,12 +39,18 @@ type Options = {
   readonly local?: Parameters<MemoryCloud["open"]>[0];
   /** Parts of the device that work in another way. */
   readonly overrides?: Partial<Device>;
+  /** What wakes this phone. */
+  readonly push?: Phone;
+  /** Started by the system, so nobody looks at it. */
+  readonly isActive?: boolean;
 };
 
-export function createPerson(config: Config, { cloud = createMemoryCloud(), contacts, secrets = new Map(), local = new Map(), overrides = {} }: Options = {}): Person {
+export function createPerson(config: Config, { cloud = createMemoryCloud(), contacts, secrets = new Map(), local = new Map(), overrides = {}, push, isActive: isOpened = true }: Options = {}): Person {
   const shown: Notice[] = [];
+  const planned = new Map<string, { readonly notice: Notice; readonly at: number }>();
   const pictures = new Map<string, string>();
-  let isActive = true;
+  let isActive = isOpened;
+  let wake = async () => {};
   const listeners: ((isActive: boolean) => void)[] = [];
   const device: Device = {
     version: "test",
@@ -66,7 +77,11 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
       access: async () => "allowed",
       ask: async () => "allowed",
       show: (_, __, notice) => void shown.push(notice),
-      clear: () => void shown.splice(0),
+      plan: (id, next) => void (next ? planned.set(id, next) : planned.delete(id)),
+      clear() {
+        shown.splice(0);
+        planned.clear();
+      },
       onOpened() {},
       canBeLate: false,
     },
@@ -82,19 +97,28 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
       clear: () => pictures.clear(),
     },
     addToCalendar: async () => "added",
-    runInBackground() {},
+    push: push ?? null,
+    showsLetters: false,
+    runInBackground(work) {
+      wake = work;
+      push?.onWake(work);
+    },
     ...overrides,
   };
+  const model = createModel(config, device);
+  model.app.setNoticeText(() => ({ title: "", body: "" }));
   return {
-    ...createModel(config, device),
+    ...model,
     device,
     shown,
+    planned,
     cloud,
     secrets,
     setActive(next) {
       isActive = next;
       for (const listener of listeners) listener(next);
     },
+    wake: () => wake(),
   };
 }
 
@@ -124,8 +148,8 @@ export function recoveryKeyOf(person: Person): string {
 }
 
 /** The app starts again on a device that kept `local`, or on another one. `cloud` is what that device has synced. */
-export async function reopen(person: Person, config: Config, { local = new Map(), cloud = person.cloud }: Pick<Options, "local" | "cloud"> = {}): Promise<Person> {
-  const again = createPerson(config, { cloud, secrets: person.secrets, local });
+export async function reopen(person: Person, config: Config, { local = new Map(), cloud = person.cloud, ...rest }: Omit<Options, "secrets"> = {}): Promise<Person> {
+  const again = createPerson(config, { cloud, secrets: person.secrets, local, ...rest });
   const stage = () => again.session.useSession();
   await eventually(() => {
     const now = stage();

@@ -9,7 +9,7 @@ import type { Reveal, RevealQuestion } from "@/model/reveal";
 import { matches } from "@/model/search";
 import type { Money } from "@/model/shared";
 import { changedTerms, NO_TERMS, safetyTips, type Trade, type TradeTerms } from "@/model/trade";
-import { isMine, type OpenChat } from "../chatsState";
+import { isMine, newestAt, type OpenChat } from "../chatsState";
 import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
 import { rowId } from "../storage/tables";
@@ -190,7 +190,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       connections,
       offer,
       preview: preview ?? { type: "text", text: "", mine: true },
-      at: chat.messages.reduce((latest, { message }) => Math.max(latest, message.at), 0),
+      at: newestAt(chat),
       unread,
       note: chatNote({ offer, ...rest }),
     };
@@ -259,7 +259,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     markRead(chatId) {
       const chat = find(chatId);
       if (!chat || unreadIn(chat) === 0) return;
-      tables.chat.change(chatId, { readUpTo: chat.messages.reduce((latest, { message }) => Math.max(latest, message.at), 0) });
+      tables.chat.change(chatId, { readUpTo: newestAt(chat) });
     },
     useUnsent: (chatId) => useValue(unsentIn(chatId)),
     setUnsent(chatId, text) {
@@ -357,6 +357,11 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     rows,
     blockOffer,
     blockFriend,
+    /** Nothing in it is unread any more. */
+    isOver(chatId: string): boolean {
+      const chat = find(chatId);
+      return chat !== undefined && IS_OVER[phaseOf(chat, offerOf(chat)).type] === true;
+    },
     /** Messages in all chats. */
     unread: computed(() => rows.value.reduce((count, { unread }) => count + unread, 0)),
     /** Messages that wait for a connection. */

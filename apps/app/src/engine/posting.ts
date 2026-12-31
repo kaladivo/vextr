@@ -34,8 +34,8 @@ import { rowId, type RowOf, type StoredTarget } from "./storage/tables";
 const SAVE_EVERY = 3000;
 const RETRY = 15_000;
 const SHOW_EVERY = 500;
-/** Pointers go out again after 30 days, and then they count as a new batch. */
-const BATCH_LIFETIME = 29 * DAY;
+/** Pointers go out again after 21 days, and then they count as a new batch. */
+const BATCH_LIFETIME = 20 * DAY;
 
 export type Progress = {
   readonly sent: number;
@@ -51,8 +51,8 @@ export type Progress = {
 type Taken = { readonly key: string; readonly job: Job; readonly relay: string; readonly at: number };
 
 /** Brings every offer of mine to everyone who should see it: what should be there, minus what is there. */
-export function createPosting(state: State, { mine }: OffersState, relays: Relays, photos: Photos) {
-  const { tables, offerRelays, postingNetwork, epoch, minute, trusted } = state;
+export function createPosting(state: State, { mine }: OffersState, relays: Relays, photos: Photos, isActive: () => boolean) {
+  const { tables, offerRelays, postingNetwork, epoch, minute, trusted, keys, friends } = state;
   /** Two devices post at the same time, so each one keeps its own marks. */
   const device = rowId(crypto.getRandomValues(new Uint8Array(16)).join());
 
@@ -143,10 +143,12 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
   const loop = createLoop(async () => {
     if (!relays.pool() || !epoch.value) return true;
     const done = doneNow();
-    batch(() => startGenerations(done));
+    if (relays.maySend()) batch(() => startGenerations(done));
     const isWaiting = (key: string) => inFlight.has(key) || refused.has(key);
-    const jobs = plan(done).flatMap((job) => {
-      const left = job.relays.filter((relay) => !isWaiting(doneKey(job, relay)));
+    /** A second time only while the user is here, like a renewal. */
+    const mayGo = (key: string) => !isWaiting(key) && (isActive() || !done.has(key));
+    const jobs = plan(done).filter(maySend).flatMap((job) => {
+      const left = job.relays.filter((relay) => mayGo(doneKey(job, relay)));
       return left.length > 0 ? [{ ...job, relays: left }] : [];
     });
     if (jobs.length === 0) return true;
@@ -155,11 +157,17 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     return true;
   }, { delay: 100 });
 
+  /** After a push only my offers for friends who know the key that it was for. */
+  function maySend(job: Job): boolean {
+    if (relays.maySend()) return true;
+    return job.type === "pointer" && friends.peek().some(({ peer, own }) => peer === job.target.owner && relays.maySend(keys.discovery(own).pk));
+  }
+
   function send(job: Job) {
     const wrap = () => jobWrap(secp, state.requiredRoot(), job, unixNow());
     const before = stored.peek();
     /** Not when the offer has changed, or when another device of mine was faster. */
-    const isWanted = (relay: string) => isCurrent(job) && stored.peek().get(doneKey(job, relay)) === before.get(doneKey(job, relay));
+    const isWanted = (relay: string) => maySend(job) && isCurrent(job) && stored.peek().get(doneKey(job, relay)) === before.get(doneKey(job, relay));
     // The text goes first, so that nobody holds a pointer to nothing.
     const results = relays.publish(job.relays, wrap, { lane: "market", urgent: job.type === "body", isWanted });
     for (const [i, relay] of job.relays.entries()) {
@@ -283,14 +291,13 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     save,
     start: () =>
       effect(() => {
-        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value, state.database.value?.health.value];
+        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value, relays.maySend(), state.database.value?.health.value];
         loop.wake();
       }),
-    /** Once an hour. Returns the offers that live longer now. */
-    renew(): readonly Offer[] {
-      const due = [...mine.peek().values()].map(({ offer }) => offer).filter((offer) => isRenewalDue(offer, unixNow()));
-      for (const { id } of due) revise(id, {}, inLastDay());
-      return due;
+    /** Offers and their pointers, once somebody has the app open. */
+    renew() {
+      for (const { offer } of mine.peek().values()) if (isRenewalDue(offer, unixNow())) revise(offer.id, {}, inLastDay());
+      loop.wake();
     },
     /** For a clock that is right again. The new generation is there because readers refused the pointers, too. */
     redate() {

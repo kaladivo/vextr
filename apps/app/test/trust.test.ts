@@ -341,7 +341,7 @@ test("offers that are renewed together do not share their time", async () => {
   const { shared } = ana.cloud;
   for (const [id, row] of shared.get("offer") ?? []) {
     const offer = JSON.parse(String(row.offer));
-    shared.get("offer")?.set(id, { ...row, offer: JSON.stringify({ ...offer, editedAt: offer.editedAt - 10 * DAY, expiresAt: offer.expiresAt - 10 * DAY }) });
+    shared.get("offer")?.set(id, { ...row, offer: JSON.stringify({ ...offer, editedAt: offer.editedAt - 20 * DAY, expiresAt: offer.expiresAt - 20 * DAY }) });
   }
   const again = createPerson(servers.config, { cloud: ana.cloud, secrets: ana.secrets });
   await eventually(() => {
@@ -354,7 +354,7 @@ test("offers that are renewed together do not share their time", async () => {
   expect(new Set(offers.map(({ editedAt }) => editedAt)).size).toBe(2);
   for (const { editedAt, expiresAt } of offers) {
     expect(editedAt).toBeWithin(unixNow() - DAY, unixNow() + 1);
-    expect(expiresAt).toBeGreaterThan(unixNow() + 12 * DAY);
+    expect(expiresAt).toBeGreaterThan(unixNow() + 26 * DAY);
   }
 });
 

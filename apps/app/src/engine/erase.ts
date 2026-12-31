@@ -35,8 +35,9 @@ function withoutTraces(device: Device): Device {
     },
     openDatabase: (secret) => device.openDatabase(secret, { memoryOnly: true }),
     claim: async () => true,
-    notifications: { ...device.notifications, show() {}, clear() {}, onOpened() {} },
+    notifications: { ...device.notifications, show() {}, plan() {}, clear() {}, onOpened() {} },
     photos: { ...device.photos, clear() {} },
+    push: null,
     runInBackground() {},
   };
 }

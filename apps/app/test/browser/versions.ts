@@ -165,6 +165,17 @@ try {
   await ana.page.getByRole("button", { name: "Použít tady" }).click();
   await ana.page.waitForURL("**/account/privacy");
   console.log("a second tab takes the app only when it is asked, and the first one comes back to its page");
+
+  await second.getByRole("button", { name: "Použít tady" }).click();
+  const useHere = ana.page.getByRole("button", { name: "Použít tady" });
+  await useHere.waitFor();
+  // What the service worker sends after a tap on a notification.
+  await ana.page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { opened: { type: "something new" } } })));
+  await useHere.click();
+  await ana.page.waitForURL("**/chats");
+  await ana.page.waitForTimeout(500);
+  expect(new URL(ana.page.url()).pathname).toBe("/chats");
+  console.log("a tab that takes the app back after a tap on a notification opens the page of the notification");
   await second.close();
 
   ana.host.deploy(broken);

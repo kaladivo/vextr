@@ -53,6 +53,7 @@
     },
     "android": {
       "package": "app.vextr",
+      "allowBackup": false,
       "blockedPermissions": [
         "android.permission.WRITE_CONTACTS",
         "android.permission.RECORD_AUDIO",

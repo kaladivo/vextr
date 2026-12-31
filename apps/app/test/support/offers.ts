@@ -36,6 +36,9 @@ export function offersFor(person: Person) {
 }
 export const titles = (person: Person) => offersFor(person).map(({ title }) => title);
 
+/** All offers of mine are with everybody who should see them. */
+export const isSent = (person: Person) => person.offers.useMyOffers().active.every(({ publishing }) => publishing.state === "sent");
+
 /** They become friends by QR code. */
 export async function meet(host: Person, guest: Person, names: { readonly host: string; readonly guest: string } = { host: "Host", guest: "Guest" }) {
   const friends = () => host.people.usePeople().friends + guest.people.usePeople().friends;
@@ -69,9 +72,9 @@ export async function openChat(host: Person, guest: Person, title?: string): Pro
 }
 
 /** The tables and keys of a person, opened a second time. */
-export async function insideOf({ cloud, secrets }: Person, config: Config) {
+export async function insideOf({ cloud, secrets }: Person, config: Config, local?: Parameters<Person["cloud"]["open"]>[0]) {
   const state = createState(config);
-  state.database.value = cloud.open();
+  state.database.value = cloud.open(local);
   state.root.value = hexToBytes(secrets.get("vextr.root") ?? "");
   await loadTables(state.tables, state.requiredDatabase());
   return state;

@@ -39,7 +39,7 @@ const CIRCLE_SPREAD = 3 * 60_000;
 type HelloRow = RowOf<"_hello">;
 
 /** Decides who becomes a friend, and keeps everyone in the possession of my current circle. */
-export function createFriends(state: State, relays: Relays) {
+export function createFriends(state: State, relays: Relays, onFriend: () => void) {
   const { tables, keys, friends, attestationsIn, tokens, epoch, sentTo, myRelays, namedInbox, attestations, peopleByPeer } = state;
 
   const messageOf = remember(({ inbox, rumor }: HelloRow) => ({ message: parseFriendMessage(secp, rumor, keys.discovery(inbox)) }));
@@ -85,16 +85,17 @@ export function createFriends(state: State, relays: Relays) {
 
   // Storing
 
-  /** Writes only what is different, so that it does not undo what another device changed. */
+  /** Writes only what is different, so that it does not undo what another device changed, also in a row that is new only here. */
   function save(friend: Friend, name?: string) {
-    const id = rowId(friend.peer);
-    const stored = { ...friend, grant: friend.grant && { ...friend.grant, seed: bytesToHex(friend.grant.seed) } };
+    const { peer, own, relays: named, grant } = friend;
+    const id = rowId(peer);
+    const stored = { ...friend, grant: grant && { ...grant, seed: bytesToHex(grant.seed) }, ...(name !== undefined && { name }) };
     const before = tables.friend.get(id);
-    if (!before) return tables.friend.put(id, { ...stored, name });
-    const changes = Object.entries({ ...stored, ...(name !== undefined && { name }) }).filter(
-      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof typeof before] ?? (typeof value === "boolean" ? false : null)),
+    const changes = Object.entries(stored).filter(
+      ([key, value]) => JSON.stringify(value) !== JSON.stringify(before?.[key as keyof typeof before] ?? (typeof value === "boolean" ? false : null)),
     );
-    if (changes.length > 0) tables.friend.change(id, Object.fromEntries(changes));
+    if (!before) tables.friend.put(id, { ...Object.fromEntries(changes), peer, own, relays: named });
+    else if (changes.length > 0) tables.friend.change(id, Object.fromEntries(changes));
   }
 
   function accept(hello: HelloItem, verdict: Verdict) {
@@ -144,7 +145,9 @@ export function createFriends(state: State, relays: Relays) {
       if (!friend) continue;
       const { own, message, rumor } = hello;
       const next = message.type === "hello" ? receiveHello(friend, own, message, rumor.created_at) : receiveGrant(friend, own, message, rumor.created_at);
-      if (next !== friend) save(next);
+      if (next === friend) continue;
+      save(next);
+      if (friend.heardAt === null) onFriend();
     }
   }
 
@@ -200,7 +203,7 @@ export function createFriends(state: State, relays: Relays) {
     const author = keys.discovery(friend.own);
     const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: nextTime(friend.peer) });
     const to = inboxRelaysFor(state.trusted(friend.relays), state.roles.value.inbox);
-    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery" }));
+    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery", isWanted: () => relays.maySend(author.pk) }));
     sending.delete(id);
     const now = tables.friend.get(rowId(friend.peer)) && friends.value.find(({ peer }) => peer === friend.peer);
     if (isSent && now && !now.removed) save(markSent(now, type, current));
@@ -213,7 +216,8 @@ export function createFriends(state: State, relays: Relays) {
     const current = epoch.value;
     if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();
     const latest = epoch.value;
-    const due = latest ? friends.value.flatMap((friend) => friendMessagesDue(friend, latest).map((type) => ({ friend, type, wait: waitFor(friend, type, latest) }))) : [];
+    const answered = friends.value.filter(({ own }) => relays.maySend(keys.discovery(own).pk));
+    const due = latest ? answered.flatMap((friend) => friendMessagesDue(friend, latest).map((type) => ({ friend, type, wait: waitFor(friend, type, latest) }))) : [];
     for (const { friend, type, wait } of due) if (wait === 0) void send(friend, type);
     const waits = due.map(({ wait }) => wait).filter((wait) => wait > 0);
     clearTimeout(spreadTimer);
@@ -233,7 +237,7 @@ export function createFriends(state: State, relays: Relays) {
     start() {
       batch(forgetHellos);
       return effect(() => {
-        void [hellos.value, context.value, epoch.value, myRelays.value, attestations.value, tables.grantee.rows()];
+        void [hellos.value, context.value, epoch.value, myRelays.value, attestations.value, tables.grantee.rows(), relays.maySend()];
         loop.wake();
       });
     },

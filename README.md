@@ -63,7 +63,7 @@ This starts all relays and servers on your computer and the web app at <http://l
 | | |
 |---|---|
 | `bun run dev --empty` | Deletes the data first |
-| `bun run dev --port 4800` | Another stack next to the first, with its own data. It uses the ports 4800 to 4820 |
+| `bun run dev --port 4800` | Another stack next to the first, with its own data. It uses the ports 4800 to 4821 |
 | `bun run dev --lan` | For a phone or an emulator, see below. `--host <address>` sets the address yourself |
 | `bun run dev --paced` | The app pauses between messages, as with real relays. Otherwise it sends without pauses |
 | `bun run dev --strfry` | Real [strfry](https://github.com/hoytech/strfry) relays instead of the small ones. Needs Docker |
@@ -97,6 +97,7 @@ bun run android --port 4709     # or ios, in another terminal
 - The small relays are a test program. They return at most 500 events at once, and the one that carries only inboxes wants a login first. But they never slow anybody down or refuse an event, and they keep everything until it expires. `--strfry` runs a real relay program, which also takes everything here and wants no login.
 - The Evolu relay is the real one. It is always reachable from your network, also without `--lan`.
 - The verifier, the directories and the photo server are the real programs with their limits lifted, one process, and keys that anybody can work out. Never use them for anything else. The verifier refuses the fake code with `NODE_ENV=production`, and for any `DOMAIN` that can be reached from the internet.
+- The push service is the real program as well, and the only one that talks to the internet: it posts to the server of the browser or app that wakes Vextr, and refuses addresses in your own network. The web app of `bun run dev` cannot be woken, because only a finished build has a service worker. An Android phone with a push app can, with `--lan`.
 - One bitcoin always costs 90,000 dollars.
 
 ## What is where
@@ -107,11 +108,13 @@ bun run android --port 4709     # or ios, in another terminal
 | [`packages/core`](packages/core/README.md) | The protocol: keys, friends, offers, chats, relay connections. No UI and no storage |
 | [`packages/native-crypto`](packages/native-crypto/README.md) | secp256k1, AES and SHA-256. Native code on phones, `@noble` on the web |
 | [`packages/phone-numbers`](packages/phone-numbers/README.md) | Turns a phone number, however it is written, into its one spelling |
-| [`packages/service-client`](packages/service-client/README.md) | The client for the verifier and the directories, and their wire format |
-| [`packages/server-kit`](packages/server-kit/README.md) | What the three services share |
+| [`packages/service-client`](packages/service-client/README.md) | The client for the services, and their wire format |
+| [`packages/server-kit`](packages/server-kit/README.md) | What the four services share |
+| [`packages/unified-push`](packages/unified-push/README.md) | Wakes the closed app on Android, without Google |
 | [`services/verifier`](services/verifier/README.md) | Checks a phone number or an npub once and signs that it did |
 | [`services/directory`](services/directory/README.md) | Holds one part of the secret behind contact circles |
 | [`services/media`](services/media/README.md) | Stores encrypted photos |
+| [`services/push`](services/push/README.md) | Wakes phones and browsers when something arrives for them |
 | [`deploy`](deploy/README.md) | Script and guide for hosting the services |
 | [`docs`](docs) | The protocol and the services |
 
@@ -124,11 +127,11 @@ bun run android --port 4709     # or ios, in another terminal
 - To find the circle of a contact, the app asks two directories. They answer without seeing the number, and only both answers together give the key.
 - Your own devices sync through [Evolu](https://github.com/evoluhq/evolu) relays, end-to-end encrypted.
 
-[docs/PROTOCOL.md](docs/PROTOCOL.md) has the whole protocol. [docs/SERVICES.md](docs/SERVICES.md) explains the three services, their settings and what each operator can see.
+[docs/PROTOCOL.md](docs/PROTOCOL.md) has the whole protocol. [docs/SERVICES.md](docs/SERVICES.md) explains the four services, their settings and what each operator can see.
 
 ## Run your own servers
 
-You can host a verifier, a directory or a media server, each on its own. [deploy/README.md](deploy/README.md) explains it step by step. A server with Bun, Caddy and a DNS name for each service is enough. To verify phone numbers you also need an account at [Prelude](https://prelude.so), which sends the text messages.
+You can host a verifier, a directory, a media server or a push service, each on its own. [deploy/README.md](deploy/README.md) explains it step by step. A server with Bun, Caddy and a DNS name for each service is enough. To verify phone numbers you also need an account at [Prelude](https://prelude.so), which sends the text messages.
 
 To try all of them on your computer, use [`bun run dev`](#everything-on-your-computer).
 

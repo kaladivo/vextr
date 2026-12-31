@@ -84,7 +84,7 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     const { identifier, attestation, content } = next;
     const [key, named] = [keys.discovery(identifier), publicInbox.value];
     const event = buildDiscovery(secp, key, attestation, named, nextTime(identifier, named));
-    if (!wasTaken(await Promise.all(relays.publish(named, event, { lane: { inbox: key } })))) return false;
+    if (!wasTaken(await Promise.all(relays.publish(named, event, { lane: { inbox: key }, isWanted: () => relays.maySend() })))) return false;
     batch(() => {
       const announced = announcedOf(identifier);
       if (announced) tables.identity.change(rowId(identifier), { announced: { ...announced, verifiedAt: attestation.verifiedAt } });
@@ -109,7 +109,7 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
       withdrawals.value.map(async ({ identifier, attestation, relays: holders }) => {
         const key = keys.discovery(identifier);
         const at = nextTime(identifier, []);
-        const answers = await Promise.all(relays.publish(holders, buildDiscoveryRemoval(secp, key, attestation, at), { lane: { inbox: key } }));
+        const answers = await Promise.all(relays.publish(holders, buildDiscoveryRemoval(secp, key, attestation, at), { lane: { inbox: key }, isWanted: () => relays.maySend() }));
         const left = answers.filter(({ status }) => status !== "accepted").map(({ relay }) => relay);
         // Unless the user came back in the meantime, and a newer event is out.
         const now = tables.identity.get(rowId(identifier));
@@ -164,8 +164,8 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     return true;
   }
 
-  const publishing = createLoop(async () => !relays.pool() || publish(), { delay: 500 });
-  const withdrawing = createLoop(async () => !relays.pool() || withdraw());
+  const publishing = createLoop(async () => !relays.maySend() || publish(), { delay: 500 });
+  const withdrawing = createLoop(async () => !relays.maySend() || withdraw());
   const looking = createLoop(async () => !relays.pool() || look(), { delay: 1000 });
 
   return {
@@ -174,11 +174,11 @@ export function createDiscovery(state: State, relays: Relays, friends: Friends, 
     lookNow: () => look(true),
     start() {
       const stopPublishing = effect(() => {
-        void [announcements.value, minute.value];
+        void [announcements.value, minute.value, relays.maySend()];
         publishing.wake();
       });
       const stopWithdrawing = effect(() => {
-        if (withdrawals.value.length > 0) withdrawing.wake();
+        if (relays.maySend() && withdrawals.value.length > 0) withdrawing.wake();
       });
       const stopLooking = effect(() => {
         void minute.value;

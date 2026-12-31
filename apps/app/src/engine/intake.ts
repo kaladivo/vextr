@@ -114,6 +114,8 @@ export function createIntake(
 
   let waiting: (() => void)[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** Told after a flush, when it is known whether another message in it has already ended the chat. */
+  let news: { readonly chatId: string; readonly message: ChatMessage }[] = [];
   /** Counted once per flush. */
   let counts = new Map<string, number>();
   /** Only in memory, because anyone can write to a discovery key, and to an offer after reading it. */
@@ -159,8 +161,14 @@ export function createIntake(
       for (const position of newPositions.values()) tables._cursor.put(rowId(position.relay, position.key), position);
       newPositions.clear();
       flushes.value++;
+      // Together with `flushes`, or everything would look read just before the offers in a new circle are asked for.
+      // Without an account there are no keys.
+      isCaughtUp.value =
+        state.root.peek() !== null &&
+        inboxes.peek().every(({ key }) => answered.has(key.pk)) &&
+        sources.peek().every(({ relays, key }) => relays.length === 0 || answered.has(key));
     });
-    if (!isCaughtUp.peek()) isCaughtUp.value = sources.peek().every((source) => source.relays.length === 0 || answered.has(source.key));
+    for (const { chatId, message } of news.splice(0)) onMessage(chatId, message);
   }
 
   function countOffers() {
@@ -281,7 +289,9 @@ export function createIntake(
     return () => {
       const id = rowId(message.id);
       const chat = tables.chat.get(chatId);
-      if (tables.message.get(id) || chat?.blocked) return;
+      if (chat?.blocked) return;
+      // Another device of mine was faster. What nobody has read there is still news here.
+      if (tables.message.get(id)) return void (message.at > (chat?.readUpTo ?? 0) && news.push({ chatId, message }));
       // Until a valid request came from the same key, it is a stranger.
       if (own && !chat && !isRequest) return "too early";
       const known = messagesOf.value.get(chatId) ?? [];
@@ -291,7 +301,7 @@ export function createIntake(
       if (own && route && message.type === "request") {
         tables.chat.put(chatId, { ...pair, snapshot: own.offer, relays: message.relays, routes: [route] });
       }
-      onMessage(chatId, message);
+      news.push({ chatId, message });
     };
   }
 
@@ -326,7 +336,7 @@ export function createIntake(
     sources,
     handlers,
     flush,
-    /** Every key was read from at least one relay. */
+    /** Every key was read from at least one relay. False again when what arrived brings new keys. */
     isCaughtUp,
     unreadCircles,
     /** Everything is asked for again. */
@@ -338,6 +348,7 @@ export function createIntake(
       clearTimeout(timer);
       timer = undefined;
       waiting = [];
+      news = [];
       early = [];
       positions.clear();
       newPositions.clear();

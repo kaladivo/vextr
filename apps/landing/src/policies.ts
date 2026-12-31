@@ -38,7 +38,7 @@ export const rulesPage = (language: Language, t: Texts, assets: Assets) => {
 };
 
 export const privacyPage = (language: Language, t: Texts, assets: Assets) => {
-  const { data, device, verifier, sms, relays, sync, photos, others, limits, delete: deletion, contact } = t.policy;
+  const { data, device, verifier, sms, relays, sync, photos, push, others, limits, delete: deletion, contact } = t.policy;
   return page(language, t, assets, "privacy", t.policy, [
     chapter(data.title, data.text),
     chapter(device.title, device.text),
@@ -47,6 +47,7 @@ export const privacyPage = (language: Language, t: Texts, assets: Assets) => {
     chapter(relays.title, relays.text, relays.time),
     chapter(sync.title, sync.text),
     chapter(photos.title, photos.text, photos.time),
+    chapter(push.title, push.text, push.time),
     chapter(others.title, others.text),
     chapter(limits.title, limits.text, `<p><a href="${source.protocol}">${limits.more}</a></p>`),
     chapter(deletion.title, deletion.text),

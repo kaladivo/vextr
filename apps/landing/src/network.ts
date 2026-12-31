@@ -43,6 +43,8 @@ const places = (t: Texts) => {
     ["", server("#6C9BCB", "#4A78AB", "nodes"), words.relays],
     ["", server("#8FA85A", "#5F7A33", "picture"), words.photos],
     ["", server("#D9A441", "#A87A26", "bitcoin"), words.prices],
+    ["asks", server("#C26A8B", "#9A4568", "bell"), words.push, label(words.pushOnly)],
+    ["asked", server("#B5A58A", "#8A7A60", "send"), words.waker],
     ["asks", server("#5AAAA7", "#378486", "check"), words.verifier, label(words.optional)],
     ["asked", server("#B5A58A", "#8A7A60", "message"), words.sms, label(words.phoneOnly)],
     ["", server("#D27A60", "#A34630", "doc") + server("#A67DBB", "#875F9C", "doc"), words.directories],

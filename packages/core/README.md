@@ -251,7 +251,8 @@ await Promise.all(results);
 - Never run two rounds at once, or both send the same. Run again until nothing is due, because the end of an old body key
   (`replaced`) waits for the new pointers. Retry `failed` ones after a pause.
 - Keep `rejected` ones out of `done`, but do not try them again before the next start of the app.
-- Renew an offer when `isRenewalDue`.
+- Renew an offer when `isRenewalDue`, and send a pointer again, only while the user has the app open. Otherwise whoever
+  wakes a phone could see which offer is renewed.
 
 Reading:
 

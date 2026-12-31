@@ -1,7 +1,8 @@
+import { OFFER_LIFETIME } from "@vextr/core";
 import { hasReceivers, type AudienceFacts, type MyOffer, type MyOfferCard, type MyOffers, type OffersModel } from "../offers";
 import type { Page } from "../market";
 import type { Id } from "../shared";
-import { DAY, now } from "./data/make";
+import { now } from "./data/make";
 import { rowOf } from "./chats";
 import type { DemoState, StoredMyOffer } from "./state";
 import { getState, later, update, useDemo } from "./store";
@@ -70,7 +71,7 @@ export function publishOffer(id: Id) {
 }
 
 function setStatus(id: Id, status: StoredMyOffer["status"]) {
-  changeMyOffer(id, { status, endsAt: status === "ended" ? now() : now() + 14 * DAY });
+  changeMyOffer(id, { status, endsAt: status === "ended" ? now() : now() + OFFER_LIFETIME });
   update(({ chats }) => ({
     chats: chats.map((chat) => {
       if (chat.offer.id !== id) return chat;
@@ -88,5 +89,5 @@ export const offers: OffersModel = {
   pause: (id) => setStatus(id, "paused"),
   resume: (id) => setStatus(id, "active"),
   end: (id) => setStatus(id, "ended"),
-  renew: (id) => changeMyOffer(id, { endsAt: now() + 14 * DAY }),
+  renew: (id) => changeMyOffer(id, { endsAt: now() + OFFER_LIFETIME }),
 };

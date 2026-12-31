@@ -149,7 +149,8 @@ export function createState(config: Config) {
     ...row,
     helloSent: row.helloSent ?? false,
     lostCircle: row.lostCircle ?? false,
-    removed: row.removed ?? false,
+    // A device that did not know of the block may have taken the person back.
+    removed: (row.removed || row.blocked) ?? false,
     blocked: row.blocked ?? false,
     grant: row.grant && { ...row.grant, seed: hexToBytes(row.grant.seed) },
   }));
@@ -167,7 +168,7 @@ export function createState(config: Config) {
     const found = new Map<Identifier, RowOf<"friend">>();
     const others: Person[] = [];
     for (const row of tables.friend.rows().values()) {
-      if (row.removed) continue;
+      if (row.removed || row.blocked) continue;
       if (row.identifier && known.has(row.identifier)) found.set(row.identifier, row);
       else others.push(personOf(row.id, row.identifier, row, null));
     }

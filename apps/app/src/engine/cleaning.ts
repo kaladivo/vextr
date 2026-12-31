@@ -7,6 +7,16 @@ const KEEP_AFTER_END = 100 * DAY;
 /** Relays keep wraps this long, and a new device or relay may send all of them. */
 const WRAP_LIFETIME = 40 * DAY;
 
+/** Versions before offers could live longer than 14 days dropped such offers and counted them as read. */
+export function readRefusedOffers({ tables, settings }: State) {
+  if (settings.local.get("readsLongOffers")) return;
+  batch(() => {
+    for (const { id } of tables._wrap.rows().values()) tables._wrap.remove(id);
+    for (const { id } of tables._cursor.rows().values()) tables._cursor.remove(id);
+    settings.local.set("readsLongOffers", true);
+  });
+}
+
 /** Removes what nothing will read again. */
 export function clean({ tables, settings }: State) {
   const now = unixNow();

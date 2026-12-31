@@ -29,9 +29,14 @@ export type Access = "not asked" | "allowed" | "denied";
 
 /** What a system notification is about. It never names anyone but a friend. */
 export type Notice =
-  | { readonly type: "request" | "message" | "trade" | "reveal"; readonly chatId: Id }
-  | { readonly type: "offers"; readonly count: number }
-  | { readonly type: "friend check"; readonly name: string };
+  | { readonly type: ChatNotice; readonly chatId: Id }
+  /** `ending`: so many offers of mine end within a day. */
+  | { readonly type: "offers" | "ending"; readonly count: number }
+  | { readonly type: "new friend" }
+  | { readonly type: "friend check"; readonly name: string }
+  /** From a browser that was woken without the app. */
+  | { readonly type: "something new" };
+export type ChatNotice = "request" | "message" | "trade" | "agreed" | "reveal" | "revealed";
 
 export type NoticeText = { readonly title: string; readonly body: string };
 

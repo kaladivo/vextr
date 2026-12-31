@@ -5,7 +5,8 @@ import { createTables, loadTables, rowId } from "@/engine/storage/tables";
 import { emptyDraft } from "@/model/drafts";
 import { noFilters } from "@/model/filters";
 import type { Payment } from "@/model/shared";
-import { createPerson, lookAround, recoveryKeyOf, reopen } from "./support/person";
+import { meet, publish, titles } from "./support/offers";
+import { createPerson, eventually, lookAround, recoveryKeyOf, reopen } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -69,4 +70,35 @@ test("a backup from before the recovery key does not count as a saved recovery k
   const again = await reopen(ana, servers.config, { local });
   expect(again.account.useBackedUp()).toBe(false);
   expect(again.account.useRecoveryKey()).toBe(recoveryKeyOf(ana));
+});
+
+test("somebody who turned messages off hears nothing about trades and reveals after an update", async () => {
+  const local = new Map();
+  const ana = createPerson(servers.config, { local });
+  await lookAround(ana);
+  const tables = createTables(() => ana.cloud.open(local));
+  createSettings(tables).local.set("notifications", { isOn: true, types: { friends: true, requests: true, messages: false, offers: true } });
+  const again = await reopen(ana, servers.config, { local });
+  expect(again.account.useNotifications().types).toEqual({ friends: true, requests: true, messages: false, trades: false, reveals: false, offers: true, ending: true });
+});
+
+test("an update reads the offers again that the old version refused", async () => {
+  const local = new Map();
+  const [ana, ben] = [createPerson(servers.config), createPerson(servers.config, { local, overrides: { sleepsInBackground: true } })];
+  await Promise.all([ana, ben].map(lookAround));
+  await meet(ana, ben);
+  publish(ana, "Kolo", { to: "friends" });
+  await eventually(() => titles(ben).includes("Kolo"), "the offer");
+  await Bun.sleep(500);
+  ben.setActive(false);
+
+  // It counted them as read and kept nothing of them.
+  local.get("_version")?.clear();
+  const again = await reopen(ben, servers.config, { local });
+  await Bun.sleep(1000);
+  expect(titles(again)).toEqual([]);
+  again.setActive(false);
+  local.get("_value")?.delete(rowId("readsLongOffers"));
+  const updated = await reopen(ben, servers.config, { local });
+  await eventually(() => titles(updated).includes("Kolo"), "the offer again");
 });

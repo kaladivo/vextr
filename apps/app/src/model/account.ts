@@ -1,7 +1,7 @@
 import type { Access } from "./app";
 import type { NostrVia } from "./nostr";
 import type { Outcome, Reason } from "./outcome";
-import type { Currency, Id, Language, Photo, PhotoProblem, PickedPhoto } from "./shared";
+import type { Currency, Id, Language, Photo, PhotoProblem, PickedPhoto, Seconds } from "./shared";
 
 export type Me = {
   /** Used only when I show myself to somebody. */
@@ -14,7 +14,7 @@ export type Me = {
 /** `isMain`: the one that a reveal sends. `verified` turns false when a verification ran out. */
 export type MyPhone = { readonly id: Id; readonly number: string; readonly verified: boolean; readonly isMain: boolean };
 
-export const NOTICE_TYPES = ["requests", "messages", "offers", "friends"] as const;
+export const NOTICE_TYPES = ["friends", "requests", "messages", "trades", "reveals", "offers", "ending"] as const;
 export type NoticeType = (typeof NOTICE_TYPES)[number];
 
 export type Notifications = {
@@ -24,6 +24,16 @@ export type Notifications = {
   readonly types: Record<NoticeType, boolean>;
   /** iPhone: hours late while the app is closed. */
   readonly canBeLate: boolean;
+};
+
+/** What wakes the closed app. */
+export type Waking = {
+  /** Installed apps that can do it, such as Sunup. */
+  readonly distributors: readonly { readonly id: string; readonly name: string }[];
+  /** Null: only the system, from time to time. */
+  readonly chosen: string | null;
+  /** When one of them last did it. */
+  readonly lastWake: Seconds | null;
 };
 
 export const APPEARANCES = ["system", "light", "dark"] as const;
@@ -59,6 +69,12 @@ export type AccountModel = {
   setNotifications(on: boolean): Promise<Outcome<Reason<"denied">>>;
   setNoticeType(type: NoticeType, on: boolean): void;
 
+  /** Null where nothing but the system can do it. */
+  useWaking(): Waking | null;
+  setWaking(distributor: string | null): void;
+  /** Sends a push to this phone. */
+  tryWaking(): Promise<Outcome<Reason<"nothing arrived">>>;
+
   usePreferences(): Preferences;
   setPreferences(changes: Partial<Preferences>): void;
 
@@ -68,7 +84,7 @@ export type AccountModel = {
   /**
    * Ends the offers, leaves the clubs and removes everything here. `offers not ended`: no server took the last message.
    * `number not withdrawn`: some server goes on showing that my number or npub is on Vextr.
-   * Ask, then call it with `anyway`, and the offers stay visible until they expire, at most 14 days.
+   * Ask, then call it with `anyway`, and the offers stay visible until they expire, at most 28 days.
    */
   deleteAccount(options?: { readonly anyway: boolean }): Promise<Outcome<Reason<"offers not ended" | "number not withdrawn">>>;
 };

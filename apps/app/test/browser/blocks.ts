@@ -53,6 +53,18 @@ try {
   await cyril.until("an account", (model) => model.session.useSession().state === "ready");
   step("the rules stand before the market until they are agreed to, then never again");
 
+  const erik = await web.open("erik");
+  await visit(erik, "/welcome");
+  await press(erik, "Začít");
+  await see(erik, "Než začneš");
+  await erik.page.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { opened: { type: "ending", count: 1 } } })));
+  await Bun.sleep(1000);
+  await see(erik, "Než začneš");
+  await press(erik, "Souhlasím");
+  await erik.page.waitForURL("**/my-offers");
+  await erik.page.close();
+  step("a tapped notification waits for the rules, then opens its page");
+
   await ana.act((model) => model.invites.setMyName("Ana"));
   const link = await ana.until("a link", (model) => model.invites.newLink());
   const dana = await web.open("dana");
@@ -120,10 +132,13 @@ try {
   expect(await cyril.page.getByText("Nahlášeno tebou").count()).toBe(2);
   await press(cyril, /Znovu ukázat, Kolo/);
   await cyril.page.getByRole("button", { name: /Znovu ukázat, Kolo/ }).waitFor({ state: "detached" });
+  // WebKit loses what is written at the moment when the page is left.
+  await Bun.sleep(1000);
   await visit(cyril, "/people");
   await press(cyril, "Blokovaní lidé");
   await press(cyril, /Odblokovat, .*Lampa/);
   await cyril.page.getByRole("button", { name: /Odblokovat, .*Lampa/ }).waitFor({ state: "detached" });
+  await Bun.sleep(1000);
   await visit(cyril, "/market");
   await see(cyril, "Kolo");
   await see(cyril, "Lampa");

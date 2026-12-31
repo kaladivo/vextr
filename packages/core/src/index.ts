@@ -102,6 +102,7 @@ export {
   isRenewalDue,
   isValidOffer,
   newOffer,
+  OFFER_LIFETIME,
   OFFER_LIMITS,
   PAYMENTS,
   readPayments,

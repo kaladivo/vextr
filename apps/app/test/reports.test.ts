@@ -7,6 +7,7 @@ import type { Config } from "@/engine/config";
 import { createOffersState } from "@/engine/offersState";
 import { chatOf, insideOf, meet, offersFor, publish, titles } from "./support/offers";
 import { bringPhone, confirmPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
+import { DISTRIBUTOR } from "./support/push";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -191,6 +192,37 @@ test("a report waits 10 to 60 minutes, for its owner to open the app, and can be
   // Not the time when somebody was in the app.
   expect(report?.at).toBeGreaterThan(unixNow() - DAY - MINUTE);
   expect(reportsAt(first)).toEqual([]);
+}, TIMEOUT);
+
+test("a report that waits does not go out when something wakes the phone, and does not hold up the run", async () => {
+  goToMiddleOfMonth();
+  const { reportDelay: _, ...config } = servers.config;
+  const circle = newCircle();
+  const author = await circle.join();
+  const phone = servers.pushServer.createPhone();
+  const ana = createPerson(config, { overrides: { sleepsInBackground: true }, push: phone });
+  await lookAround(ana);
+  await bringPhone(ana, String(number++), circle.contacts);
+  await ana.account.setNotifications(true);
+  ana.account.setWaking(DISTRIBUTOR);
+  publish(author, "Kolo", EVERYONE);
+  const { id } = await see(ana, "Kolo");
+  const body = await bodyOf(author, id);
+  const [address] = await eventually(() => Object.values(phone.addresses()).length > 0 && Object.values(phone.addresses()), "a push address");
+  ana.market.report(id, "scam");
+  await Bun.sleep(500);
+  ana.setActive(false);
+  setSystemTime((unixNow() + HOUR) * 1000);
+
+  const startedAt = Bun.nanoseconds();
+  await ana.wake();
+  expect(Bun.nanoseconds() - startedAt).toBeLessThan(10e9);
+  await servers.pushServer.post(address?.url ?? "", new Uint8Array());
+  await Bun.sleep(5000);
+  expect(phone.lastWake()).not.toBeNull();
+  expect(reportsAt(body)).toEqual([]);
+  goTo(unixNow() + MINUTE, ana);
+  await eventually(() => reportsAt(body).length > 0, "the report");
 }, TIMEOUT);
 
 test("two devices of one person are one vote", async () => {
