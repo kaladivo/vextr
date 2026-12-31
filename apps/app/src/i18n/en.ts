@@ -1019,6 +1019,7 @@ export const en = {
         reachContactsOnly: "People who share your contacts.",
       },
       nobody: "Nobody yet.",
+      toNobody: "Nobody",
       nobodyWarning:
         "Nobody can get this offer yet. Save it now, and it goes out automatically once you add a friend.",
       fewFriendsWarning:

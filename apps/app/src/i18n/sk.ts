@@ -1057,6 +1057,7 @@ export const sk: Copy = {
         reachContactsOnly: "Ľudia, ktorí majú rovnaké kontakty ako ty.",
       },
       nobody: "Zatiaľ nikto.",
+      toNobody: "Nikomu",
       nobodyWarning:
         "Túto ponuku teraz nemá kto dostať. Ulož ju a odošle sa sama, keď si pridáš kamaráta.",
       fewFriendsWarning:

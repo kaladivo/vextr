@@ -21,7 +21,7 @@ import { usePane } from "@/ui/theme";
 import { usesMouse } from "@/ui/usesMouse";
 import { Requests } from "./Requests";
 import { StatusRow, useOfferStatus } from "./SendingRow";
-import { audienceWords, clubNames, summaryWords } from "./words";
+import { audienceWords, clubNames, goesToNobody, summaryWords } from "./words";
 
 export function MyOfferScreen({ id }: { readonly id: string }) {
   const { t } = useI18n();
@@ -258,8 +258,9 @@ function GoesTo({ offer: { id, audience, status } }: { readonly offer: MyOffer }
 
 type Question = "pause" | "end";
 
-function Actions({ offer: { id, status, endsAt } }: { readonly offer: MyOffer }) {
+function Actions({ offer: { id, status, endsAt, audience } }: { readonly offer: MyOffer }) {
   const { t, format } = useI18n();
+  const router = useRouter();
   const [isRenewed, setIsRenewed] = useState(false);
   const [question, setQuestion] = useState<Question>("pause");
   const [isAsking, setIsAsking] = useState(false);
@@ -269,6 +270,7 @@ function Actions({ offer: { id, status, endsAt } }: { readonly offer: MyOffer })
   };
   const isPaused = status === "paused";
   const pause = () => model.offers.pause(id);
+  const resume = () => (goesToNobody(audience) ? router.push(editHref(id, "audience")) : model.offers.resume(id));
   return (
     <View style={styles.actions}>
       <Buttons>
@@ -277,7 +279,7 @@ function Actions({ offer: { id, status, endsAt } }: { readonly offer: MyOffer })
           small
           grow
           label={t(isPaused ? "newOffer.myOffer.resume" : "newOffer.myOffer.pause")}
-          onPress={() => (isPaused ? model.offers.resume(id) : ask("pause"))}
+          onPress={() => (isPaused ? resume() : ask("pause"))}
         />
         <Button kind="quiet" small grow label={t("newOffer.myOffer.end")} onPress={() => ask("end")} />
       </Buttons>
