@@ -74,7 +74,8 @@ export async function openApp(plan: PlannedPerson, config: Config, overrides: Pa
   }, `the account of ${plan.name}`);
   if (found === "unreachable") throw new Error("The sync relay does not answer");
   person.session.finishRestore();
-  await soon(() => person.session.useSession().state === "ready", `the start of ${plan.name}`);
+  const started = await soon(() => ["rules", "ready"].find((state) => state === person.session.useSession().state), `the start of ${plan.name}`);
+  if (started === "rules") person.session.agreeToRules();
   return person;
 }
 
