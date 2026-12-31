@@ -33,7 +33,14 @@ export function SheetTheme({ children }: Props) {
 export const useMode = () => use(ThemeContext).mode;
 export const useColours = () => use(ThemeContext).colours;
 
-export const space = { margin: 16, card: 14, gap: 10, tight: 8 } as const;
+export const space = {
+  margin: 16,
+  card: 14,
+  gap: 10,
+  tight: 8,
+  /** Between a bar and what scrolls past it, as between joined rows, because both often have the same colour. */
+  seam: 2,
+} as const;
 
 export const radius = {
   sheet: 32,

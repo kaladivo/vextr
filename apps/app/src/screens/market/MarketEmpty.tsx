@@ -16,8 +16,10 @@ import { Button } from "@/ui/Button";
 import { ChipWrap, RemovableChip } from "@/ui/Chip";
 import { SectionHeading } from "@/ui/Notes";
 import { OfferCardPlaceholder } from "@/ui/OfferCard";
+import { UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { space, usePane, useRoom } from "@/ui/theme";
+import { TARGET } from "@/ui/Touch";
 import { activeFilterWords } from "./filterWords";
 import { useHiddenCount } from "./hiddenNotice";
 import { repeatsEmpty, SetupCard } from "./SetupCard";
@@ -91,6 +93,13 @@ export function MarketEmpty({
     );
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {reason === "all filtered" && (
+        <View style={styles.count}>
+          <Text variant="meta" colour="ink2">
+            {t("market.resultCount", { count: 0 })}
+          </Text>
+        </View>
+      )}
       {reason === "no people" && <Stall scene="empty" />}
       {!hasRail && (reason === "no offers" || reason === "all filtered") && <Crowd picture="two" height={190} />}
       {!hasRail && reason === "offline" && <Crowd picture="alone" height={190} />}
@@ -186,7 +195,8 @@ const styles = StyleSheet.create({
   pageWords: { flex: 1, maxWidth: 340, gap: 12, marginLeft: 16 },
   pageButton: { marginTop: 16 },
   art: { flex: 2, minWidth: 0, maxWidth: 616 },
-  content: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
+  content: { paddingHorizontal: space.margin, paddingTop: UNDER_HEADER + 4, paddingBottom: 30, gap: 10 },
+  count: { minHeight: TARGET, justifyContent: "center", paddingLeft: 4, marginTop: -4, marginBottom: -6 },
   words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
   filters: { marginTop: -14, marginBottom: 8 },
   setup: { marginTop: 14 },

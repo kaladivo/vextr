@@ -3,7 +3,7 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
-import { useColours } from "./theme";
+import { space, useColours } from "./theme";
 import { Touch } from "./Touch";
 
 export type Destination = {
@@ -85,7 +85,7 @@ export function TabBar({ tabs }: { readonly tabs: readonly Destination[] }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: "row", paddingTop: 8, paddingHorizontal: 8 },
+  bar: { flexDirection: "row", paddingTop: space.seam, paddingHorizontal: 8 },
   grow: { flex: 1, minWidth: 0 },
   tab: { minHeight: 50, alignItems: "center", gap: 2 },
   pill: { width: 58, height: 30, borderRadius: 11, alignItems: "center", justifyContent: "center" },

@@ -23,7 +23,7 @@ import { IconButton } from "@/ui/IconButton";
 import { FloatingPill } from "@/ui/Messages";
 import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { TodoDot } from "@/ui/Notes";
-import { Screen } from "@/ui/Screen";
+import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { space, usePane, useRoom } from "@/ui/theme";
 import { TARGET, Touch } from "@/ui/Touch";
@@ -44,7 +44,6 @@ const spanCrowd = (layout: { span?: number }, { type }: MarketRow, _: number, co
 };
 
 export function MarketScreen() {
-  const { t } = useI18n();
   const { empty, refreshing, active } = useMarket();
   const [search, setSearch] = useSearch(useFilters());
   const hasPeople = empty !== "no people";
@@ -64,13 +63,6 @@ export function MarketScreen() {
         </>
       }
     >
-      {empty === "all filtered" && (
-        <View style={styles.countAlone}>
-          <Text variant="meta" colour="ink2">
-            {t("market.resultCount", { count: 0 })}
-          </Text>
-        </View>
-      )}
       {empty ? <MarketEmpty reason={empty} active={active} refreshing={refreshing} /> : <Offers />}
       <HiddenSnack />
     </Screen>
@@ -153,6 +145,7 @@ function Offers() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: listMargin(columns),
+          paddingTop: hasRail ? UNDER_HEADER : UNDER_HEADER + 4,
           paddingBottom: hasRail ? 24 : NEW_OFFER_ROOM,
         }}
       />
@@ -267,7 +260,7 @@ function ListTop({
 
 const styles = StyleSheet.create({
   renew: { flexDirection: "row", alignItems: "center", marginLeft: "auto" },
-  kinds: { paddingHorizontal: space.margin, paddingBottom: 4, paddingTop: 4 },
+  kinds: { paddingHorizontal: space.margin, paddingBottom: 8 },
   count: {
     minHeight: TARGET,
     flexDirection: "row",
@@ -276,6 +269,5 @@ const styles = StyleSheet.create({
     alignContent: "center",
     paddingLeft: 4,
   },
-  countAlone: { minHeight: TARGET, justifyContent: "center", paddingLeft: 20 },
   new: { minHeight: TARGET, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
 });
