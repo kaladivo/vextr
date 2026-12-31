@@ -7,7 +7,7 @@ import { check, parsed, readHex, readOneOf, readText } from "./parse";
 import { blind, isSigned } from "./pass";
 import { hexToBytes, type Hex, type Secp } from "./secp";
 import { expirationTag } from "./tags";
-import { HOUR, POINTER_LIFETIME } from "./time";
+import { HOUR, monthOf, POINTER_LIFETIME, type Month } from "./time";
 import { wrapRumor } from "./wrap";
 
 export const REPORT_REASONS = ["scam", "goods", "sexual", "hate", "child", "other"] as const;
@@ -15,8 +15,6 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 /** So many people have to report an offer in one month before others stop seeing it. */
 export const REPORTS_TO_HIDE = 3;
 
-/** In UTC, such as `2027-01`. */
-export type Month = string;
 /** The signature of the verifier for my report key of one month, base64. */
 export type Pass = { readonly month: Month; readonly signature: string };
 
@@ -25,11 +23,12 @@ const BLINDING_BYTES = 272;
 
 /**
  * The verifier signs `blinded` once for each number and month, and cannot recognize the pass that `finish` makes of the
- * answer. All my devices send the same request for a number, and another one for every number of mine.
+ * answer. All my devices send the same request for a number. Another number or another key of the verifier gets one that
+ * has nothing in common with it.
  */
 export function requestPass(secp: Secp, root: Uint8Array, identifier: Identifier, month: Month, modulus: string) {
   const key = hexToBytes(reportKey(secp, root, month).pk);
-  const { blinded, unblind } = blind(key, base64.decode(modulus), deriveBytes(root, `pass/${month}/${identifier}`, BLINDING_BYTES));
+  const { blinded, unblind } = blind(key, base64.decode(modulus), deriveBytes(root, `pass/${month}/${identifier}/${modulus}`, BLINDING_BYTES));
   return {
     blinded: base64.encode(blinded),
     finish(signed: string): Pass | null {
@@ -68,7 +67,7 @@ export function parseReport(rumor: Rumor, now: number): Report | null {
     const [, month, signature] = findTag(rumor, "pass") ?? [];
     // An hour of slack for clocks.
     check(rumor.created_at <= now + HOUR, "time");
-    check(month !== undefined && /^\d{4}-\d{2}$/.test(month), "month");
+    check(month !== undefined && /^\d{4}-\d{2}$/.test(month) && month <= monthOf(now + HOUR), "month");
     return {
       offer: readHex(offer, "offer"),
       reason: readOneOf(reason, "reason", REPORT_REASONS),

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import { constants, generateKeyPairSync, privateDecrypt, randomBytes, verify } from "node:crypto";
-import { invert } from "@noble/curves/abstract/modular.js";
+import { constants, generateKeyPairSync, privateDecrypt, randomBytes, verify, type KeyObject } from "node:crypto";
+import { invert, mod } from "@noble/curves/abstract/modular.js";
+import { bytesToNumberBE } from "@noble/curves/utils.js";
 import { base64 } from "@scure/base";
 import { hasPass, hexToBytes, bytesToHex, KIND, nobleSecp as secp, openWrap, parseReport, requestPass, reportWrap, type Report } from "../src/index";
 import { reportKey } from "../src/keys";
@@ -13,9 +14,10 @@ const NOW = 1_800_000_000;
 const MONTH = "2027-01";
 const root = randomBytes(16);
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const modulus = Buffer.from(required(publicKey.export({ format: "jwk" }).n), "base64url").toString("base64");
-const sign = (blinded: string) =>
-  privateDecrypt({ key: privateKey, padding: constants.RSA_NO_PADDING }, Buffer.from(blinded, "base64")).toString("base64");
+const modulusOf = (key: KeyObject) => Buffer.from(required(key.export({ format: "jwk" }).n), "base64url").toString("base64");
+const modulus = modulusOf(publicKey);
+const sign = (blinded: string, key = privateKey) =>
+  privateDecrypt({ key, padding: constants.RSA_NO_PADDING }, Buffer.from(blinded, "base64")).toString("base64");
 
 test("a blind signature has the values of RFC 9474, appendix A.4", () => {
   const [message, n] = [hexToBytes(vector.msg), hexToBytes(vector.n)];
@@ -41,6 +43,20 @@ test("a pass is the same on every device, OpenSSL accepts it, and the request sa
   expect(request.finish(base64.encode(new Uint8Array(256).fill(7)))).toBeNull();
 });
 
+test("a verifier that shows two keys for one month cannot tell from the requests whose pass it sees later", () => {
+  const keys = [{ privateKey, publicKey }, generateKeyPairSync("rsa", { modulusLength: 2048 })].map(({ privateKey: key, publicKey: shown }) => {
+    const text = modulusOf(shown);
+    const request = requestPass(secp, root, "tel:+420777123456", MONTH, text);
+    const signed = sign(request.blinded, key);
+    const [n, answer, signature] = [text, signed, required(request.finish(signed)).signature].map((value) => bytesToNumberBE(base64.decode(value)));
+    return { n: required(n), factor: mod(required(answer) * invert(required(signature), required(n)), required(n)) };
+  });
+  const [one, two] = [required(keys[0]), required(keys[1])];
+  // With the same secret for both keys, this would be that secret, and so far below the product of the keys.
+  const common = one.factor + one.n * mod((two.factor - one.factor) * invert(mod(one.n, two.n), two.n), two.n);
+  expect(common > 1n << 2200n).toBe(true);
+});
+
 test("a report names the offer and a reason, and only the key of the pass can use it", () => {
   const body = randomKeyPair(secp);
   const request = requestPass(secp, root, "tel:+420777123456", MONTH, modulus);
@@ -59,5 +75,6 @@ test("a report names the offer and a reason, and only the key of the pass can us
   expect(parseReport(send(root, { offer: "ab" }), NOW)).toBeNull();
   expect(parseReport(send(root, { reason: "rude" as "hate" }), NOW)).toBeNull();
   expect(parseReport(send(root, { at: NOW + 7200 }), NOW)).toBeNull();
+  expect(parseReport(send(root, { pass: { ...pass, month: "2027-02" } }), NOW)).toBeNull();
   expect(parseReport({ ...send(root), kind: KIND.offer }, NOW)).toBeNull();
 });

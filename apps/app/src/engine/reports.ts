@@ -1,5 +1,5 @@
-import { computed, effect } from "@preact/signals-core";
-import { DAY, HOUR, MINUTE, randomBelow, REPORTS_TO_HIDE, reportWrap, requestPass, unixNow, type Hex, type Month, type ReportReason } from "@vextr/core";
+import { batch, computed, effect } from "@preact/signals-core";
+import { DAY, HOUR, MINUTE, monthOf, randomBelow, REPORTS_TO_HIDE, reportWrap, requestPass, unixNow, type Body, type Hex, type Pass, type ReportReason } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { ServerError } from "@vextr/service-client";
 import { sorted } from "@/model/list";
@@ -17,12 +17,11 @@ import { rowId, type RowOf } from "./storage/tables";
 const MAX_COUNTED = 10;
 const GIVE_UP_AFTER = 7 * DAY;
 
-/** Long enough to undo it, and by chance, so that the author cannot match it with a chat that just ended. */
-const waitingTime = () => 10 * MINUTE + randomBelow(HOUR - 10 * MINUTE);
-
 /** Tells the other readers of an offer, without a name, that it breaks the rules, and counts what they tell me. */
 export function createReports(state: State, offers: OffersState, intake: Intake, relays: Relays, directories: Directories, device: Device) {
   const { config, tables, settings, attestations, minute } = state;
+  /** Long enough to undo it, and by chance, so that nobody can match it with a chat that just ended or with my new pass. */
+  const sendingTime = () => unixNow() + (config.reportDelay ?? 10 * MINUTE + randomBelow(HOUR - 10 * MINUTE));
 
   // Theirs
 
@@ -52,7 +51,8 @@ export function createReports(state: State, offers: OffersState, intake: Intake,
 
   // My pass
 
-  const month = computed((): Month => new Date(minute.value * 1000).toISOString().slice(0, 7));
+  const month = computed(() => monthOf(minute.value));
+  const passKeys = computed(() => settings.local.get("passKeys"));
   const phone = computed(() => attestations.value.find(({ attestation }) => attestation.scheme === "tel") ?? null);
   const pass = computed(() => {
     const last = settings.local.get("pass");
@@ -61,11 +61,10 @@ export function createReports(state: State, offers: OffersState, intake: Intake,
 
   /** Every app with a number asks once a month, so asking does not show who reports. */
   async function askForPass(): Promise<boolean> {
-    const passKeys = settings.local.get("passKeys");
-    if (!passKeys || !phone.value || pass.value) return true;
+    if (!passKeys.value || !phone.value || pass.value) return true;
     if (!device.isActive()) return false;
     const now = month.value;
-    const modulus = passKeys[now];
+    const modulus = passKeys.value[now];
     if (!modulus) {
       directories.refresh();
       return false;
@@ -75,8 +74,14 @@ export function createReports(state: State, offers: OffersState, intake: Intake,
     try {
       const signed = await directories.clientOf(config.verifier).signPass(now, blinded, copyOf(attestation.event), directories.keyFor(identifier));
       const next = finish(signed);
-      if (next) settings.local.set("pass", next);
-      return next !== null;
+      if (next) {
+        batch(() => {
+          settings.local.set("pass", next);
+          for (const { id } of tables._report.rows().values()) tables._report.change(id, { at: sendingTime() });
+        });
+      }
+      // A wrong signature would be wrong the next time, too.
+      return true;
     } catch (error) {
       const isUsed = error instanceof ServerError && error.code === "quota_exceeded";
       if (isUsed) settings.local.set("pass", { month: now, signature: null });
@@ -107,20 +112,21 @@ export function createReports(state: State, offers: OffersState, intake: Intake,
     for (const { id, offer, at } of tables._report.rows().values()) if (at < now - GIVE_UP_AFTER || !isStillReported(offer)) tables._report.remove(id);
     const signature = pass.value?.signature;
     if (!device.isActive() || !relays.pool() || !signature) return true;
-    const mine = { month: month.value, signature };
-    const taken = await Promise.all(due.value.map((report) => send(report, mine)));
-    return taken.every(Boolean);
+    const told = await Promise.all(due.value.map((report) => send(report, { month: month.value, signature })));
+    return told.every(Boolean);
   }, { retry: 30_000 });
 
-  async function send({ id, offer, reason }: RowOf<"_report">, mine: { readonly month: Month; readonly signature: string }): Promise<boolean> {
+  async function send({ id, offer, reason, told }: RowOf<"_report">, mine: Pass): Promise<boolean> {
     // Some time of the last day, because every reader can see it.
     const at = unixNow() - randomBelow(DAY);
     const isWanted = () => device.isActive() && isStillReported(offer);
-    const taken = await Promise.all(
-      bodiesToTell(offer).map(({ key, relays: urls }) =>
-        takenByOne(relays.publish(urls, () => reportWrap(secp, state.requiredRoot(), { offer, reason, at, pass: mine }, key.pk, unixNow()), { lane: "market", isWanted })),
-      ),
-    );
+    const tell = async ({ key, relays: urls }: Body) => {
+      const wrap = () => reportWrap(secp, state.requiredRoot(), { offer, reason, at, pass: mine }, key.pk, unixNow());
+      const isTaken = await takenByOne(relays.publish(urls, wrap, { lane: "market", isWanted }));
+      if (isTaken) tables._report.change(id, { told: [...(tables._report.get(id)?.told ?? []), key.pk] });
+      return isTaken;
+    };
+    const taken = await Promise.all(bodiesToTell(offer).filter(({ key }) => !told.includes(key.pk)).map(tell));
     const isTold = taken.every(Boolean);
     if (isTold) tables._report.remove(id);
     return isTold;
@@ -131,12 +137,12 @@ export function createReports(state: State, offers: OffersState, intake: Intake,
     return received !== undefined && isFromFriend(received);
   };
   /** A friend who wrote an offer could guess that it was me. */
-  const bodiesToTell = (offer: Hex) => (comesFromFriend(offer) ? [] : offers.bodies.value.filter((body) => body.offer === offer));
+  const bodiesToTell = (offer: Hex) => (comesFromFriend(offer) ? [] : offers.bodies.value.filter((body) => body.offer === offer && body.relays.length > 0));
 
   return {
     reported,
     report(offer: Hex, reason: ReportReason) {
-      tables._report.put(rowId(offer), { offer, reason, at: unixNow() + (config.reportDelay ?? waitingTime()) });
+      tables._report.put(rowId(offer), { offer, reason, at: sendingTime(), told: [] });
     },
     reachOf(offer: Hex): ReportReach {
       if (comesFromFriend(offer)) return "nobody";
@@ -146,7 +152,7 @@ export function createReports(state: State, offers: OffersState, intake: Intake,
     start() {
       const stops = [
         effect(() => {
-          void [month.value, phone.value, settings.local.get("passKeys")];
+          void [month.value, phone.value, passKeys.value];
           asking.wake();
         }),
         effect(() => {

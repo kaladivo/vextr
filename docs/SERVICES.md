@@ -72,7 +72,7 @@ All keys come from the seed with HKDF-SHA256 and distinct labels. VOPRF keys use
 - `tel/discovery/1` and `nostr/discovery/1`, verifier only: the public discovery hash.
 - `tel/circle/1`, directory only: one part of the secret of a contact circle.
 
-The RSA keys of the report passes are the exception. The verifier makes one the first time somebody asks it something in a month (UTC), and keeps it in the database. When the database is lost, the reports of the last months stop counting and nothing else happens.
+The RSA keys of the report passes are the exception. The verifier makes one the first time somebody asks it something in a month (UTC), and keeps it in the database. When the database is lost, apps keep the old keys of this month and the two before, so new passes count only from the next month on. Nothing else happens.
 
 Each service has its own nostr key as its identity. Clients pin it together with the VOPRF keys. The verifier signs attestations with it. Key ids exist so that a key can be replaced later. There is no scheduled rotation.
 

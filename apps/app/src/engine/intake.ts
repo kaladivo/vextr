@@ -52,7 +52,7 @@ const MAX_WAITING = 100;
 const MAX_MESSAGES = 20;
 /** Messages to one key that arrived before the one they belong to. */
 const MAX_EARLY = 100;
-/** Of one offer. */
+/** Of one offer in one month. */
 const MAX_REPORTS = 10;
 /** Of strangers to one key. Kept, because they may be in my contacts later. */
 const MAX_HELLOS = 2000;
@@ -228,15 +228,19 @@ export function createIntake(
   }
 
   function storeReport(report: Report): void | "too early" {
-    const id = rowId(report.offer);
-    const stored = tables._version.get(id);
     const { month } = report.pass;
     const passKeys = settings.local.get("passKeys") ?? {};
     const modulus = passKeys[month];
     const isNewMonth = Object.keys(passKeys).every((known) => known < month);
-    if (!stored || (!modulus && isNewMonth)) return "too early";
+    if (!modulus) return isNewMonth ? "too early" : undefined;
+    // Before it may wait, or made-up reports would leave no room for real ones.
+    if (!hasPass(report, modulus)) return;
+    const id = rowId(report.offer);
+    const stored = tables._version.get(id);
+    if (!stored) return "too early";
     const reports = stored.reports ?? [];
-    if (!modulus || reports.length >= MAX_REPORTS || reports.some(({ key }) => key === report.key) || !hasPass(report, modulus)) return;
+    const sameMonth = reports.filter((other) => other.month === month);
+    if (sameMonth.length >= MAX_REPORTS || sameMonth.some(({ key }) => key === report.key)) return;
     tables._version.change(id, { reports: [...reports, { key: report.key, month, reason: report.reason, at: report.at }] });
   }
 

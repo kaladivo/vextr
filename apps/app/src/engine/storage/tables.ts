@@ -137,8 +137,8 @@ const LOCAL = {
     seenAt: number(),
     reports: maybe(json<readonly StoredReport[]>()),
   },
-  /** Reports of mine that no relay has yet. They go out after `at`. */
-  _report: { offer: text(), reason: text<ReportReason>(), at: number() },
+  /** Reports of mine that still have to go out, after `at`. `told` are the bodies whose readers have it. */
+  _report: { offer: text(), reason: text<ReportReason>(), at: number(), told: json<readonly Hex[]>() },
   /** The newest message of each kind from each person. Kept, because a stranger can become a contact. */
   _hello: { inbox: text<OwnKey>(), rumor: json<Rumor>() },
   _wrap: { at: number() },

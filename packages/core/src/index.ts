@@ -3,7 +3,7 @@ export { newRoot, recoveryKeyToRoot, rootToRecoveryKey, evoluOwnerBytes, newId }
 export { discoveryKey, offerKey, bodyKey, photoKey, requestKey } from "./keys";
 export { bytesToHex, hexToBytes, keyPair, nobleSecp, randomBelow, type Hex, type KeyPair, type Secp } from "./secp";
 export { forgetKeys, isNip44Payload } from "./nip44";
-export { DAY, HOUR, MINUTE, unixNow } from "./time";
+export { DAY, HOUR, MINUTE, monthOf, unixNow, type Month } from "./time";
 export { Invalid } from "./parse";
 
 // Identifiers and directories
@@ -147,7 +147,6 @@ export {
   REPORTS_TO_HIDE,
   reportWrap,
   requestPass,
-  type Month,
   type Pass,
   type Report,
   type ReportReason,

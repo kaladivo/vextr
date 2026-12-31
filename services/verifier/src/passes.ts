@@ -89,6 +89,7 @@ export class Passes {
     return { signed: toBase64(signed) };
   }
 
+  /** BoringSSL blinds the operation and checks its result, as section 7.1 of the RFC asks. */
   private signBlindly(month: string, blinded: Uint8Array): Uint8Array {
     this.keys();
     const key = createPrivateKey(this.privateKeyOf(month) ?? "");

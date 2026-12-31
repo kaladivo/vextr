@@ -1,9 +1,10 @@
 import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from "bun:test";
-import { bodyKey, DAY, HOUR, MINUTE, openWrap, parseReport, REPORT_REASONS, reportWrap, requestPass, unixNow, type Hex, type KeyPair, type Pass, type ReportReason } from "@vextr/core";
+import { bodyKey, DAY, HOUR, jobWrap, MINUTE, monthOf, newId, openWrap, parseReport, planPosting, REPORT_REASONS, reportWrap, requestPass, unixNow, type Hex, type KeyPair, type Pass, type ReportReason } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { DirectoryClient, secretKeySigner } from "@vextr/service-client";
 import { copyOf } from "@/engine/directories";
 import type { Config } from "@/engine/config";
+import { createOffersState } from "@/engine/offersState";
 import { chatOf, insideOf, meet, offersFor, publish, titles } from "./support/offers";
 import { bringPhone, confirmPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
@@ -44,8 +45,6 @@ const goTo = (time: number, ...people: readonly Person[]) => {
   for (const person of people) person.setActive(true);
 };
 
-const monthAt = (time: number) => new Date(time * 1000).toISOString().slice(0, 7);
-
 /** Every reader has the key of the body. */
 async function bodyOf(author: Person, offer: Hex): Promise<KeyPair> {
   const { tables, keys, requiredRoot } = await insideOf(author, servers.config);
@@ -69,16 +68,17 @@ async function passOf(person: Person): Promise<Pass> {
   const [own] = attestations.value;
   if (!own) throw new Error("No number");
   const client = new DirectoryClient({ ...servers.config.verifier, oprfKeys: { ...servers.config.verifier.oprfKeys } });
-  const month = monthAt(unixNow());
+  const month = monthOf(unixNow());
   const { blinded, finish } = requestPass(secp, requiredRoot(), own.identifier, month, (await client.info()).pass_keys?.[month] ?? "");
   const pass = finish(await client.signPass(month, blinded, copyOf(own.attestation.event), secretKeySigner(keys.discovery(own.identifier).sk)));
   if (!pass) throw new Error("No pass");
   return pass;
 }
 
+const madeUp = () => crypto.getRandomValues(new Uint8Array(16));
 /** What a changed app sends. */
-function forge(root: Uint8Array, report: { readonly offer: Hex; readonly pass: Pass; readonly reason?: ReportReason; readonly at?: number }, body: KeyPair) {
-  const wrap = reportWrap(secp, root, { reason: "scam", at: unixNow(), ...report }, body.pk, unixNow());
+function forge(root: Uint8Array, report: { readonly offer: Hex; readonly pass: Pass; readonly reason?: ReportReason; readonly at?: number }, body: KeyPair, sentAt = unixNow()) {
+  const wrap = reportWrap(secp, root, { reason: "scam", at: unixNow(), ...report }, body.pk, sentAt);
   for (const relay of servers.relays) relay.store(wrap);
 }
 
@@ -134,7 +134,6 @@ test("a changed app with one number has one vote, also with a new account", asyn
   await Promise.all([dan, ana, bara].map((person) => see(person, "Kolo")));
   const [body, pass] = [await bodyOf(author, id), await passOf(evil)];
   const root = (await insideOf(evil, servers.config)).requiredRoot();
-  const madeUp = () => crypto.getRandomValues(new Uint8Array(16));
   for (const reason of REPORT_REASONS) {
     forge(root, { offer: id, pass, reason }, body);
     forge(madeUp(), { offer: id, pass }, body);
@@ -239,8 +238,8 @@ test("only the first ten reports of one person count", async () => {
 }, TIMEOUT);
 
 /** Friends of a friend, so the reader needs no number. */
-async function withoutNumber() {
-  const [author, middle, reader] = [createPerson(servers.config), createPerson(servers.config), createPerson(servers.config)];
+async function withoutNumber(config = servers.config) {
+  const [author, middle, reader] = [createPerson(servers.config), createPerson(servers.config), createPerson(config)];
   for (const person of [author, middle, reader]) await lookAround(person);
   await meet(author, middle);
   await meet(middle, reader);
@@ -264,6 +263,64 @@ test("without a number a report counts only when one is confirmed within a week"
   expect(reportsAt(koloBody)).toEqual([]);
 }, TIMEOUT);
 
+test("a report does not follow my new pass at once, or the verifier could tell whose it is", async () => {
+  const { reportDelay: _, ...config } = servers.config;
+  const { author, reader } = await withoutNumber(config);
+  publish(author, "Kolo", EVERYONE);
+  const { id } = await see(reader, "Kolo");
+  const start = unixNow();
+  reader.market.report(id, "scam");
+  goTo(start + 2 * HOUR, reader);
+  await confirmPhone(reader, String(number++));
+  const body = await bodyOf(author, id);
+  await Bun.sleep(QUIET);
+  expect(reportsAt(body)).toEqual([]);
+  goTo(start + 3 * HOUR + MINUTE, reader);
+  await eventually(() => reportsAt(body).length === 1, "the report");
+}, TIMEOUT);
+
+test("an author cannot make a report go out again and again with a second body that nobody can reach", async () => {
+  const dead = "ws://127.0.0.1:1";
+  const circle = newCircle();
+  const market = [...servers.config.roles.market, dead];
+  const [author, ana] = await Promise.all([circle.join(), circle.join({ ...servers.config, roles: { ...servers.config.roles, market } })]);
+  publish(author, "Kolo", EVERYONE);
+  const { id } = await see(ana, "Kolo");
+  const body = await bodyOf(author, id);
+  const inside = await insideOf(author, servers.config);
+  const offers = createOffersState(inside);
+  for (const job of planPosting([...offers.mine.value.values()], inside.postingNetwork.value, new Map(), unixNow())) {
+    if (job.type !== "pointer") continue;
+    const wrap = jobWrap(secp, inside.requiredRoot(), { ...job, generation: { id: newId(), time: unixNow(), relays: [dead] } }, unixNow());
+    for (const relay of servers.relays) relay.store(wrap);
+  }
+  await Bun.sleep(QUIET);
+  const start = unixNow();
+  ana.market.report(id, "scam");
+  await eventually(() => reportsAt(body).length > 0, "the report");
+  for (let minutes = 1; minutes <= 4; minutes++) {
+    goTo(start + minutes * 2 * MINUTE, ana);
+    await Bun.sleep(QUIET);
+  }
+  expect(reportsAt(body)).toHaveLength(1);
+}, TIMEOUT);
+
+test("made-up reports of the author do not keep the real ones from a newcomer", async () => {
+  const circle = newCircle();
+  const [author, dan, ...others] = await Promise.all(Array.from({ length: 5 }, () => circle.join())) as [Person, Person, ...Person[]];
+  publish(author, "Kolo", EVERYONE);
+  const { id } = await see(dan, "Kolo");
+  await Promise.all(others.map((person) => see(person, "Kolo")));
+  for (const person of others) person.market.report(id, "scam");
+  await eventually(() => hiddenIn(dan).length === 1, "three reports");
+  const body = await bodyOf(author, id);
+  const pass = { month: monthOf(unixNow()), signature: btoa("x".repeat(256)) };
+  // Relays send the newest first, so all of them come before the offer.
+  for (let i = 0; i < 300; i++) forge(madeUp(), { offer: id, pass }, body, unixNow() + DAY);
+  const newcomer = await circle.join();
+  await eventually(() => hiddenIn(newcomer).length === 1, "the same for a newcomer", 30_000);
+}, TIMEOUT);
+
 test("a new month brings a new pass while the app runs, and months are counted apart", async () => {
   const today = new Date();
   const nextMonth = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1) / 1000;
@@ -280,7 +337,7 @@ test("a new month brings a new pass while the app runs, and months are counted a
 
   goTo(nextMonth + HOUR, author, ana, bara, cyril, dan);
   cyril.market.report(id, "scam");
-  await eventually(() => reportsAt(body).some(({ pass }) => pass.month === monthAt(nextMonth)), "a report with the new pass", 45_000);
+  await eventually(() => reportsAt(body).some(({ pass }) => pass.month === monthOf(nextMonth)), "a report with the new pass", 45_000);
   await Bun.sleep(QUIET);
   expect(titles(dan)).toEqual(["Kolo"]);
   for (const person of [ana, bara]) {
@@ -289,6 +346,40 @@ test("a new month brings a new pass while the app runs, and months are counted a
   }
   await eventually(() => hiddenIn(dan).length === 1, "three reports of the new month", 45_000);
 }, 120_000);
+
+function verifierBehind(answer: (request: Request, pass: (request: Request) => Promise<Response>) => Response | Promise<Response>) {
+  const { verifier } = servers.config;
+  const pass = (request: Request) => fetch(new URL(new URL(request.url).pathname, verifier.baseUrl), request);
+  const proxy = Bun.serve({ port: 0, fetch: (request) => answer(request, pass) });
+  return { proxy, config: { ...servers.config, verifier: { ...verifier, baseUrl: proxy.url.origin } } };
+}
+
+test("a second key of the verifier for the same month is not used", async () => {
+  const month = monthOf(unixNow());
+  let shown = 0;
+  let asked = 0;
+  const { proxy, config } = verifierBehind(async (request, pass) => {
+    if (request.url.endsWith("/pass")) asked++;
+    if (!request.url.endsWith("featherbook.json")) return request.url.endsWith("/pass") ? new Response(null, { status: 503 }) : pass(request);
+    const document = await (await pass(request)).json();
+    shown++;
+    return Response.json({ ...document, pass_keys: shown === 1 ? document.pass_keys : { [month]: btoa("x".repeat(256)) } });
+  });
+  const circle = newCircle();
+  const [author, dan, ...others] = await Promise.all(Array.from({ length: 5 }, () => circle.join())) as [Person, Person, ...Person[]];
+  publish(author, "Kolo", EVERYONE);
+  await Promise.all([dan, ...others].map((person) => see(person, "Kolo")));
+  const local = new Map();
+  await reopen(dan, config, { local });
+  await eventually(() => asked > 0, "a request for a pass");
+  const again = await reopen(dan, config, { local });
+  const { id } = await see(again, "Kolo");
+  await eventually(() => shown > 1, "another key");
+  await Bun.sleep(QUIET);
+  for (const person of others) person.market.report(id, "scam");
+  await eventually(() => hiddenIn(again).length === 1, "three passes of the first key");
+  await proxy.stop(true);
+}, TIMEOUT);
 
 test("reports that come before the first answer of the verifier count after it", async () => {
   const circle = newCircle();
@@ -300,14 +391,9 @@ test("reports that come before the first answer of the verifier count after it",
   for (const person of others) person.market.report(id, "scam");
   await eventually(() => reportsAt(body).length === 3, "three reports");
 
-  const { verifier } = servers.config;
   let isUp = false;
-  const proxy = Bun.serve({
-    port: 0,
-    fetch: (request): Response | Promise<Response> =>
-      isUp ? fetch(new URL(new URL(request.url).pathname, verifier.baseUrl), request) : new Response(null, { status: 503 }),
-  });
-  const device = await reopen(dan, { ...servers.config, verifier: { ...verifier, baseUrl: proxy.url.origin } });
+  const { proxy, config } = verifierBehind((request, pass) => (isUp ? pass(request) : new Response(null, { status: 503 })));
+  const device = await reopen(dan, config);
   await see(device, "Lampa");
   await Bun.sleep(QUIET);
   expect(titles(device).toSorted()).toEqual(["Kolo", "Lampa"]);

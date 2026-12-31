@@ -20,6 +20,7 @@ import {
   type ContactLookup,
   type ErrorCode,
   type LookupSource,
+  type PassKeys,
   type Signer,
 } from "@vextr/service-client";
 import { secp } from "@vextr/native-crypto";
@@ -66,7 +67,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
       [verifier, ...wantedDirectories.peek()].map(async (config) => {
         try {
           const { pass_keys: passKeys } = await clientOf(config).info();
-          if (config === verifier && passKeys) settings.local.set("passKeys", passKeys);
+          if (config === verifier && passKeys) storePassKeys(passKeys);
           setState(config.domain, "connected");
           return true;
         } catch (error) {
@@ -76,6 +77,12 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
       }),
     );
     return answers.every(Boolean);
+  }
+
+  /** The first key of a month stays. With a second one the verifier could find out which reports are mine. */
+  function storePassKeys(passKeys: PassKeys) {
+    const known = settings.local.get("passKeys");
+    settings.local.set("passKeys", Object.fromEntries(Object.entries(passKeys).map(([month, key]) => [month, known?.[month] ?? key])));
   }
 
   const clockError = signal<number | null>(null);
