@@ -32,8 +32,11 @@ export function hasExtension(): boolean {
   return hasFunctions(Reflect.get(globalThis, "nostr"), ["getPublicKey"]);
 }
 
+/** For a question in the extension that nobody answers. */
+const DECRYPT_TIMEOUT = 60_000;
+
 /** Uses `window.nostr`. The extension asks the user itself. */
-export async function connectExtension(secp: Secp): Promise<Signer> {
+export async function connectExtension(secp: Secp, decryptTimeout = DECRYPT_TIMEOUT): Promise<Signer> {
   const found: unknown = Reflect.get(globalThis, "nostr");
   if (!hasExtension()) throw new SignerError("unreachable", "No nostr extension found");
   if (!isExtension(found)) throw new SignerError("unsupported", "This extension cannot encrypt (NIP-44)");
@@ -62,7 +65,13 @@ export async function connectExtension(secp: Secp): Promise<Signer> {
       );
     },
     nip44Encrypt: (peer, plaintext) => call(() => extension.nip44.encrypt(peer, plaintext), text),
-    nip44Decrypt: (peer, payload) => call(() => extension.nip44.decrypt(peer, payload), text),
+    async nip44Decrypt(peer, payload) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new SignerError("timeout", "The extension did not answer")), decryptTimeout);
+      });
+      return Promise.race([call(() => extension.nip44.decrypt(peer, payload), text), late]).finally(() => clearTimeout(timer));
+    },
     close() {
       closed = true;
     },

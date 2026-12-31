@@ -228,7 +228,7 @@ export const sk: Copy = {
       nostr: {
         title: "Nostr",
         needs: "Potrebuje podpisovaciu aplikáciu, rozšírenie v prehliadači alebo kľúč",
-        gives: "Umožní vybrať ľudí, ktorých už sleduješ",
+        gives: "Umožní vybrať ľudí, ktorých poznáš z Nostru",
       },
       qr: {
         title: "Pridať kamaráta",
@@ -453,13 +453,13 @@ export const sk: Copy = {
           "Toto nie je platný nsec kľúč. Skontroluj, či máš skopírovaný celý kľúč začínajúci na nsec1.",
       },
       follows: {
-        title: "Vyber zo sledovaných",
-        subtitle: "Kamarátmi v aplikácii Vextr sa stanú len ľudia, ktorých tu vyberieš.",
+        title: "Vyber ľudí z Nostru",
+        subtitle: "Vyberaj z ľudí, ktorých sleduješ alebo máš v súkromnom zozname. Kamarátmi v aplikácii Vextr sa stanú len tí, ktorých vyberieš.",
         mutualNote: "Kamaráti ste, až keď si vyberú aj teba.",
-        loading: "Načítavame ľudí, ktorých sleduješ...",
-        empty: "Pri tomto Nostr účte sme nenašli žiadnych sledovaných ľudí.",
+        loading: "Načítavame ľudí z Nostru...",
+        empty: "Pri tomto Nostr účte sme nikoho nenašli.",
         noneOnVextr: "Nikto z nich zatiaľ nepoužíva Vextr.",
-        searchPlaceholder: "Hľadať v sledovaných",
+        searchPlaceholder: "Hľadať ľudí",
         selectedCount: {
           one: "Vybraný {count} človek",
           few: "Vybraní {count} ľudia",
@@ -467,6 +467,17 @@ export const sk: Copy = {
           other: "Vybraných {count} ľudí",
         },
         addSelected: "Pridať vybraných",
+        privateLists: {
+          opening: "Keď sa podpisovacia aplikácia opýta, povoľ jej otvoriť tvoje súkromné zoznamy.",
+          notOpened: "Súkromné zoznamy sa nepodarilo otvoriť.",
+        },
+        linky: {
+          action: "Nájsť kontakty z Linky",
+          note: "Dva relaye Linky pritom uvidia tvoj npub aj to, že prichádza z rovnakej internetovej adresy ako táto aplikácia.",
+          found: "Kontakty z Linky sú v zozname.",
+          nothing: "Pre tento npub sme žiadne kontakty z Linky nenašli.",
+          noAnswer: "Relaye Linky neodpovedali. Skús to znova.",
+        },
       },
       directorySilent:
         "Overovač neodpovedal, takže sa nič nezmenilo. Skús to znova.",

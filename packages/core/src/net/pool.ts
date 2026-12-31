@@ -16,7 +16,8 @@ import type { RelayUrl } from "./url";
  * What a connection is for. Connections of different lanes never share a socket.
  * `market`: pointers, bodies, chats. `discovery`: wraps sent to `D` keys and the download of discovery events, never an
  * event signed by a `D` key, because that would tell the relay who sends the wraps. `contacts`: discovery events by the
- * hashes of my contacts, when there are too many to download all. `signer`: NIP-46.
+ * hashes of my contacts, when there are too many to download all, and the profiles of people in my private lists.
+ * `signer`: NIP-46 and what is asked about my npub.
  */
 export type SharedLane = "market" | "discovery" | "contacts" | "signer";
 

@@ -7,7 +7,7 @@ import type { Filters } from "../filters";
 import type { MyCode } from "../invites";
 import type { HiddenCircle, OfferCard, SetupCard } from "../market";
 import type { Network } from "../network";
-import type { Follow, Follows, NostrLogin } from "../nostr";
+import type { Follow, Follows, NostrLogin, PrivateLists } from "../nostr";
 import type { MyOfferCard, Publishing } from "../offers";
 import type { FriendQuestion, FriendSource } from "../people";
 import type { Contacts, Countries, Lookup, Verification } from "../phone";
@@ -63,6 +63,7 @@ export type DemoState = {
   readonly lookup: Lookup;
   readonly nostr: NostrLogin;
   readonly follows: Exclude<Follows, { state: "ready" }> | { readonly state: "ready"; readonly all: readonly Follow[] };
+  readonly privateLists: PrivateLists;
   readonly myCode: MyCode;
 
   readonly filters: Filters;

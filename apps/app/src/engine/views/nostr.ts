@@ -20,7 +20,7 @@ export function createNostrView({ state, device, nostr }: Parts) {
 
   const isChosen = (id: string) => nostr.chosen.value.has(id) || tables.contact.get(id) !== undefined;
   const followsOf = viewOf((search: string): Follows => {
-    const list = nostr.follows.value;
+    const list = nostr.follows.list.value;
     if (list.state !== "ready") return list;
     const rows = list.all.filter(({ name, npub }) => matches(search, [name, npub]));
     return {
@@ -40,10 +40,13 @@ export function createNostrView({ state, device, nostr }: Parts) {
     signOut: () => void nostr.signOut(),
 
     useFollows(search) {
-      useEffect(() => nostr.openFollows(), []);
+      useEffect(() => nostr.follows.openPage(), []);
       return useValue(followsOf(search));
     },
-    retryFollows: () => void nostr.loadFollows(),
+    usePrivateLists: () => useValue(nostr.follows.privateLists),
+    retryFollows: nostr.follows.load,
+    openPrivateLists: nostr.follows.openAgain,
+    findLinkyContacts: () => void nostr.follows.askLinky(),
     choose(ids, chosen) {
       const next = new Set(nostr.chosen.peek());
       for (const id of ids) {

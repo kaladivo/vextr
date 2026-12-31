@@ -322,7 +322,8 @@ for (const answer of state.reveal.received) {
 | `{ inbox: key }`, one per discovery key | Reading friend messages, and the discovery event of the same key | `roles.inbox` and my own |
 | `discovery` | Downloading discovery events and sending friend messages | `inboxRelaysFor(friend.relays, roles.inbox)` |
 | `market` | Pointers, bodies, chats | Named by each target, body and chat |
-| `signer` | Remote signer (NIP-46) | Named by the signer |
+| `contacts` | Discovery events by the hashes of my contacts, and names of people in my private lists | `inboxRelaysFor(...)`, profile relays |
+| `signer` | Remote signer (NIP-46), and what is asked about my npub | Named by the signer, profile relays |
 
 Lanes never share a connection, so a relay cannot tie a discovery key to the offers it receives. At most 24 relays that are
 not `isOwnRelay` are followed at a time, because strangers choose them. `onProblem` reports the others, and they start when

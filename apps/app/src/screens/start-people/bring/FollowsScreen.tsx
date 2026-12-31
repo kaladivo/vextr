@@ -18,6 +18,7 @@ import { PickPeople } from "../parts/PickPeople";
 import { shortNpub } from "../parts/shorten";
 import { SwitchPerson } from "../parts/SwitchPerson";
 import { Waiting } from "../parts/Waiting";
+import { PrivateLists } from "./PrivateLists";
 
 const setChosen = (id: string, isChosen: boolean) => model.nostr.choose([id], isChosen);
 
@@ -87,7 +88,7 @@ function Added({ onVextr }: { readonly onVextr: number }) {
   );
 }
 
-/** The people I follow. Nobody is chosen before I say so. */
+/** The people I follow or have in a private list. Nobody is chosen before I say so. */
 export function FollowsScreen() {
   const { t } = useI18n();
   const router = useRouter();
@@ -132,13 +133,23 @@ export function FollowsScreen() {
         }
       >
         {intro}
-        {follows.state === "loading" && <Waiting>{t("bringPeople.nostr.follows.loading")}</Waiting>}
+        {follows.state === "loading" && (
+          <>
+            <Waiting>{t("bringPeople.nostr.follows.loading")}</Waiting>
+            <PrivateLists isLoading />
+          </>
+        )}
         {follows.state === "failed" && (
           <ErrorLine>
             {t(follows.reason === "offline" ? "everywhere.errors.network" : "bringPeople.nostr.error")}
           </ErrorLine>
         )}
-        {follows.state === "none" && <Text style={styles.none}>{t("bringPeople.nostr.follows.empty")}</Text>}
+        {follows.state === "none" && (
+          <>
+            <Text style={styles.none}>{t("bringPeople.nostr.follows.empty")}</Text>
+            <PrivateLists />
+          </>
+        )}
       </Screen>
     );
 
@@ -147,7 +158,12 @@ export function FollowsScreen() {
       people={follows.rows}
       renderPerson={renderFollow}
       header={header}
-      intro={intro}
+      intro={
+        <>
+          {intro}
+          <PrivateLists />
+        </>
+      }
       search={
         <SearchField
           label={t("bringPeople.nostr.follows.searchPlaceholder")}
@@ -178,6 +194,6 @@ export function FollowsScreen() {
 
 const styles = StyleSheet.create({
   intro: { paddingTop: 18 },
-  none: { paddingHorizontal: 4 },
+  none: { paddingHorizontal: 4, paddingBottom: 12 },
   count: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4, marginTop: 8 },
 });

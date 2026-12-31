@@ -228,7 +228,7 @@ export const cs: Copy = {
       nostr: {
         title: "Nostr",
         needs: "Potřebuje podpisovou aplikaci, rozšíření v prohlížeči nebo klíč",
-        gives: "Umožní vybrat lidi, které už sleduješ",
+        gives: "Umožní vybrat lidi, které znáš z Nostru",
       },
       qr: {
         title: "Přidat kamaráda",
@@ -452,13 +452,13 @@ export const cs: Copy = {
           "Tohle není platný nsec klíč. Zkontroluj, že máš zkopírovaný celý klíč začínající na nsec1.",
       },
       follows: {
-        title: "Vyber ze sledovaných",
-        subtitle: "Kamarády v aplikaci Vextr se stanou jen lidé, které tady vybereš.",
+        title: "Vyber lidi z Nostru",
+        subtitle: "Vybírej z lidí, které sleduješ nebo máš v soukromém seznamu. Kamarády v aplikaci Vextr se stanou jen ti, které vybereš.",
         mutualNote: "Kamarádi jste, až když si vyberou i tebe.",
-        loading: "Načítáme lidi, které sleduješ...",
-        empty: "U tohoto Nostr účtu jsme nenašli žádné sledované lidi.",
+        loading: "Načítáme lidi z Nostru...",
+        empty: "U tohoto Nostr účtu jsme nikoho nenašli.",
         noneOnVextr: "Nikdo z nich zatím nepoužívá Vextr.",
-        searchPlaceholder: "Hledat ve sledovaných",
+        searchPlaceholder: "Hledat lidi",
         selectedCount: {
           one: "Vybrán {count} člověk",
           few: "Vybráni {count} lidé",
@@ -466,6 +466,17 @@ export const cs: Copy = {
           other: "Vybráno {count} lidí",
         },
         addSelected: "Přidat vybrané",
+        privateLists: {
+          opening: "Když se podpisová aplikace zeptá, povol jí otevřít tvoje soukromé seznamy.",
+          notOpened: "Soukromé seznamy se nepodařilo otevřít.",
+        },
+        linky: {
+          action: "Najít kontakty z Linky",
+          note: "Dva relaye Linky při tom uvidí tvůj npub i to, že přichází ze stejné internetové adresy jako tahle aplikace.",
+          found: "Kontakty z Linky jsou v seznamu.",
+          nothing: "Pro tento npub jsme žádné kontakty z Linky nenašli.",
+          noAnswer: "Relaye Linky neodpověděly. Zkus to znovu.",
+        },
       },
       directorySilent:
         "Ověřovač neodpověděl, takže se nic nezměnilo. Zkus to znovu.",

@@ -34,7 +34,11 @@ Epoch, offer and generation ids are 16 random bytes.
 
 **Identifiers** are `tel:+<digits>` and `nostr:<hex>`. The second one is an input for hashes and only looks like a NIP-21 link. A phone number has exactly one spelling, the same in every app and in the verifier, or two people who saved it get different hashes. SERVICES.md says which one.
 
-**Follows** are read when the user opens their screen, not before: first the relay list of `N` (NIP-65), then the follow list and names from three profile relays and up to three write relays of `N`. Signer apps are met on two more relays. None of all these may be a relay from section 7 or one of my own, which would learn who reads which circle. The app skips those that are.
+**Follows and private lists** are read when the user opens their screen, not before: first the relay list of `N` (NIP-65), then the follow list (kind 3), the follow sets (NIP-51, kind 30000) and names, from three profile relays and up to three write relays of `N`. Signer apps are met on two more relays. None of all these may be a relay from section 7 or one of my own, which would learn who reads which circle. The app skips those that are.
+
+- **Sets**: the newest event of every `d` counts, with its public `p` tags and the private ones in `content`, a JSON array of tags in NIP-44 v2 from `N` to itself. The signer of `N` opens them while the screen is open. Content that is no NIP-44 payload is never shown to it. Sets named mute, block and the like are skipped. The app only reads these lists and publishes none.
+- **Names** of people who are only in a private list are asked for on a connection of its own, and only from the profile relays. That connection still has the same IP address as the one that asked about `N`.
+- **Linky** publishes contacts as such sets, on nostr.linky.fit and nostr.eu.freedomrelay.dev. Both carry circles (section 7). By asking them about `N`, the app shows them the npub from the IP address that also reads the circles. So they are asked only after the user taps "Find Linky contacts", which says so, each time the app runs, on a connection of its own, and only for kind 30000 of `N`.
 
 ## 2. Verifier and directories
 
