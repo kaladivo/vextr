@@ -68,7 +68,7 @@ const DEFAULTS: Config = {
   photoServers: ["https://media.vextr.app", "https://nostr.download"],
   movedPhotoServers: { "https://media.vextr.roguedave.codes": "https://media.vextr.app" },
   priceSources: ["https://api.coinbase.com", "https://api.yadio.io", "https://blockchain.info"],
-  profileRelays: ["wss://purplepag.es", "wss://user.kindpag.es", "wss://relay.primal.net"],
+  profileRelays: ["wss://purplepag.es", "wss://relay.primal.net"],
   signerRelays: ["wss://relay.primal.net", "wss://relay.ditto.pub"],
   linkyRelays: ["wss://nostr.linky.fit", "wss://nostr.eu.freedomrelay.dev"],
   webApp: "https://web.vextr.app",

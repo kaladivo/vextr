@@ -207,6 +207,8 @@ test("follows on nostr become friends when both follow each other", async () => 
     expect((await person.nostr.addChosen()).ok).toBe(true);
   }
   await eventually(() => me.people.usePeople().friends === 1 && her.people.usePeople().friends === 1, "a friendship by npub");
+  // I added her before her name was there.
+  await eventually(() => me.people.useFriends("")[0]?.name === "Ona", "her name");
   expect(me.people.useFriends("")).toMatchObject([{ name: "Ona", sources: ["nostr"] }]);
   expect(me.account.useMe().nostr).toEqual({ npub: toNpub(mine.publicKey), via: "key", isReachable: true });
 

@@ -21,19 +21,23 @@ export type QueryOptions = {
   readonly maxEvents?: number;
   /** Milliseconds of silence, counted once a relay has answered, after which the others are left out. Default: wait for all. */
   readonly patience?: number;
+  /** Milliseconds after which it ends in any case. Default: no limit. */
+  readonly timeout?: number;
 };
 
 /** Loads stored events once. */
 export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
-  const { lane, relays, filter, isKnown, isWanted = () => true, maxEvents = 5_000, patience } = options;
+  const { lane, relays, filter, isKnown, isWanted = () => true, maxEvents = 5_000, patience, timeout } = options;
   const events: NostrEvent[] = [];
   const problems: { relay: RelayUrl; reason: string }[] = [];
   const silent = new Set(relays);
   let hasAnswer = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
   return new Promise((resolve) => {
     const finish = () => {
       clearTimeout(timer);
+      clearTimeout(deadline);
       stop();
       resolve({ events, problems });
     };
@@ -46,6 +50,7 @@ export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
       clearTimeout(timer);
       timer = setTimeout(giveUp, patience);
     };
+    if (timeout !== undefined) deadline = setTimeout(giveUp, timeout);
     const stop = pool.subscribe({
       lane,
       isKnown,

@@ -36,7 +36,11 @@ const MAX_WRITE_RELAYS = 3;
 const MAX_REFUSALS = 2;
 const MAX_NAME = 60;
 /** Milliseconds for the other relays after one has answered. */
-const PATIENCE = 4000;
+const PATIENCE = 2000;
+/** Milliseconds for one question, also when no relay answers. */
+const TIMEOUT = 10_000;
+/** Milliseconds between two looks at the names, which arrive one by one. */
+const NAMES_INTERVAL = 250;
 const [PROFILE, RELAY_LIST] = [0, 10002];
 
 export type KnownFollow = { readonly id: string; readonly name: string; readonly npub: string; readonly identifier: NostrIdentifier };
@@ -51,7 +55,7 @@ type Me = {
 };
 
 /** Whom I follow on nostr or keep in a list there. Only read, never written. */
-export function createFollows({ config, apart }: State, relays: Relays, me: Me) {
+export function createFollows({ config, apart, tables }: State, relays: Relays, me: Me) {
   const people = signal<readonly KnownFollow[]>([]);
   const nobody = signal<Nobody>({ state: "loading" });
   const access = signal<PrivateLists["access"]>("open");
@@ -61,8 +65,9 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
   const privateTags = new Map<Hex, readonly Tag[]>();
   const refused = new Set<Hex>();
   const askedNames = new Set<Hex>();
-  /** Null for people without a profile. */
-  const names = new Map<Hex, string | null>();
+  /** From the newest profile of each. */
+  const names = new Map<Hex, { readonly name: string | null; readonly at: number }>();
+  let namesTimer: ReturnType<typeof setTimeout> | undefined;
   /** What the relays of Linky answered. */
   let linkyAnswer: { readonly ids: ReadonlySet<Hex>; readonly isComplete: boolean } | null = null;
   let sources: readonly RelayUrl[] = [];
@@ -82,7 +87,7 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
 
   async function ask(asked: readonly RelayUrl[], filter: Filter, lane: Lane = "signer") {
     const pool = relays.pool();
-    return pool ? query(pool, { lane, relays: asked, filter, maxEvents: MAX_FOLLOWS, patience: PATIENCE }) : { events: [], problems: asked };
+    return pool ? query(pool, { lane, relays: asked, filter, maxEvents: MAX_FOLLOWS, patience: PATIENCE, timeout: TIMEOUT }) : { events: [], problems: asked };
   }
 
   const sets = () =>
@@ -109,32 +114,49 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
     return found;
   }
 
-  async function loadNames(pubkeys: readonly Hex[], asked: readonly RelayUrl[], lane: Lane) {
+  /** They come later, so that nobody waits for a slow relay. */
+  function askNames(pubkeys: readonly Hex[], asked: readonly RelayUrl[], lane: Lane) {
     const missing = pubkeys.filter((pubkey) => !askedNames.has(pubkey));
     for (const pubkey of missing) askedNames.add(pubkey);
     const current = round;
     for (let start = 0; start < missing.length; start += AUTHORS_PER_QUERY) {
-      const authors = missing.slice(start, start + AUTHORS_PER_QUERY);
-      const { events: profiles } = await ask(asked, { kinds: [PROFILE], authors }, lane);
-      if (current !== round) return;
-      for (const author of authors) names.set(author, nameIn(newest(profiles.filter(({ pubkey }) => pubkey === author))));
+      const filter = { kinds: [PROFILE], authors: missing.slice(start, start + AUTHORS_PER_QUERY) };
+      relays.pool()?.subscribe({
+        lane,
+        live: false,
+        requests: asked.map((relay) => ({ relay, filter })),
+        onEvent(profile) {
+          if (current !== round || (names.get(profile.pubkey)?.at ?? -1) >= profile.created_at) return;
+          names.set(profile.pubkey, { name: nameIn(profile), at: profile.created_at });
+          namesTimer ??= setTimeout(show, NAMES_INTERVAL);
+        },
+      });
     }
   }
 
-  /** People appear once their names were asked for. */
-  async function show() {
-    const current = round;
+  function show() {
+    clearTimeout(namesTimer);
+    namesTimer = undefined;
     const found = [...contacts()];
     const those = (isPublic: boolean) => found.flatMap(([pubkey, contact]) => (contact.isPublic === isPublic ? [pubkey] : []));
     // On another connection than my npub, because a relay must not learn who is in my private lists.
-    await Promise.all([loadNames(those(true), sources, "signer"), loadNames(those(false), profileRelays(), "contacts")]);
-    if (current !== round) return;
-    people.value = [...contacts()].flatMap(([pubkey, { petname }]) => {
+    askNames(those(true), sources, "signer");
+    askNames(those(false), profileRelays(), "contacts");
+    people.value = found.flatMap(([pubkey, { petname }]) => {
       const identifier = nostrIdentifier(pubkey);
-      if (!identifier || !names.has(pubkey)) return [];
+      if (!identifier) return [];
       const npub = toNpub(pubkey);
-      return [{ id: rowId(identifier), identifier, npub, name: names.get(pubkey) ?? petname ?? shortNpub(npub) }];
+      return [{ id: rowId(identifier), identifier, npub, name: names.get(pubkey)?.name ?? petname ?? shortNpub(npub) }];
     });
+    nameContacts();
+  }
+
+  /** Somebody may be added before their name has arrived. */
+  function nameContacts() {
+    for (const { id, npub, name } of people.peek()) {
+      const isNameless = tables.contact.get(id)?.name === shortNpub(npub);
+      if (isNameless && name !== shortNpub(npub)) tables.contact.change(id, { name });
+    }
   }
 
   async function decrypt(content: string): Promise<string> {
@@ -164,9 +186,8 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
         if (refused.size > 0 && (code !== "refused" || refused.size >= MAX_REFUSALS)) break;
       }
     }
-    await show();
-    if (current !== round) return;
     batch(() => {
+      show();
       access.value = refused.size > 0 ? "not opened" : "open";
       if (linkyAnswer) linky.value = judge(linkyAnswer);
     });
@@ -189,18 +210,19 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
     isAsked = true;
     const current = round;
     const asked = profileRelays();
-    const { events: relayLists } = await ask(asked, { kinds: [RELAY_LIST], authors: [pubkey] });
+    const giveUp = () => {
+      nobody.value = { state: "failed", reason: relays.isOffline.peek() ? "offline" : "no answer" };
+    };
+    const relayLists = await ask(asked, { kinds: [RELAY_LIST], authors: [pubkey] });
     if (current !== round) return;
-    sources = [...new Set([...asked, ...writeRelays(newest(relayLists))])];
+    if (relayLists.problems.length >= asked.length) return giveUp();
+    sources = [...new Set([...asked, ...writeRelays(newest(relayLists.events))])];
     const { events: found, problems } = await ask(sources, { kinds: Object.values(CONTACT_KIND), authors: [pubkey] });
     if (current !== round) return;
-    if (found.length === 0 && problems.length >= sources.length) {
-      nobody.value = { state: "failed", reason: relays.isOffline.peek() ? "offline" : "no answer" };
-      return;
-    }
+    if (found.length === 0 && problems.length > 0) return giveUp();
     events = found;
-    void open();
-    await show();
+    show();
+    await open();
     if (current === round) nobody.value = { state: "none" };
   }
 
@@ -210,6 +232,8 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
 
   function reset() {
     round++;
+    clearTimeout(namesTimer);
+    namesTimer = undefined;
     isAsked = false;
     events = sources = [];
     linkyAnswer = null;
@@ -263,9 +287,9 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
 /** Two versions of one second are told apart by their ids, as NIP-01 says. */
 const newest = (events: readonly NostrEvent[]): NostrEvent | undefined => sorted(events, (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))[0];
 
-function nameIn(profile: NostrEvent | undefined): string | null {
+function nameIn(profile: NostrEvent): string | null {
   try {
-    const { display_name: display, name } = JSON.parse(profile?.content ?? "") as { display_name?: unknown; name?: unknown };
+    const { display_name: display, name } = JSON.parse(profile.content) as { display_name?: unknown; name?: unknown };
     const found = [display, name].find((text): text is string => typeof text === "string" && text.trim() !== "");
     return found?.trim().slice(0, MAX_NAME) ?? null;
   } catch {

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
 import { createLocalSigner, nobleSecp, type Signer, type Tag } from "@vextr/core";
-import type { FakeRelay } from "../../../packages/core/test/net/fake-relay";
+import { startFakeRelay, type FakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { startFakeSigner } from "../../../packages/core/test/signer/fake-signer";
 import type { Config } from "@/engine/config";
 import { createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
@@ -255,3 +255,19 @@ test("after a restart an extension is asked for the key once, and one that is si
   again.nostr.openPrivateLists();
   await shows(again, ["Ana", "Ben"]);
 });
+
+test("people appear although relays are silent, and somebody whom no relay answers can try again", async () => {
+  const [silent, dead] = [startFakeRelay({ onReq: () => true }), startFakeRelay()];
+  await dead.stop();
+  const key = newKey();
+  const strangers = Array.from({ length: 450 }, (_, i) => ["p", String(i).padStart(64, "0")]);
+  await follow(newSigner(key), [...strangers, ...members(await named("Ana"))]);
+  const signIn = (profileRelays: readonly string[]) => newPerson(({ nostr }) => nostr.signInWithKey(bech32.encodeFromBytes("nsec", key)), { ...servers.config, profileRelays });
+  const [mine, unanswered] = await Promise.all([signIn([silent.url, dead.url, servers.profiles.url]), signIn([silent.url, dead.url])]);
+  namesOn(unanswered);
+  await eventually(() => namesOn(mine).length === 451 && namesOn(mine).includes("Ana"), "everybody", 6000);
+  await eventually(() => namesOn(unanswered) === "failed", "the reason", 12_000);
+  unanswered.nostr.retryFollows();
+  expect(namesOn(unanswered)).toBe("loading");
+  await silent.stop();
+}, 20_000);
