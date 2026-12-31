@@ -289,6 +289,7 @@ test("routes merge, closest first, and never tell circle from mailbox", () => {
   expect(merged.get(author.pk)?.bodies).toEqual([inBody]);
   const routes = closestFirst(readers.toReversed().map(({ route }) => route));
   expect(routes.slice(0, 3)).toEqual([{ via: "own" }, { via: "own" }, { via: "own number" }]);
+  expect(closestFirst(readers.map(({ route }) => route))).toEqual(routes);
   const moved = { ...required(arrivals[0]), body: { ...inBody, key: key(70) }, sentAt: NOW + 1 };
   expect(mergeArrivals([...arrivals, moved]).get(author.pk)?.bodies.map(({ key: { pk } }) => pk)).toEqual([
     key(70).pk,

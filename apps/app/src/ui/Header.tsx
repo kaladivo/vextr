@@ -126,7 +126,7 @@ export function ChatHeader({
     <>
       {photo ?? <HiddenAvatar look={look} size={44} />}
       <View style={styles.grow}>
-        <Text variant="large" strong cap={1.3} numberOfLines={2}>
+        <Text variant="large" strong cap={1.3} numberOfLines={3}>
           {name}
         </Text>
         <Text variant="meta" colour="ink2" cap={1.3} numberOfLines={1}>

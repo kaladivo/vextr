@@ -33,6 +33,7 @@ export function WhoRow({
   size = 44,
   colours: [ink, quiet] = ["ink", "ink2"],
 }: WhoProps & { readonly size?: number; readonly colours?: readonly [Colour, Colour] }) {
+  const textScale = useTextScale();
   const tag = <SideTag side={side} type={type} label={sideLabel} />;
   const line = (
     <Text variant={size > 44 ? "large" : "body"} strong colour={ink} style={more === undefined && styles.connection}>
@@ -52,7 +53,7 @@ export function WhoRow({
           <>
             {line}
             <View style={styles.side}>
-              <Text variant="meta" colour={quiet}>
+              <Text variant="meta" colour={quiet} style={[styles.more, { flexBasis: 80 * textScale }]}>
                 {more}
               </Text>
               {tag}
@@ -236,6 +237,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   who: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 },
   connection: { flexShrink: 1 },
+  more: { flexGrow: 1, flexShrink: 1 },
   side: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, minHeight: 28 },
   card: { padding: space.card },
   mark: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },

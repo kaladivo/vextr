@@ -69,7 +69,9 @@ export const cs: Copy = {
     connection: {
       hasYourNumber: "Má tvoje číslo",
       sharedContact: "Oba máte v kontaktech: {name}",
+      sharedContacts: "Oba máte v kontaktech: {first}, {second}",
       friendOfFriend: "Společný kamarád: {name}",
+      friendsInCommon: "Společní kamarádi: {first}, {second}",
       directFriend: "Tvůj kamarád",
       club: "Společný klub: {club}",
       requestDirectFriend: "Někdo z tvých kamarádů",
@@ -84,6 +86,12 @@ export const cs: Copy = {
         few: "+{count} další",
         many: "+{count} dalšího",
         other: "+{count} dalších",
+      },
+      moreNumbers: {
+        one: "+{count} společný kontakt",
+        few: "+{count} společné kontakty",
+        many: "+{count} společného kontaktu",
+        other: "+{count} společných kontaktů",
       },
     },
     age: {

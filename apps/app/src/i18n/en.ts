@@ -84,7 +84,9 @@ export const en = {
     connection: {
       hasYourNumber: "Has your number",
       sharedContact: "You both have {name}'s number",
+      sharedContacts: "You both have numbers of {first} and {second}",
       friendOfFriend: "Also a friend of {name}",
+      friendsInCommon: "Friends in common: {first}, {second}",
       directFriend: "Your friend",
       club: "In {club}",
       requestDirectFriend: "One of your friends",
@@ -97,6 +99,10 @@ export const en = {
       more: {
         one: "+{count} more",
         other: "+{count} more",
+      },
+      moreNumbers: {
+        one: "+{count} shared number",
+        other: "+{count} shared numbers",
       },
     },
     age: {

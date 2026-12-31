@@ -95,6 +95,29 @@ export const offerConnectionWords = ({ t }: I18n, connection: Connection) => {
   }
 };
 
+const pairWords = ({ t }: I18n, [first, second]: readonly Connection[]) => {
+  if (first?.via === "friend of" && second?.via === "friend of")
+    return t("common.connection.friendsInCommon", { first: first.person.name, second: second.person.name });
+  if (first?.via === "contact" && second?.via === "contact")
+    return t("common.connection.sharedContacts", { first: first.person.name, second: second.person.name });
+  return null;
+};
+
+/** All ways an offer reached me in two lines: the closest, with up to two names, and how many `more` there are. */
+export const reachWords = (i18n: I18n, connections: readonly Connection[]) => {
+  const friends = new Set(connections.flatMap((item) => (item.via === "friend of" ? item.person.id : [])));
+  // The number of a friend in common is not one more person.
+  const people = connections.filter((item) => item.via !== "contact" || !friends.has(item.person.id));
+  const [closest] = people;
+  const pair = pairWords(i18n, people);
+  const rest = people.slice(pair === null ? 1 : 2);
+  const more = rest.every(({ via }) => via === "contact") ? "common.connection.moreNumbers" : "common.connection.more";
+  return {
+    connection: pair ?? (closest ? offerConnectionWords(i18n, closest) : ""),
+    more: rest.length > 0 ? i18n.t(more, { count: rest.length }) : undefined,
+  };
+};
+
 /** How somebody who asked about my offer is connected to me. The proof is weaker, so the words are, too. */
 export const requestConnectionWords = ({ t }: I18n, connection: Connection) => {
   switch (connection.via) {
