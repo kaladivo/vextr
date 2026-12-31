@@ -47,7 +47,7 @@ export const en = {
     offers: {
       label: "Step 2",
       title: "See offers",
-      text: "Browse offers from friends and friends of friends. Each one shows how it reached you, not a name.",
+      text: "Browse offers from friends and friends of friends. You see who you both know, not who posted it.",
     },
     chat: {
       label: "Step 3",
@@ -285,6 +285,11 @@ export const en = {
     tomas: "Also a friend of Tomáš",
     jana: "Also a friend of Jana",
     evasNumber: "You both have Eva’s number",
+    tomasAndMarek: "Friends in common: Tomáš, Marek",
+    janaAndMarek: "Friends in common: Jana, Marek",
+    numbersOfEvaAndJana: "You both have numbers of Eva and Jana",
+    threeMore: "+3 more",
+    twoSharedNumbers: "+2 shared numbers",
   },
   sides: {
     sells: "Sells",

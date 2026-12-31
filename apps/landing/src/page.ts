@@ -31,7 +31,8 @@ const offersOf = (t: Texts) => {
   };
   const buyer: Offer = {
     who: cast.mop,
-    connection: t.connections.number,
+    connection: t.connections.janaAndMarek,
+    more: t.connections.twoSharedNumbers,
     side: "buys",
     kind: "bitcoin",
     details: {
@@ -45,7 +46,7 @@ const offersOf = (t: Texts) => {
   };
   const tap: Offer = {
     who: cast.muffs,
-    connection: t.connections.friend,
+    connection: t.connections.numbersOfEvaAndJana,
     side: "needs",
     kind: "service",
     details: {
@@ -59,7 +60,8 @@ const offersOf = (t: Texts) => {
   };
   const evening: Offer = {
     who: cast.friend,
-    connection: t.connections.eva,
+    connection: t.connections.tomasAndMarek,
+    more: t.connections.threeMore,
     side: "sells",
     kind: "bitcoin",
     details: {
@@ -142,6 +144,7 @@ const step = ({ label, title }: { readonly label: string; readonly title: string
 
 const steps = (t: Texts) => {
   const { bikeOffer, evening } = offersOf(t);
+  const throughEva: Offer = { ...evening, connection: t.connections.eva, more: undefined };
   const ways: ReadonlyArray<readonly [IconName, string]> = [
     ["qr", t.how.people.code],
     ["nodes", t.how.people.nostr],
@@ -156,7 +159,7 @@ const steps = (t: Texts) => {
   const { people, offers, chat } = t.how;
   return `<section class="steps" id="how"><h2>${t.how.title}</h2>
 <div class="panel moves">${step(people, `<p>${people.start}</p><ul class="ways">${each(ways, ([sign, way]) => `<li>${icon(sign)}${way}</li>`)}</ul>`)}<div class="scene wall paper0"><div class="line">${standing(cast.you, { order: 0, name: t.people.you })}${standing(cast.eva, { order: 1, name: t.people.eva, look: "arrives" })}</div></div></div>
-<div class="panel flip">${step(offers, `<p>${offers.text}</p>`)}<div class="scene app wall paper6"><div class="line">${standing(cast.eva, { order: 2, name: t.people.eva, from: "left", height: 104 })}${standing(cast.friend, { order: 3, height: 104 })}</div><div class="device"><p class="tabs"><b>${t.app.market}</b>${t.app.myOffers}${icon("search")}</p><p class="chips">${icon("filter")}<span>${t.app.buyBitcoin}</span><span>${t.app.sellBitcoin}</span><span>${t.app.buyThings}</span></p>${card(t, evening)}${card(t, bikeOffer)}</div></div></div>
+<div class="panel flip">${step(offers, `<p>${offers.text}</p>`)}<div class="scene app wall paper6"><div class="line">${standing(cast.eva, { order: 2, name: t.people.eva, from: "left", height: 104 })}${standing(cast.friend, { order: 3, height: 104 })}</div><div class="device"><p class="tabs"><b>${t.app.market}</b>${t.app.myOffers}${icon("search")}</p><p class="chips">${icon("filter")}<span>${t.app.buyBitcoin}</span><span>${t.app.sellBitcoin}</span><span>${t.app.buyThings}</span></p>${card(t, throughEva)}${card(t, bikeOffer)}</div></div></div>
 <div class="panel night">${step(chat, `<p>${chat.text}</p>`)}<div class="scene"><div class="lamp">${lamp}</div><div class="line">${standing(cast.you, { order: 5, face: "you", height: 75, pin: 42 })}${standing(cast.friend, { order: 4, face: "friend", from: "right", height: 75, pin: 42 })}</div><div class="card front deal"><p class="agreed">${t.deal.agreed}${icon("check")}</p><dl>${each(deal, ([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl></div></div></div>
 </section>`;
 };
