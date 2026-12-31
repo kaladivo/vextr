@@ -514,7 +514,7 @@ export const en = {
       },
       waiting: {
         title: "Waiting for {name}",
-        body: "You will be friends once {name}'s app answers. If it takes a while, ask for a new link. Each link works for one person.",
+        body: "You will be friends once {name} opens Vextr. If that does not help, ask for a new link. Each link works for one person.",
         pasteNew: "Paste a new link",
       },
       success: {
@@ -1508,7 +1508,12 @@ export const en = {
     },
     friendDetail: {
       rename: "Rename",
-      notAddedYou: "Has not added you yet",
+      noAnswerYet: "No answer yet",
+      notOpenedYet: "Has not opened Vextr since",
+      noAnswerNote:
+        "You become friends once {name} opens Vextr and has your number saved too.",
+      noAnswerNostrNote:
+        "You become friends once {name} opens Vextr and adds you by Nostr too.",
       nicknameLabel: "Nickname",
       nicknamePlaceholder: "How you know them",
       leaveOutLabel: "Leave out of my offers",

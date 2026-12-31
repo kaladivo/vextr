@@ -1,3 +1,4 @@
+import { byName } from "./list";
 import type { Page } from "./market";
 import type { Id, NamedPerson } from "./shared";
 
@@ -5,10 +6,13 @@ export type FriendSource = "phone" | "nostr" | "qr";
 
 export type FriendRow = NamedPerson & {
   readonly sources: readonly FriendSource[];
-  /** I added them. They have not added me yet, so nothing goes to them. */
+  /** I added them. Their app has not answered yet, so nothing goes to them. */
   readonly isWaiting: boolean;
   readonly leftOut: boolean;
 };
+
+/** By name, those who have not answered last. */
+export const friendsFirst = (a: FriendRow, b: FriendRow) => Number(a.isWaiting) - Number(b.isWaiting) || byName(a, b);
 
 /** Needs a yes or a no. */
 export type FriendQuestion =
@@ -41,7 +45,7 @@ export type Friend = FriendRow & {
 export type ConnectingRow = NamedPerson & { readonly number: string; readonly leftOut: boolean };
 
 export type People = {
-  /** Without those who have not added me yet. */
+  /** Without those who have not answered yet. */
   readonly friends: number;
   /** Without the ones I left out. */
   readonly connecting: number;
@@ -50,7 +54,7 @@ export type People = {
 
 export type PeopleModel = {
   usePeople(): People;
-  /** By name. */
+  /** Those who have not answered last, then by name. */
   useFriends(search: string): readonly FriendRow[];
   /** Left out ones first, then by name. */
   useConnecting(search: string): readonly ConnectingRow[];

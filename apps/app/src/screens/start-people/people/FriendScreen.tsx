@@ -22,6 +22,7 @@ import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
 import { DetailHead } from "../parts/DetailHead";
 import { NotReady } from "../parts/NotReady";
 import { shortNpub } from "../parts/shorten";
+import { waitingKey } from "./friendWords";
 import { QuestionCard } from "./QuestionCard";
 import { RenameSheet } from "./RenameSheet";
 
@@ -118,7 +119,7 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
   const { isWide } = useRoom();
   const [isRenaming, setIsRenaming] = useState(false);
   const [hasKeptOld, setHasKeptOld] = useState(false);
-  const { id, name, question, details, isWaiting } = friend;
+  const { id, name, question, details, isWaiting, phone } = friend;
   const rename = () => setIsRenaming(true);
   return (
     <View style={styles.grow}>
@@ -137,7 +138,7 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
         <DetailHead
           picture={<Initials name={name} size={94} />}
           name={name}
-          note={isWaiting ? t("people.friendDetail.notAddedYou") : t("common.connection.directFriend")}
+          note={isWaiting ? t(waitingKey(friend.sources)) : t("common.connection.directFriend")}
           onEdit={rename}
           editLabel={t("people.friendDetail.rename")}
         />
@@ -154,6 +155,10 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
                   onPress={() => router.push("/bring/qr?show=link")}
                 />
               </View>
+            ) : isWaiting ? (
+              <InfoRow icon="time">
+                {t(phone === null ? "people.friendDetail.noAnswerNostrNote" : "people.friendDetail.noAnswerNote", { name })}
+              </InfoRow>
             ) : (
               <InfoRow icon="hidden">{t("people.friendDetail.hiddenNote")}</InfoRow>
             )}

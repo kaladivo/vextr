@@ -527,7 +527,7 @@ export const sk: Copy = {
       },
       waiting: {
         title: "Čakáme na odpoveď: {name}",
-        body: "Kamarátmi budete, hneď ako odpovie aplikácia druhej strany. Ak to trvá dlho, popros o nový odkaz. Každý platí len pre jedného človeka.",
+        body: "Kamarátmi budete, keď druhá strana otvorí Vextr. Ak to nepomôže, popros o nový odkaz. Každý platí len pre jedného človeka.",
         pasteNew: "Vložiť nový odkaz",
       },
       success: {
@@ -726,6 +726,11 @@ export const sk: Copy = {
         action: "Nová ponuka",
       },
       allFiltered: {
+      waiting: {
+        title: "Čakáme na kamaráta",
+        body: "Ponuky prídu, keď kamarát otvorí Vextr. Obe aplikácie si musia odpovedať, takže to môže chvíľu trvať.",
+        action: "Pridať ďalšieho kamaráta",
+      },
         title: "Filtrom nič nevyhovuje",
         body: "Skús rozšíriť oblasť, cenové rozpätie alebo spôsoby platby.",
         activeHeading: "Zapnuté filtre",
@@ -1557,7 +1562,12 @@ export const sk: Copy = {
     },
     friendDetail: {
       rename: "Premenovať",
-      notAddedYou: "Zatiaľ ťa nemá medzi kamarátmi",
+      noAnswerYet: "Zatiaľ bez odpovede",
+      notOpenedYet: "Čaká sa, kým otvorí Vextr",
+      noAnswerNote:
+        "Kamarátmi budete, keď {name} otvorí Vextr a bude mať uložené aj tvoje číslo.",
+      noAnswerNostrNote:
+        "Kamarátmi budete, keď {name} otvorí Vextr a pridá si ťa cez Nostr.",
       nicknameLabel: "Prezývka",
       nicknamePlaceholder: "Ako si toho človeka uložíš",
       leaveOutLabel: "Vynechať z mojich ponúk",

@@ -2,7 +2,7 @@ import { computed } from "@preact/signals-core";
 import { isMutual, MAX_NAME } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { Page } from "@/model/market";
-import type { ConnectingRow, Friend, FriendRow, FriendSource, People, PeopleModel } from "@/model/people";
+import { type ConnectingRow, type Friend, type FriendRow, friendsFirst, type FriendSource, type People, type PeopleModel } from "@/model/people";
 import { matches } from "@/model/search";
 import type { Parts } from "../parts";
 import { formatNumber } from "@/model/phoneNumbers";
@@ -21,7 +21,7 @@ export function createPeople({ state, friends, checks }: Parts) {
   const connectingRow = ({ id, name, number, leftOut, connects, friend }: Person): ConnectingRow[] =>
     connects && !friend && number ? [{ id, name, number: formatNumber(number), leftOut }] : [];
 
-  const friendRows = computed(() => sorted(people.value.flatMap(friendRow), byName));
+  const friendRows = computed(() => sorted(people.value.flatMap(friendRow), friendsFirst));
   const connectingRows = computed(() =>
     sorted(people.value.flatMap(connectingRow), (a, b) => Number(b.leftOut) - Number(a.leftOut) || byName(a, b)),
   );

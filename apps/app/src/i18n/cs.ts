@@ -526,7 +526,7 @@ export const cs: Copy = {
       },
       waiting: {
         title: "Čekáme na odpověď: {name}",
-        body: "Kamarádi budete, jakmile odpoví aplikace druhé strany. Když to trvá dlouho, popros o nový odkaz. Každý platí jen pro jednoho člověka.",
+        body: "Kamarádi budete, až druhá strana otevře Vextr. Když to nepomůže, popros o nový odkaz. Každý platí jen pro jednoho člověka.",
         pasteNew: "Vložit nový odkaz",
       },
       success: {
@@ -1558,7 +1558,12 @@ export const cs: Copy = {
     },
     friendDetail: {
       rename: "Přejmenovat",
-      notAddedYou: "Zatím tě nemá mezi kamarády",
+      noAnswerYet: "Zatím bez odpovědi",
+      notOpenedYet: "Čeká se, až otevře Vextr",
+      noAnswerNote:
+        "Kamarádi budete, až {name} otevře Vextr a bude mít uložené i tvoje číslo.",
+      noAnswerNostrNote:
+        "Kamarádi budete, až {name} otevře Vextr a přidá si tě přes Nostr.",
       nicknameLabel: "Přezdívka",
       nicknamePlaceholder: "Jak si toho člověka uložíš",
       leaveOutLabel: "Vynechat z mých nabídek",

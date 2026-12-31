@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { type AudienceChoice, emptyDraft, draftProblems, type OfferDraft, possibleDraft, previewOf, readAmount, readPrice } from "./drafts";
 import { activeFilters, applyFilters, type Filters, knownFilters, noFilters } from "./filters";
 import { fillLines, toRows, type OfferCard } from "./market";
+import { type FriendRow, friendsFirst } from "./people";
 import { namesOf } from "./places";
 import { premiumEffect, premiumOf, satsFor, withPremium } from "./prices";
 import { changedTerms, NO_TERMS, safetyTips } from "./trade";
@@ -30,6 +31,26 @@ test("chips are said from the reader's side and add up", () => {
 
 test("search ignores accents and also reads places", () => {
   assert.deepEqual(show({ search: "zizkov lampa" }), ["lamp"]);
+});
+
+test("search finds the people and clubs that a card names", () => {
+  const isKnownBy = (part: string) => ({ connections }: OfferCard) =>
+    connections.some((one) => ("person" in one ? one.person.name : one.via === "club" ? one.name : "").toLowerCase().includes(part));
+  const expected = ids(offers().filter((offer) => offer.status === "active" && isKnownBy("tom")(offer)));
+  assert.ok(expected.length > 0);
+  assert.deepEqual(expected.filter((id) => !show({ search: "tom" }).includes(id)), []);
+});
+
+test("price limits count in either order", () => {
+  const price = { ...none.price, min: 500, max: 20_000 };
+  assert.ok(show({ price }).length > 0);
+  assert.deepEqual(show({ price: { ...price, min: price.max, max: price.min } }), show({ price }));
+});
+
+test("friends who have not answered are the last ones", () => {
+  const friend = (name: string, isWaiting: boolean): FriendRow => ({ id: name, name, sources: ["qr"], isWaiting, leftOut: false });
+  const sorted = [friend("Eva", true), friend("Žofie", false), friend("Adam", true), friend("Jan", false)].toSorted(friendsFirst);
+  assert.deepEqual(sorted.map(({ name }) => name), ["Jan", "Žofie", "Adam", "Eva"]);
 });
 
 test("paused and ended offers show only among saved ones", () => {
