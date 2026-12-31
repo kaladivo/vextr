@@ -147,25 +147,18 @@ export const en = {
     restore: {
       title: "Restore your account",
       body:
-        "Enter your 12 Vextr words, or let your password manager fill them in. Never enter the words that protect your bitcoin here.",
-      label: "Recovery phrase",
-      placeholder: "12 words separated by spaces",
+        "Paste your Vextr recovery key, or let your password manager fill it in. Never enter an nsec or the words that protect your bitcoin here.",
+      label: "Recovery key",
+      placeholder: "vextr1...",
       helper: "Nothing is sent to anyone until your saved data finishes loading.",
       lostDevice: "A lost device keeps your account. Vextr cannot sign it out remotely.",
-      wordCount: "{count} of 12 words",
       show: "Show",
       hide: "Hide",
       paste: "Paste",
       submit: "Restore",
       errors: {
-        wrongCount: {
-          one: "Enter all 12 words. You entered {count} word.",
-          other: "Enter all 12 words. You entered {count} words.",
-        },
-        wrongWords:
-          "Those words are not a valid recovery phrase. Check spelling and order, then try again.",
-        wordNotInList:
-          "\"{word}\" is not in the recovery word list. Check the spelling and try again.",
+        invalid:
+          "That is not a valid recovery key. Check that you pasted the full key starting with vextr1, with no typos, then try again.",
       },
     },
     loading: {
@@ -190,7 +183,7 @@ export const en = {
       },
       nothingFound: {
         title: "Nothing found yet",
-        body: "Sync servers have not returned saved data for these words yet. Wait longer if you used Vextr elsewhere. Starting fresh cannot restore old offers, chats, clubs, blocks, or excluded contacts, and old offers may stay visible for up to 14 days without answers.",
+        body: "Sync servers have not returned saved data for this recovery key yet. Wait longer if you used Vextr elsewhere. Starting fresh cannot restore old offers, chats, clubs, blocks, or excluded contacts, and old offers may stay visible for up to 14 days without answers.",
         keepWaiting: "Keep waiting",
         startFresh: "Start fresh",
       },
@@ -724,10 +717,10 @@ export const en = {
         body: "Add friends by QR code or link, join a club, or connect phone contacts to grow your market.",
         action: "Bring people",
       },
-      recoveryPhrase: {
-        title: "Save your 12 words",
-        body: "Keep them in a password manager so you do not lose your account if you lose this device.",
-        action: "Save words",
+      recoveryKey: {
+        title: "Save your recovery key",
+        body: "Keep it in a password manager so you do not lose your account if you lose this device.",
+        action: "Save key",
       },
       notifications: {
         title: "Turn on notifications",
@@ -1573,16 +1566,15 @@ export const en = {
       },
     },
     recovery: {
-      title: "Recovery phrase",
+      title: "Recovery key",
       backedUp: "Saved",
       notBackedUp: "Not saved",
-      introTitle: "Save your 12 words",
+      introTitle: "Save your recovery key",
       introBody:
-        "Save these 12 words in a password manager or another safe place. Nobody can reset them for you, and whoever has them has your account.",
-      showWords: "Show words",
+        "Save this key in your password manager as your Vextr password. Nobody can reset it, and whoever has it has your account.",
       saveToManager: "Save to password manager",
       managerPrompted:
-        "Your browser was asked to save them. Confirm its prompt. If none appeared, copy the words yourself.",
+        "Your browser was asked to save it. Confirm its prompt, or copy the key yourself.",
       savedConfirm: "I saved it",
     },
     notifications: {
@@ -1737,7 +1729,7 @@ export const en = {
         },
         recovery: {
           title: "How recovery works",
-          body: "Your 12 words restore your account, plus your friends, offers, and chats as far as they were synced. Keep them in a password manager. Nobody can reset them, and whoever has them has your account.",
+          body: "Your recovery key restores your account, plus your friends, offers, and chats as far as they were synced. Keep it in a password manager. Nobody can reset it, and whoever has it has your account.",
         },
       },
       privacyTitle: "Privacy",
@@ -1774,7 +1766,7 @@ export const en = {
         },
         sync: {
           title: "Sync relays",
-          body: "Your contacts, chats, offers, and settings are encrypted with your 12 recovery words before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
+          body: "Your contacts, chats, offers, and settings are encrypted with your recovery key before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
         },
       },
       version: "Version {version}",
@@ -1789,7 +1781,7 @@ export const en = {
       action: "Delete account",
       confirmTitle: "Delete your account?",
       confirmBody:
-        "This ends your active offers, withdraws any confirmed number or Nostr identity, and removes your data from this device. Copies already on servers or other people's devices cannot be guaranteed deleted. Without your 12 words, you cannot get this account back.",
+        "This ends your active offers, withdraws any confirmed number or Nostr identity, and removes your data from this device. Copies already on servers or other people's devices cannot be guaranteed deleted. Without your recovery key, you cannot get this account back.",
       confirmInputLabel: "Type {word} to confirm",
       confirmWord: "DELETE",
       confirmButton: "Delete account",
@@ -1831,8 +1823,8 @@ export const en = {
     },
     temporaryStorage: {
       title: "Temporary browser storage",
-      body: "This private window may erase your data when it closes. Save your 12 words or switch to a regular window.",
-      action: "Save words",
+      body: "This private window may erase your data when it closes. Save your recovery key or switch to a regular window.",
+      action: "Save key",
     },
     shortcuts: {
       title: "Keyboard shortcuts",

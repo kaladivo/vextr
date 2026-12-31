@@ -7,7 +7,7 @@ import { newKey } from "../../../packages/core/test/net/helpers";
 import type { Database } from "@/engine/storage/database";
 import { createMemoryCloud } from "./support/memory";
 import { ask, chatOf, forge, insideOf, meet, offersFor, openChat, publish, titles } from "./support/offers";
-import { bringPhone, confirmPhone, createPerson, eventually, lookAround, type Person } from "./support/person";
+import { bringPhone, confirmPhone, createPerson, eventually, lookAround, recoveryKeyOf, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -175,8 +175,7 @@ test("a message that comes before its request is shown when the request is there
   const offer = await eventually(() => offersFor(guest)[0], "the offer");
   await eventually(() => first.offers.useMyOffers().active[0]?.publishing.state === "sent", "the offer is sent");
   first.setActive(false);
-  const words = await first.account.readPhrase();
-  if (!words.ok) throw new Error("No words");
+  const recoveryKey = recoveryKeyOf(first);
   // The device that reads these messages starts later, so the relays decide what it gets first.
   const cloud = createMemoryCloud();
   for (const [name, rows] of first.cloud.shared) cloud.shared.set(name, new Map(rows));
@@ -193,7 +192,7 @@ test("a message that comes before its request is shown when the request is there
 
   const host = createPerson(servers.config, { cloud });
   await eventually(() => host.session.useSession().state === "none", "no account");
-  await host.session.restore(words.value.join(" "));
+  await host.session.restore(recoveryKey);
   await eventually(() => {
     const now = host.session.useSession();
     return now.state === "restoring" && now.step.type === "found";
@@ -233,8 +232,7 @@ test("after an incomplete restore only those who were kept stay friends", async 
   await meet(ana, petr, { host: "Ana", guest: "Petr" });
   await confirmPhone(ana, "601100071");
   await ana.phone.typeContacts("601100072, Olga");
-  const words = await ana.account.readPhrase();
-  if (!words.ok) throw new Error("No words");
+  const recoveryKey = recoveryKeyOf(ana);
 
   /** One of two sync servers never answers. */
   const cloud = createMemoryCloud();
@@ -242,7 +240,7 @@ test("after an incomplete restore only those who were kept stay friends", async 
   const half = (): Database => ({ ...cloud.open(), syncRelays: signal([{ address: "wss://other.test", state: "synced" as const }]), useSyncRelays() {} });
   const second = createPerson(servers.config, { cloud, overrides: { openDatabase: async () => half() } });
   await eventually(() => second.session.useSession().state === "none", "no account");
-  await second.session.restore(words.value.join(" "));
+  await second.session.restore(recoveryKey);
   await eventually(() => {
     const now = second.session.useSession();
     return now.state === "restoring" && now.step.type === "review contacts";

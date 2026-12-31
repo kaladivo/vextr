@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { bech32, bech32m } from "@scure/base";
 import {
   keyPair,
   proveRequest,
@@ -16,9 +17,9 @@ import {
   newRoot,
   nobleSecp,
   offerKey,
-  phraseToRoot,
+  recoveryKeyToRoot,
   requestKey,
-  rootToPhrase,
+  rootToRecoveryKey,
 } from "../src/index";
 import { macOf } from "../src/circle";
 import { deriveKey, mailboxKey } from "../src/keys";
@@ -93,10 +94,36 @@ test("a contact circle needs every directory", () => {
   expect(contactSecret([answer("a", output), answer("b", output)])).not.toEqual(contactSecret([answer("a", output)]));
 });
 
-test("recovery phrase", () => {
+test("a recovery key is one word and brings the root back", () => {
+  expect(rootToRecoveryKey(root)).toBe(vectors.recoveryKey);
   const fresh = newRoot();
-  expect(phraseToRoot(rootToPhrase(fresh))).toEqual(fresh);
-  expect(phraseToRoot(`  ${rootToPhrase(root).toUpperCase().replaceAll(" ", "\n ")} `)).toEqual(root);
-  expect(phraseToRoot("abandon ".repeat(12))).toBeNull();
-  expect(phraseToRoot(`${"abandon ".repeat(23)}art`)).toBeNull();
+  expect(rootToRecoveryKey(fresh)).toMatch(/^vextr1[a-z0-9]{32}$/);
+  expect(recoveryKeyToRoot(rootToRecoveryKey(fresh))).toEqual(fresh);
+});
+
+test("a recovery key may have capitals, spaces and line breaks", () => {
+  const { recoveryKey } = vectors;
+  const messy = ` \r\n${recoveryKey.slice(0, 12).toUpperCase()} ${recoveryKey.slice(12, 20)}\n\t${recoveryKey.slice(20)}\u00a0\n`;
+  expect(recoveryKeyToRoot(messy)).toEqual(root);
+});
+
+test("whatever is not a whole recovery key is refused", () => {
+  const { recoveryKey } = vectors;
+  const encode = (prefix: string, length: number) => bech32.encode(prefix, bech32.toWords(new Uint8Array(length)));
+  const wrong = {
+    empty: "",
+    "a wrong checksum": `${recoveryKey.slice(0, -1)}q`,
+    "two characters swapped": recoveryKey.replace("sy", "ys"),
+    "a part": recoveryKey.slice(0, -3),
+    "no prefix": recoveryKey.slice("vextr1".length),
+    "an nsec": encode("nsec", 32),
+    "another prefix": encode("vextx", 16),
+    "too short": encode("vextr", 15),
+    "too long": encode("vextr", 17),
+    "as long as an nsec": encode("vextr", 32),
+    "the other checksum": bech32m.encode("vextr", bech32m.toWords(root)),
+    words: "abandon ".repeat(12),
+  };
+  const accepted = Object.entries(wrong).filter(([, text]) => recoveryKeyToRoot(text) !== null);
+  expect(accepted).toEqual([]);
 });

@@ -1,5 +1,5 @@
 // Account
-export { newRoot, phraseToRoot, rootToPhrase, evoluOwnerBytes, newId } from "./keys";
+export { newRoot, recoveryKeyToRoot, rootToRecoveryKey, evoluOwnerBytes, newId } from "./keys";
 export { discoveryKey, offerKey, bodyKey, photoKey, requestKey } from "./keys";
 export { bytesToHex, hexToBytes, keyPair, nobleSecp, randomBelow, type Hex, type KeyPair, type Secp } from "./secp";
 export { forgetKeys } from "./nip44";

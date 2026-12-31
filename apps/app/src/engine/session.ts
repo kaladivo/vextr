@@ -1,10 +1,9 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
-import { wordlist } from "@scure/bip39/wordlists/english.js";
-import { bytesToHex, DAY, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, phraseToRoot, unixNow, type MediaFile } from "@vextr/core";
+import { bytesToHex, DAY, evoluOwnerBytes, forgetKeys, hexToBytes, HOUR, isMutual, newRoot, recoveryKeyToRoot, unixNow, type MediaFile } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import type { Blocked } from "@/model/app";
-import { done, fail, type Outcome } from "@/model/outcome";
-import type { PhraseFailure, RestoreStep, Session as Stage } from "@/model/session";
+import { done, fail } from "@/model/outcome";
+import type { RestoreStep, Session as Stage } from "@/model/session";
 import { photoIn } from "./chats";
 import { isMine } from "./chatsState";
 import { clean } from "./cleaning";
@@ -181,14 +180,6 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     chats: tables.chat.rows().size,
   });
 
-  function readPhrase(phrase: string): Uint8Array | PhraseFailure {
-    const words = phrase.trim().toLowerCase().split(/[^\p{Letter}]+/u).filter(Boolean);
-    if (words.length !== 12) return { reason: "wrong count", count: words.length };
-    const unknown = words.find((word) => !wordlist.includes(word));
-    if (unknown) return { reason: "unknown word", word: unknown };
-    return phraseToRoot(words.join(" ")) ?? { reason: "wrong words" };
-  }
-
   // Leaving
 
   /** Readers stop seeing my offers once a relay has the end of each. */
@@ -277,9 +268,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
         await device.secrets.write(ROOT, bytesToHex(root));
         run();
       }),
-    async restore(phrase: string): Promise<Outcome<PhraseFailure>> {
-      const root = readPhrase(phrase);
-      if (!(root instanceof Uint8Array)) return { ok: false, ...root };
+    async restore(recoveryKey: string) {
+      const root = recoveryKeyToRoot(recoveryKey);
+      if (!root) return fail("invalid");
       if (stage.peek().state !== "none") return done;
       setStep({ type: "searching" });
       const current = ++searches;

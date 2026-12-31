@@ -85,7 +85,7 @@ export const en = {
       circles: "Both together, or a dishonest verifier querying both within daily limits, can compute contact circles, read offers posted to them, and work out which numbers an author saved. Anyone with lookup quota can check whether a number is confirmed in Vextr, and can read the circle of any number, confirmed or not.",
       relays: "Relays carry encrypted wraps, but see IP addresses and which addresses a connection asks for or sends to in real time. A VPN or Tor hides only the IP address.",
       photos: "Photo servers store encrypted files only, and see file size, upload time, and your IP address.",
-      sync: "Your contacts, chats, offers, and settings are encrypted with your 12 recovery words before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
+      sync: "Your contacts, chats, offers, and settings are encrypted with your recovery key before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
       rest: "Encrypted photos on servers you did not pick load only after a tap naming that server. Friends-only offers, clubs, and private chats do not use contact circles.",
     },
     limits: {
@@ -122,7 +122,7 @@ export const en = {
     },
     lostPhone: {
       question: "What if I lose my phone?",
-      answer: "Your 12 recovery words bring back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Save the 12 words in a password manager when Vextr reminds you. Without them, nobody can recover your account.",
+      answer: "Your recovery key brings back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Save your recovery key in a password manager when Vextr reminds you. Without it, nobody can recover your account.",
     },
     apps: {
       question: "Is there an iPhone or Android app?",

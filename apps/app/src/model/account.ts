@@ -48,10 +48,10 @@ export type AccountModel = {
   setMainPhone(id: Id): void;
   removePhone(id: Id): void;
 
-  /** True once somebody said that the words are saved. */
+  /** True once somebody said that the recovery key is saved. */
   useBackedUp(): boolean;
-  /** Ask only when they are shown. Do not keep them. */
-  readPhrase(): Promise<Outcome<Reason<"unreadable">, readonly string[]>>;
+  /** Whoever has it has the account. Null without an account. */
+  useRecoveryKey(): string | null;
   markBackedUp(): void;
 
   useNotifications(): Notifications;

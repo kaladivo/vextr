@@ -124,7 +124,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
     const [hasOffers, hasChats] = [mine.value.length > 0, tables.chat.rows().size > 0];
     const cardsDue: readonly (readonly [Exclude<SetupCard["type"], "lookup">, boolean])[] = [
       ["bring people", !hasPeople],
-      ["recovery phrase", !settings.shared.get("isBackedUp") && (hasPeople || hasOffers || hasChats)],
+      ["recovery key", !settings.shared.get("isBackedUp") && (hasPeople || hasOffers || hasChats)],
       ["notifications", notices.access.value === "not asked" && (hasOffers || hasChats)],
       ["first offer", !hasOffers],
     ];

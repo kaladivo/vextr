@@ -1,44 +1,37 @@
+import { getStringAsync } from "expo-clipboard";
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { model } from "@/model";
-import type { PhraseFailure } from "@/model/session";
 import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
+import { Field } from "@/ui/Field";
 import { BackHeader } from "@/ui/Header";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
-import { PhraseField } from "./PhraseField";
+import { RecoveryKeyForm } from "./RecoveryKeyForm";
 import { StartFrame } from "./StartFrame";
-
-const useFailureWords = () => {
-  const { t } = useI18n();
-  return (failure: PhraseFailure) => {
-    switch (failure.reason) {
-      case "wrong count":
-        return t("start.restore.errors.wrongCount", { count: failure.count });
-      case "unknown word":
-        return t("start.restore.errors.wordNotInList", { word: failure.word });
-      case "wrong words":
-        return t("start.restore.errors.wrongWords");
-    }
-  };
-};
 
 export function RestoreScreen() {
   const { t } = useI18n();
   const goBack = useGoBack("/welcome");
-  const failureWords = useFailureWords();
-  const [phrase, setPhrase] = useState("");
-  const [failure, setFailure] = useState<PhraseFailure | null>(null);
+  const [key, setKey] = useState("");
+  const [isVisible, setIsVisible] = useState(false);
+  const [isInvalid, setIsInvalid] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
 
-  const canRestore = phrase.trim() !== "" && failure === null && !isChecking;
+  const canRestore = key !== "" && !isInvalid && !isChecking;
 
+  const change = (text: string) => {
+    setKey(text.replace(/\s/g, ""));
+    setIsInvalid(false);
+  };
+  const paste = async () => change(await getStringAsync().catch(() => ""));
   const restore = async () => {
     if (!canRestore) return;
     setIsChecking(true);
-    const outcome = await model.session.restore(phrase);
+    const outcome = await model.session.restore(key);
     setIsChecking(false);
-    setFailure(outcome.ok ? null : outcome);
+    setIsInvalid(!outcome.ok);
   };
 
   return (
@@ -49,24 +42,42 @@ export function RestoreScreen() {
           label={t("start.restore.submit")}
           busy={isChecking}
           disabled={!canRestore && !isChecking}
-          onPress={restore}
+          onPress={() => void restore()}
         />
       }
     >
       <Intro title={t("start.restore.title")}>{t("start.restore.body")}</Intro>
-      <PhraseField
-        value={phrase}
-        invalid={failure !== null}
-        unknownWord={failure?.reason === "unknown word" ? failure.word : null}
-        onChange={(text) => {
-          setPhrase(text);
-          setFailure(null);
-        }}
-        onSubmit={() => void restore()}
-      />
-      {failure && <ErrorLine>{failureWords(failure)}</ErrorLine>}
+      <RecoveryKeyForm recoveryKey={key}>
+        <Field
+          label={t("start.restore.label")}
+          placeholder={t("start.restore.placeholder")}
+          value={key}
+          onChange={change}
+          invalid={isInvalid}
+          secureTextEntry={!isVisible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          autoComplete="current-password"
+          enterKeyHint="go"
+          onSubmitEditing={() => void restore()}
+        />
+      </RecoveryKeyForm>
+      {isInvalid && <ErrorLine>{t("start.restore.errors.invalid")}</ErrorLine>}
+      <View style={styles.buttons}>
+        <Button
+          small
+          grow
+          kind="quiet"
+          label={t(isVisible ? "start.restore.hide" : "start.restore.show")}
+          onPress={() => setIsVisible(!isVisible)}
+        />
+        <Button small grow kind="quiet" label={t("start.restore.paste")} onPress={() => void paste()} />
+      </View>
       <InfoRow icon="hidden">{t("start.restore.helper")}</InfoRow>
       <InfoRow icon="phone">{t("start.restore.lostDevice")}</InfoRow>
     </StartFrame>
   );
 }
+
+const styles = StyleSheet.create({ buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 8 } });

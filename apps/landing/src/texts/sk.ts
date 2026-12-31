@@ -87,7 +87,7 @@ export const sk: Texts = {
       circles: "Oba dokopy, alebo nepoctivý overovač v rámci denných limitov, môžu spočítať kontaktné okruhy, čítať ponuky poslané do nich a určiť, aké čísla má uložené človek za ponukou. Ktokoľvek s voľnou kvótou dopytov môže zistiť, či je číslo potvrdené vo Vextr, a čítať okruh akéhokoľvek čísla, potvrdeného aj nepotvrdeného.",
       relays: "Relaye prenášajú zašifrované správy, ale v reálnom čase vidia IP adresy a na aké adresy sa pripojenie pýta alebo posiela. VPN alebo Tor skryje len IP adresu.",
       photos: "Fotkové servery ukladajú len šifrované súbory, ale vidia ich veľkosť, čas nahratia a tvoju IP adresu.",
-      sync: "Tvoje kontakty, chaty, ponuky a nastavenia sa pred synchronizáciou zašifrujú tvojimi 12 obnovovacími slovami. Synchronizačné relaye obsah nikdy nevidia, len tvoju IP adresu, časovanie a približnú veľkosť dát.",
+      sync: "Tvoje kontakty, chaty, ponuky a nastavenia sa pred synchronizáciou zašifrujú tvojím obnovovacím kľúčom. Synchronizačné relaye obsah nikdy nevidia, len tvoju IP adresu, časovanie a približnú veľkosť dát.",
       rest: "Zašifrované fotky na cudzích serveroch sa načítajú až po ťuknutí, ktoré server pomenuje. Ponuky len pre kamarátov, kluby a súkromné chaty kontaktné okruhy nepoužívajú.",
     },
     limits: {
@@ -124,7 +124,7 @@ export const sk: Texts = {
     },
     lostPhone: {
       question: "Čo ak stratím telefón?",
-      answer: "Tvojich 12 obnovovacích slov vráti účet v novom zariadení. Kamaráti, ponuky a chaty sa obnovia len do tej miery, ako sa stihli synchronizovať. Ulož si tých 12 slov do správcu hesiel, keď ti to Vextr pripomenie. Bez nich účet nikto neobnoví.",
+      answer: "Tvoj obnovovací kľúč vráti účet v novom zariadení. Kamaráti, ponuky a chaty sa obnovia len do tej miery, ako sa stihli synchronizovať. Ulož si obnovovací kľúč do správcu hesiel, keď ti to Vextr pripomenie. Bez neho účet nikto neobnoví.",
     },
     apps: {
       question: "Existuje aplikácia pre iPhone alebo Android?",

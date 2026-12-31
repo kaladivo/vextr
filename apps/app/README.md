@@ -19,7 +19,7 @@ The web app runs at <https://web.vextr.app>. On Vercel, set the root directory t
 - **The cache.** Everything under `_expo/static` and `assets` has a hash in its name and is kept for a year. A browser asks for the rest every time.
 - **Tabs that stay open.** A deployment removes the scripts of the old version. When a tab asks for one of them, `src/shell/reloadForNewVersion.ts` loads the page again, at the same address.
 - **Bun.** Vercel picks Bun 1.4 because of `bun.lock`.
-- **The security policy.** The recovery phrase is in the local storage of the browser, so only scripts of this site run, without `eval`. `wasm-unsafe-eval` is for SQLite and the QR reader. The app may connect to any `https:` and `wss:` address, because people choose their own relays and servers.
+- **The security policy.** The secret behind the recovery key is in the local storage of the browser, so only scripts of this site run, without `eval`. `wasm-unsafe-eval` is for SQLite and the QR reader. The app may connect to any `https:` and `wss:` address, because people choose their own relays and servers.
 
 The policy allows three inline styles by their hashes. One is the empty sheet that react-native-web, Reanimated and expo-font fill from their scripts. One comes from expo-image and may change with a new version. The third has all styles of our own and is in `public/index.html`, so that the opening logo waits for no other file. After a change of the last two, `test/hosting.test.ts` fails and shows the new hash.
 

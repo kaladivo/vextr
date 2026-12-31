@@ -84,7 +84,7 @@ function setup({ lookup, setup: cards, isBackedUp }: DemoState): SetupCard | nul
   if (lookup.state === "running" || lookup.state === "waiting") {
     return { type: "lookup", done: lookup.done, total: lookup.total, isWaiting: lookup.state === "waiting" };
   }
-  return cards.find(({ type }) => type !== "recovery phrase" || !isBackedUp) ?? null;
+  return cards.find(({ type }) => type !== "recovery key" || !isBackedUp) ?? null;
 }
 
 export const changeOffer = (id: Id, change: Partial<StoredOffer>) =>

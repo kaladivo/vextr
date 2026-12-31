@@ -52,7 +52,7 @@ Synced between the user's devices:
 
 | What | Why |
 |---|---|
-| Root, 16 bytes, in secure storage | Every key comes from it. The 12 words are the same 16 bytes |
+| Root, 16 bytes, in secure storage | Every key comes from it. The recovery key is the same 16 bytes |
 | Identifiers (phone, npub) and their attestations | Sent in a hello |
 | Lookup results per saved number | Each lookup costs quota |
 | Saved contacts with `excluded` | Who posts go to |
@@ -139,8 +139,8 @@ It must be complete before anything is posted, because a missing circle looks li
 
 ```ts
 const fresh = newRoot();
-const words = rootToPhrase(fresh);
-const restored = phraseToRoot(words); // null for wrong words
+const recoveryKey = rootToRecoveryKey(fresh); // vextr1…
+const restored = recoveryKeyToRoot(recoveryKey); // null for a wrong one
 ```
 
 A nostr identity held elsewhere is a `Signer`: `createLocalSigner` (imported nsec), `connectExtension` (browser),

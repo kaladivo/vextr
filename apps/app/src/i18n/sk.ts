@@ -136,27 +136,18 @@ export const sk: Copy = {
     restore: {
       title: "Obnoviť účet",
       body:
-        "Zadaj svojich 12 slov pre Vextr, alebo ich nechaj vyplniť správcom hesiel. Slová, ktoré chránia tvoje bitcoiny, sem nikdy nepíš.",
-      label: "Obnovovacia fráza",
-      placeholder: "12 slov oddelených medzerou",
+        "Vlož svoj obnovovací kľúč pre Vextr, alebo ho nechaj vyplniť správcom hesiel. Kľúč nsec ani slová, ktoré chránia tvoje bitcoiny, sem nepatria.",
+      label: "Obnovovací kľúč",
+      placeholder: "vextr1...",
       helper: "Kým sa nenačítajú tvoje uložené dáta, nič sa nikam neposiela.",
       lostDevice: "Na stratenom zariadení účet ostáva. Vextr ho na diaľku odhlásiť nevie.",
-      wordCount: "{count} z 12 slov",
       show: "Ukázať",
       hide: "Skryť",
       paste: "Vložiť",
       submit: "Obnoviť",
       errors: {
-        wrongCount: {
-          one: "Zadaj všetkých 12 slov. Zatiaľ máš {count} slovo.",
-          few: "Zadaj všetkých 12 slov. Zatiaľ máš {count} slová.",
-          many: "Zadaj všetkých 12 slov. Zatiaľ máš {count} slova.",
-          other: "Zadaj všetkých 12 slov. Zatiaľ máš {count} slov.",
-        },
-        wrongWords:
-          "Tieto slová netvoria platnú obnovovaciu frázu. Skontroluj preklepy a poradie, potom to skús znova.",
-        wordNotInList:
-          "Slovo \"{word}\" nie je v zozname obnovovacích slov. Skontroluj pravopis a skús to znova.",
+        invalid:
+          "Toto nie je platný obnovovací kľúč. Skontroluj, či máš vložený celý kľúč začínajúci na vextr1 bez preklepov, a skús to znova.",
       },
     },
     loading: {
@@ -187,7 +178,7 @@ export const sk: Copy = {
       },
       nothingFound: {
         title: "Zatiaľ nič nenájdené",
-        body: "Synchronizačné servery pre tieto slová zatiaľ nič nenašli. Ak Vextr používaš inde, skús ešte počkať. Začiatok načisto neobnoví staré ponuky, chaty, kluby, blokovanie ani vynechané kontakty a staré ponuky môžu ostať viditeľné až 14 dní bez odpovede.",
+        body: "Synchronizačné servery pre tento obnovovací kľúč zatiaľ nič nenašli. Ak Vextr používaš inde, skús ešte počkať. Začiatok načisto neobnoví staré ponuky, chaty, kluby, blokovanie ani vynechané kontakty a staré ponuky môžu ostať viditeľné až 14 dní bez odpovede.",
         keepWaiting: "Počkať dlhšie",
         startFresh: "Začať načisto",
       },
@@ -747,10 +738,10 @@ export const sk: Copy = {
         body: "Pridaj ľudí cez QR kód alebo odkaz, vstúp do klubu, alebo prepoj kontakty z telefónu, nech máš bohatší trh.",
         action: "Pridať ľudí",
       },
-      recoveryPhrase: {
-        title: "Ulož si svojich 12 slov",
-        body: "Ulož si ich do správcu hesiel, nech o účet neprídeš, keby sa niečo stalo s týmto zariadením.",
-        action: "Uložiť slová",
+      recoveryKey: {
+        title: "Ulož si obnovovací kľúč",
+        body: "Ulož si ho do správcu hesiel, nech o účet neprídeš, keby sa niečo stalo s týmto zariadením.",
+        action: "Uložiť kľúč",
       },
       notifications: {
         title: "Zapni si upozornenia",
@@ -1623,16 +1614,15 @@ export const sk: Copy = {
       },
     },
     recovery: {
-      title: "Obnovovacia fráza",
+      title: "Obnovovací kľúč",
       backedUp: "Uložené",
       notBackedUp: "Neuložené",
-      introTitle: "Ulož si svojich 12 slov",
+      introTitle: "Ulož si obnovovací kľúč",
       introBody:
-        "Ulož si tých 12 slov do správcu hesiel alebo na iné bezpečné miesto. Nikto ich za teba nevie resetovať a ktokoľvek ich má, má aj tvoj účet.",
-      showWords: "Ukázať slová",
+        "Ulož si tento kľúč do správcu hesiel ako heslo pre Vextr. Nikto ho nevie resetovať a ktokoľvek ho má, má aj tvoj účet.",
       saveToManager: "Uložiť do správcu hesiel",
       managerPrompted:
-        "Prehliadač dostal žiadosť o uloženie. Potvrď jeho výzvu. Ak sa žiadna neobjavila, skopíruj si slová ručne.",
+        "Prehliadač dostal žiadosť o uloženie. Potvrď jeho výzvu, alebo si kľúč skopíruj ručne.",
       savedConfirm: "Mám uložené",
     },
     notifications: {
@@ -1790,7 +1780,7 @@ export const sk: Copy = {
         },
         recovery: {
           title: "Ako funguje obnova",
-          body: "Tvojich 12 slov obnoví účet a tvojich kamarátov, ponuky aj chaty do tej miery, ako sa stihli synchronizovať. Ulož si ich do správcu hesiel. Nikto ich nevie resetovať a ktokoľvek ich má, má aj tvoj účet.",
+          body: "Tvoj obnovovací kľúč obnoví účet a tvojich kamarátov, ponuky aj chaty do tej miery, ako sa stihli synchronizovať. Ulož si ho do správcu hesiel. Nikto ho nevie resetovať a ktokoľvek ho má, má aj tvoj účet.",
         },
       },
       privacyTitle: "Súkromie",
@@ -1827,7 +1817,7 @@ export const sk: Copy = {
         },
         sync: {
           title: "Synchronizačné relaye",
-          body: "Tvoje kontakty, chaty, ponuky a nastavenia sa pred synchronizáciou zašifrujú tvojimi 12 obnovovacími slovami. Synchronizačné relaye obsah nikdy nevidia, len tvoju IP adresu, časovanie a približnú veľkosť dát.",
+          body: "Tvoje kontakty, chaty, ponuky a nastavenia sa pred synchronizáciou zašifrujú tvojím obnovovacím kľúčom. Synchronizačné relaye obsah nikdy nevidia, len tvoju IP adresu, časovanie a približnú veľkosť dát.",
         },
       },
       version: "Verzia {version}",
@@ -1843,7 +1833,7 @@ export const sk: Copy = {
       action: "Zmazať účet",
       confirmTitle: "Zmazať tvoj účet?",
       confirmBody:
-        "Tým ukončíš aktívne ponuky, zrušíš potvrdenie svojho čísla a identity Nostr a zmažeš dáta z tohto zariadenia. Nedá sa však zaručiť zmazanie kópií, ktoré už sú na serveroch alebo v zariadeniach iných ľudí. Bez svojich 12 slov účet znova neobnovíš.",
+        "Tým ukončíš aktívne ponuky, zrušíš potvrdenie svojho čísla a identity Nostr a zmažeš dáta z tohto zariadenia. Nedá sa však zaručiť zmazanie kópií, ktoré už sú na serveroch alebo v zariadeniach iných ľudí. Bez svojho obnovovacieho kľúča účet znova neobnovíš.",
       confirmInputLabel: "Pre potvrdenie napíš {word}",
       confirmWord: "ZMAZAŤ",
       confirmButton: "Zmazať účet",
@@ -1887,8 +1877,8 @@ export const sk: Copy = {
     },
     temporaryStorage: {
       title: "Dočasné úložisko prehliadača",
-      body: "Anonymné okno môže po zatvorení zmazať tvoje dáta. Ulož si svojich 12 slov, alebo prejdi do bežného okna.",
-      action: "Uložiť slová",
+      body: "Anonymné okno môže po zatvorení zmazať tvoje dáta. Ulož si svoj obnovovací kľúč, alebo prejdi do bežného okna.",
+      action: "Uložiť kľúč",
     },
     shortcuts: {
       title: "Klávesové skratky",

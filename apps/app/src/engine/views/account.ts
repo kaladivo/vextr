@@ -1,4 +1,4 @@
-import { MAX_NAME, rootToPhrase, toNpub } from "@vextr/core";
+import { MAX_NAME, rootToRecoveryKey, toNpub } from "@vextr/core";
 import type { AccountModel, Me, Notifications } from "@/model/account";
 import { noFilters } from "@/model/filters";
 import { sorted } from "@/model/list";
@@ -36,6 +36,7 @@ export function createAccount(parts: Parts, session: Session) {
     };
   });
 
+  const recoveryKey = view(() => state.root.value && rootToRecoveryKey(state.root.value));
   const isBackedUp = view(() => settings.shared.get("isBackedUp") ?? false);
   const preferences = view(() => preferencesOf(settings.shared.get("preferences"), device.linkLanguage));
   const notifications = view((): Notifications => {
@@ -65,10 +66,7 @@ export function createAccount(parts: Parts, session: Session) {
     },
 
     useBackedUp: () => useValue(isBackedUp),
-    async readPhrase() {
-      const root = state.root.peek();
-      return root ? succeed(rootToPhrase(root).split(" ")) : fail("unreadable");
-    },
+    useRecoveryKey: () => useValue(recoveryKey),
     markBackedUp: () => settings.shared.set("isBackedUp", true),
 
     useNotifications: () => useValue(notifications),

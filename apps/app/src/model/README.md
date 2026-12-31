@@ -32,7 +32,7 @@ A scenario stays as it is until the user does something, then the network and th
 | --- | --- |
 | `market` | An account in use: offers of every kind, a crowded circle, new offers behind the pill, my offers in every state, a chat in every phase, two friend questions |
 | `welcome`, `opening` | No account; storage still opening |
-| `restore`, `restore-found`, `restore-nothing`, `restore-unreachable`, `restore-contacts` | Each step after the 12 words |
+| `restore`, `restore-found`, `restore-nothing`, `restore-unreachable`, `restore-contacts` | Each step after the recovery key |
 | `new` | Just looked around, nobody added. The whole phone flow works from here and fills the market |
 | `web` | The same without an address book and with a browser extension |
 | `denied` | Contacts, camera and notifications refused by the system |
@@ -53,7 +53,7 @@ What to type to get a certain answer:
 | --- | --- |
 | Phone number ending in | `001` SMS unavailable, `002` daily limit, `003` too many requests, `004` offline, `005` failed, `006` too many codes, `007` wrong clock |
 | SMS code | `111111` wrong, `222222` too many tries, `333333` expired, `444444` offline. Everything else works |
-| Recovery phrase | any 12 words of 3 to 8 letters. `vextr` is an unknown word, `zoo` at the end gives wrong words |
+| Recovery key | anything that starts with `vextr1` works, the rest is invalid |
 | Signer link | `bunker://demo`, or `bunker://refused`, `no-answer`, `unreachable`, `unsupported`, `directory-unavailable`, `offline` |
 | Key | `nsec1demo` |
 | Invite | `vextr:friend/demo`, `/expired`, `/used`, `/known`, `/own`; `vextr:club/demo`, `/cyclists` |
@@ -87,7 +87,7 @@ What to type to get a certain answer:
 | Clubs, join, share | `useClubs`, `useClub` | `clubs`: `create`, `join`, `leave`; `invites.read`; `market.setFilters`; `drafts.change` |
 | Left out | `useAudience` | `people.leaveOut` |
 | Me, phone numbers | `useMe` | `account`: `setName`, `setPhoto`, `setMainPhone`, `removePhone` |
-| Recovery phrase | `useBackedUp` | `account`: `readPhrase`, `markBackedUp` |
+| Recovery key | `useRecoveryKey`, `useBackedUp` | `account.markBackedUp` |
 | Notifications | `useNotifications` | `account`: `setNotifications`, `setNoticeType`; `app.openSystemSettings` |
 | Network, directories | `useNetwork`, `useLookup` | `network`: `add`, `remove`, `reset`, `planDirectories`, `changeDirectories` |
 | Appearance, currency, language | `usePreferences` | `account.setPreferences` |

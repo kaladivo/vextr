@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { recoveryKeyToRoot } from "@vextr/core";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { noFilters } from "../filters";
@@ -244,18 +245,17 @@ test("the numbers on different screens agree", () => {
   assert.equal(contacts.state === "ready" && contacts.selected, 248);
 });
 
-test("the 12 words are saved and bring the account back from messy text", async () => {
+test("the recovery key is saved and brings the account back from messy text", async () => {
   const { account, market } = load("market");
   const card = () => read(market.useSetup)?.type;
-  assert.equal(card(), "recovery phrase");
+  assert.equal(card(), "recovery key");
   account.markBackedUp();
   assert.equal(read(account.useBackedUp), true);
-  assert.notEqual(card(), "recovery phrase");
+  assert.notEqual(card(), "recovery key");
 
-  const words = await account.readPhrase();
-  if (!words.ok) assert.fail();
+  const key = read(account.useRecoveryKey) ?? assert.fail();
+  assert.equal(recoveryKeyToRoot(key), null);
   const { session } = load("welcome");
-  const lines = words.value.map((word, i) => `${i + 1}) ${word.toUpperCase()} `);
-  assert.deepEqual(await session.restore(lines.slice(1).join("\n")), { ok: false, reason: "wrong count", count: 11 });
-  assert.equal((await session.restore(lines.join("\r\n"))).ok, true);
+  assert.deepEqual(await session.restore(key.slice(1)), { ok: false, reason: "invalid" });
+  assert.equal((await session.restore(` ${key.toUpperCase()}\r\n`)).ok, true);
 });

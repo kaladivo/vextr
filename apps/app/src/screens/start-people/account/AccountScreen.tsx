@@ -146,7 +146,7 @@ export function AccountScreen() {
     >
       <MeCard />
       <Joined>
-        <ValueRow {...page("key", t("account.recovery.title"), "/account/phrase")} value={<BackupState />} />
+        <ValueRow {...page("key", t("account.recovery.title"), "/account/recovery-key")} value={<BackupState />} />
         <SettingsRow {...page("bell", t("account.notifications.title"), "/account/notifications")} />
         <SettingsRow {...page("server", t("account.network.title"), "/account/network")} />
       </Joined>

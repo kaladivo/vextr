@@ -40,7 +40,7 @@ const newcomer = (): DemoState => ({
   capped: new Set(),
   isLoading: false,
   refreshing: false,
-  setup: ["bring people", "recovery phrase", "notifications", "first offer"].map((type) => ({ type })) as DemoState["setup"],
+  setup: ["bring people", "recovery key", "notifications", "first offer"].map((type) => ({ type })) as DemoState["setup"],
   myOffers: [],
   drafts: {},
   chats: [],
@@ -97,7 +97,7 @@ function full(): DemoState {
     offers: [...withChats(offers(), talks), ...taxiOffers()],
     arriving: newOffers(),
     crowded: new Set(["contact-taxi"]),
-    setup: [{ type: "recovery phrase" }],
+    setup: [{ type: "recovery key" }],
     myOffers: mine,
     chats: talks,
     clubs: [
@@ -173,7 +173,7 @@ const lookingUp = (): DemoState => ({
   contacts: "limited",
   people: ADDRESS_BOOK.map((person) => ({ ...person, leftOut: ["taxi", "boss", "person-43"].includes(person.id) })),
   lookup: { state: "running", done: 184, total: 248, servers: servers(true) },
-  setup: [{ type: "notifications" }, { type: "recovery phrase" }],
+  setup: [{ type: "notifications" }, { type: "recovery key" }],
   me: { name: null, photo: null, phones: [{ id: "phone-1", number: "+420 777 000 200", verified: true, isMain: true }], nostr: null },
 });
 

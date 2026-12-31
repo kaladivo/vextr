@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { bringPhone, createPerson, eventually, lookAround, PICTURE, type Person } from "./support/person";
+import { bringPhone, createPerson, eventually, lookAround, recoveryKeyOf, PICTURE, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -104,22 +104,22 @@ test("a request becomes a chat, a trade and a reveal", async () => {
   await eventually(() => ana.people.usePeople().friends === 2 && cyril.people.usePeople().friends === 1, "a new friendship", 20_000);
 });
 
-test("a second device gets everything from the 12 words", async () => {
-  const phrase = await ana.account.readPhrase();
-  if (!phrase.ok) throw new Error(phrase.reason);
+test("a second device gets everything from the recovery key", async () => {
+  const recoveryKey = recoveryKeyOf(ana);
+  expect(await ana.account.exportDiagnostics()).toEqual({ ok: true, value: expect.not.stringContaining(recoveryKey) });
   expect(ana.account.useBackedUp()).toBe(false);
   ana.account.markBackedUp();
   expect(ana.account.useBackedUp()).toBe(true);
   const second = createPerson(servers.config, { cloud: ana.cloud });
   await eventually(() => second.session.useSession().state === "none", "no account");
-  expect(await second.session.restore("one two three")).toEqual({ ok: false, reason: "wrong count", count: 3 });
-  expect((await second.session.restore(phrase.value.map((word, i) => `${i + 1}. ${word.toUpperCase()}  `).join("\n"))).ok).toBe(true);
+  expect(await second.session.restore(recoveryKey.slice(0, -1))).toEqual({ ok: false, reason: "invalid" });
+  expect((await second.session.restore(` ${recoveryKey.toUpperCase()}\n`)).ok).toBe(true);
   await eventually(() => {
     const session = second.session.useSession();
     return session.state === "restoring" && session.step.type === "found" && session.step;
   }, "the account");
   second.session.finishRestore();
-  // Whoever entered the words has them.
+  // Whoever entered the recovery key has it.
   expect(second.account.useBackedUp()).toBe(true);
   expect(second.people.usePeople().friends).toBe(2);
   expect(second.chats.useChats("").chats).toHaveLength(1);
