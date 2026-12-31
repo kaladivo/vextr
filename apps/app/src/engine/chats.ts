@@ -17,7 +17,7 @@ import { secp } from "@vextr/native-crypto";
 import { isMine, type ChatsState, type OpenChat } from "./chatsState";
 import type { Photos } from "./photos";
 import { createLoop } from "./reactive";
-import type { Relays } from "./relays";
+import { takenByOne, type Relays } from "./relays";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
 
@@ -114,9 +114,8 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
       const now = chats.peek().get(id);
       return now !== undefined && isWanted(now, message);
     };
-    // One relay is enough for the user, so the others are not waited for.
     const results = relays.publish(to, wrap, { lane: "market", urgent: true, isWanted: isStillWanted });
-    const isTaken = await Promise.any(results.map((result) => result.then(({ status }) => status === "accepted" || Promise.reject(new Error(status))))).catch(() => false);
+    const isTaken = await takenByOne(results);
     mark(sending, message.id, false);
     if (isTaken) return tables.message.change(rowId(message.id), { sent: true });
     const answers = await Promise.all(results);

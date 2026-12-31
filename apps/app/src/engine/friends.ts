@@ -28,7 +28,7 @@ import { sorted } from "@/model/list";
 import type { FriendQuestion } from "@/model/people";
 import { prospectOf } from "./hellos";
 import { createLoop, remember } from "./reactive";
-import { wasTaken, type Relays } from "./relays";
+import { takenByOne, type Relays } from "./relays";
 import type { State } from "./state";
 import { rowId, type RowOf } from "./storage/tables";
 
@@ -200,7 +200,7 @@ export function createFriends(state: State, relays: Relays) {
     const author = keys.discovery(friend.own);
     const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: nextTime(friend.peer) });
     const to = inboxRelaysFor(state.trusted(friend.relays), state.roles.value.inbox);
-    const isSent = wasTaken(await Promise.all(relays.publish(to, wrap, { lane: "discovery" })));
+    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery" }));
     sending.delete(id);
     const now = tables.friend.get(rowId(friend.peer)) && friends.value.find(({ peer }) => peer === friend.peer);
     if (isSent && now && !now.removed) save(markSent(now, type, current));

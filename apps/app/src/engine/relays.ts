@@ -139,4 +139,8 @@ export function createRelays(state: State, intake: Intake, device: Device) {
 }
 export type Relays = ReturnType<typeof createRelays>;
 
+/** Says yes as soon as one relay has it. A silent one can take two minutes to give up. */
+export const takenByOne = (results: readonly Promise<PublishResult>[]) =>
+  Promise.any(results.map((result) => result.then(({ status }) => status === "accepted" || Promise.reject(new Error(status))))).catch(() => false);
+
 export const wasTaken = (results: readonly PublishResult[]) => results.some(({ status }) => status === "accepted");
