@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useI18n } from "@/i18n";
 import type { TradeTerm } from "@/model/trade";
 import { Button } from "../Button";
@@ -11,34 +12,45 @@ import { Text } from "../Text";
 import { radius, useColours, useTextScale } from "../theme";
 import { Tile } from "../Tile";
 import { Touch } from "../Touch";
+import { useIsSettled } from "../useIsSettled";
 
 export type TradeState = "nothingYet" | "theyProposed" | "youProposed" | "agreed" | "changed" | "done";
 
 export type TermLine = {
   readonly term: TradeTerm;
   readonly label: string;
+  /** Instead of the one of its term. */
+  readonly icon?: IconName;
   readonly value: string;
-  /** Under the amount: the rate and what it makes in bitcoin. */
+  /** Under the amount what it makes in bitcoin, under the rate how far it is from the market. */
   readonly note?: string | undefined;
   /** Compared with the last proposal. Null when there is nothing to compare with. */
   readonly changed: boolean | null;
-  /** The value before the change, for the sheet. */
+  /** "Was 17:00", or what the offer says when this is the first proposal. */
   readonly was?: string | undefined;
 };
 
-const icons: Readonly<Record<TradeTerm, IconName>> = { amount: "cash", place: "pin", time: "time", payment: "bolt" };
+const icons: Readonly<Record<TradeTerm, IconName>> = {
+  amount: "price",
+  rate: "bitcoin",
+  place: "pin",
+  time: "time",
+  payment: "cash",
+};
+
+const appearing = FadeIn.duration(160);
 
 function StateLine({ state }: { readonly state: TradeState }) {
   const { t } = useI18n();
   const text = t(`chats.trade.states.${state}`);
   if (state === "agreed" || state === "done")
     return (
-      <View style={styles.state}>
+      <Animated.View entering={appearing} style={styles.state}>
         <Icon name="check" size={16} colour="ok" />
         <Text variant="meta" strong colour="ok">
           {text}
         </Text>
-      </View>
+      </Animated.View>
     );
   if (state === "changed")
     return (
@@ -56,14 +68,8 @@ function StateLine({ state }: { readonly state: TradeState }) {
   );
 }
 
-function Mark({ changed }: { readonly changed: boolean }) {
+function Changed() {
   const { t } = useI18n();
-  if (!changed)
-    return (
-      <Text variant="meta" colour="ink2">
-        {t("chats.trade.unchanged")}
-      </Text>
-    );
   return (
     <View style={styles.state}>
       <TodoDot />
@@ -77,26 +83,23 @@ function Mark({ changed }: { readonly changed: boolean }) {
 function Terms({
   lines,
   marked,
-  detailed,
   oneColumn,
 }: {
   readonly lines: readonly TermLine[];
   readonly marked: boolean;
-  readonly detailed: boolean;
   readonly oneColumn: boolean;
 }) {
-  const { t } = useI18n();
   const halfWidth = 9 * 15 * useTextScale();
   const columnWidth = oneColumn ? "100%" : halfWidth;
   return (
     <View style={styles.terms}>
-      {lines.map(({ term, label, value, note, changed, was }) => (
-        <View key={term} style={[styles.term, { flexBasis: columnWidth }]}>
+      {lines.map(({ label, value, note, changed, was }) => (
+        <View key={label} style={[styles.term, { flexBasis: columnWidth }]}>
           <View style={styles.termLabel}>
             <Text variant="meta" colour="ink2">
-              {marked && changed !== null ? `${label} · ` : label}
+              {marked && changed ? `${label} · ` : label}
             </Text>
-            {marked && changed !== null && <Mark changed={changed} />}
+            {marked && changed && <Changed />}
           </View>
           <Text strong>{value}</Text>
           {note !== undefined && (
@@ -104,9 +107,9 @@ function Terms({
               {note}
             </Text>
           )}
-          {detailed && marked && was !== undefined && (
+          {marked && was !== undefined && (
             <Text variant="meta" colour="ink2">
-              {t("chats.trade.was", { value: was })}
+              {was}
             </Text>
           )}
         </View>
@@ -127,6 +130,7 @@ export function RevealRow({
   onPress,
   picture = <Icon name="hidden" size={22} colour="ink2" />,
   strong = false,
+  main = false,
 }: {
   readonly text: string;
   /** Without it there is nothing to do but wait. */
@@ -134,6 +138,8 @@ export function RevealRow({
   readonly onPress?: () => void;
   readonly picture?: ReactNode;
   readonly strong?: boolean;
+  /** The next step of this chat. */
+  readonly main?: boolean;
 }) {
   return (
     <Row
@@ -141,7 +147,15 @@ export function RevealRow({
       leading={<View style={styles.revealPicture}>{picture}</View>}
       {...(action !== undefined &&
         onPress && {
-          trailing: <Button kind="raised" small label={action} onPress={onPress} style={styles.revealButton} />,
+          trailing: (
+            <Button
+              kind={main ? "main" : "raised"}
+              small
+              label={action}
+              onPress={onPress}
+              style={styles.revealButton}
+            />
+          ),
         })}
     >
       <Text strong={strong}>{text}</Text>
@@ -159,16 +173,20 @@ type TradeSummaryProps = {
   readonly onOpen: () => void;
   /** Without a time there is nothing for a calendar. */
   readonly onCalendar?: (() => void) | undefined;
-  readonly onDone: () => void;
-  /** With room for it: "Suggest changes" next to the main button, and the values before a change. */
-  readonly onSuggest?: (() => void) | undefined;
+  /** Once it can have happened. The sheet always has it. */
+  readonly onDone?: (() => void) | undefined;
+  readonly onSuggest: () => void;
+  /** Sends what both had agreed to before. */
+  readonly onKeep?: (() => void) | undefined;
+  /** Something else in this chat waits for an answer first. */
+  readonly canWait?: boolean;
   /** In the column beside the messages: one term below the other, and a line that says what the state means. */
   readonly beside?: boolean;
   /** Under the terms of a finished trade: "End offer". */
   readonly onEndOffer?: (() => void) | undefined;
 };
 
-/** Under the chat header: the four terms, one button for all of them, and the reveal as a row of its own. */
+/** Under the chat header: the terms, one button for all of them, and the reveal as a row of its own. */
 export function TradeBlock({
   reveal,
   ...summary
@@ -185,8 +203,11 @@ export function TradeBlock({
 }
 
 const explanations = {
+  nothingYet: null,
+  theyProposed: null,
   youProposed: "chats.trade.pinned.waiting",
   changed: "chats.trade.pinned.reviewChange",
+  agreed: null,
   done: "chats.trade.done.body",
 } as const;
 
@@ -200,35 +221,67 @@ export function TradeSummary({
   onCalendar,
   onDone,
   onSuggest,
+  onKeep,
+  canWait = false,
   beside = false,
   onEndOffer,
 }: TradeSummaryProps) {
   const { t } = useI18n();
-  const suggest = onSuggest && (
-    <Button kind="raised" small grow label={t("chats.trade.sheet.changeButton")} onPress={onSuggest} />
+  const isSettled = useIsSettled(state);
+  const settled = (press: () => void) => () => {
+    if (isSettled()) press();
+  };
+  const suggest = (
+    <Button kind="raised" small grow label={t("chats.trade.pinned.change")} onPress={settled(onSuggest)} />
+  );
+  const keep = onKeep && (
+    <Button kind="raised" small grow label={t("chats.trade.pinned.keepAgreed")} onPress={settled(onKeep)} />
   );
   const agree = (
     <>
-      <Button small grow label={agreeLabel} onPress={onAgree} />
+      <Button small grow label={agreeLabel} onPress={settled(onAgree)} />
+      {keep}
       {suggest}
     </>
   );
   const buttons = {
-    nothingYet: <Button small grow label={t("chats.trade.pinned.proposeAction")} onPress={onOpen} />,
+    nothingYet: (
+      <Button
+        kind={canWait ? "raised" : "main"}
+        small
+        grow
+        label={t("chats.trade.pinned.proposeAction")}
+        onPress={onOpen}
+      />
+    ),
     theyProposed: agree,
     changed: agree,
-    youProposed: suggest,
+    youProposed: (
+      <>
+        {keep}
+        {suggest}
+      </>
+    ),
     agreed: (
       <>
         {onCalendar && (
-          <Button kind="raised" small grow label={t("chats.trade.pinned.addCalendar")} onPress={onCalendar} />
+          <Button
+            kind="raised"
+            small
+            grow
+            label={t("chats.trade.pinned.addCalendar")}
+            onPress={settled(onCalendar)}
+          />
         )}
-        <Button kind="raised" small grow label={t("chats.trade.pinned.markDone")} onPress={onDone} />
+        {onDone && (
+          <Button kind="raised" small grow label={t("chats.trade.pinned.markDone")} onPress={settled(onDone)} />
+        )}
+        {suggest}
       </>
     ),
     done: onEndOffer && <Button kind="raised" small grow label={t("chats.trade.done.endOffer")} onPress={onEndOffer} />,
   }[state];
-  const explanation = beside && state in explanations ? explanations[state as keyof typeof explanations] : undefined;
+  const explanation = beside || state === "changed" ? explanations[state] : null;
   const isEmpty = state === "nothingYet";
   const spoken = [
     t("chats.trade.rowLabel"),
@@ -250,7 +303,6 @@ export function TradeSummary({
           <Terms
             lines={lines}
             marked={state !== "agreed" && state !== "done"}
-            detailed={onSuggest !== undefined}
             oneColumn={beside}
           />
         )}
@@ -274,11 +326,14 @@ function TradeTile({ children }: { readonly children: ReactNode }) {
 export function TradeStrip({
   state,
   changed,
+  canWait = false,
   onReview,
 }: {
   readonly state: TradeState;
   /** The labels of the terms that changed, for example "Time". */
   readonly changed: readonly string[];
+  /** Something else in this chat waits for an answer first. */
+  readonly canWait?: boolean;
   readonly onReview: () => void;
 }) {
   const { t } = useI18n();
@@ -302,7 +357,7 @@ export function TradeStrip({
       </View>
       <View style={styles.stripButton}>
         <Button
-          kind={isTheirTurn ? "raised" : "main"}
+          kind={isTheirTurn || (state === "nothingYet" && canWait) ? "raised" : "main"}
           small
           label={t(`chats.trade.pinned.${action}`)}
           onPress={onReview}
@@ -312,16 +367,24 @@ export function TradeStrip({
   );
 }
 
-/** The four terms in the sheet, with the value before a change. */
+/** The terms in the sheet, with the value before a change. */
 export function TradeTerms({ lines }: { readonly lines: readonly TermLine[] }) {
   const { t } = useI18n();
   return (
     <Joined>
-      {lines.map(({ term, label, value, note, changed, was }) => (
+      {lines.map(({ term, label, icon = icons[term], value, note, changed, was }) => (
         <Row
-          key={term}
-          leading={<Icon name={icons[term]} size={20} colour="ink2" />}
-          {...(changed !== null && { trailing: <Mark changed={changed} /> })}
+          key={label}
+          leading={<Icon name={icon} size={20} colour="ink2" />}
+          {...(changed !== null && {
+            trailing: changed ? (
+              <Changed />
+            ) : (
+              <Text variant="meta" colour="ink2">
+                {t("chats.trade.unchanged")}
+              </Text>
+            ),
+          })}
         >
           <Text variant="meta" colour="ink2">
             {label}
@@ -332,7 +395,7 @@ export function TradeTerms({ lines }: { readonly lines: readonly TermLine[] }) {
           {note !== undefined && <Text variant="meta">{note}</Text>}
           {was !== undefined && (
             <Text variant="meta" colour="ink2">
-              {t("chats.trade.was", { value: was })}
+              {was}
             </Text>
           )}
         </Row>

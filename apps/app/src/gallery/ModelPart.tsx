@@ -20,10 +20,11 @@ function Trade({ id }: { readonly id: string }) {
   return (
     <TradeBlock
       state={tradeState(trade)}
-      lines={termLines(i18n, trade, market)}
+      lines={termLines(i18n, page.chat, market)}
       agreeLabel={trade.state === "none" ? "" : agreeWords(i18n, trade.terms)}
       onAgree={nothing}
       onOpen={nothing}
+      onSuggest={nothing}
       onDone={nothing}
     />
   );

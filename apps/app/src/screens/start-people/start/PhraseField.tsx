@@ -42,6 +42,7 @@ export function PhraseField({
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
   const textStyle = [styles.input, typeStyle, { lineHeight: Number(typeStyle.fontSize) * 1.6 }];
+  const count = value.match(/\p{L}+/gu)?.length ?? 0;
   const marked = unknownWord === null ? null : around(value, unknownWord);
   const outline = invalid ? colours.bad : focused ? colours.ink : colours.tile;
 
@@ -81,6 +82,9 @@ export function PhraseField({
         />
       </View>
       <View style={styles.buttons}>
+        <Text variant="meta" colour="ink2" role="status" style={styles.count}>
+          {t("start.restore.wordCount", { count })}
+        </Text>
         {value !== "" && <Button small kind="raised" label={t("common.actions.clear")} onPress={() => onChange("")} />}
         <Button small kind="raised" label={t("start.restore.paste")} onPress={paste} />
       </View>
@@ -100,5 +104,6 @@ const styles = StyleSheet.create({
   },
   marks: { position: "absolute", inset: 0, color: "transparent" },
   unknown: { textDecorationLine: "underline", textDecorationStyle: "solid" },
-  buttons: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 },
+  buttons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 8 },
+  count: { marginRight: "auto" },
 });

@@ -80,11 +80,11 @@ const hiddenCircles = ({ hiddenCircles: circles, offers }: DemoState): readonly 
     offers: offers.filter((offer) => isHiddenBy([connection], offer)).length,
   }));
 
-function setup({ lookup, setup: cards }: DemoState): SetupCard | null {
+function setup({ lookup, setup: cards, isBackedUp }: DemoState): SetupCard | null {
   if (lookup.state === "running" || lookup.state === "waiting") {
     return { type: "lookup", done: lookup.done, total: lookup.total, isWaiting: lookup.state === "waiting" };
   }
-  return cards[0] ?? null;
+  return cards.find(({ type }) => type !== "recovery phrase" || !isBackedUp) ?? null;
 }
 
 export const changeOffer = (id: Id, change: Partial<StoredOffer>) =>

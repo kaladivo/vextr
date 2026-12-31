@@ -26,7 +26,7 @@ export function NewFriendFields({ friend }: { readonly friend: NewFriend }) {
           {...nameInput}
         />
         <Field
-          label={t("bringPeople.qr.nicknameLabel")}
+          label={t("bringPeople.qr.confirm.myNicknameLabel")}
           placeholder={t("bringPeople.qr.nicknamePlaceholder")}
           value={friend.myName}
           onChange={friend.setMyName}
@@ -34,7 +34,7 @@ export function NewFriendFields({ friend }: { readonly friend: NewFriend }) {
           {...nameInput}
         />
       </Joined>
-      <InfoRow icon="hidden">{t("bringPeople.qr.confirm.nicknameHelper")}</InfoRow>
+      <InfoRow icon="hidden">{t("bringPeople.qr.nicknameHelper")}</InfoRow>
       {problem}
     </>
   );

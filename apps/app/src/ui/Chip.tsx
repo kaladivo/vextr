@@ -27,9 +27,9 @@ export function Chip({ label, chosen, onPress, choice = "many", tab = false, dis
       aria-label={label}
       {...(tab ? { "aria-selected": chosen } : { "aria-checked": chosen })}
       background={chosen ? "soft" : "tile"}
-      style={[styles.chip, tab && styles.tab]}
+      style={[styles.chip, tab ? styles.tab : chosen && styles.ticked]}
     >
-      {chosen && !tab && <Icon name="check" size={16} colour={colour} />}
+      {chosen && !tab && <Icon name="check" size={TICK} colour={colour} />}
       <Text strong colour={colour} style={styles.label}>
         {label}
       </Text>
@@ -63,17 +63,20 @@ export function IconChip({
   icon,
   label,
   chosen,
+  shortcut,
   onPress,
 }: {
   readonly icon: IconName;
   readonly label: string;
   readonly chosen: boolean;
+  readonly shortcut?: string;
   readonly onPress: () => void;
 }) {
   return (
     <Touch
       onPress={onPress}
       aria-label={label}
+      tip={{ label, ...(shortcut && { key: shortcut }) }}
       background={chosen ? "soft" : "tile"}
       style={[styles.chip, styles.square]}
     >
@@ -126,18 +129,24 @@ export function TextTabs<Name extends string>({
   );
 }
 
+const PADDING = 14;
+const TICK = 12;
+const TICK_GAP = 2;
+
 const styles = StyleSheet.create({
   chip: {
     minHeight: TARGET,
     maxWidth: "100%",
     borderRadius: radius.small,
     paddingVertical: 4,
-    paddingHorizontal: 14,
+    paddingHorizontal: PADDING,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
+  /** The tick takes its room from the padding, so that the chips after it stay where they are. */
+  ticked: { gap: TICK_GAP, paddingHorizontal: PADDING - (TICK + TICK_GAP) / 2 },
   square: { width: TARGET, paddingHorizontal: 0 },
   tab: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "auto", paddingHorizontal: 8 },
   label: { flexShrink: 1 },

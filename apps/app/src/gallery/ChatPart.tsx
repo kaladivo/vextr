@@ -22,6 +22,7 @@ function Block({ state }: { readonly state: TradeState }) {
       lines={terms}
       agreeLabel={"Agree to 10\u00a0000\u00a0Kč, Mon\u00a017:30"}
       onAgree={nothing}
+      onSuggest={nothing}
       onOpen={nothing}
       onCalendar={nothing}
       onDone={nothing}

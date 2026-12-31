@@ -8,7 +8,7 @@ import { type Notice, useCalendar, useTrade } from "./useTrade";
 export const useTradeActions = (chat: Chat) => {
   const router = useRouter();
   const [isFinishing, setIsFinishing] = useState(false);
-  const { state, lines, changed, agreeLabel, agree, hasTime, problem, forgetProblem } = useTrade(chat);
+  const { state, lines, changed, agreeLabel, agree, keepAgreed, hasTime, canBeDone, problem, forgetProblem } = useTrade(chat);
   const calendar = useCalendar(chat.id);
   const params = { id: chat.id };
   const propose = () => router.push({ pathname: "/chat/[id]/propose", params });
@@ -22,13 +22,15 @@ export const useTradeActions = (chat: Chat) => {
       lines,
       agreeLabel,
       onAgree: agree,
+      onSuggest: propose,
+      onKeep: keepAgreed,
+      canWait: chat.reveal.question.state === "they asked",
       onOpen: state === "nothingYet" ? propose : () => router.push({ pathname: "/chat/[id]/trade", params }),
       onCalendar: hasTime ? calendar.add : undefined,
-      onDone: () => setIsFinishing(true),
+      onDone: canBeDone ? () => setIsFinishing(true) : undefined,
       onEndOffer: offer.mine && offer.status === "active" ? () => model.offers.end(offer.id) : undefined,
     },
     changed,
-    onSuggest: propose,
     /** The strip has no room for the reveal, so the sheet shows it. */
     onReview:
       state === "nothingYet"

@@ -10,11 +10,22 @@ import { TARGET, Touch } from "./Touch";
 const LARGE_FROM = 700;
 
 /** The heading in the page and one paragraph below it. */
-export function Intro({ title, children }: { readonly title: string; readonly children?: ReactNode }) {
+export function Intro({
+  title,
+  level,
+  children,
+}: {
+  readonly title: string;
+  /** 2 below the title of the page. */
+  readonly level?: 2;
+  readonly children?: ReactNode;
+}) {
   const { isAlone, width } = usePane();
   return (
     <View style={styles.intro}>
-      <Text variant={isAlone && width >= LARGE_FROM ? "display" : "heading"}>{title}</Text>
+      <Text variant={isAlone && width >= LARGE_FROM ? "display" : "heading"} level={level}>
+        {title}
+      </Text>
       {children !== undefined && (
         <Text variant="large" colour="ink2">
           {children}
@@ -34,7 +45,7 @@ export function SectionHeading({
 }) {
   return (
     <View style={styles.section}>
-      <Text variant="meta" strong colour="ink2" role="heading" style={styles.grow}>
+      <Text variant="meta" strong colour="ink2" level={2} style={styles.grow}>
         {children}
       </Text>
       {action && (

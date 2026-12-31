@@ -56,7 +56,7 @@ What to type to get a certain answer:
 | Recovery phrase | any 12 words of 3 to 8 letters. `vextr` is an unknown word, `zoo` at the end gives wrong words |
 | Signer link | `bunker://demo`, or `bunker://refused`, `no-answer`, `unreachable`, `unsupported`, `directory-unavailable`, `offline` |
 | Key | `nsec1demo` |
-| Invite | `vextr:friend/demo`, `/expired`, `/known`, `/own`; `vextr:club/demo`, `/cyclists` |
+| Invite | `vextr:friend/demo`, `/expired`, `/used`, `/known`, `/own`; `vextr:club/demo`, `/cyclists` |
 | Server address | containing `unreachable` or `unsupported` |
 | Message | `fail` |
 
@@ -67,10 +67,10 @@ What to type to get a certain answer:
 | Around everything | `useStatus`, `useSession`, `useBadges`, `useOpenedNotice` | `app`: `retryConnection`, `takeOver`, `restart`, `setNoticeText`, `forgetOpenedNotice`, `openSystemSettings` |
 | Welcome, restore | `useSession` | `session`: `lookAround`, `restore`, `keepWaiting`, `startFresh`, `finishRestore`, `cancelRestore` |
 | Phone number and code | `useVerification` | `phone`: `checkNumber`, `sendCode`, `sendCodeAgain`, `confirmCode`, `changeNumber` |
-| Choose contacts, review after a restore | `useContacts`, `useReview` | `phone`: `leaveOutInReview`, `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
+| Choose contacts, review after a restore | `useContacts`, `useReview` | `phone`: `finishReview`, `readContacts`, `chooseContacts`, `importContacts`, `typeContacts`, `leaveOut`, `startLookup` |
 | Looking up, result | `useLookup` | `phone`: `retryLookup` |
 | Nostr | `useLogin`, `useFollows` | `nostr`: `startSigner`, `connectSignerLink`, `startExtension`, `signInWithKey`, `cancelLogin`, `signOut`, `retryFollows`, `choose`, `addChosen` |
-| My QR code, scan, invite link | `useMyCode`, `useCamera` | `invites`: `setMyName`, `newCode`, `read`, `addFriend`, `appLink`; `app.askForCamera` |
+| My QR code, scan, invite link | `useMyCode`, `useCamera` | `invites`: `setMyName`, `newCode`, `newLink`, `read`, `addFriend`; `app.askForCamera` |
 | Market | `useMarket`, `useFilters`, `useSetup` | `market`: `setFilters`, `refresh`, `showNew`, `save`, `hide`, `dismissSetup` |
 | Filters | `useFilters`, `useMatches`, `usePlaces`, `useClubs` | `market.setFilters` |
 | Crowd | `useCrowd` | `phone.leaveOut`, `market.hideCircle` |
@@ -96,5 +96,5 @@ What to type to get a certain answer:
 
 - Implement `Model` in `src/engine` and return it from `createEngine`. Functions are taken out of their objects, so they must not use `this`.
 - Hooks return the same object until something in it changes. `useMessages`, `useChats` and `useMarket` also keep the objects of single rows.
-- Use the pure functions here instead of writing them again, because the demo shows what they decide: `applyFilters`, `activeFilters`, `toRows`, `crowdOf`, `draftOf`, `draftProblems`, `previewOf`, `changedTerms`, `safetyTips`, `nextStep`, `chatNote`.
+- Use the pure functions here instead of writing them again, because the demo shows what they decide: `applyFilters`, `activeFilters`, `toRows`, `crowdOf`, `draftOf`, `draftProblems`, `previewOf`, `hasReceivers`, `changedTerms`, `safetyTips`, `nextStep`, `chatNote`.
 - A change of these types affects both sides. Add rather than rename.

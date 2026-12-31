@@ -72,10 +72,10 @@ export const terms: readonly TermLine[] = [
     term: "amount",
     label: "Amount",
     value: "10\u00a0000\u00a0Kč",
-    note: "1\u00a0% over market, about\u00a00.0054\u00a0BTC",
+    note: "0.00537513\u00a0BTC",
     changed: false,
   },
   { term: "place", label: "Place", value: "Kavárna u\u00a0Lužánek", changed: false },
-  { term: "time", label: "Time", value: "Mon 4\u00a0Jan, 17:30", changed: true, was: "17:00" },
-  { term: "payment", label: "Payment", value: "Cash and Lightning", changed: false },
+  { term: "time", label: "Time", value: "Mon 4\u00a0Jan, 17:30", changed: true, was: "Was 17:00" },
+  { term: "payment", label: "Payment", value: "Cash or bank transfer", changed: false },
 ];

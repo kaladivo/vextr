@@ -91,7 +91,9 @@ function contacts({ contacts: state, people }: DemoState, search: string, isRevi
   return {
     state: "ready",
     limited: state === "limited",
-    rows: sorted(rows, (a, b) => Number(b.leftOut) - Number(a.leftOut) || byName(a, b)),
+    rows: isReview
+      ? sorted(rows, (a, b) => Number(!a.friend) - Number(!b.friend) || byName(a, b)).map((row) => ({ ...row, leftOut: true, isFriend: row.friend !== null }))
+      : sorted(rows, (a, b) => Number(b.leftOut) - Number(a.leftOut) || byName(a, b)),
     selected: all.filter(({ leftOut }) => !leftOut).length,
     total: all.length,
   };
@@ -108,10 +110,12 @@ function importNumbers(numbers: readonly { readonly name: string; readonly numbe
   addPeople(numbers.map((entry) => ({ id: newId("contact"), ...entry, npub: null, leftOut: false, connects: false, friend: null })));
 }
 
-function leaveOut(chosen: readonly string[] | "everyone", leftOut: boolean, isShown: (person: StoredPerson) => boolean) {
+function leaveOut(chosen: readonly string[] | "everyone", leftOut: boolean) {
   const ids = chosen === "everyone" ? null : new Set(chosen);
   update(({ people }) => ({
-    people: people.map((person) => (isShown(person) && person.leftOut !== leftOut && (!ids || ids.has(person.id)) ? { ...person, leftOut } : person)),
+    people: people.map((person) =>
+      person.number !== null && person.leftOut !== leftOut && (!ids || ids.has(person.id)) ? { ...person, leftOut } : person,
+    ),
   }));
 }
 
@@ -177,9 +181,14 @@ export const phone: PhoneModel = {
     importNumbers(entries);
     return done;
   },
-  leaveOut: (chosen, leftOut) => leaveOut(chosen, leftOut, ({ number }) => number !== null),
+  leaveOut,
   useReview: (search) => useDemo(contacts, search, true),
-  leaveOutInReview: (chosen, leftOut) => leaveOut(chosen, leftOut, () => true),
+  finishReview(chosen) {
+    const isChosen = new Set(chosen);
+    update(({ people }) => ({
+      people: people.map((person) => (isChosen.has(person.id) ? { ...person, leftOut: false } : { ...person, leftOut: true, friend: null })),
+    }));
+  },
 
   useLookup: () => useDemo(({ lookup }) => lookup),
   startLookup: startLooking,

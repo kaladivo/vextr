@@ -23,7 +23,7 @@ function Heading({ kind }: { readonly kind: ServerKind }) {
   const router = useRouter();
   return (
     <View style={styles.heading}>
-      <Text variant="large" strong role="heading" style={styles.grow}>
+      <Text variant="large" strong level={2} style={styles.grow}>
         {t(kinds[kind].heading)}
       </Text>
       <Touch
@@ -81,7 +81,7 @@ function Verifier() {
   return (
     <View>
       <View style={styles.heading}>
-        <Text variant="large" strong role="heading" style={styles.grow}>
+        <Text variant="large" strong level={2} style={styles.grow}>
           {t("account.network.verifier")}
         </Text>
       </View>

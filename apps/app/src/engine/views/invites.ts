@@ -4,6 +4,7 @@ import { circleFromSecret, MAX_NAME, newFriendInvite, parseLink, toAppLink, toWe
 import { secp } from "@vextr/native-crypto";
 import type { Invite, InvitesModel, MyCode } from "@/model/invites";
 import { fail, succeed } from "@/model/outcome";
+import type { NamedPerson } from "@/model/shared";
 import type { Parts } from "../parts";
 import { useValue, view } from "../reactive";
 import { rowId } from "../storage/tables";
@@ -13,15 +14,14 @@ export function createInvites({ state, friends }: Parts) {
   const { tables, settings, tokens, peopleByPeer, minute, config } = state;
   const code = signal<FriendInvite | null>(null);
 
-  function newCode() {
+  function newInvite() {
     const name = settings.shared.get("name");
-    if (!name) return;
+    if (!name) return null;
     const { invite, token } = newFriendInvite(state.keys.discovery("qr").pk, name, state.namedInbox.value, unixNow());
-    batch(() => {
-      tables.token.put(rowId(token.token), { token: token.token, name, expiresAt: token.expiresAt });
-      code.value = invite;
-    });
+    tables.token.put(rowId(token.token), { token: token.token, name, expiresAt: token.expiresAt });
+    return invite;
   }
+  const newCode = () => batch(() => void (code.value = newInvite() ?? code.value));
 
   const usedBy = ({ token }: FriendInvite) => tokens.value.find((known) => known.token === token)?.usedBy ?? null;
 
@@ -34,30 +34,34 @@ export function createInvites({ state, friends }: Parts) {
     if (friend) return { state: "used", name, friend: { id: friend.id, name: friend.name } };
     // The minute can lag behind, and it must not call an old code good.
     const isOver = peer !== null || invite.expiresAt <= Math.max(minute.value, unixNow());
-    return { state: isOver ? "expired" : "ready", name, qr: toAppLink(invite), link: toWebLink(invite, config.webApp), expiresAt: invite.expiresAt };
+    return { state: isOver ? "expired" : "ready", name, link: toWebLink(invite, config.webApp), expiresAt: invite.expiresAt };
   });
 
   function problemOf({ pubkey, expiresAt }: FriendInvite) {
-    if (pubkey === state.keys.discovery("qr").pk) return "own code";
-    if (peopleByPeer.value.has(pubkey)) return "already friends";
+    // An invite is often the first thing somebody opens, before there is an account with a key.
+    if (state.root.value && pubkey === state.keys.discovery("qr").pk) return "own code";
     if (tables.friend.get(rowId(pubkey))?.blocked) return "blocked";
     return expiresAt <= unixNow() ? "expired" : null;
   }
 
+  function knownFriend({ pubkey }: FriendInvite): NamedPerson | null {
+    const known = peopleByPeer.value.get(pubkey);
+    return known ? { id: known.id, name: known.name } : null;
+  }
+
   function read(text: string): Invite {
-    const link = text.trim();
-    const invite = parseLink(link);
+    const invite = text.split(/\s+/).map(parseLink).find((found) => found !== null);
     if (!invite) return { type: "unknown" };
+    const [link, appLink] = [toWebLink(invite, config.webApp), toAppLink(invite)];
     if (invite.type === "friend") {
-      const problem = problemOf(invite);
-      // Later, because a screen may read a link while it is drawn.
-      if (problem === "already friends") queueMicrotask(() => friends.greetAgain(invite.pubkey, invite.token));
-      return { type: "friend", link, name: invite.name, problem };
+      const friend = knownFriend(invite);
+      return { type: "friend", link, appLink, name: invite.name, friend, problem: friend ? null : problemOf(invite) };
     }
     const club = state.clubs.value.find((known) => known.id === clubRowId(invite.secret));
     return {
       type: "club",
       link,
+      appLink,
       name: invite.name,
       circle: circleFromSecret(secp, invite.secret).key.pk,
       relays: invite.relays.map((relay) => new URL(relay).host),
@@ -80,10 +84,19 @@ export function createInvites({ state, friends }: Parts) {
       newCode();
     },
     newCode,
+    newLink() {
+      const invite = newInvite();
+      return invite && toWebLink(invite, config.webApp);
+    },
     read,
     async addFriend(link, names) {
       const invite = parseLink(link);
       if (invite?.type !== "friend") return fail("unknown");
+      const known = knownFriend(invite);
+      if (known) {
+        friends.greetAgain(invite.pubkey, invite.token);
+        return succeed(known);
+      }
       const problem = problemOf(invite);
       if (problem) return fail(problem);
       const [nickname, myName] = [names.nickname, names.myName].map((name) => name.trim().slice(0, MAX_NAME)) as [string, string];
@@ -94,7 +107,6 @@ export function createInvites({ state, friends }: Parts) {
       });
       return succeed({ id: rowId(invite.pubkey), name: nickname });
     },
-    appLink: config.webApp,
   };
   return { model, stop: () => void (code.value = null) };
 }

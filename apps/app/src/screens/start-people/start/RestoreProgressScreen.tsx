@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { model, useSession } from "@/model";
+import { type Id, model, useSession } from "@/model";
 import type { RestoreStep } from "@/model/session";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
@@ -18,6 +18,11 @@ import { Waiting } from "../parts/Waiting";
 import { StartFrame } from "./StartFrame";
 
 const { cancelRestore, finishRestore, keepWaiting, startFresh } = model.session;
+
+const keepOnly = (chosen: readonly Id[]) => {
+  model.phone.finishReview(chosen);
+  finishRestore();
+};
 
 function Found({ friends, offers, chats }: Extract<RestoreStep, { type: "found" }>) {
   const { t } = useI18n();
@@ -48,7 +53,7 @@ export function RestoreProgressScreen() {
   const { step } = session;
 
   if (step.type === "review contacts" && isChoosing)
-    return <ContactsScreen onBack={() => setIsChoosing(false)} onDone={finishRestore} />;
+    return <ContactsScreen onBack={() => setIsChoosing(false)} onDone={keepOnly} />;
 
   const { title, body, buttons } = {
     searching: { title: t("start.loading.title"), body: t("start.loading.body"), buttons: undefined },
@@ -75,7 +80,12 @@ export function RestoreProgressScreen() {
     "review contacts": {
       title: t("start.loading.reviewContacts.title"),
       body: t("start.loading.reviewContacts.body"),
-      buttons: <Button label={t("start.loading.reviewContacts.button")} onPress={() => setIsChoosing(true)} />,
+      buttons: (
+        <>
+          <Button label={t("start.loading.reviewContacts.button")} onPress={() => setIsChoosing(true)} />
+          <Button kind="text" label={t("start.loading.reviewContacts.skip")} onPress={() => keepOnly([])} />
+        </>
+      ),
     },
   }[step.type];
 

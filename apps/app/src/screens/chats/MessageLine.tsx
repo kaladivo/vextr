@@ -1,4 +1,5 @@
 import { impactAsync } from "expo-haptics";
+import { useRouter } from "expo-router";
 import { memo, type ReactNode, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
@@ -7,9 +8,10 @@ import { Bubble, SystemLine } from "@/ui/chat/Bubble";
 import { IconButton } from "@/ui/IconButton";
 import { type Anchor, useAnchor } from "@/ui/Menu";
 import { usesMouse } from "@/ui/usesMouse";
+import { inviteRoute } from "@/screens/start-people/parts/openedInvite";
 import { ChatPhoto } from "./ChatPhoto";
 import { SwipeToReply } from "./SwipeToReply";
-import { dayWords, previewWords, tradeWords } from "./words";
+import { dayWords, eventWords, inviteIn, previewWords } from "./words";
 
 export type MessageActions = {
   readonly onReply: (message: MessageRow) => void;
@@ -44,15 +46,12 @@ export const MessageLine = memo(function MessageLine({ message, showsDay, ...res
 function Content({ chatId, message, theirName, showsTime, maxWidth, actions }: Omit<Props, "showsDay">) {
   const i18n = useI18n();
   const { t, format } = i18n;
+  const router = useRouter();
   const { content, mine, delivery, replyTo, reactions, id } = message;
 
   if (content.type === "event") {
-    const events = {
-      accepted: t("chats.requestAccepted"),
-      agreed: tradeWords(i18n, "agreed"),
-      revealed: t("chats.reveal.revealed.title"),
-    };
-    return <SystemLine done>{events[content.event]}</SystemLine>;
+    const isDone = content.event === "agreed" ? content.isCurrent : content.event !== "proposed";
+    return <SystemLine done={isDone}>{eventWords(i18n, content, mine)}</SystemLine>;
   }
 
   const isDeleted = content.type === "deleted";
@@ -64,6 +63,8 @@ function Content({ chatId, message, theirName, showsTime, maxWidth, actions }: O
     else void impactAsync();
     actions?.onMenu(message, null);
   };
+  const found = content.type === "photo" ? null : inviteIn(i18n, content.text);
+  const link = found && found.invite.problem !== "own code" ? found.invite.link : null;
   const bubble = {
     mine,
     theirName,
@@ -77,6 +78,7 @@ function Content({ chatId, message, theirName, showsTime, maxWidth, actions }: O
         text: previewWords(i18n, replyTo.preview),
       },
     }),
+    ...(link !== null && { onPress: () => router.push(inviteRoute(link)) }),
     ...(actions && delivery === "failed" && { onPress: () => model.chats.retry(chatId, id) }),
     ...(actions &&
       !usesMouse && {
@@ -89,7 +91,17 @@ function Content({ chatId, message, theirName, showsTime, maxWidth, actions }: O
     content.type === "photo" ? (
       <ChatPhoto {...bubble} photo={content.photo} onOpen={actions?.onOpenPhoto} />
     ) : (
-      <Bubble {...bubble} text={content.text} />
+      <Bubble
+        {...bubble}
+        text={found ? found.rest || undefined : content.text}
+        card={
+          found && {
+            icon: "people",
+            title: found.title,
+            action: link !== null && t("common.actions.open"),
+          }
+        }
+      />
     );
   if (!actions) return shown;
   const reply = () => actions.onReply(message);

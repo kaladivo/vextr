@@ -7,7 +7,8 @@ import {
   requestConnectionWords,
   sideWord,
 } from "@/i18n/words";
-import type { Chat, ChatNote, ChatOffer, Connection, Preview, RevealField, Seconds } from "@/model";
+import { termWords } from "@/i18n/tradeWords";
+import { type Chat, type ChatEvent, type ChatNote, type ChatOffer, type Connection, model, type Preview, type RevealField, type Seconds } from "@/model";
 import type { ChatRowState } from "@/ui/PersonRows";
 
 type Side = Pick<Chat, "person" | "connections" | "offer">;
@@ -40,14 +41,45 @@ export const offerLine = (i18n: I18n, offer: ChatOffer) =>
 export const placeLine = (i18n: I18n, offer: ChatOffer) =>
   joined(placeWords(i18n, offer), paymentWords(i18n, offer.payments));
 
-export const previewWords = ({ t }: I18n, preview: Preview) => {
+/** The link of an invite is a long row of random characters, so a message shows its title and the `rest` of the text. */
+export const inviteIn = ({ t }: I18n, text: string) => {
+  for (const word of text.split(/\s+/)) {
+    const invite = model.invites.read(word);
+    if (invite.type === "unknown") continue;
+    const title =
+      invite.type === "friend"
+        ? t("chats.chat.friendInvite", { name: invite.name })
+        : t("chats.chat.clubInvite", { club: invite.name });
+    return { invite, title, rest: text.replace(word, "").trim() };
+  }
+  return null;
+};
+
+export const previewWords = (i18n: I18n, preview: Preview) => {
+  const { t } = i18n;
   switch (preview.type) {
-    case "text":
-      return preview.text;
+    case "text": {
+      const found = inviteIn(i18n, preview.text);
+      return found ? [found.rest, found.title].filter(Boolean).join(" ") : preview.text;
+    }
     case "photo":
       return t("chats.reveal.fields.photo");
     case "deleted":
       return t("chats.chat.deletedPlaceholder");
+  }
+};
+
+export const eventWords = (i18n: I18n, event: ChatEvent, isMine: boolean) => {
+  const { t } = i18n;
+  switch (event.event) {
+    case "accepted":
+      return t("chats.requestAccepted");
+    case "revealed":
+      return t("chats.reveal.revealed.title");
+    case "agreed":
+      return `${t("chats.trade.states.agreed")}: ${termWords(i18n, event.terms)}`;
+    case "proposed":
+      return t(isMine ? "chats.trade.youSuggested" : "chats.trade.theySuggested", { terms: termWords(i18n, event.terms) });
   }
 };
 

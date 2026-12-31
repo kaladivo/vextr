@@ -40,10 +40,16 @@ export function newMessage(
 type Line = Partial<MessageRow> & { readonly from: "me" | "them"; readonly ago: number; readonly says: string | MessageContent };
 
 const request = (from: Line["from"], ago: number, text: string): Line => ({ from, ago, says: { type: "request", text } });
-const event = (ago: number, name: "accepted" | "agreed" | "revealed"): Line => ({
+const event = (ago: number, name: "accepted" | "revealed"): Line => ({ from: "me", ago, says: { type: "event", event: name } });
+const proposed = (from: Line["from"], ago: number, terms: Partial<TradeTerms>): Line => ({
+  from,
+  ago,
+  says: { type: "event", event: "proposed", terms: { ...NO_TERMS, ...terms } },
+});
+const agreed = (ago: number, terms: Partial<TradeTerms>, isCurrent = true): Line => ({
   from: "me",
   ago,
-  says: { type: "event", event: name },
+  says: { type: "event", event: "agreed", terms: { ...NO_TERMS, ...terms }, isCurrent },
 });
 
 function conversation(lines: readonly Line[]): readonly MessageRow[] {
@@ -103,6 +109,21 @@ export function chats(
     time: thursday,
     payments: ["cash", "lightning"],
   };
+  const sentTerms = { ...bitcoinTerms, place: "Brno, Zelný trh" };
+  const chairsTerms: Partial<TradeTerms> = {
+    price: { amount: "1100", currency: "CZK" },
+    place: "Brno-Lužánky",
+    time: saturday,
+    payments: ["cash"],
+  };
+  const laterChairsTerms = { ...chairsTerms, time: saturday + 2 * HOUR };
+  const bootsTerms: Partial<TradeTerms> = {
+    price: { amount: "600", currency: "CZK" },
+    place: "Brno, hlavní nádraží pod hodinami",
+    time: saturday,
+    payments: ["cash"],
+  };
+  const lampTerms: Partial<TradeTerms> = { price: { amount: "400", currency: "CZK" }, place: "Brno, Moravské náměstí", payments: ["cash"] };
 
   return [
     chat("request-contact", {
@@ -119,6 +140,7 @@ export function chats(
       lines: [
         request("me", 5 * HOUR, "Ahoj, chtěla bych za 20 000 Kč. Jsem v Brně celý týden."),
         event(4 * HOUR, "accepted"),
+        proposed("them", 3 * HOUR + 60, bitcoinTerms),
         { from: "them", ago: 3 * HOUR, says: "Čtvrtek v půl sedmé? Navrhl jsem to nahoře, mrkněte." },
       ],
       unread: 1,
@@ -185,44 +207,38 @@ export function chats(
     chat("trade-changed", {
       offerId: "my-chairs",
       connections: [through.contact("jana")],
-      trade: trade(
-        "changed",
-        "them",
-        { price: { amount: "1100", currency: "CZK" }, place: "Brno-Lužánky", time: saturday + 2 * HOUR, payments: ["cash"] },
-        { price: { amount: "1100", currency: "CZK" }, place: "Brno-Lužánky", time: saturday, payments: ["cash"] },
-      ),
+      trade: trade("changed", "them", laterChairsTerms, chairsTerms),
       lines: [
         request("them", 2 * DAY, "Dobrý den, za 1 100 bych je vzala."),
         event(DAY + 9 * HOUR, "accepted"),
-        event(DAY + 8 * HOUR, "agreed"),
+        proposed("me", DAY + 8 * HOUR + 60, chairsTerms),
+        agreed(DAY + 8 * HOUR, chairsTerms, false),
         { from: "them", ago: 10 * HOUR, says: "Nestíhám ve tři, šlo by to v pět?" },
+        proposed("them", 10 * HOUR - 60, laterChairsTerms),
       ],
       unread: 2,
     }),
     chat("agreed", {
       offerId: "boots",
       connections: [through.contact("jana")],
-      trade: trade("agreed", "me", {
-        price: { amount: "600", currency: "CZK" },
-        place: "Brno, hlavní nádraží pod hodinami",
-        time: saturday,
-        payments: ["cash"],
-      }),
+      trade: trade("agreed", "me", bootsTerms),
       lines: [
         request("me", 3 * DAY, "Dobrý den, 28,5 je přesně naše. Můžu si je zkusit?"),
         event(3 * DAY - HOUR, "accepted"),
         { from: "them", ago: 2 * DAY + 8 * HOUR, says: "Jasně, přinesu je v sobotu." },
-        event(2 * DAY + 7 * HOUR, "agreed"),
+        proposed("me", 2 * DAY + 7 * HOUR + 60, bootsTerms),
+        agreed(2 * DAY + 7 * HOUR, bootsTerms),
         { from: "me", ago: 11 * HOUR, says: "Budu mít červenou čepici." },
       ],
     }),
     chat("trade-sent", {
       offerId: "my-bitcoin",
       connections: [through.friendOf("tomas")],
-      trade: trade("proposed", "me", { ...bitcoinTerms, place: "Brno, Zelný trh" }),
+      trade: trade("proposed", "me", sentTerms),
       lines: [
         request("them", DAY + 7 * HOUR, "Hi, is Thursday evening OK? I would take 20k."),
         event(DAY + 6 * HOUR, "accepted"),
+        proposed("me", 13 * HOUR + 60, sentTerms),
         { from: "me", ago: 13 * HOUR, says: "Thursday works. I sent you the details." },
       ],
     }),
@@ -278,7 +294,7 @@ export function chats(
       offerId: "my-lamp",
       connections: [through.cyclists],
       person: { avatar: avatar("revealed-by-name"), known: { name: "Bára", photo: null } },
-      trade: trade("done", "them", { price: { amount: "400", currency: "CZK" }, place: "Brno, Moravské náměstí", payments: ["cash"] }),
+      trade: trade("done", "them", lampTerms),
       reveal: {
         question: { state: "none" },
         sent: ["name"],
@@ -288,7 +304,8 @@ export function chats(
       lines: [
         request("them", 9 * DAY, "Dobrý den, lampu bych si vzala, žárovku mám."),
         event(9 * DAY - HOUR, "accepted"),
-        event(8 * DAY, "agreed"),
+        proposed("them", 8 * DAY + 60, lampTerms),
+        agreed(8 * DAY, lampTerms),
         event(8 * DAY - HOUR, "revealed"),
         { from: "them", ago: 6 * DAY, says: "Svítí krásně, děkuju!", reactions: [{ emoji: "❤️", mine: true }] },
       ],

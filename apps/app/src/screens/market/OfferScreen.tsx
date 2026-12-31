@@ -8,6 +8,7 @@ import { useDetailBack } from "@/shell/navigation";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
+import { Icon } from "@/ui/Icon";
 import { Intro } from "@/ui/Notes";
 import { OfferCardPlaceholder, WhoRow } from "@/ui/OfferCard";
 import { Screen } from "@/ui/Screen";
@@ -134,10 +135,25 @@ function InColumns({
   );
 }
 
+/** Before the price, or it would look as if somebody could still ask. */
+function NotActive({ status }: Pick<OfferDetail, "status">) {
+  const { t } = useI18n();
+  if (status === "active") return null;
+  return (
+    <View style={styles.state}>
+      <Icon name="time" size={20} />
+      <Text variant="large" strong style={styles.main}>
+        {t(status === "ended" ? "offerDetail.footer.endedNote" : "offerDetail.footer.pausedNote")}
+      </Text>
+    </View>
+  );
+}
+
 /** Who, how much and what, in the words of the author. */
 function OfferWords({ offer }: { readonly offer: OfferDetail }) {
   const words = offerWords(useI18n(), offer);
   const { look, connection, more, side, type, sideLabel, price, title, text } = words;
+  const ink = offer.status === "active" ? "ink" : "ink2";
   const hasAside = useHasAside();
   const isTight = usePane().width < ROOMY && hasAside;
   return (
@@ -155,16 +171,17 @@ function OfferWords({ offer }: { readonly offer: OfferDetail }) {
           />
         </View>
       )}
-      <Text variant={isTight && price.length > 12 ? "empty" : "display"} selectable>
+      <NotActive status={offer.status} />
+      <Text variant={isTight && price.length > 12 ? "empty" : "display"} colour={ink} selectable>
         {price}
       </Text>
       {title !== "" && (
-        <Text variant="detailTitle" selectable style={styles.title}>
+        <Text variant="detailTitle" colour={ink} selectable style={styles.title}>
           {keepTogether(title)}
         </Text>
       )}
       {text !== "" && (
-        <Text variant="large" selectable style={styles.text}>
+        <Text variant="large" colour={ink} selectable style={styles.text}>
           {keepTogether(text)}
         </Text>
       )}
@@ -172,8 +189,8 @@ function OfferWords({ offer }: { readonly offer: OfferDetail }) {
   );
 }
 
-function OfferPrice({ offer: { price, side } }: { readonly offer: OfferDetail }) {
-  if (price.type !== "bitcoin") return null;
+function OfferPrice({ offer: { price, side, status } }: { readonly offer: OfferDetail }) {
+  if (price.type !== "bitcoin" || status === "ended") return null;
   return (
     <View style={styles.price}>
       <BitcoinPriceBlock price={price} side={side} />
@@ -190,6 +207,7 @@ const styles = StyleSheet.create({
   aside: { flexShrink: 0, ...sticky },
   action: { paddingTop: 16 },
   who: { paddingBottom: 12 },
+  state: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 8 },
   words: { paddingTop: 14, paddingHorizontal: 4 },
   title: { marginTop: 6 },
   text: { marginTop: 4 },

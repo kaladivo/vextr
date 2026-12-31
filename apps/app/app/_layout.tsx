@@ -1,5 +1,5 @@
 import { useFonts } from "expo-font";
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from "expo-router";
+import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider as NavigationTheme } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Appearance, Platform, StyleSheet, useColorScheme } from "react-native";
@@ -8,8 +8,8 @@ import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
 import { BlockedScreen } from "@/shell/BlockedScreen";
 import { useNotices } from "@/shell/notices";
+import { Opening } from "@/shell/Opening";
 import { Shell } from "@/shell/Shell";
-import { hideSplash } from "@/shell/splash";
 import { usePageStyle } from "@/shell/usePageStyle";
 import { fontFiles } from "@/ui/theme/fontFiles";
 import { KeyboardProvider } from "@/ui/keyboard";
@@ -21,6 +21,8 @@ import { Tooltips } from "@/ui/Tooltips";
 /** A page that was opened by a link has the market below it. */
 export const unstable_settings = { anchor: "(tabs)" };
 
+void SplashScreen.preventAutoHideAsync();
+
 export default function RootLayout() {
   const { appearance, language } = usePreferences();
   const system = useColorScheme();
@@ -30,7 +32,7 @@ export default function RootLayout() {
   const isReady = (hasFonts || fontError !== null) && (!isOpening || blocked !== null);
 
   useEffect(() => {
-    if (isReady) hideSplash();
+    if (isReady) void SplashScreen.hideAsync();
   }, [isReady]);
 
   // The system bars, the keyboard and the pages of the system follow the choice, too.
@@ -38,7 +40,6 @@ export default function RootLayout() {
     if (Platform.OS !== "web") Appearance.setColorScheme(appearance === "system" ? "unspecified" : appearance);
   }, [appearance]);
 
-  if (!isReady) return null;
   const mode = appearance === "system" ? (system === "dark" ? "dark" : "light") : appearance;
   return (
     <GestureHandlerRootView style={styles.app}>
@@ -46,7 +47,9 @@ export default function RootLayout() {
         <ThemeProvider mode={mode}>
           <StatusBar style={mode === "dark" ? "light" : "dark"} />
           <KeyboardProvider>
-            <PortalHost>{blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}</PortalHost>
+            <PortalHost>
+              {!isReady ? <Opening /> : blocked ? <BlockedScreen reason={blocked} /> : <Navigator />}
+            </PortalHost>
           </KeyboardProvider>
           <Tooltips />
         </ThemeProvider>

@@ -1,0 +1,26 @@
+# App
+
+The Expo app for iOS, Android and the web. How to run it is in the [README of the repository](../../README.md#run-it).
+
+| Where | What |
+|---|---|
+| `app` | The routes |
+| `src/screens`, `src/shell`, `src/ui` | What people see |
+| [`src/model`](src/model/README.md) | What screens may ask and do, and a demo of it |
+| [`src/engine`](src/engine/README.md) | The real app behind the model |
+| `vercel.json` | How the web app is built and served |
+
+## Hosting on the web
+
+The web app runs at <https://app.vextr.roguedave.codes>. On Vercel, set the root directory to `apps/app` and include files outside of it. The rest is in `vercel.json`:
+
+- **Real data only.** The build command empties `EXPO_PUBLIC_DEMO` and `EXPO_PUBLIC_VEXTR`, also when the project sets them.
+- **Every page is `index.html`.** Under `_expo` and `assets` a missing file stays a 404, or a browser would keep the page in the place of a script for a year.
+- **The cache.** Everything under `_expo/static` and `assets` has a hash in its name and is kept for a year. A browser asks for the rest every time.
+- **Tabs that stay open.** A deployment removes the scripts of the old version. When a tab asks for one of them, `src/shell/reloadForNewVersion.ts` loads the page again, at the same address.
+- **Bun.** Vercel installs with its own Bun 1, and Bun before 1.4 cannot read `bun.lock`. So the install command names the version, the same as `packageManager` in the root `package.json`.
+- **The security policy.** The recovery phrase is in the local storage of the browser, so only scripts of this site run, without `eval`. `wasm-unsafe-eval` is for SQLite and the QR reader. The app may connect to any `https:` and `wss:` address, because people choose their own relays and servers.
+
+The policy allows two inline styles by their hashes. One is the empty sheet that react-native-web, Reanimated and expo-font fill from their scripts. The other comes from expo-image and may change with a new version. `test/hosting.test.ts` fails then and shows the new hash. Styles of our own go into `src/shell/page.css`.
+
+`vercel.json` has no effect in `bun run web` and `bun run preview:web`. After a deployment, look into the console of the browser for blocked files.

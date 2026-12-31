@@ -16,7 +16,7 @@ import {
 import { usePhotoSource } from "@/screens/shared/usePhotoSource";
 import { Button } from "@/ui/Button";
 import { ErrorLine, InfoRow, Note } from "@/ui/Notes";
-import { RevealPerson, RevealTurns } from "@/ui/people/RevealPerson";
+import { RevealPerson } from "@/ui/people/RevealPerson";
 import { lookOf } from "@/ui/people/look";
 import { RoundPhoto } from "@/ui/Photo";
 import { arrow, Row, RowText, SwitchRow } from "@/ui/Row";
@@ -37,11 +37,13 @@ export function RevealScreen({ id }: { readonly id: string }) {
 const isSame = (some: readonly RevealField[], others: readonly RevealField[]) =>
   some.length === others.length && some.every((field) => others.includes(field));
 
-/** In a first question the name and the photo, later what they do not have yet. */
-const suggested = ({ reveal: { sent } }: Chat, mine: MyDetails) => {
-  const first: readonly RevealField[] = sent.length === 0 ? ["name", "photo"] : ["phone", "npub"];
-  return first.filter((field) => mine[field] !== null && !sent.includes(field));
-};
+/** A phone number and an npub find a person anywhere, so nobody shares them without choosing them. */
+const PRECISE: readonly RevealField[] = ["phone", "npub"];
+
+const suggested = ({ reveal: { sent } }: Chat, mine: MyDetails, asked: readonly RevealField[] | null) =>
+  (asked ?? REVEAL_FIELDS).filter(
+    (field) => !PRECISE.includes(field) && mine[field] !== null && (asked !== null || !sent.includes(field)),
+  );
 
 function Reveal({ chat }: { readonly chat: Chat }) {
   const i18n = useI18n();
@@ -50,9 +52,7 @@ function Reveal({ chat }: { readonly chat: Chat }) {
   // The sheet shows the question it was opened with, also while it slides away after the answer.
   const [question, setQuestion] = useState<RevealQuestion>(chat.reveal.question);
   const asked = question.state === "they asked" ? question.fields : null;
-  const [chosen, setChosen] = useState<readonly RevealField[]>(() =>
-    asked ? asked.filter((field) => mine[field] !== null) : suggested(chat, mine),
-  );
+  const [chosen, setChosen] = useState(() => suggested(chat, mine, asked));
   const [isLeafClosed, setIsLeafClosed] = useState(false);
   const chatPage = { pathname: "/chat/[id]", params: { id: chat.id } } as const;
 
@@ -61,11 +61,12 @@ function Reveal({ chat }: { readonly chat: Chat }) {
   if (question.state === "you asked")
     return (
       <SheetScreen fallback={chatPage} title={t("chats.reveal.button")} intro={t("chats.reveal.waiting")}>
-        <InfoRow icon="time">{fieldWords(i18n, question.fields)}</InfoRow>
+        <InfoRow icon="time">{t("chats.reveal.youAsked", { fields: fieldWords(i18n, question.fields) })}</InfoRow>
+        <InfoRow icon="hidden">{t("chats.reveal.askIsFinal")}</InfoRow>
       </SheetScreen>
     );
 
-  const turns = { look: lookOf(chat.person.avatar), theirs: asked !== null && !isLeafClosed };
+  const leaves = { look: lookOf(chat.person.avatar), theirs: asked !== null && !isLeafClosed };
   const isAsking = asked === null;
   return (
     <SheetScreen
@@ -76,8 +77,8 @@ function Reveal({ chat }: { readonly chat: Chat }) {
           ? `${t("chats.reveal.incoming.body", { fields: fieldWords(i18n, asked) })} ${t("chats.reveal.nothingSent")}`
           : t("chats.reveal.subtitle")
       }
-      art={<Turns {...turns} hasWords={!isAsking} />}
-      sideArt={<SideTurns {...turns} hasWords={!isAsking} />}
+      art={<TopArt {...leaves} />}
+      sideArt={<SideArt {...leaves} hasWords={!isAsking} />}
       footer={
         asked && question.state === "they asked" ? (
           <Answer
@@ -106,37 +107,20 @@ function Reveal({ chat }: { readonly chat: Chat }) {
           setChosen(REVEAL_FIELDS.filter((other) => (other === field ? isOn : chosen.includes(other))))
         }
       />
-      {isAsking && <Note>{t("chats.reveal.previewNote")}</Note>}
-      {asked && chosen.length > 0 && !isSame(asked, chosen) && <Note>{t("chats.reveal.askLessNote")}</Note>}
+      {isAsking && <Note>{`${t("chats.reveal.previewNote")} ${t("chats.reveal.askIsFinal")}`}</Note>}
+      {asked && chosen.length > 0 && (
+        <Note>{t(isSame(asked, chosen) ? "chats.reveal.sharingIsFinal" : "chats.reveal.askLessNote")}</Note>
+      )}
     </SheetScreen>
   );
 }
 
-type TurnsProps = {
-  readonly look: ReturnType<typeof lookOf>;
-  readonly theirs: boolean;
-  /** "They asked" and "Your turn". Before a question there is nobody's turn. */
-  readonly hasWords: boolean;
-};
+type Leaves = { readonly look: ReturnType<typeof lookOf>; readonly theirs: boolean };
 
-function Turns({ look, theirs, hasWords }: TurnsProps) {
-  const { t } = useI18n();
-  const size = useSheetArtHeight();
-  if (!hasWords) return <RevealPerson look={look} size={size} theirs={theirs} yours={false} />;
-  return (
-    <RevealTurns
-      theirTurn={t("chats.reveal.theyAsked")}
-      yourTurn={t("chats.reveal.yourTurn")}
-      look={look}
-      size={size}
-      theirs={theirs}
-      yours={false}
-    />
-  );
-}
+const TopArt = (leaves: Leaves) => <RevealPerson {...leaves} size={useSheetArtHeight()} yours={false} />;
 
-/** The left side of the dialog on a wide screen. */
-function SideTurns({ look, theirs, hasWords }: TurnsProps) {
+/** On a wide screen, with "They asked" and "Your turn". Before a question it is nobody's turn. */
+function SideArt({ look, theirs, hasWords }: Leaves & { readonly hasWords: boolean }) {
   const { t } = useI18n();
   const colours = useColours();
   return (
@@ -198,13 +182,15 @@ function Fields({
           );
         const value = values[field];
         const isAskedFor = asked === null || asked.includes(field);
+        const isTheirWish = asked !== null && isAskedFor && PRECISE.includes(field) && !chosen.includes(field);
+        const note = isTheirWish ? t("chats.reveal.askedFor") : isAskedFor ? helpers[field] : t("chats.reveal.notAsked");
         return (
           <SwitchRow
             key={field}
             background="none"
             title={value ?? label}
             {...(value !== null && { label })}
-            note={isAskedFor ? helpers[field] : t("chats.reveal.notAsked")}
+            note={note}
             spokenLabel={[label, value].filter(Boolean).join(", ")}
             on={chosen.includes(field)}
             onChange={(isOn) => onChange(field, isOn)}

@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type ContactRow, type Contacts, model, useContacts, useReview } from "@/model";
+import { type ContactRow, type Contacts, type Id, model, useContacts, useReview } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
@@ -22,31 +22,58 @@ const hasNoAddressBook = Platform.OS === "web";
 
 type Ready = Extract<Contacts, { state: "ready" }>;
 
-const { leaveOut, leaveOutInReview } = model.phone;
-const setIncluded = (id: string, isIncluded: boolean) => leaveOut([id], !isIncluded);
-const setKept = (id: string, isKept: boolean) => leaveOutInReview([id], !isKept);
+type Include = (ids: "everyone" | readonly Id[], isIncluded: boolean) => void;
 
-function Contact({ item: { id, name, number, leftOut }, onChange }: { readonly item: ContactRow; readonly onChange: typeof setIncluded }) {
+const include: Include = (ids, isIncluded) => model.phone.leaveOut(ids, !isIncluded);
+
+/** After lost blocks nobody is chosen for me. The choice counts when it is confirmed. */
+const useReviewed = (search: string) => {
+  const [chosen, setChosen] = useState<ReadonlySet<Id>>(new Set());
+  const everyone = useReview("");
+  const found = useReview(search);
+  const change: Include = (ids, isIncluded) => {
+    const next = new Set(chosen);
+    const changed = ids === "everyone" ? (everyone.state === "ready" ? everyone.rows.map(({ id }) => id) : []) : ids;
+    for (const id of changed) {
+      if (isIncluded) next.add(id);
+      else next.delete(id);
+    }
+    setChosen(next);
+  };
+  const contacts: Contacts =
+    found.state === "ready"
+      ? { ...found, selected: chosen.size, rows: found.rows.map((row) => ({ ...row, leftOut: !chosen.has(row.id) })) }
+      : found;
+  return { contacts, chosen: [...chosen], include: change };
+};
+
+function Contact({
+  item: { id, name, number, leftOut, isFriend },
+  onInclude,
+}: {
+  readonly item: ContactRow;
+  readonly onInclude: Include;
+}) {
   const { t } = useI18n();
   return (
     <SwitchPerson
       id={id}
       name={name}
-      note={leftOut ? t("bringPeople.contacts.picker.leftOut") : (number ?? t("common.connection.directFriend"))}
+      note={[isFriend && t("common.connection.directFriend"), leftOut ? t("bringPeople.contacts.picker.leftOut") : number]
+        .filter(Boolean)
+        .join(" · ")}
       on={!leftOut}
       spokenLabel={t("bringPeople.contacts.picker.includeA11y", { name })}
-      onChange={onChange}
+      onChange={(_, isOn) => onInclude([id], isOn)}
     />
   );
 }
-
-const renderContact = ({ item }: ListRenderItemInfo<ContactRow>) => <Contact item={item} onChange={setIncluded} />;
-const renderReviewed = ({ item }: ListRenderItemInfo<ContactRow>) => <Contact item={item} onChange={setKept} />;
 
 function Picker({
   contacts,
   isReview,
   search,
+  onInclude,
   onSearch,
   onBack,
   onAdd,
@@ -55,6 +82,7 @@ function Picker({
   readonly contacts: Ready;
   readonly isReview: boolean;
   readonly search: string;
+  readonly onInclude: Include;
   readonly onSearch: (text: string) => void;
   readonly onBack: () => void;
   readonly onAdd: () => void;
@@ -66,16 +94,17 @@ function Picker({
   return (
     <PickPeople
       people={rows}
-      renderPerson={isReview ? renderReviewed : renderContact}
+      renderPerson={({ item }: ListRenderItemInfo<ContactRow>) => <Contact item={item} onInclude={onInclude} />}
       header={
         <BackHeader
           onBack={onBack}
           action={
-            hasNoAddressBook && <Button small kind="text" label={t("bringPeople.contacts.web.title")} onPress={onAdd} />
+            hasNoAddressBook &&
+            !isReview && <Button small kind="text" label={t("bringPeople.contacts.web.title")} onPress={onAdd} />
           }
         />
       }
-      intro={<Intro title={t("bringPeople.contacts.picker.title")}>{t("bringPeople.contacts.picker.subtitle")}</Intro>}
+      intro={<Intro title={t("bringPeople.contacts.picker.title")}>{t(isReview ? "start.loading.reviewContacts.pickerNote" : "bringPeople.contacts.picker.subtitle")}</Intro>}
       search={
         <SearchField
           label={t("bringPeople.contacts.picker.searchPlaceholder")}
@@ -107,19 +136,31 @@ function Picker({
               small
               kind="text"
               label={t(areAllOn ? "bringPeople.contacts.picker.clearAll" : "bringPeople.contacts.picker.selectAll")}
-              onPress={() => (isReview ? leaveOutInReview : leaveOut)("everyone", areAllOn)}
+              onPress={() => onInclude("everyone", !areAllOn)}
               style={styles.all}
             />
           </View>
         </>
       }
-      button={<Button label={t("bringPeople.contacts.picker.submit")} disabled={selected === 0 && !isReview} onPress={onDone} />}
+      button={
+        isReview && selected === 0 ? (
+          <Button kind="quiet" label={t("start.loading.reviewContacts.skip")} onPress={onDone} />
+        ) : (
+          <Button label={t("bringPeople.contacts.picker.submit")} disabled={selected === 0} onPress={onDone} />
+        )
+      }
     />
   );
 }
 
 /** Nothing is looked up before the button. `onDone` replaces the lookup, when the account is still being restored. */
-export function ContactsScreen({ onBack, onDone }: { readonly onBack?: () => void; readonly onDone?: () => void }) {
+export function ContactsScreen({
+  onBack,
+  onDone,
+}: {
+  readonly onBack?: () => void;
+  readonly onDone?: (chosen: readonly Id[]) => void;
+}) {
   const { t } = useI18n();
   const router = useRouter();
   const { isWide } = useRoom();
@@ -127,17 +168,16 @@ export function ContactsScreen({ onBack, onDone }: { readonly onBack?: () => voi
   const [search, setSearch] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const isReview = onDone !== undefined;
-  const [known, reviewed] = [useContacts(search), useReview(search)];
-  const contacts = isReview ? reviewed : known;
+  const [known, reviewed] = [useContacts(search), useReviewed(search)];
+  const contacts = isReview ? reviewed.contacts : known;
 
   const back = onBack ?? goBack;
-  const skip = onDone ?? (() => router.dismissTo("/market"));
-  const finish =
-    onDone ??
-    (() => {
-      model.phone.startLookup();
-      router.replace("/bring/lookup");
-    });
+  const skip = () => (onDone ? onDone([]) : router.dismissTo("/market"));
+  const finish = () => {
+    if (onDone) return onDone(reviewed.chosen);
+    model.phone.startLookup();
+    router.replace("/bring/lookup");
+  };
   const useQr = () => router.push("/bring/qr");
 
   if (contacts.state === "no address book" || isAdding)
@@ -154,6 +194,7 @@ export function ContactsScreen({ onBack, onDone }: { readonly onBack?: () => voi
         contacts={contacts}
         isReview={isReview}
         search={search}
+        onInclude={isReview ? reviewed.include : include}
         onSearch={setSearch}
         onBack={back}
         onAdd={() => setIsAdding(true)}

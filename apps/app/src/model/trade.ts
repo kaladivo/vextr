@@ -13,7 +13,7 @@ export type TradeTerms = {
   readonly payments: readonly Payment[];
 };
 
-export const TRADE_TERMS = ["amount", "place", "time", "payment"] as const;
+export const TRADE_TERMS = ["amount", "rate", "place", "time", "payment"] as const;
 export type TradeTerm = (typeof TRADE_TERMS)[number];
 
 export type Trade =
@@ -38,7 +38,9 @@ export const NO_TERMS: TradeTerms = { price: null, sats: null, rate: null, place
 export function changedTerms(previous: TradeTerms | null, terms: TradeTerms): readonly TradeTerm[] {
   if (!previous) return [];
   const parts = ({ price, sats, rate, place, time, payments }: TradeTerms): Record<TradeTerm, unknown> => ({
-    amount: [price?.amount, price?.currency, sats, rate?.amount, rate?.currency],
+    // Another rate always makes another amount of bitcoin, and only the rate is news then.
+    amount: [price?.amount, price?.currency, isSameMoney(previous.rate, terms.rate) && sats],
+    rate: [rate?.amount, rate?.currency],
     place,
     time,
     payment: sorted(payments, (a, b) => (a < b ? -1 : 1)),
@@ -46,6 +48,9 @@ export function changedTerms(previous: TradeTerms | null, terms: TradeTerms): re
   const [before, after] = [parts(previous), parts(terms)];
   return TRADE_TERMS.filter((term) => JSON.stringify(before[term]) !== JSON.stringify(after[term]));
 }
+
+const isSameMoney = (one: Money | null, other: Money | null) =>
+  one?.amount === other?.amount && one?.currency === other?.currency;
 
 /** Null when no price was agreed on. The amount of bitcoin, for people. */
 export function bitcoinIn({ sats }: TradeTerms): number | null {

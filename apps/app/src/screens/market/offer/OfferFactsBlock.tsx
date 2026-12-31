@@ -1,14 +1,33 @@
 import type { I18n } from "@/i18n";
 import { useI18n } from "@/i18n";
-import { languageWords, paymentWords, premiumWords } from "@/i18n/words";
-import { type OfferDetail, type OfferPrice, type Rate, satsFor, useRate, withPremium } from "@/model";
+import { bitcoinQuestions, languageWords, paymentWords, premiumWords } from "@/i18n/words";
+import { moneyOf, networksOf, type OfferDetail, type OfferPrice, type Rate, satsFor, useRate, withPremium } from "@/model";
 import { type Fact, FactTiles, PriceBreakdown } from "@/ui/OfferFacts";
 
-type FactOffer = Pick<OfferDetail, "areas" | "payments" | "remote" | "languages" | "age" | "endsAt">;
+type FactOffer = Pick<
+  OfferDetail,
+  "type" | "side" | "price" | "areas" | "payments" | "remote" | "languages" | "age" | "endsAt" | "status"
+>;
 
-const factsOf = (i18n: I18n, { areas, payments, remote, languages, age, endsAt }: FactOffer): readonly Fact[] => {
+const paymentFacts = (i18n: I18n, offer: FactOffer): readonly Fact[] => {
+  const { price, side } = offer;
+  const questions =
+    price.type === "bitcoin" ? bitcoinQuestions(i18n, { pays: side === "sell", currency: price.currency }) : null;
+  const facts: readonly Fact[] = [
+    {
+      icon: "cash",
+      label: questions?.money ?? i18n.t("offerDetail.labels.payment"),
+      value: paymentWords(i18n, moneyOf(offer)),
+    },
+    { icon: "bolt", label: questions?.network ?? "", value: paymentWords(i18n, networksOf(offer)) },
+  ];
+  return facts.filter(({ value }) => value !== "");
+};
+
+const factsOf = (i18n: I18n, offer: FactOffer): readonly Fact[] => {
+  const { areas, remote, languages, age, endsAt, status } = offer;
   const { t, format } = i18n;
-  const label = (name: "place" | "payment" | "how" | "languages" | "posted" | "ends") =>
+  const label = (name: "place" | "how" | "languages" | "posted" | "ends") =>
     t(`offerDetail.labels.${name}`);
   const within = (km: number) => t("market.filters.place.distance", { km });
   const [first] = areas;
@@ -23,11 +42,11 @@ const factsOf = (i18n: I18n, { areas, payments, remote, languages, age, endsAt }
         .join(", "),
       ...(isSameDistance && { note: within(first.distance) }),
     },
-    payments.length > 0 && { icon: "cash", label: label("payment"), value: paymentWords(i18n, payments) },
+    ...paymentFacts(i18n, offer),
     { icon: "meet", label: label("how"), value: t(`common.delivery.${how}`) },
     languages.length > 0 && { icon: "words", label: label("languages"), value: languageWords(i18n, languages) },
     { icon: "time", label: label("posted"), value: format.age(age) },
-    { icon: "calendar", label: label("ends"), value: format.day(endsAt) },
+    status !== "ended" && { icon: "calendar", label: label("ends"), value: format.day(endsAt) },
   ];
   return facts.filter((fact) => fact !== false && fact !== undefined);
 };
@@ -38,7 +57,8 @@ export function OfferFactsBlock({ offer }: { readonly offer: FactOffer }) {
 
 type BitcoinPrice = Extract<OfferPrice, { type: "bitcoin" }>;
 
-const bitcoinRange = ({ t, format }: I18n, { min, max, premium }: BitcoinPrice, perBitcoin: number) => {
+/** "0.0054 BTC", or from and to. */
+export const bitcoinRange = ({ t, format }: I18n, { min, max, premium }: BitcoinPrice, perBitcoin: number) => {
   const sats = (amount: string) => satsFor(Number(amount), withPremium(perBitcoin, premium));
   const most = format.aboutBitcoin(sats(max));
   if (min === max) return most;

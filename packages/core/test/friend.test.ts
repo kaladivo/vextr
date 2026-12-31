@@ -223,14 +223,14 @@ test("who says hello", () => {
   expect(judge({}, hello, thief)).toBe("stranger");
 });
 
-test("a scanned code still works after 15 minutes, but only with a question and for one person", () => {
+test("a scanned code still works after a day, but only with a question and for one person", () => {
   const { token } = newFriendInvite(me.pk, "Ana", RELAYS, NOW);
   const message = { ...hello, token: token.token, name: "Ben", attestations: [] };
   const read = (now: number, usedBy: string | null = null) =>
     judgeHello(ben.pk, "qr", message, [], { ...context, tokens: [{ ...token, usedBy }] }, now);
-  expect(read(NOW + 899)).toEqual({ type: "invited", name: "Ben", isLate: false });
-  expect(read(NOW + 900)).toEqual({ type: "invited", name: "Ben", isLate: true });
-  expect(read(NOW + 5000, ben.pk)).toMatchObject({ isLate: false });
+  expect(read(NOW + DAY - 1)).toEqual({ type: "invited", name: "Ben", isLate: false });
+  expect(read(NOW + DAY)).toEqual({ type: "invited", name: "Ben", isLate: true });
+  expect(read(NOW + 2 * DAY, ben.pk)).toMatchObject({ isLate: false });
   expect(read(NOW, thief.pk).type).toBe("stranger");
 });
 

@@ -70,10 +70,17 @@ const useOpenedLists = (open: Section | null) => {
   return [...opened, open];
 };
 
+/** The steps of a flow stand over the list they were opened from. */
+const useSectionBelow = (section: Section | null) => {
+  const [below, setBelow] = useState<Section>("people");
+  if (section !== null && section !== below) setBelow(section);
+  return section ?? below;
+};
+
 /** What is open is not in it, because the browser keeps titles in its history. */
 const useTitle = (hasAccount: boolean) => {
   const { t } = useI18n();
-  const { section, isNewOffer } = usePlace();
+  const { section, pathname, isFlow, isNewOffer } = usePlace();
   const { chats } = useBadges();
   const names = {
     market: t("nav.market"),
@@ -82,7 +89,8 @@ const useTitle = (hasAccount: boolean) => {
     people: t("nav.people"),
     account: t("nav.account"),
   };
-  const name = isNewOffer ? t("market.newOffer") : section && names[section];
+  const flow = t(pathname === "/bring/qr" ? "bringPeople.qr.title" : "bringPeople.choose.title");
+  const name = isNewOffer ? t("market.newOffer") : isFlow ? flow : section && names[section];
   return hasAccount && name ? `${name} - Vextr` : "Vextr";
 };
 
@@ -99,7 +107,8 @@ export function Shell({ children }: { readonly children: ReactNode }) {
   const hasAccount = useSession().state === "ready";
   const { section, isList, isTab, isFlow, isNewOffer, showsList } = usePlace();
   const hasNobody = useMarket().empty === "no people";
-  const places = usePlaces(isFlow ? "market" : section, (href) => router.navigate(href));
+  const below = useSectionBelow(section);
+  const places = usePlaces(isFlow ? below : section, (href) => router.navigate(href));
   const openNewOffer = () => router.navigate("/new-offer");
   usePageTitle(useTitle(hasAccount));
   const focusContent = useKeyboard({ hasAccount, openNewOffer: hasNobody ? undefined : openNewOffer });

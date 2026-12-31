@@ -25,7 +25,7 @@ export function DetailHead({
     <View style={isWide ? [styles.wide, { backgroundColor: colours.art }] : styles.narrow}>
       {picture}
       <View style={isWide ? styles.words : styles.centredWords}>
-        <Text variant="empty" centred={!isWide}>
+        <Text variant="empty" level={1} centred={!isWide}>
           {name}
         </Text>
         {note !== undefined && (

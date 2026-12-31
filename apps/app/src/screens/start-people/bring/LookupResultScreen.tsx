@@ -15,7 +15,6 @@ import { Initials } from "@/ui/Photo";
 import { Row, RowText } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { useColours, useRoom } from "@/ui/theme";
-import { InviteButton } from "../parts/InviteButton";
 
 const NARROW = 512;
 const MAX_FACES = 3;
@@ -43,11 +42,12 @@ export function LookupResultScreen() {
       label={t("bringPeople.result.openMarket")}
       onPress={openMarket}
     />,
-    <InviteButton
+    <Button
       key="invite"
       grow={isWide}
       kind={isAnybodyHere ? secondKind : "main"}
       label={t("bringPeople.result.inviteFriends")}
+      onPress={() => router.push("/bring/qr")}
     />,
   ];
   // The main one is first on a phone and last in a row.

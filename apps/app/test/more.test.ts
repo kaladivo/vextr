@@ -22,7 +22,7 @@ const newPerson = async (options: Parameters<typeof createPerson>[1] = {}) => {
 async function meet(host: Person, guest: Person) {
   host.invites.setMyName("Host");
   const link = readInvite(host);
-  expect(guest.invites.read(link)).toMatchObject({ type: "friend", name: "Host", problem: null });
+  expect(guest.invites.read(link)).toMatchObject({ type: "friend", name: "Host", friend: null, problem: null });
   expect((await guest.invites.addFriend(link, { nickname: "Host", myName: "Guest" })).ok).toBe(true);
   await eventually(() => host.people.usePeople().friends > 0 && guest.people.usePeople().friends > 0, "a friendship by QR code");
 }
@@ -30,7 +30,7 @@ async function meet(host: Person, guest: Person) {
 test("friends by QR code see offers, pauses, edits and ends", async () => {
   const [host, guest] = [await newPerson(), await newPerson()];
   await meet(host, guest);
-  expect(guest.invites.read(readInvite(host, true))).toMatchObject({ problem: "already friends" });
+  expect(guest.invites.read(readInvite(host))).toMatchObject({ friend: { name: "Host" }, problem: null });
 
   const id = publish(host, "Doučování", { to: "friends" });
   await eventually(() => titles(guest).includes("Doučování"), "the offer");
@@ -52,6 +52,22 @@ test("friends by QR code see offers, pauses, edits and ends", async () => {
   expect(titles(guest)).toEqual([]);
 });
 
+test("an offer that nobody could get goes out with the first friend", async () => {
+  const [host, guest] = [await newPerson(), await newPerson()];
+  publish(host, "Doučování", { to: "friends" });
+  const publishing = () => host.offers.useMyOffers().active[0]?.publishing.state;
+  expect(publishing()).toBe("nobody yet");
+  await meet(host, guest);
+  await eventually(() => titles(guest).includes("Doučování"), "the offer");
+  await eventually(() => publishing() === "sent", "the offer is sent");
+});
+
+/** Opens a new link of somebody who is in the list already. */
+async function openAgain(guest: Person, host: Person) {
+  const names = { nickname: "", myName: "" };
+  expect(await guest.invites.addFriend(readInvite(host), names)).toMatchObject({ ok: true, value: { name: "Host" } });
+}
+
 const friendsOf = (person: Person) => person.people.usePeople().friends;
 
 test("a removed friend comes back with a new code from either side, a blocked one only after unblocking", async () => {
@@ -67,7 +83,7 @@ test("a removed friend comes back with a new code from either side, a blocked on
 
   // The guest does not know about the removal, and the app says that they are friends. The code works anyway.
   host.people.remove(guestId());
-  expect(guest.invites.read(readInvite(host, true))).toMatchObject({ problem: "already friends" });
+  await openAgain(guest, host);
   await eventually(() => friendsOf(host) === 1, "a return with my code");
   expect(host.people.useFriends("")).toMatchObject([{ name: "Guest", isWaiting: false }]);
   publishNext("Po návratu");
@@ -83,13 +99,13 @@ test("a removed friend comes back with a new code from either side, a blocked on
   expect(host.people.useBlocked()).toMatchObject([{ name: "Guest" }]);
   expect(host.invites.read(readInvite(guest))).toMatchObject({ problem: "blocked" });
   host.invites.newCode();
-  guest.invites.read(readInvite(host, true));
+  await openAgain(guest, host);
   await Bun.sleep(1500);
   expect(friendsOf(host)).toBe(0);
 
   host.people.unblock(host.people.useBlocked()[0]?.id ?? "");
   expect(host.people.useBlocked()).toEqual([]);
-  guest.invites.read(readInvite(host, true));
+  await openAgain(guest, host);
   await eventually(() => friendsOf(host) === 1, "a return after unblocking");
 });
 

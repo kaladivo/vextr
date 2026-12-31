@@ -25,17 +25,19 @@ type Props = {
   readonly ref?: RefObject<TextInputInstance | null>;
   /** Where the keyboard goes on. Without it the keyboard closes. */
   readonly next?: RefObject<TextInputInstance | null>;
+  /** Without `next`. */
+  readonly onEnter?: (() => void) | undefined;
 };
 
 /** A field for money. It groups the digits, but not while the middle of a number is edited, or the caret would jump. */
-export function AmountField({ value, onChange, next, ...rest }: Props) {
+export function AmountField({ value, onChange, next, onEnter, ...rest }: Props) {
   const [typed, setTyped] = useState(() => groupDigits(value));
   return (
     <Field
       {...rest}
       enterKeyHint={next ? "next" : "done"}
-      submitBehavior={next ? "submit" : "blurAndSubmit"}
-      onSubmitEditing={() => next?.current?.focus()}
+      submitBehavior={next || onEnter ? "submit" : "blurAndSubmit"}
+      onSubmitEditing={() => (next ? next.current?.focus() : onEnter?.())}
       value={plain(typed) === plain(value) ? typed : groupDigits(value)}
       inputMode="decimal"
       autoComplete="off"

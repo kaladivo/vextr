@@ -2,7 +2,7 @@ import { batch, computed } from "@preact/signals-core";
 import { isMutual, reviseOffer, type OwnOffer } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { OfferCard, Page } from "@/model/market";
-import type { AudienceFacts, MyOffer, MyOfferCard, MyOffers, OffersModel, Publishing } from "@/model/offers";
+import { hasReceivers, type AudienceFacts, type MyOffer, type MyOfferCard, type MyOffers, type OffersModel, type Publishing } from "@/model/offers";
 import type { Parts } from "../parts";
 import { inLastDay } from "../posting";
 import { useValue, view, viewOf } from "../reactive";
@@ -16,6 +16,7 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
   const clubRows = computed(() => sorted(clubs.value.map((club) => ({ circle: clubCircle(club).key.pk, name: club.name })), byName));
 
   function publishingOf(own: OwnOffer): Publishing {
+    if (statusOf(own.offer, minute.value) === "active" && !hasReceivers(own.audience, facts.value)) return { state: "nobody yet" };
     const { sent, total, missing, isWaiting, at } = posting.progressOf(own);
     // Until the first message is planned there is no generation, and a total of zero.
     const isDone = total > 0 && sent === total;
@@ -57,7 +58,7 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
   });
 
   const facts = view((): AudienceFacts => {
-    const friends = people.value.filter(({ friend }) => friend && isMutual(friend)).length;
+    const friends = people.value.filter(({ friend, leftOut }) => friend && isMutual(friend) && !leftOut).length;
     return {
       friends,
       contacts: people.value.filter(({ connects, leftOut }) => connects && !leftOut).length,
@@ -80,6 +81,7 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
 
   return {
     model,
+    clubs: clubRows,
     /** Changes that wait for a connection. */
     queued: computed(() => cards.value.filter(({ publishing }) => publishing.state === "waiting for connection").length),
     /** Active offers that go to a club. */

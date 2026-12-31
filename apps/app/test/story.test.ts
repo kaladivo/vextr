@@ -114,6 +114,8 @@ test("a second device gets everything from the 12 words", async () => {
     return session.state === "restoring" && session.step.type === "found" && session.step;
   }, "the account");
   second.session.finishRestore();
+  // Whoever typed the words has them.
+  expect(second.account.useBackedUp()).toBe(true);
   expect(second.people.usePeople().friends).toBe(2);
   expect(second.chats.useChats("").chats).toHaveLength(1);
   expect(second.offers.useMyOffers().active).toMatchObject([{ title: "Kolo", publishing: { state: "sent" } }]);

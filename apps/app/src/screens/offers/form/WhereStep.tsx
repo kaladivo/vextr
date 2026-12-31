@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { languageWords, paymentWords } from "@/i18n/words";
-import { type Area, DISTANCES, type DraftProblem, type Language, MAX_AREAS, PAYMENTS } from "@/model";
+import { bitcoinQuestions, languageWords, paymentWords } from "@/i18n/words";
+import { type Area, DISTANCES, type DraftProblem, type Language, MAX_AREAS, moneyOf, networksOf, type Payment, PAYMENTS } from "@/model";
 import { ChoiceRows } from "@/screens/shared/ChoiceRows";
 import { PlaceField } from "@/screens/shared/PlaceField";
 import { Button } from "@/ui/Button";
@@ -22,6 +22,7 @@ const errorKeys = {
   "no mode": "newOffer.whereHow.errors.selectMode",
   "no area": "newOffer.whereHow.errors.selectArea",
   "no payment": "newOffer.whereHow.errors.selectPayment",
+  "no network": "newOffer.whereHow.errors.selectNetwork",
 } as const;
 
 /** Adds or removes, and keeps the order of `all`. */
@@ -33,6 +34,22 @@ export function WhereStep({ draft, change, problems }: StepProps) {
   const { t } = i18n;
   const { inPerson, remote, areas, payments, languages: spoken, type, price } = draft;
   const isFree = type !== "bitcoin" && price.mode === "free";
+  const questions = type === "bitcoin" && bitcoinQuestions(i18n, { pays: draft.side === "buy", currency: price.currency });
+  const paymentChips = (heading: string, options: readonly Payment[]) => (
+    <>
+      <SectionHeading>{heading}</SectionHeading>
+      <ChipWrap label={heading}>
+        {options.map((payment) => (
+          <Chip
+            key={payment}
+            label={paymentWords(i18n, [payment])}
+            chosen={payments.includes(payment)}
+            onPress={() => change({ payments: toggled(PAYMENTS, payments, payment) })}
+          />
+        ))}
+      </ChipWrap>
+    </>
+  );
   return (
     <>
       <ChipWrap label={t("newOffer.whereHow.question")}>
@@ -49,18 +66,13 @@ export function WhereStep({ draft, change, problems }: StepProps) {
       )}
       {!isFree && (
         <>
-          <SectionHeading>{t("newOffer.whereHow.paymentHeading")}</SectionHeading>
-          <ChipWrap label={t("newOffer.whereHow.paymentHeading")}>
-            {PAYMENTS.map((payment) => (
-              <Chip
-                key={payment}
-                label={paymentWords(i18n, [payment])}
-                chosen={payments.includes(payment)}
-                onPress={() => change({ payments: toggled(PAYMENTS, payments, payment) })}
-              />
-            ))}
-          </ChipWrap>
+          {paymentChips(
+            questions ? questions.money : t("newOffer.whereHow.paymentHeading"),
+            moneyOf({ type, payments: PAYMENTS }),
+          )}
           <Problem problems={problems} reason="no payment" />
+          {questions && paymentChips(questions.network, networksOf({ type, payments: PAYMENTS }))}
+          <Problem problems={problems} reason="no network" />
         </>
       )}
       <SectionHeading>{t("newOffer.whereHow.languagesHeading")}</SectionHeading>

@@ -20,7 +20,7 @@ import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Chip, ChipStrip, ChipWrap, IconChip } from "@/ui/Chip";
 import { IconButton } from "@/ui/IconButton";
 import { FloatingPill } from "@/ui/Messages";
-import { NEW_OFFER_ROOM, NewOfferButton, useIsScrolled } from "@/ui/NewOfferButton";
+import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { TodoDot } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -81,7 +81,7 @@ function Offers() {
   const { rows, newOffers, refreshing } = useMarket();
   const { openId, open, hrefOf } = useDetail("offer");
   const { open: openMine, hrefOf: hrefOfMine } = useDetail("my-offer");
-  const { isScrolled, onScroll } = useIsScrolled();
+  const { isSmall, onScroll, onLayout, onContentSizeChange } = useNewOfferSize();
   /** Where the line ends that says how many offers are new. */
   const countEnd = useRef(0);
   const [isPastCount, setIsPastCount] = useState(false);
@@ -138,6 +138,8 @@ function Offers() {
           onScroll(event);
           setIsPastCount(event.nativeEvent.contentOffset.y > countEnd.current);
         }}
+        onLayout={onLayout}
+        onContentSizeChange={onContentSizeChange}
         onRefresh={refresh}
         refreshing={refreshing}
         drawDistance={600}
@@ -153,7 +155,7 @@ function Offers() {
         <FloatingPill label={t("market.newOffersPill", { count: newOffers })} onPress={showNew} />
       )}
       {!isHiding && (
-        <NewOfferButton label={t("market.newOffer")} small={isScrolled} onPress={() => router.push("/new-offer")} />
+        <NewOfferButton label={t("market.newOffer")} small={isSmall} onPress={() => router.push("/new-offer")} />
       )}
     </>
   );
@@ -172,6 +174,7 @@ function FiltersButton() {
       icon="filter"
       label={count > 0 ? t("market.filtersActiveA11y", { count }) : t("common.a11y.filters")}
       chosen={count > 0}
+      shortcut="F"
       onPress={() => router.navigate(filtersPage)}
     />
   );

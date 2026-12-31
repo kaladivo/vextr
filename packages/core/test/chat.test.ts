@@ -310,8 +310,8 @@ test("the timeline has one line for each thing that was decided", () => {
     say(owner, 8, { type: "reveal-ok", re: ask.id, reveal: reveal("Ana") }),
   ];
   const linesFor = (me: string) => chatState(messages, pair, me).timeline.map(({ type, message }) => `${type} ${message.at - NOW}`);
-  expect(linesFor(owner.pk)).toEqual(["message 0", "accepted 1", "agreed 4", "revealed 7"]);
-  expect(linesFor(guest.pk)).toEqual(["message 0", "accepted 1", "agreed 4", "revealed 8"]);
+  expect(linesFor(owner.pk)).toEqual(["message 0", "accepted 1", "proposed 3", "agreed 4", "revealed 7"]);
+  expect(linesFor(guest.pk)).toEqual(["message 0", "accepted 1", "proposed 3", "agreed 4", "revealed 8"]);
 });
 
 test("message times follow what was seen, not a slow or a hostile clock", () => {

@@ -32,7 +32,7 @@ export function createModel(config: Config, device: Device): Model {
   const market = createMarket(parts, cards);
   const chats = createChatsView(parts, cards);
   const myOffers = createMyOffers(parts, cards, chats);
-  const drafts = createDrafts(parts, cards);
+  const drafts = createDrafts(parts, cards, myOffers);
   const session = createSession(parts, () => {
     const stops = [market.start(), drafts.start(), notices.start(market.arrived, friends.questions)];
     return () => {

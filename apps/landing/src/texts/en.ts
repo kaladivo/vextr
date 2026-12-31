@@ -98,7 +98,7 @@ export const en = {
   },
   open: {
     title: "Built in the open",
-    text: "Vextr is open source under the MIT licence. You can inspect the code, choose relays and run your own servers.",
+    text: "Vextr is open source under the MIT licence. You can inspect the code, choose relays, and run your own servers.",
     nostrTitle: "If you know Nostr",
     nostr: "Offers and chats use NIP-59 gift wraps with NIP-44 encryption on standard relays, encrypted photos sit on Blossom servers, and contact circles combine blinded VOPRF lookups across directories.",
     sameServers: "People only meet if they use the same verifier and directories.",

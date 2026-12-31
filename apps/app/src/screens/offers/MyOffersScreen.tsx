@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { memo, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type MyOfferCard, type MyOffers, useMyOffers } from "@/model";
+import { type MyOfferCard, type MyOffers, namesOf, useMyOffers } from "@/model";
 import { matches } from "@/model/search";
 import { MarketHeader } from "@/screens/market/MarketHeader";
 import { MarketGap } from "@/screens/market/MarketRows";
@@ -15,7 +15,7 @@ import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
-import { NEW_OFFER_ROOM, NewOfferButton, useIsScrolled } from "@/ui/NewOfferButton";
+import { NEW_OFFER_ROOM, NewOfferButton, useNewOfferSize } from "@/ui/NewOfferButton";
 import { SectionHeading } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -29,7 +29,7 @@ type Section = (typeof sections)[number];
 type Row =
   { readonly type: "heading"; readonly section: Section } | { readonly type: "offer"; readonly offer: MyOfferCard };
 
-const textsOf = ({ title, text, areas }: MyOfferCard) => [title, text, ...areas.map(({ name }) => name)];
+const textsOf = ({ title, text, areas }: MyOfferCard) => [title, text, ...areas.flatMap(({ name }) => namesOf(name))];
 
 const rowsOf = (offers: MyOffers, search: string): readonly Row[] =>
   sections.flatMap((section) => {
@@ -51,7 +51,7 @@ export function MyOffersScreen() {
   const offers = useMyOffers();
   const [search, setSearch] = useState("");
   const { openId, open, hrefOf } = useDetail("my-offer");
-  const { isScrolled, onScroll } = useIsScrolled();
+  const { isSmall, ...scroll } = useNewOfferSize();
   const rows = rowsOf(offers, search);
   const list = useListTop<Row>(`${offers.active[0]?.id} ${search}`);
   const isEmpty = hasNone(offers);
@@ -72,9 +72,9 @@ export function MyOffersScreen() {
       ) : rows.length === 0 ? (
         <View role="status" style={styles.nothing}>
           <Text variant="large" colour="ink2">
-            {t("market.empty.allFiltered.title")}
+            {t("market.empty.nothingFound.title")}
           </Text>
-          <Button kind="quiet" small label={t("common.a11y.clearSearch")} onPress={() => setSearch("")} />
+          <Button kind="quiet" small label={t("market.empty.nothingFound.action")} onPress={() => setSearch("")} />
         </View>
       ) : (
         <FlashList
@@ -103,7 +103,7 @@ export function MyOffersScreen() {
             </Cell>
           )}
           ItemSeparatorComponent={MarketGap}
-          onScroll={onScroll}
+          {...scroll}
           drawDistance={600}
           showsVerticalScrollIndicator={hasRail}
           keyboardDismissMode="on-drag"
@@ -114,7 +114,7 @@ export function MyOffersScreen() {
           }}
         />
       )}
-      {!isEmpty && <NewOfferButton label={t("market.newOffer")} small={isScrolled} onPress={newOffer} />}
+      {!isEmpty && <NewOfferButton label={t("market.newOffer")} small={isSmall} onPress={newOffer} />}
     </Screen>
   );
 }
@@ -155,7 +155,7 @@ function NoOffers({ onNewOffer }: { readonly onNewOffer: () => void }) {
           {t("market.empty.myOffers.body")}
         </Text>
       </View>
-      <Button label={t("market.empty.myOffers.action")} onPress={onNewOffer} />
+      <Button label={t("market.empty.myOffers.action")} onPress={onNewOffer} style={styles.button} />
     </ScrollView>
   );
 }
@@ -163,5 +163,6 @@ function NoOffers({ onNewOffer }: { readonly onNewOffer: () => void }) {
 const styles = StyleSheet.create({
   empty: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
   words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
+  button: { width: "100%", maxWidth: 440 },
   nothing: { padding: 20, gap: 12, alignItems: "flex-start" },
 });

@@ -1,4 +1,5 @@
 import type { ChatRow } from "./chats";
+import type { AudienceChoice } from "./drafts";
 import type { OfferCard, Page } from "./market";
 import type { Id, NamedPerson, Photo, Seconds } from "./shared";
 
@@ -8,7 +9,9 @@ export type Publishing =
   | { readonly state: "sent"; readonly at: Seconds }
   /** Tries again by itself. `isRetrying` is true while it does. */
   | { readonly state: "some servers silent"; readonly servers: readonly string[]; readonly isRetrying: boolean }
-  | { readonly state: "waiting for connection" };
+  | { readonly state: "waiting for connection" }
+  /** Nobody could receive it. It goes out by itself as soon as somebody can. */
+  | { readonly state: "nobody yet" };
 
 export type Audience = {
   readonly to: "friends" | "friends of friends" | null;
@@ -38,6 +41,7 @@ export type MyOffer = MyOfferCard & {
 
 /** What the "who sees it" step has to know. */
 export type AudienceFacts = {
+  /** Without those who are left out. */
   readonly friends: number;
   /** Saved numbers that are not left out. */
   readonly contacts: number;
@@ -61,3 +65,10 @@ export type OffersModel = {
   end(id: Id): void;
   renew(id: Id): void;
 };
+
+/** Whether the offer is sent to anyone. Nobody can tell if a contact or a club has somebody who reads it. */
+export function hasReceivers({ to, clubs }: AudienceChoice, facts: Pick<AudienceFacts, "friends" | "contacts" | "clubs">): boolean {
+  if (to !== null && facts.friends > 0) return true;
+  if (to === "friends of friends" && facts.contacts > 0) return true;
+  return facts.clubs.some(({ circle }) => clubs.includes(circle));
+}

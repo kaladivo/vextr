@@ -179,8 +179,7 @@ function Dock({
 }) {
   const { height } = useWindowDimensions();
   const { hasRail } = useRoom();
-  const { width } = usePane();
-  const { summary, changed, onSuggest, onReview } = trade;
+  const { summary, changed, onReview } = trade;
   const { phase, reveal } = chat;
   const isOpen = phase.type === "open";
   // What was agreed on stays readable after somebody left.
@@ -193,7 +192,7 @@ function Dock({
     );
   const strip = (
     <View style={styles.strip}>
-      <TradeStrip state={summary.state} changed={changed} onReview={onReview} />
+      <TradeStrip state={summary.state} changed={changed} canWait={summary.canWait} onReview={onReview} />
       {isOpen && reveal.question.state === "they asked" && (
         <View style={styles.inStrip}>
           <RevealLine chat={chat} />
@@ -205,7 +204,7 @@ function Dock({
     <TradeDock
       block={
         isOpen ? (
-          <TradeBlock {...summary} {...(width >= 500 && { onSuggest })} reveal={<RevealLine chat={chat} />} />
+          <TradeBlock {...summary} reveal={<RevealLine chat={chat} />} />
         ) : (
           strip
         )

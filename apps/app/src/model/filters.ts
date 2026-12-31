@@ -1,7 +1,7 @@
 import { geohashCenter } from "@vextr/core";
 import { reversed, sorted } from "./list";
 import type { OfferCard } from "./market";
-import type { Place } from "./places";
+import { namesOf, type Place } from "./places";
 import { matches } from "./search";
 import type { Area, Connection, Currency, Id, Language, OfferPrice, OfferType, Payment, Side } from "./shared";
 
@@ -125,7 +125,7 @@ function fits(offer: OfferCard, filters: Filters, rateOf: RateOf): boolean {
     (payments.length === 0 || payments.some((payment) => offer.payments.includes(payment))) &&
     (how.length === 0 || (how.includes("remote") && offer.remote) || (how.includes("in person") && areas.length > 0)) &&
     (languages.length === 0 || languages.some((language) => offer.languages.includes(language))) &&
-    matches(search, [offer.title, offer.text, ...areas.map(({ name }) => name)])
+    matches(search, [offer.title, offer.text, ...areas.flatMap(({ name }) => namesOf(name))])
   );
 }
 

@@ -12,13 +12,17 @@ beforeAll(async () => {
 afterAll(() => servers.stop());
 
 /** Without a phone number, and with nobody there who could confirm one. */
-async function newPerson(name: string) {
+const newVisitor = () => {
   const { config } = servers;
-  const person = createPerson({
+  return createPerson({
     ...config,
     verifier: { ...config.verifier, baseUrl: NOBODY },
     directories: config.directories.map((directory) => ({ ...directory, baseUrl: NOBODY })),
   });
+};
+
+async function newPerson(name: string) {
+  const person = newVisitor();
   await lookAround(person);
   expect(person.account.setName(name).ok).toBe(true);
   person.invites.setMyName(name);
@@ -37,6 +41,16 @@ const chatOf = (person: Person, id: string) => {
   return page.state === "ready" ? page.chat : null;
 };
 
+test("a friend's link is the first thing somebody opens", async () => {
+  const [ana, visitor] = [await newPerson("Ana"), newVisitor()];
+  await eventually(() => visitor.session.useSession().state === "none", "an app without an account");
+  const message = `Add me on Vextr: ${readInvite(ana)}`;
+  expect(visitor.invites.read(message)).toMatchObject({ type: "friend", name: "Ana", problem: null });
+  await lookAround(visitor);
+  expect((await visitor.invites.addFriend(readInvite(ana), { nickname: "Ana", myName: "Ben" })).ok).toBe(true);
+  await eventually(() => ana.people.usePeople().friends === 1 && visitor.people.usePeople().friends === 1, "a friendship by link");
+});
+
 test("everything but finding saved contacts works without a phone number", async () => {
   const [ana, eva, cyril] = await Promise.all([newPerson("Ana"), newPerson("Eva"), newPerson("Cyril")]);
   await meet(eva, ana, { host: "Eva", guest: "Ana" });
@@ -47,7 +61,7 @@ test("everything but finding saved contacts works without a phone number", async
     side: "sell",
     price: { mode: "range", amount: "", min: "1000", max: "5000", currency: "CZK", per: null, premium: 1 },
     remote: true,
-    payments: ["bank"],
+    payments: ["bank", "lightning"],
     audience: { to: "friends of friends", clubs: [] },
   });
   const published = ana.drafts.publish("new");

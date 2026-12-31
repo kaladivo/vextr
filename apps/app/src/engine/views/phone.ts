@@ -1,4 +1,4 @@
-import { batch, computed, signal } from "@preact/signals-core";
+import { batch, computed } from "@preact/signals-core";
 import { isPersonalNumber, telIdentifier } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import { fail, succeed } from "@/model/outcome";
@@ -7,7 +7,6 @@ import { matches } from "@/model/search";
 import type { Parts } from "../parts";
 import { formatNumber } from "../phoneNumbers";
 import { useValue, view, viewOf } from "../reactive";
-import { rowId } from "../storage/tables";
 
 export function createPhone({ state, device, directories, addressBook, friends }: Parts) {
   const { tables, settings, people, peopleById } = state;
@@ -22,16 +21,13 @@ export function createPhone({ state, device, directories, addressBook, friends }
     ),
   );
 
-  /** Friends that were left out in the review, by the id of the person. Another tap brings them back. */
-  const ended = signal<ReadonlyMap<string, ContactRow & { readonly friendId: string }>>(new Map());
   const reviewed = computed((): readonly ContactRow[] => {
     const friendRows = people.value.flatMap(({ id, name, number, npub, friend }) =>
-      friend ? [{ id, name: name || (npub ?? ""), number: number && formatNumber(number), leftOut: false }] : [],
+      friend ? [{ id, name: name || (npub ?? ""), number: number && formatNumber(number), isFriend: true, leftOut: true }] : [],
     );
     const known = new Set(friendRows.map(({ id }) => id));
-    const contacts = rows.value.filter(({ id }) => !known.has(id));
-    const others = [...ended.value.values()].filter(({ id, friendId }) => !peopleById.value.has(id) && tables.friend.get(friendId)?.removed);
-    return sorted([...friendRows, ...contacts, ...others], (a, b) => Number(b.leftOut) - Number(a.leftOut) || byName(a, b));
+    const contacts = rows.value.filter(({ id }) => !known.has(id)).map((row) => ({ ...row, leftOut: true }));
+    return [...sorted(friendRows, byName), ...sorted(contacts, byName)];
   });
 
   const readyWith = (all: readonly ContactRow[], search: string): Contacts => ({
@@ -56,19 +52,6 @@ export function createPhone({ state, device, directories, addressBook, friends }
     batch(() => {
       for (const id of contacts) if ((tables.contact.get(id)?.leftOut ?? false) !== leftOut) tables.contact.change(id, { leftOut });
     });
-  }
-
-  function endFriendship({ id, name, number }: ContactRow) {
-    const friend = peopleById.peek().get(id)?.friend;
-    if (!friend) return;
-    friends.remove(friend);
-    ended.value = new Map([...ended.peek(), [id, { id, name, number, leftOut: true, friendId: rowId(friend.peer) }]]);
-  }
-
-  function bringBack({ id }: ContactRow) {
-    const friendId = ended.peek().get(id)?.friendId;
-    if (friendId) tables.friend.change(friendId, { removed: false });
-    ended.value = new Map([...ended.peek()].filter(([other]) => other !== id));
   }
 
   const model: PhoneModel = {
@@ -96,13 +79,14 @@ export function createPhone({ state, device, directories, addressBook, friends }
     typeContacts: addressBook.type,
     leaveOut: (contacts, leftOut) => leaveOut(contacts === "everyone" ? rows.peek().map(({ id }) => id) : contacts, leftOut),
     useReview: (search) => useValue(reviewOf(search)),
-    leaveOutInReview(chosen, leftOut) {
+    finishReview(chosen) {
       const all = reviewed.peek();
       batch(() => {
-        for (const row of chosen === "everyone" ? all : all.filter(({ id }) => chosen.includes(id))) {
-          if (leftOut) endFriendship(row);
-          else bringBack(row);
-          leaveOut([row.id], leftOut);
+        for (const { id } of all) {
+          const isChosen = chosen.includes(id);
+          const friend = peopleById.peek().get(id)?.friend;
+          if (friend && !isChosen) friends.remove(friend);
+          leaveOut([id], !isChosen);
         }
       });
     },

@@ -22,6 +22,9 @@ import { space, usePane, useRoom } from "@/ui/theme";
 import { activeFilterWords } from "./filterWords";
 import { repeatsEmpty, SetupCard } from "./SetupCard";
 
+/** Only a search is on, so the filters are not to blame. */
+const onlySearches = (active: readonly ActiveFilter[]) => active.every(({ type }) => type === "search");
+
 const copies = {
   "no people": "noPeople",
   "no offers": "noOffers",
@@ -50,11 +53,13 @@ export function MarketEmpty({
   const router = useRouter();
   const filters = useFilters();
   const setup = useSetup();
-  const copy = copies[reason];
+  const foundNothing = reason === "all filtered" && onlySearches(active);
+  const copy = foundNothing ? "nothingFound" : copies[reason];
   const act = {
-    "no people": () => router.push("/bring"),
+    "no people": () => router.push("/bring/qr"),
     "no offers": () => router.push("/new-offer"),
-    "all filtered": () => model.market.setFilters(noFilters(filters.price.currency)),
+    "all filtered": () =>
+      model.market.setFilters(foundNothing ? { ...filters, search: "" } : noFilters(filters.price.currency)),
     offline: model.app.retryConnection,
     loading: () => void model.market.refresh(),
   }[reason];
@@ -70,11 +75,14 @@ export function MarketEmpty({
     return (
       <View style={styles.page}>
         <View style={styles.pageWords}>
-          <Text variant="display">{t(`market.empty.${copy}.title`)}</Text>
+          <Text variant="display" level={2}>
+            {t(`market.empty.${copy}.title`)}
+          </Text>
           <Text variant="large" colour="ink2">
             {t(`market.empty.${copy}.body`)}
           </Text>
           <Button label={t(`market.empty.${copy}.action`)} onPress={act} style={styles.pageButton} />
+          <MoreWays />
           {card}
         </View>
         <LargeStall />
@@ -91,7 +99,7 @@ export function MarketEmpty({
           {t(`market.empty.${copy}.body`)}
         </Text>
       </View>
-      {reason === "all filtered" && <FiltersOn active={active} />}
+      {reason === "all filtered" && !foundNothing && <FiltersOn active={active} />}
       {isLoading ? (
         <>
           <OfferCardPlaceholder />
@@ -100,11 +108,21 @@ export function MarketEmpty({
           <Button kind="quiet" small busy={refreshing} label={t(`market.empty.${copy}.action`)} onPress={act} />
         </>
       ) : (
-        <Button label={t(`market.empty.${copy}.action`)} onPress={act} />
+        <Button label={t(`market.empty.${copy}.action`)} onPress={act} style={styles.button} />
       )}
+      {reason === "no people" && <MoreWays />}
       {reason === "no offers" && <HiddenCirclesLink />}
       {!isWide && reason !== "all filtered" && !isLoading && card}
     </ScrollView>
+  );
+}
+
+/** Clubs, phone contacts and Nostr, for those who have no friend at hand. */
+function MoreWays() {
+  const { t } = useI18n();
+  const router = useRouter();
+  return (
+    <Button kind="text" label={t("people.moreWays")} onPress={() => router.push("/bring")} style={styles.button} />
   );
 }
 
@@ -165,10 +183,11 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   pageWords: { flex: 1, maxWidth: 340, gap: 12, marginLeft: 16 },
-  pageButton: { alignSelf: "flex-start", marginTop: 16 },
+  pageButton: { marginTop: 16 },
   art: { flex: 2, minWidth: 0, maxWidth: 616 },
   content: { paddingHorizontal: space.margin, paddingTop: 4, paddingBottom: 24, gap: 10 },
   words: { gap: 6, paddingHorizontal: 6, paddingTop: 14, paddingBottom: 8 },
   filters: { marginTop: -14, marginBottom: 8 },
   setup: { marginTop: 14 },
+  button: { width: "100%", maxWidth: 440 },
 });

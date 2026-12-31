@@ -144,6 +144,11 @@ export const icons = {
     evenOdd: true,
     fill: "icon",
   }),
+  price: picture({
+    d: "M4.5 2.500h7a2 2 0 0 1 1.400.600l8 8a2 2 0 0 1 0 2.800l-7 7a2 2 0 0 1-2.800 0l-8-8a2 2 0 0 1-.600-1.400v-7a2 2 0 0 1 2-2zM7.500 5.900a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z",
+    evenOdd: true,
+    fill: "icon",
+  }),
   back: picture({ d: "M20 12H4.5M11 5l-7 7 7 7", width: 2.2, stroke: "icon" }),
   reply: picture({ d: "M9.500 5.500L4 11l5.500 5.500M4 11h9.500a6 6 0 0 1 6 6v1.500", width: 2.2, stroke: "icon" }),
   next: picture({ d: "M9 5.5l6.5 6.5L9 18.5", width: 2.2, stroke: "icon" }),

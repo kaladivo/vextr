@@ -1,5 +1,6 @@
-import { OFFER_LIMITS, PAYMENTS } from "@vextr/core";
+import { type BitcoinNetwork, OFFER_LIMITS, PAYMENTS } from "@vextr/core";
 import type { OfferCard, OfferDetail } from "./market";
+import type { AudienceFacts } from "./offers";
 import type { Outcome } from "./outcome";
 import type {
   Area,
@@ -40,7 +41,7 @@ export type OfferDraft = {
   readonly audience: AudienceChoice;
 };
 
-/** Bitcoin uses `min`, `max` and `premium`. The rest uses `mode` and the fields that belong to it. */
+/** `mode` says which fields count. Bitcoin has only an amount or a range, and the `premium`. */
 export type PriceDraft = {
   readonly mode: Price["type"];
   readonly amount: string;
@@ -67,7 +68,7 @@ export type DraftProblem =
   | { readonly step: "side"; readonly reason: "nothing chosen" }
   | { readonly step: "price"; readonly reason: "invalid amount" | "min above max" }
   | { readonly step: "words"; readonly reason: "no text" | "title too long" | "text too long" | "photo failed" }
-  | { readonly step: "where"; readonly reason: "no mode" | "no area" | "no payment" }
+  | { readonly step: "where"; readonly reason: "no mode" | "no area" | "no payment" | "no network" }
   | { readonly step: "audience"; readonly reason: "nobody chosen" };
 
 export type DraftPage = {
@@ -76,7 +77,7 @@ export type DraftPage = {
   readonly restored: boolean;
   /** In the order of the steps. Show one only after its step was left. Nothing left: ready to publish. */
   readonly problems: readonly DraftProblem[];
-  /** As a reader sees it, with one connection as an example. Null until type, side and price are there. */
+  /** As one of those who get it sees it. Null until type, side and price are there. */
   readonly preview: OfferCard | null;
 };
 
@@ -125,11 +126,10 @@ export function draftOf(
 ): OfferDraft {
   const { type, side, title, text, price, areas, remote, payments, languages, photos } = offer;
   const { price: blank } = emptyDraft(currency, "other");
-  const known = price.type === "bitcoin" ? { ...price, mode: blank.mode } : { ...price, mode: price.type };
   return {
     type,
     side,
-    price: { ...blank, ...known } as PriceDraft,
+    price: { ...blank, ...priceDraftOf(price) } as PriceDraft,
     title,
     text,
     photos: photos.map(({ id }) => ({ id, uri: uriOf(id), state: "ready" })),
@@ -142,6 +142,12 @@ export function draftOf(
   };
 }
 
+function priceDraftOf(price: OfferPrice) {
+  if (price.type !== "bitcoin") return { ...price, mode: price.type };
+  const { min, max, currency, premium } = price;
+  return { currency, premium, ...(min === max ? { mode: "amount", amount: max } : { mode: "range", min, max }) };
+}
+
 /** Reads "1 500,50" as "1500.50" and "12." as "12". Null when it is not an amount. */
 export function readAmount(typed: string): Decimal | null {
   const text = typed.replace(/\s/g, "").replace(",", ".").replace(/\.$/, "");
@@ -149,23 +155,47 @@ export function readAmount(typed: string): Decimal | null {
   return text.replace(/^0+(?=\d)/, "");
 }
 
+/** Bitcoin is never free, also when the draft was something else before. */
+export function priceModeOf({ type, price: { mode } }: Pick<OfferDraft, "type" | "price">): PriceDraft["mode"] {
+  return type === "bitcoin" && mode !== "range" ? "amount" : mode;
+}
+
 /** Null while the amounts cannot be read. */
 export function readPrice({ type, price }: Pick<OfferDraft, "type" | "price">): OfferPrice | null {
-  const { mode, currency, per, premium } = price;
-  if (type !== "bitcoin" && (mode === "free" || mode === "ask")) return { type: mode };
-  if (type !== "bitcoin" && mode === "amount") {
+  const { currency, per, premium } = price;
+  const mode = priceModeOf({ type, price });
+  if (mode === "free" || mode === "ask") return { type: mode };
+  if (mode === "amount") {
     const amount = readAmount(price.amount);
-    return amount === null ? null : { type: "amount", amount, currency, per };
+    if (amount === null) return null;
+    return type === "bitcoin" ? { type, min: amount, max: amount, currency, premium } : { type: "amount", amount, currency, per };
   }
   const [min, max] = [readAmount(price.min), readAmount(price.max)];
   if (min === null || max === null || Number(min) > Number(max)) return null;
   return type === "bitcoin" ? { type, min, max, currency, premium } : { type: "range", min, max, currency, per };
 }
 
-/** `example` is the connection to show, because everyone will see their own. */
+/** Everyone will see their own connection. This is the one of somebody who gets the offer. */
+function connectionFor({ to, clubs }: AudienceChoice, known: Connection | null, myClubs: AudienceFacts["clubs"]): Connection {
+  if (to === "friends of friends" && known) return known;
+  const club = to === null && myClubs.find(({ circle }) => clubs.includes(circle));
+  return club ? { via: "club", ...club } : { via: "friend", circle: "preview" };
+}
+
+/** `known` is a connection through somebody I know, for an offer that goes further than to my friends. */
 export function previewOf(
   draft: OfferDraft,
-  { avatar, photo, example }: { readonly avatar: string; readonly photo: Photo | null; readonly example: Connection | null },
+  {
+    avatar,
+    photo,
+    known,
+    clubs,
+  }: {
+    readonly avatar: string;
+    readonly photo: Photo | null;
+    readonly known: Connection | null;
+    readonly clubs: AudienceFacts["clubs"];
+  },
 ): OfferCard | null {
   const { type, side, title, text, inPerson, areas, remote, payments, languages } = draft;
   const price = readPrice(draft);
@@ -173,7 +203,7 @@ export function previewOf(
   return {
     id: "preview",
     avatar,
-    connections: example ? [example] : [],
+    connections: [connectionFor(draft.audience, known, clubs)],
     type,
     side,
     title: type === "bitcoin" ? "" : title.trim(),
@@ -193,7 +223,7 @@ export function previewOf(
 }
 
 export function draftProblems(draft: OfferDraft): readonly DraftProblem[] {
-  const { type, side, title, text, photos, inPerson, remote, areas, payments, audience } = draft;
+  const { type, side, title, text, photos, inPerson, remote, areas, audience } = draft;
   const problems: (DraftProblem | false)[] = [
     type === null && { step: "type", reason: "nothing chosen" },
     side === null && { step: "side", reason: "nothing chosen" },
@@ -204,11 +234,20 @@ export function draftProblems(draft: OfferDraft): readonly DraftProblem[] {
     photos.some(({ state }) => state === "failed") && { step: "words", reason: "photo failed" },
     !inPerson && !remote && { step: "where", reason: "no mode" },
     inPerson && areas.length === 0 && { step: "where", reason: "no area" },
-    payments.length === 0 && !isFree(draft) && { step: "where", reason: "no payment" },
+    moneyOf(draft).length === 0 && !isFree(draft) && { step: "where", reason: "no payment" },
+    type === "bitcoin" && networksOf(draft).length === 0 && { step: "where", reason: "no network" },
     audience.to === null && audience.clubs.length === 0 && { step: "audience", reason: "nobody chosen" },
   ];
   return problems.filter((problem) => problem !== false);
 }
+
+const isNetwork = (payment: Payment): payment is BitcoinNetwork => payment === "onchain" || payment === "lightning";
+
+/** How the bitcoin itself is sent is another question than how it is paid for. */
+export const networksOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) =>
+  type === "bitcoin" ? payments.filter(isNetwork) : [];
+export const moneyOf = ({ type, payments }: Pick<OfferDraft, "type" | "payments">) =>
+  type === "bitcoin" ? payments.filter((payment) => !isNetwork(payment)) : payments;
 
 function isFree({ type, price }: OfferDraft): boolean {
   return type !== "bitcoin" && price.mode === "free";
@@ -217,6 +256,6 @@ function isFree({ type, price }: OfferDraft): boolean {
 function priceProblem(draft: OfferDraft): DraftProblem | false {
   if (readPrice(draft)) return false;
   const [min, max] = [readAmount(draft.price.min), readAmount(draft.price.max)];
-  const usesRange = draft.type === "bitcoin" || draft.price.mode === "range";
-  return { step: "price", reason: usesRange && min !== null && max !== null ? "min above max" : "invalid amount" };
+  const isRange = priceModeOf(draft) === "range";
+  return { step: "price", reason: isRange && min !== null && max !== null ? "min above max" : "invalid amount" };
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { type I18n, keepTogether, useI18n } from "@/i18n";
 import type { Delivery } from "@/model/chats";
-import { Icon } from "../Icon";
+import { Icon, type IconName } from "../Icon";
 import { Photo, type PhotoSource } from "../Photo";
 import { Text } from "../Text";
 import { useColours } from "../theme";
@@ -14,12 +14,14 @@ export type BubbleProps = {
   /** Who wrote it when it is not mine, for screen readers. Without it the person is hidden. */
   readonly theirName?: string;
   /** The message. A photo can come with or without it. */
-  readonly text?: string;
+  readonly text?: string | undefined;
   /** Small, below the text. */
   readonly note?: string;
   /** For something that is not the message itself, such as "Message deleted". */
   readonly quiet?: boolean;
   readonly photo?: { readonly source: PhotoSource; readonly aspect: number; readonly label: string };
+  /** What a link in the message opens, instead of the link. */
+  readonly card?: { readonly icon: IconName; readonly title: string; readonly action: string | false } | null;
   /** The message this one answers, in one line. */
   readonly quote?: { readonly sender: string; readonly text: string };
   readonly reactions?: readonly string[];
@@ -61,6 +63,7 @@ export function Bubble({
   note,
   quiet = false,
   photo,
+  card,
   quote,
   reactions = [],
   time,
@@ -82,6 +85,8 @@ export function Bubble({
     photo?.label,
     text,
     note,
+    card?.title,
+    card?.action,
     ...reactions,
     status,
   ]
@@ -115,6 +120,21 @@ export function Bubble({
                 {note}
               </Text>
             )}
+          </View>
+        )}
+        {card && (
+          <View style={[styles.card, text !== undefined && styles.belowText]}>
+            <Icon name={card.icon} size={22} colour={ink} />
+            <View style={styles.cardWords}>
+              <Text variant="large" strong colour={ink}>
+                {card.title}
+              </Text>
+              {card.action && (
+                <Text strong colour={ink} style={styles.cardAction}>
+                  {card.action}
+                </Text>
+              )}
+            </View>
           </View>
         )}
       </View>
@@ -168,6 +188,10 @@ const styles = StyleSheet.create({
   photoBubble: { paddingVertical: 0, paddingHorizontal: 0, overflow: "hidden" },
   padded: { marginHorizontal: 14, marginVertical: 10 },
   photo: { width: 260 },
+  card: { flexDirection: "row", gap: 10, paddingVertical: 2 },
+  belowText: { marginTop: 8 },
+  cardWords: { flexShrink: 1, gap: 4 },
+  cardAction: { textDecorationLine: "underline" },
   quote: { borderLeftWidth: 2, paddingLeft: 8, marginBottom: 6 },
   reactions: {
     marginTop: -8,

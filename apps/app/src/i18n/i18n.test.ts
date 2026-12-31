@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { offers as demoOffers } from "@/model/demo/data/offers";
+import { NO_TERMS, type TradeTerms } from "@/model/trade";
 import { createFormat } from "./format";
+import { termLines } from "./tradeWords";
 import { createTranslate, type Language, keepTogether } from "./translate";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
 
 const i18n = (language: Language) => {
   const t = createTranslate(language);
-  return { t, format: createFormat(language, t) };
+  return { language, t, format: createFormat(language, t) };
 };
 const en = i18n("en");
 const cs = i18n("cs");
@@ -52,4 +55,17 @@ test("lists", () => {
 test("words that stay on one line", () => {
   assert.equal(keepTogether("k večeru v Brně za 10 000 Kč"), "k\u00a0večeru v\u00a0Brně za 10\u00a0000\u00a0Kč");
   assert.equal(keepTogether("10 000 – 250 000 Kč"), "10\u00a0000\u00a0– 250\u00a0000\u00a0Kč");
+});
+
+test("a first proposal says the exact bitcoin and what the offer says instead", () => {
+  const [bitcoin = assert.fail()] = demoOffers().filter(({ type, side }) => type === "bitcoin" && side === "sell");
+  const offer = { ...bitcoin, mine: false, price: { type: "bitcoin", min: "1000", max: "5000", currency: "CZK", premium: 0 } } as const;
+  const linesFor = (terms: Partial<TradeTerms>) =>
+    termLines(en, { offer, trade: { state: "proposed", id: "1", by: "me", terms: { ...NO_TERMS, ...terms }, previous: null, changed: [] } }, null);
+  const [amount, , , payment, network] = linesFor({ price: { amount: "8000", currency: "CZK" }, sats: 434_311, payments: ["cash", "bank", "lightning"] });
+  assert.equal(plain(amount?.note ?? ""), "0.00434311 BTC");
+  assert.match(plain(amount?.was ?? ""), /^In the offer: 1 000/);
+  assert.equal(plain(payment?.value ?? ""), "Cash or bank transfer");
+  assert.equal(network?.value, "Lightning");
+  assert.equal(linesFor({ price: { amount: "3000", currency: "CZK" } })[0]?.was, undefined);
 });

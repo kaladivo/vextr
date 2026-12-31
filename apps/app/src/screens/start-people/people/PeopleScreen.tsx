@@ -7,7 +7,6 @@ import {
   type ClubRow as Club,
   type ConnectingRow,
   type FriendRow as Friend,
-  model,
   type People,
   useBlocked,
   useClubs,
@@ -32,12 +31,11 @@ import { Screen } from "@/ui/Screen";
 import { SearchHeader } from "@/ui/SearchHeader";
 import { Text } from "@/ui/Text";
 import { radius, useColours, usePane, useRoom, useTextScale } from "@/ui/theme";
-import { useShare } from "../parts/share";
 import { JoinClubSheet } from "./JoinClubSheet";
 import { ClubRow, ConnectingPerson, FriendRow } from "./peopleRows";
 import { QuestionCard } from "./QuestionCard";
 
-const ADD_PEOPLE = "/bring?from=people";
+const ADD_FRIEND = "/bring/qr";
 /** Below it, large text needs the room next to the button. */
 const WITH_ART = 320;
 /** On the page itself, and the open one. The others are one tap away, so that clubs are not far down. */
@@ -57,15 +55,18 @@ function FriendsTile({ friends }: { readonly friends: number }) {
         </View>
       )}
       <View style={hasArt && styles.besideArt}>
-        <Text variant="price">{t("start.loading.found.friends", { count: friends })}</Text>
-        <Text variant="meta" colour="ink2" style={styles.note}>
-          {t("people.circleNote")}
+        <Text variant="price">
+          {friends === 0 ? t("people.empty.title") : t("start.loading.found.friends", { count: friends })}
         </Text>
+        {friends > 0 && (
+          <Text variant="meta" colour="ink2" style={styles.note}>
+            {t("people.circleNote", { count: friends })}
+          </Text>
+        )}
         <Button
           small
-          icon="plus"
           label={t("people.addFriend")}
-          onPress={() => router.push(ADD_PEOPLE)}
+          onPress={() => router.push(ADD_FRIEND)}
           style={styles.add}
         />
       </View>
@@ -86,7 +87,7 @@ function NoFriends() {
           {t("people.empty.body")}
         </Text>
       </View>
-      <Button label={t("people.empty.action")} onPress={() => router.push(ADD_PEOPLE)} />
+      <Button label={t("people.addFriend")} onPress={() => router.push(ADD_FRIEND)} />
     </View>
   );
 }
@@ -140,7 +141,6 @@ function Overview({
   const clubs = useClubs();
   const hasBlocked = useBlocked().length > 0;
   const { openId } = useDetail("friend");
-  const { copied, share } = useShare();
   const hasFriends = rows.length > 0;
   return (
     <>
@@ -189,9 +189,9 @@ function Overview({
             </Row>
           )}
           <SettingsRow
-            icon={copied ? "check" : "send"}
-            label={t(copied ? "common.actions.copied" : "people.inviteLink")}
-            onPress={() => void share(t("people.inviteMessage", { link: model.invites.appLink }))}
+            icon="plus"
+            label={t("people.moreWays")}
+            onPress={() => router.push("/bring?from=people")}
           />
         </Joined>
       </View>
@@ -320,7 +320,7 @@ export function PeopleScreen() {
         <View style={styles.grow}>
           <MainHeader tabs={[{ label: t("people.title"), chosen: true, onPress: () => {} }]} />
         </View>
-        <IconButton icon="plus" label={t("people.addFriend")} onPress={() => router.push(ADD_PEOPLE)} />
+        <IconButton icon="plus" label={t("people.addFriend")} onPress={() => router.push(ADD_FRIEND)} />
       </View>
       {hasPeople && field}
     </>
@@ -367,8 +367,8 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingBottom: 8 },
   results: { paddingHorizontal: 16, paddingBottom: 16 },
   tile: { borderRadius: radius.art, overflow: "hidden", padding: 16, minHeight: 150 },
-  art: { position: "absolute", right: 0, bottom: 0 },
-  besideArt: { paddingRight: 132, alignItems: "flex-start" },
+  art: { position: "absolute", right: -14, bottom: 0 },
+  besideArt: { paddingRight: 118, alignItems: "flex-start" },
   note: { marginTop: 2 },
   add: { marginTop: 12, alignSelf: "flex-start" },
   noFriends: { gap: 14, paddingBottom: 8 },

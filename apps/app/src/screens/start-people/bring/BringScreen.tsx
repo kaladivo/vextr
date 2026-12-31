@@ -1,4 +1,5 @@
 import { type Href, useRouter } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { useContacts, useLogin, useLookup, useVerification } from "@/model";
@@ -14,6 +15,7 @@ import { Text } from "@/ui/Text";
 import { radius, useColours, useRoom } from "@/ui/theme";
 import { Touch } from "@/ui/Touch";
 import { TWO_COLUMNS } from "../parts/Columns";
+import { JoinClubSheet } from "../people/JoinClubSheet";
 
 type Door = {
   readonly icon: IconName;
@@ -21,18 +23,17 @@ type Door = {
   readonly gives: string;
   readonly needs: string;
   /** What came of it, once somebody went through. It stays open for changes. */
-  readonly result: string | null;
+  readonly result?: string | null;
   readonly isRunning?: boolean;
-  readonly to: Href;
+  readonly onPress: () => void;
 };
 
-function DoorCard({ icon, title, gives, needs, result, isRunning = false, to }: Door) {
+function DoorCard({ icon, title, gives, needs, result = null, isRunning = false, onPress }: Door) {
   const colours = useColours();
-  const router = useRouter();
   const { isWide } = useRoom();
   return (
     <Touch
-      onPress={() => router.push(to)}
+      onPress={onPress}
       aria-label={[title, result, gives, needs].filter(Boolean).join(", ")}
       background="tile"
       style={[styles.door, isWide && styles.tall]}
@@ -61,7 +62,7 @@ function DoorCard({ icon, title, gives, needs, result, isRunning = false, to }: 
   );
 }
 
-const usePhoneDoor = (): Pick<Door, "result" | "isRunning" | "to"> => {
+const usePhoneDoor = (): Pick<Door, "result" | "isRunning"> & { readonly to: Href } => {
   const { t } = useI18n();
   const { step } = useVerification();
   const lookup = useLookup();
@@ -81,12 +82,14 @@ const usePhoneDoor = (): Pick<Door, "result" | "isRunning" | "to"> => {
   };
 };
 
-/** Three doors of the same weight. `isAfterPeople` when back is enough to leave. */
+/** Four doors. The first needs nothing but a friend. `isAfterPeople` when back is enough to leave. */
 export function BringScreen({ isAfterPeople }: { readonly isAfterPeople: boolean }) {
   const { t } = useI18n();
+  const router = useRouter();
   const { isWide } = useRoom();
+  const [isJoining, setIsJoining] = useState(false);
   const goBack = useGoBack(isAfterPeople ? "/people" : "/market");
-  const phoneDoor = usePhoneDoor();
+  const { to: phonePage, ...phoneDoor } = usePhoneDoor();
   const isSignedIn = useLogin().state === "signed in";
   return (
     <Screen
@@ -104,11 +107,26 @@ export function BringScreen({ isAfterPeople }: { readonly isAfterPeople: boolean
       </View>
       <View style={[styles.doors, isWide && styles.sideBySide]}>
         <DoorCard
+          icon="qr"
+          title={t("bringPeople.choose.qr.title")}
+          gives={t("bringPeople.choose.qr.gives")}
+          needs={t("bringPeople.choose.qr.needs")}
+          onPress={() => router.push("/bring/qr")}
+        />
+        <DoorCard
+          icon="people"
+          title={t("bringPeople.choose.club.title")}
+          gives={t("bringPeople.choose.club.gives")}
+          needs={t("bringPeople.choose.club.needs")}
+          onPress={() => setIsJoining(true)}
+        />
+        <DoorCard
           icon="phone"
           title={t("bringPeople.choose.phone.title")}
           gives={t("bringPeople.choose.phone.gives")}
           needs={t("bringPeople.choose.phone.needs")}
           {...phoneDoor}
+          onPress={() => router.push(phonePage)}
         />
         <DoorCard
           icon="nodes"
@@ -116,17 +134,10 @@ export function BringScreen({ isAfterPeople }: { readonly isAfterPeople: boolean
           gives={t("bringPeople.choose.nostr.gives")}
           needs={t("bringPeople.choose.nostr.needs")}
           result={isSignedIn ? t("account.network.status.connected") : null}
-          to={isSignedIn ? "/bring/follows" : "/bring/nostr"}
-        />
-        <DoorCard
-          icon="qr"
-          title={t("bringPeople.choose.qr.title")}
-          gives={t("bringPeople.choose.qr.gives")}
-          needs={t("bringPeople.choose.qr.needs")}
-          result={null}
-          to="/bring/qr"
+          onPress={() => router.push(isSignedIn ? "/bring/follows" : "/bring/nostr")}
         />
       </View>
+      <JoinClubSheet open={isJoining} onClose={() => setIsJoining(false)} />
     </Screen>
   );
 }

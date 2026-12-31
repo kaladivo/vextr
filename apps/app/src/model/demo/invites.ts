@@ -1,27 +1,30 @@
 import type { Invite, InvitesModel, MyCode } from "../invites";
 import { fail, succeed } from "../outcome";
-import { MINUTE, newId, now } from "./data/make";
+import type { Id } from "../shared";
+import { DAY, newId, now } from "./data/make";
 import { getState, later, update, useDemo } from "./store";
 
-const FRIEND = /^vextr:friend\/([\w-]+)$/;
+const LINK = /(?:vextr:|https?:\/\/[^\s/]+\/)(friend|club)[/#]([\w-]+)/;
 const CLUB_RELAYS = ["relay.dilna.example", "relay2.vextr.example"];
-const CLUB = /^vextr:club\/([\w-]+)$/;
 
-/** Codes that are not mine: `demo` is good, `expired` and `known` have a problem. */
+export const webLink = (type: "friend" | "club", code: string) => `https://vextr.example/${type}#${code}`;
+
+/** Codes that are not mine: `demo` is good, `expired` is not, `used` never gets an answer, and `known` is a friend. */
 export function readInvite(text: string): Invite {
-  const link = text.trim();
-  const [, friend] = link.match(FRIEND) ?? [];
-  if (friend) {
-    const isOwn = friend.startsWith("own");
-    const problem = isOwn ? "own code" : friend === "expired" ? "expired" : friend === "known" ? "already friends" : null;
-    return { type: "friend", link, name: isOwn ? "Terka" : "Ondra K.", problem };
+  const [, type, code] = text.match(LINK) ?? [];
+  if (!code) return { type: "unknown" };
+  const appLink = `vextr:${type}/${code}`;
+  if (type === "friend") {
+    const isOwn = code.startsWith("own");
+    const friend = code === "known" ? (getState().people.find((person) => person.friend) ?? null) : null;
+    const problem = isOwn ? "own code" : code === "expired" ? "expired" : null;
+    return { type, link: webLink(type, code), appLink, name: isOwn ? "Terka" : (friend?.name ?? "Ondra K."), friend, problem };
   }
-  const [, club] = link.match(CLUB) ?? [];
-  if (!club) return { type: "unknown" };
-  const mine = getState().clubs.find(({ qr }) => qr === link);
+  const link = webLink("club", code);
+  const mine = getState().clubs.find((club) => club.link === link);
   return mine
-    ? { type: "club", link, name: mine.name, circle: mine.id, relays: CLUB_RELAYS, problem: "already in" }
-    : { type: "club", link, name: "Dílna Vršovice", circle: `club-${club}`, relays: CLUB_RELAYS, problem: null };
+    ? { type: "club", link, appLink, name: mine.name, circle: mine.id, relays: CLUB_RELAYS, problem: "already in" }
+    : { type: "club", link, appLink, name: "Dílna Vršovice", circle: `club-${code}`, relays: CLUB_RELAYS, problem: null };
 }
 
 function makeCode(name: string) {
@@ -29,15 +32,20 @@ function makeCode(name: string) {
   const myCode: MyCode = {
     state: "ready",
     name,
-    qr: `vextr:friend/${code}`,
-    link: `https://vextr.example/friend#${code}`,
-    expiresAt: now() + 15 * MINUTE,
+    link: webLink("friend", code),
+    expiresAt: now() + DAY,
   };
   update({ myCode });
-  later(15 * MINUTE * 1000, () => {
+  later(DAY * 1000, () => {
     if (getState().myCode === myCode) update({ myCode: { ...myCode, state: "expired" } });
   });
 }
+
+/** Their app answered. */
+const befriend = (id: Id) =>
+  update(({ people }) => ({
+    people: people.map((person) => (person.id === id && person.friend ? { ...person, friend: { ...person.friend, isWaiting: false } } : person)),
+  }));
 
 export const invites: InvitesModel = {
   useMyCode: () => useDemo(({ myCode }) => myCode),
@@ -46,20 +54,22 @@ export const invites: InvitesModel = {
     const { myCode } = getState();
     if (myCode.state !== "needs name") makeCode(myCode.name);
   },
+  newLink: () => (getState().myCode.state === "needs name" ? null : webLink("friend", newId("own"))),
   read: readInvite,
   async addFriend(link, { nickname, myName }) {
     const invite = readInvite(link);
     if (invite.type !== "friend") return fail("unknown");
+    if (invite.friend) return succeed(invite.friend);
     if (invite.problem) return fail(invite.problem);
     if (!nickname.trim() || !myName.trim()) return fail("no name");
     const friend = { id: newId("friend"), name: nickname.trim() };
     update(({ people }) => ({
       people: [
         ...people,
-        { ...friend, number: null, npub: null, leftOut: false, connects: false, friend: { sources: ["qr"], isWaiting: false } },
+        { ...friend, number: null, npub: null, leftOut: false, connects: false, friend: { sources: ["qr"], isWaiting: true } },
       ],
     }));
+    if (!link.endsWith("used")) later(4000, () => befriend(friend.id));
     return succeed(friend);
   },
-  appLink: "https://vextr.example",
 };

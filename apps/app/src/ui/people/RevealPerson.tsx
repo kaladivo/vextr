@@ -17,7 +17,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { Drawing } from "../art/Drawing";
 import type { Picture } from "../art/shapes";
 import type { PhotoSource } from "../Photo";
-import { Text } from "../Text";
 import { useMode } from "../theme";
 import { type Inks, inksOf, layersOf, leafInks } from "./layers";
 import type { Look } from "./look";
@@ -181,35 +180,7 @@ export function RevealPerson({ look, size, theirs, yours, photo = "none", starts
   );
 }
 
-const LOW = 130;
-
-/** The person with words at both sides: "They asked" and "Your turn". */
-export function RevealTurns({
-  theirTurn,
-  yourTurn,
-  ...person
-}: Props & { readonly theirTurn: string; readonly yourTurn: string }) {
-  // In a low picture the button that closes the sheet is where the words were.
-  const low = person.size < LOW && styles.low;
-  return (
-    <View style={styles.turns}>
-      <Text variant="meta" strong cap={1.2} style={[styles.turn, low]}>
-        {theirTurn}
-      </Text>
-      <RevealPerson {...person} />
-      <Text variant="meta" strong cap={1.2} style={[styles.turn, styles.yourTurn, low]}>
-        {yourTurn}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  turns: { width: "100%", flexDirection: "row", justifyContent: "center" },
-  // The leaves open over these boxes, so the words stand at their outer edges and above the shoulders.
-  turn: { flex: 1, alignSelf: "center", marginTop: -20, marginLeft: 14, marginRight: -30, zIndex: 1 },
-  low: { marginTop: 32 },
-  yourTurn: { textAlign: "right", marginLeft: -30, marginRight: 14 },
   layer: { position: "absolute", left: 0, top: 0 },
   photo: { position: "absolute", overflow: "hidden" },
 });

@@ -1,3 +1,4 @@
+import { getStringAsync } from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -17,10 +18,11 @@ import { Sheet, useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
 import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
+import { AfterFriend } from "../parts/AfterFriend";
 import { Columns, TWO_COLUMNS } from "../parts/Columns";
 import { inviteRoute } from "../parts/openedInvite";
 import { canShare, useShare } from "../parts/share";
-import { useFriendProblemWords } from "./friendWords";
+import { useFriendProblemWords, useFriendStatus } from "./friendWords";
 import { MyCodePanel, Nickname } from "./MyCodePanel";
 import { NewFriendFields } from "./NewFriendFields";
 import { ScanPanel } from "./ScanPanel";
@@ -45,23 +47,12 @@ function AddButtons({ friend }: { readonly friend: NewFriend }) {
 }
 
 function Added({ friend, onAgain }: { readonly friend: NamedPerson; readonly onAgain: () => void }) {
-  const { t } = useI18n();
-  const router = useRouter();
+  const { title, body } = useFriendStatus(friend);
   return (
-    <Screen
-      header={<BackHeader />}
-      footer={
-        <>
-          <Button label={t("common.actions.done")} onPress={() => router.dismissTo("/people")} />
-          <Button kind="text" label={t("common.a11y.scanQr")} onPress={onAgain} />
-        </>
-      }
-    >
+    <Screen header={<BackHeader />} footer={<AfterFriend onAnother={onAgain} />}>
       <Crowd picture="three" height={170} />
-      <View style={styles.added}>
-        <Intro title={t("bringPeople.qr.success.title")}>
-          {t("bringPeople.qr.success.body", { name: friend.name })}
-        </Intro>
+      <View style={styles.added} accessibilityLiveRegion="polite">
+        <Intro title={title}>{body}</Intro>
       </View>
     </Screen>
   );
@@ -91,10 +82,20 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
     const next = model.invites.read(text);
     if (next.type === "club") return router.push(inviteRoute(next.link));
     if (next.type === "unknown") return setProblem(problemWords("unknown"));
+    if (next.friend) {
+      void model.invites.addFriend(next.link, { nickname: "", myName: "" });
+      return setAdded(next.friend);
+    }
     if (next.problem) return setProblem(problemWords(next.problem));
     setProblem(null);
     setInvite(next);
     setIsAsking(true);
+  };
+  const paste = async () => {
+    const text = (await getStringAsync().catch(() => "")).trim();
+    if (text === "") return;
+    setTyped(text);
+    read(text);
   };
   const show = (next: Way) => {
     setView(next);
@@ -107,7 +108,8 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
         friend={added}
         onAgain={() => {
           setAdded(null);
-          show("scan");
+          show(view);
+          setTyped("");
         }}
       />
     );
@@ -131,6 +133,9 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
         enterKeyHint="go"
         autoFocus
         onSubmitEditing={() => read(typed)}
+        trailing={
+          typed === "" && <Button small kind="raised" label={t("start.restore.paste")} onPress={() => void paste()} />
+        }
       />
       {problem && <ErrorLine>{problem}</ErrorLine>}
     </>
@@ -151,10 +156,10 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
           copied ? t("common.actions.copied") : t(canShare ? "bringPeople.qr.shareLink" : "bringPeople.qr.copyLink")
         }
         {...(copied && { icon: "check" })}
-        onPress={() => void share(myCode.link)}
+        onPress={() => void (canShare ? share(t("people.inviteMessage", { link: myCode.link })) : copy(myCode.link))}
       />
     ) : view === "code" && myCode.state === "used" ? (
-      <Button label={t("common.actions.done")} onPress={() => router.dismissTo("/people")} />
+      <AfterFriend onAnother={model.invites.newCode} />
     ) : undefined;
 
   return (
@@ -164,7 +169,12 @@ export function QrScreen({ from }: { readonly from?: Way | undefined }) {
         <Columns>
           <View>{view === "scan" ? scan : code}</View>
           <View style={styles.side}>
-            {myCode.state !== "needs name" && <Nickname code={myCode} />}
+            {myCode.state === "used" && view === "code" && (
+              <View style={styles.pasted}>
+                <AfterFriend onAnother={model.invites.newCode} />
+              </View>
+            )}
+            {(isReady || myCode.state === "expired") && <Nickname code={myCode} />}
             {isReady && (
               <View>
                 <SectionHeading>{t("bringPeople.qr.orSendLink")}</SectionHeading>

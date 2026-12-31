@@ -4,7 +4,7 @@ import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useColours } from "../theme";
 
 /** Below this the messages have too little room, and the strip takes the place of the block. */
-const ROOM_FOR_MESSAGES = 280;
+const ROOM_FOR_MESSAGES = 240;
 /** The messages end a little below the trade, so that a bubble never sticks to it. */
 const EDGE = 6;
 const GAP = 6;

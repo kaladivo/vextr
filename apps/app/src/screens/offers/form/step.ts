@@ -12,6 +12,8 @@ export type StepProps = {
   readonly change: (changes: Partial<OfferDraft>) => void;
   /** Empty until the user tried to go on. */
   readonly problems: readonly DraftProblem[];
+  /** After the last field of money, with a real keyboard. */
+  readonly onEnter?: () => void;
 };
 
 export const problemsOf = ({ problems }: Pick<DraftPage, "problems">, step: Step) =>

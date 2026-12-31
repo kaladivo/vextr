@@ -5,7 +5,7 @@ import { Text } from "@/ui/Text";
 export function Article({ title, paragraphs }: { readonly title: string; readonly paragraphs: readonly string[] }) {
   return (
     <View style={styles.article}>
-      <Text variant="offerTitle" role="heading">
+      <Text variant="offerTitle" level={2}>
         {title}
       </Text>
       {paragraphs.map((paragraph) => (

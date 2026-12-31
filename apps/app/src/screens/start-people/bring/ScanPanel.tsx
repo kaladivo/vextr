@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { model, useCamera } from "@/model";
 import { Button } from "@/ui/Button";
@@ -24,6 +24,8 @@ export function ScanPanel({
   const { t } = useI18n();
   const access = useCamera();
   const [isMissing, setIsMissing] = useState(false);
+  const hasNone = usesMouse || isMissing;
+  const isWeb = Platform.OS === "web";
   const canScan = access === "allowed" && !isMissing;
   return (
     <Tile style={styles.tile}>
@@ -34,9 +36,9 @@ export function ScanPanel({
       {access === "denied" || isMissing ? (
         <>
           <Text centred style={styles.words}>
-            {t(usesMouse || isMissing ? "bringPeople.qr.noCamera" : "bringPeople.qr.cameraDenied")}
+            {t(hasNone ? "bringPeople.qr.noCamera" : isWeb ? "bringPeople.qr.cameraBlocked" : "bringPeople.qr.cameraDenied")}
           </Text>
-          {!usesMouse && !isMissing && (
+          {!hasNone && !isWeb && (
             <Button
               small
               kind="raised"
