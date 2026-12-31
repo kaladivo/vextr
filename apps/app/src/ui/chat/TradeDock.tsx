@@ -126,14 +126,15 @@ const webVisibility = (shown: boolean, duration: number) =>
     transitionDuration: `${duration}ms`,
   }) as object;
 
-// A finger or a wheel over the trade scrolls the messages only when the trade is inside of what scrolls.
+// A finger or a wheel over the trade scrolls the messages only when the trade is inside of what scrolls. This box covers
+// all messages, so only the layers in it can be touched.
 const pinned = {
   position: "sticky",
   top: 0,
   zIndex: 1,
   marginHorizontal: -space.margin,
   overflow: "hidden",
-  pointerEvents: "box-none",
+  pointerEvents: "none",
 } as object;
 
 const styles = StyleSheet.create({
