@@ -148,3 +148,23 @@ test("the phone plans a notice for the day before offers end", async () => {
   await ana.account.deleteAccount({ anyway: true });
   expect(ana.planned.size).toBe(0);
 }, 60_000);
+
+test("a relay that always refuses does not hold up a run, and gets what it missed later", async () => {
+  const slow = await startServers({ stubborn: [1] });
+  const local = new Map();
+  const ana = createPerson(slow.config, { ...phone, local });
+  const nova = createPerson(slow.config);
+  await Promise.all([ana, nova].map(lookAround));
+  for (const title of ["Kolo", "Stůl"]) publish(ana, title, { to: "friends" });
+  ana.invites.setMyName("Ana");
+  const invite = readInvite(ana);
+  ana.setActive(false);
+  await nova.invites.addFriend(invite, { nickname: "Ana", myName: "Nova" });
+  await Bun.sleep(500);
+  const startedAt = Date.now();
+  await ana.wake();
+  expect(Date.now() - startedAt).toBeLessThan(8000);
+  await eventually(() => titles(nova).length === 2, "all offers");
+  expect(isSent(ana)).toBe(false);
+  await slow.stop();
+}, 60_000);

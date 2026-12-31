@@ -3,6 +3,7 @@ import type { Config } from "@/engine/config";
 import type { AddressBook, Device } from "@/engine/device/device";
 import { createMemoryCloud, type MemoryCloud } from "./memory";
 import type { Notice } from "@/model/app";
+import type { Phone } from "./push";
 import type { Model } from "@/model/model";
 import type { Country } from "@/model/phone";
 
@@ -38,11 +39,13 @@ type Options = {
   readonly local?: Parameters<MemoryCloud["open"]>[0];
   /** Parts of the device that work in another way. */
   readonly overrides?: Partial<Device>;
+  /** What wakes this phone. */
+  readonly push?: Phone;
   /** Started by the system, so nobody looks at it. */
   readonly isActive?: boolean;
 };
 
-export function createPerson(config: Config, { cloud = createMemoryCloud(), contacts, secrets = new Map(), local = new Map(), overrides = {}, isActive: isOpened = true }: Options = {}): Person {
+export function createPerson(config: Config, { cloud = createMemoryCloud(), contacts, secrets = new Map(), local = new Map(), overrides = {}, push, isActive: isOpened = true }: Options = {}): Person {
   const shown: Notice[] = [];
   const planned = new Map<string, { readonly notice: Notice; readonly at: number }>();
   const pictures = new Map<string, string>();
@@ -94,8 +97,10 @@ export function createPerson(config: Config, { cloud = createMemoryCloud(), cont
       clear: () => pictures.clear(),
     },
     addToCalendar: async () => "added",
+    push: push ?? null,
     runInBackground(work) {
       wake = work;
+      push?.onWake(work);
     },
     ...overrides,
   };

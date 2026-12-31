@@ -75,6 +75,7 @@
     "@types/react-dom": "^19.3.0",
     "@vextr/directory": "workspace:*",
     "@vextr/media": "workspace:*",
+    "@vextr/push": "workspace:*",
     "@vextr/server-kit": "workspace:*",
     "@vextr/verifier": "workspace:*",
     "playwright-core": "1.66.1",

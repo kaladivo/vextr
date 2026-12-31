@@ -18,14 +18,15 @@ export function watchWraps(
   url: string,
   { onKey, onProblem, retryAfterMs = 5000, checkEveryMs = 60_000 }: WatchOptions,
 ): () => void {
-  let socket: WebSocket | undefined;
+  let socket: Bun.WebSocket | undefined;
   let retry: Timer | undefined;
   /** Null once the relay answered since the last check. */
   let problem: Parameters<typeof onProblem>[0] | null = "relay_away";
 
   function connect(): void {
     disconnect();
-    const opened = new WebSocket(url);
+    // The tests of the app see the type of a browser here, which has no `terminate`.
+    const opened = new WebSocket(url) as Bun.WebSocket;
     socket = opened;
     opened.addEventListener("open", () => opened.send(REQUEST));
     opened.addEventListener("message", ({ data }) => {

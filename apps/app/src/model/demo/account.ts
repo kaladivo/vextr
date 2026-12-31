@@ -1,6 +1,7 @@
 import { MAX_NAME } from "@vextr/core";
 import type { AccountModel, Me } from "../account";
 import { done, fail, succeed } from "../outcome";
+import { now } from "./data/make";
 import { keepPhoto } from "./photos";
 import { SCENARIOS } from "./scenarios";
 import { getState, update, useDemo, wait } from "./store";
@@ -47,6 +48,15 @@ export const account: AccountModel = {
   },
   setNoticeType(type, on) {
     update(({ notifications }) => ({ notifications: { ...notifications, types: { ...notifications.types, [type]: on } } }));
+  },
+
+  useWaking: () => useDemo(({ waking }) => waking),
+  setWaking: (chosen) => update(({ waking }) => ({ waking: waking && { ...waking, chosen, lastWake: null } })),
+  async tryWaking() {
+    await wait(800);
+    if (getState().status.offline) return fail("nothing arrived");
+    update(({ waking }) => ({ waking: waking && { ...waking, lastWake: now() } }));
+    return done;
   },
 
   usePreferences: () => useDemo(({ preferences }) => preferences),

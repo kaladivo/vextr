@@ -1603,7 +1603,7 @@ export const en = {
       masterToggle: "Allow notifications",
       deniedBanner: "Notifications are turned off in device settings.",
       browserBlocked:
-        "This browser blocks notifications from Vextr. Allow them in site settings.",
+        "Notifications are turned off in your browser settings. Allow them for Vextr there, then come back.",
       types: {
         friends: "Friends",
         friendsHelper: "New friends and phone change checks",
@@ -1621,7 +1621,29 @@ export const en = {
       },
       lateNote:
         "Your device decides when to check in the background. Notifications can arrive hours late while Vextr is closed.",
-      browserNote: "Notifications arrive only while Vextr is open in a tab.",
+      browserNote:
+        "In a browser, notifications arrive only while Vextr is open in a tab.",
+      closed: {
+        heading: "When Vextr is closed",
+        selfTitle: "Vextr checks by itself",
+        selfHelper: "At best every 15 minutes, less often if you rarely use it.",
+        distributorTitle: "Wake through {name}",
+        distributorHelper:
+          "Its server sees your IP address and when something arrives. Our push server learns which keys belong to this phone, and which of them chat with each other when both sides use push. Neither sees names, numbers or messages.",
+        noneInstalled:
+          "For faster wake-ups while Vextr is closed, install a push app like Sunup or ntfy.",
+        sunupLink: "Sunup, nothing to set up",
+        ntfyLink: "ntfy, own server possible",
+        lastWokenToday: "Last woken today at {time}",
+        lastWokenYesterday: "Last woken yesterday at {time}",
+        lastWokenDate: "Last woken on {date} at {time}",
+        neverWoken: "Not woken yet",
+        tryButton: "Try it",
+        trying: "Sending a test wake-up...",
+        tryOk: "It worked. Vextr woke up.",
+        tryFailed:
+          "No wake-up arrived. Check {name} and battery settings for Vextr, then try again.",
+      },
       push: {
         newRequestTitle: "New request",
         newRequestBody: "Someone answered your offer.",
@@ -1803,6 +1825,10 @@ export const en = {
         photoServers: {
           title: "Photo servers",
           body: "Location data is stripped and photos are encrypted before upload. Photo servers store encrypted files only, and see file size, upload time, and your IP address. Vextr asks them to delete a photo when you remove it or the offer ends.",
+        },
+        push: {
+          title: "Push servers",
+          body: "Only when you let another app wake Vextr. Its server sees your IP address and when something arrives. Our push server keeps a list of your keys for up to 15 days, and can tell which keys chat with each other when both sides use push. Neither sees names, numbers, or messages. But the same person runs the verifier today, and could connect the keys with your number.",
         },
         sync: {
           title: "Sync relays",

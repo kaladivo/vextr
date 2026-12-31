@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Platform, StyleSheet } from "react-native";
 import { useI18n } from "@/i18n";
-import { model, NOTICE_TYPES, useNotifications } from "@/model";
+import { model, NOTICE_TYPES, useNotifications, useWaking } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { BackHeader } from "@/ui/Header";
 import { OfflineBanner } from "@/ui/Messages";
@@ -10,6 +10,7 @@ import { SwitchRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Tile } from "@/ui/Tile";
 import { View } from "react-native";
+import { ClosedPart } from "./ClosedPart";
 
 const isWeb = Platform.OS === "web";
 /** A browser shows nothing at a later time by itself. */
@@ -32,6 +33,7 @@ export function NotificationsScreen() {
   const { t } = useI18n();
   const goBack = useDetailBack("/account");
   const { access, isOn, types, canBeLate } = useNotifications();
+  const waking = useWaking();
   const [isAsking, setIsAsking] = useState(false);
   const isDenied = access === "denied";
   const change = async (on: boolean) => {
@@ -67,7 +69,8 @@ export function NotificationsScreen() {
           />
         ))}
       </Tile>
-      {(isWeb || canBeLate) && (
+      {waking && <ClosedPart waking={waking} />}
+      {(isWeb || (canBeLate && !waking)) && (
         <InfoRow icon="time">
           {t(isWeb ? "account.notifications.browserNote" : "account.notifications.lateNote")}
         </InfoRow>

@@ -1,4 +1,5 @@
 import { reloadAppAsync } from "expo";
+import { unifiedPush } from "@vextr/unified-push";
 import * as BackgroundTask from "expo-background-task";
 import * as Calendar from "expo-calendar/legacy";
 import { Camera } from "expo-camera";
@@ -152,6 +153,7 @@ export const device: Device = {
     });
     return "added";
   },
+  push: unifiedPush,
   runInBackground(work) {
     backgroundWork = work;
     void BackgroundTask.registerTaskAsync(TASK, { minimumInterval: 15 });

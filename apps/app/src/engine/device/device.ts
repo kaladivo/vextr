@@ -1,6 +1,7 @@
 import type { Preferences } from "@/model/account";
 import type { Access, Notice, NoticeText } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
+import type { UnifiedPush } from "@vextr/unified-push";
 import type { Database } from "../storage/database";
 
 export type AddressBook = {
@@ -77,6 +78,8 @@ export type Device = {
     clear(): void;
   };
   addToCalendar(event: { readonly title: string; readonly place: string | null; readonly at: number }): Promise<"added" | "denied" | "unavailable">;
-  /** The system calls `run` from time to time while the app is in the background. */
+  /** Null where nothing can wake the app. */
+  readonly push: UnifiedPush | null;
+  /** The system calls `run` when something wakes the app, and from time to time while the app is in the background. */
   runInBackground(run: () => Promise<void>): void;
 };

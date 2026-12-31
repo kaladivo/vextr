@@ -6,7 +6,7 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 
 - `storage/` keeps every table in memory as signals and writes changes to a `Database`: Evolu in the app (`src/evolu/database.ts`), maps in tests. Tables whose name starts with `_` stay on the device, all others sync.
 - `state.ts`, `offersState.ts` and `chatsState.ts` compute everything the account knows from the tables. Nothing in them writes.
-- The parts do the work: `relays`, `intake` (reading, with `hellos` for what is worth storing), `posting`, `friends`, `chats`, `reveal`, `directories`, `discovery`, `photos`, `nostr` (with `follows` for the people it knows), `prices`, `notices`. Most are loops that compare what should be there with what is there, so they continue after a crash or a restart. What goes out is saved first, so while the storage is full nothing is sent. `checks` finds what the user should confirm again.
+- The parts do the work: `relays`, `intake` (reading, with `hellos` for what is worth storing), `posting`, `friends`, `chats`, `reveal`, `directories`, `discovery`, `photos`, `nostr` (with `follows` for the people it knows), `prices`, `notices`, `wakes` (which push service wakes this phone for which keys). Most are loops that compare what should be there with what is there, so they continue after a crash or a restart. What goes out is saved first, so while the storage is full nothing is sent. `checks` finds what the user should confirm again.
 - `session.ts` opens, restores and deletes accounts. Nothing is sent before `run()`. After a restore that is when all sync servers finished a round, or the user has reviewed the contacts.
 - `views/` turns state into what the screens read.
 - `device/` is everything that differs between a browser and a phone. `parts.ts` and `model.ts` put it all together.
@@ -17,7 +17,7 @@ The real implementation of `Model` from `src/model`. The protocol is in `@vextr/
 
 ## Tests
 
-- `bun run test` runs whole people against local relays, a verifier, directories and photo servers in one process, and two devices against a local Evolu relay.
+- `bun run test` runs whole people against local relays, a verifier, directories, photo servers, the push service and a push server in one process, and two devices against a local Evolu relay.
 - `bun test/browser/story.ts [folder]` builds the app and plays the story in one browser, with a separate storage for each person. The build stays in `folder` for the next run and must be deleted after a change.
 - `BROWSER=webkit bun test/browser/reload.ts [folder]` reloads the page soon after a change, 50 times in a minute, and fails when a change is lost.
 - `bun test/browser/measure.ts [--site folder] [--paced]` measures posting to 500 contacts and starting with 3,000 offers.

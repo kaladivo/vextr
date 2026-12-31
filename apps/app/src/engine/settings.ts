@@ -69,6 +69,12 @@ export type LocalSettings = {
   readonly revealed: Readonly<Record<string, Hex>>;
   /** Switches that a newer version added are missing. */
   readonly notifications: { readonly isOn: boolean; readonly types: Partial<Notifications["types"]> };
+  readonly push: {
+    /** The app that wakes this one. Null: the system does it from time to time. */
+    readonly distributor: string | null;
+    /** When the push service was last told, by key and address. */
+    readonly registered: Readonly<Record<string, number>>;
+  };
   readonly rates: { readonly perBitcoin: Readonly<Record<string, number>>; readonly at: number };
   readonly cleanedAt: number;
   readonly readsLongOffers: boolean;

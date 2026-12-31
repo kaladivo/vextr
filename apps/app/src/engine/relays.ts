@@ -29,9 +29,13 @@ const PROBE_AFTER = 30 * DAY;
 export function createRelays(state: State, intake: Intake, device: Device) {
   const status = signal<readonly RelayStatus[]>([]);
   const isOffline = signal(false);
-  /** A relay that cannot be reached is not waited for. */
+  /** Events that no relay has taken yet. */
+  const untaken = signal(0);
+  /** Not while relays only refuse something, cannot be reached, or lack what another one has. They get it later. */
   const isBusy = computed(() =>
-    status.value.some(({ state: connection, queued, synced }) => connection === "connecting" || (connection === "connected" && (queued > 0 || !synced))),
+    status.value.some(
+      ({ state: connection, hopeful, synced }) => connection === "connecting" || (connection === "connected" && ((hopeful > 0 && untaken.value > 0) || !synced)),
+    ),
   );
   let pool: Pool | null = null;
   let stops: (() => void)[] = [];
@@ -115,8 +119,15 @@ export function createRelays(state: State, intake: Intake, device: Device) {
     follow,
     pool: () => pool,
     /** Nothing is published while the pool is closed. */
-    publish: (relays: readonly RelayUrl[], event: EventSource, options: PublishOptions): Promise<PublishResult>[] =>
-      pool ? pool.publish(relays, event, options) : relays.map(async (relay) => ({ relay, status: "failed" as const, reason: "closed" })),
+    publish(relays: readonly RelayUrl[], event: EventSource, options: PublishOptions): Promise<PublishResult>[] {
+      if (!pool) return relays.map(async (relay) => ({ relay, status: "failed" as const, reason: "closed" }));
+      const results = pool.publish(relays, event, options);
+      untaken.value = untaken.peek() + 1;
+      void takenByOne(results).then(() => {
+        untaken.value = untaken.peek() - 1;
+      });
+      return results;
+    },
     pause() {
       intake.flush();
       pool?.pause();

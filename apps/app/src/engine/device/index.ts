@@ -117,6 +117,7 @@ export const device: Device = {
     link.click();
     return "added";
   },
+  push: null,
   /** A hidden tab keeps its connections. */
   runInBackground() {},
 };

@@ -54,6 +54,7 @@ const newcomer = (): DemoState => ({
     types: { friends: true, requests: true, messages: true, trades: true, reveals: true, offers: false, ending: true },
     canBeLate: true,
   },
+  waking: { distributors: [], chosen: null, lastWake: null },
   preferences: { appearance: "system", currency: "CZK", language: "system" },
   about: { version: "0.1.0 (demo)" },
   network: network(),
@@ -120,6 +121,7 @@ function full(): DemoState {
       types: { friends: true, requests: true, messages: true, trades: true, reveals: true, offers: false, ending: true },
       canBeLate: true,
     },
+    waking: { distributors: [{ id: "sunup", name: "Sunup" }, { id: "ntfy", name: "ntfy" }], chosen: "sunup", lastWake: now() - 2 * HOUR },
   };
 }
 
@@ -206,6 +208,7 @@ export const SCENARIOS = {
     contacts: "no address book",
     nostr: { state: "signed out", extension: "ready", problem: null },
     notifications: { ...newcomer().notifications, canBeLate: false },
+    waking: null,
   }),
   denied: () => ({
     ...newcomer(),

@@ -21,6 +21,8 @@ export type ConnectionInfo = {
   readonly synced: boolean;
   readonly subscriptions: number;
   readonly queued: number;
+  /** Those of them that the relay has not failed to take twice. */
+  readonly hopeful: number;
   /** Date in milliseconds, set while waiting to reconnect. */
   readonly retryAt?: number;
   readonly lastError?: string;
@@ -267,6 +269,7 @@ export function createConnection(options: ConnectionOptions): Connection {
       synced: state === "connected" && subscriber.isSynced(),
       subscriptions: subscriber.active(),
       queued: publisher.pending(),
+      hopeful: publisher.hopeful(),
       retryAt: retryAt === undefined ? undefined : Date.now() + retryAt - clock(),
       lastError,
       lastContact,

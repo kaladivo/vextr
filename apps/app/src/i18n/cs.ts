@@ -1654,7 +1654,7 @@ export const cs: Copy = {
       masterToggle: "Povolit oznámení",
       deniedBanner: "Oznámení jsou vypnutá v nastavení zařízení.",
       browserBlocked:
-        "Prohlížeč blokuje oznámení pro Vextr. Povol je v nastavení pro tenhle web.",
+        "Oznámení jsou v nastavení prohlížeče vypnutá. Povol je tam pro Vextr a pak se vrať.",
       types: {
         friends: "Kamarádi",
         friendsHelper: "Noví kamarádi a kamarádi s novým telefonem",
@@ -1673,7 +1673,28 @@ export const cs: Copy = {
       lateNote:
         "Zařízení samo rozhoduje, kdy zkontroluje novinky na pozadí. Když je Vextr zavřený, oznámení můžou přijít i o hodiny později.",
       browserNote:
-        "Oznámení chodí jen tehdy, když je Vextr otevřený v některé kartě.",
+        "V prohlížeči oznámení chodí jen tehdy, když je Vextr otevřený na některé kartě.",
+      closed: {
+        heading: "Když je Vextr zavřený",
+        selfTitle: "Vextr kontroluje sám",
+        selfHelper: "Nejvýš každých 15 minut, při občasném používání méně často.",
+        distributorTitle: "Budit přes {name}",
+        distributorHelper:
+          "Její server vidí tvoji IP adresu a kdy něco přijde. Náš push server zjistí, které klíče patří k tomuhle telefonu, a když push používají obě strany, i to, které klíče si spolu píšou. Ani jeden nevidí jména, čísla ani zprávy.",
+        noneInstalled:
+          "Pro rychlejší upozornění při zavřené aplikaci si nainstaluj push aplikaci, třeba Sunup nebo ntfy.",
+        sunupLink: "Sunup, bez nastavování",
+        ntfyLink: "ntfy, funguje i s vlastním serverem",
+        lastWokenToday: "Naposledy probuzeno dnes v {time}",
+        lastWokenYesterday: "Naposledy probuzeno včera v {time}",
+        lastWokenDate: "Naposledy probuzeno {date} v {time}",
+        neverWoken: "Zatím neprobuzeno",
+        tryButton: "Vyzkoušet",
+        trying: "Posíláme zkušební probuzení...",
+        tryOk: "Funguje to. Vextr se probudil.",
+        tryFailed:
+          "Probuzení nedorazilo. Zkontroluj {name} a nastavení baterie pro Vextr, pak to zkus znovu.",
+      },
       push: {
         newRequestTitle: "Nová žádost",
         newRequestBody: "Někdo odpověděl na tvoji nabídku.",
@@ -1857,6 +1878,10 @@ export const cs: Copy = {
         photoServers: {
           title: "Servery pro fotky",
           body: "Z fotek před nahráním odstraníme polohu a zašifrujeme je. Servery pro fotky ukládají jen šifrované soubory, ale vidí jejich velikost, čas nahrání a tvoji IP adresu. Když fotku odebereš nebo nabídka skončí, Vextr je požádá o smazání.",
+        },
+        push: {
+          title: "Push servery",
+          body: "Jen když necháš Vextr budit jinou aplikací. Její server vidí tvoji IP adresu a kdy něco přijde. Náš push server si nechává seznam tvých klíčů až 15 dní, a když push používají obě strany, pozná, které klíče si spolu píšou. Jména, čísla ani zprávy nevidí ani jeden. Ověřovací server ale dnes provozuje stejný člověk a mohl by si klíče spojit s tvým číslem.",
         },
         sync: {
           title: "Synchronizační servery",

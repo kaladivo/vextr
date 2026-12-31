@@ -5,11 +5,13 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { directory } from "@vextr/directory";
 import { media } from "@vextr/media";
+import { createPush } from "@vextr/push";
 import { startService, type RunningServer, type ServerConfig, type ServiceDefinition } from "@vextr/server-kit";
 import { fetchDirectoryDocument } from "@vextr/service-client";
 import { verifier } from "@vextr/verifier";
-import { startFakeRelay } from "../../../../packages/core/test/net/fake-relay";
+import { startFakeRelay, type Socket } from "../../../../packages/core/test/net/fake-relay";
 import type { Config, DirectoryConfig } from "@/engine/config";
+import { createPushServer } from "./push";
 
 type Options = {
   /** The first of ten ports. Without it they are chosen freely. */
@@ -19,13 +21,20 @@ type Options = {
   readonly lookupQuota?: number;
   /** New phone numbers that a directory takes from the verifier in a day. */
   readonly newNumbersPerDay?: number;
+  /** Numbers of relays that always say to try again later. */
+  readonly stubborn?: readonly number[];
 };
 
-/** Relays, a verifier that sends no SMS, two directories, and a photo server, all in this process. */
-export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000 }: Options = {}) {
+function refuse(socket: Socket, { id }: { readonly id: string }) {
+  socket.send(JSON.stringify(["OK", id, false, "error: try again later"]));
+  return true;
+}
+
+/** Relays, a verifier that sends no SMS, two directories, a photo server, and push, all in this process. */
+export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [] }: Options = {}) {
   const folder = mkdtempSync(join(tmpdir(), "vextr-app-"));
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
-  const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000 }));
+  const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000, ...(stubborn.includes(offset) && { onEvent: refuse }) }));
   const urls = relays.map(({ url }) => url);
   /** For everything about an npub. Never one that carries circles. */
   const profiles = startFakeRelay({ port: portOf(20) });
@@ -65,12 +74,19 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
   const startMedia = (domain: string, offset: number, before?: string) => start(media, domain, offset, { UPLOADS_PER_HOUR: "1000" }, before);
   const photos = startMedia("127.0.0.1", 8);
 
+  const pushServer = createPushServer();
+  const push = createPush(pushServer.post);
+  /** The real one takes only `wss://` relays and pauses for 20 seconds. */
+  const loadConfig = (env: Record<string, string | undefined>) => ({ ...push.loadConfig({ ...env, RELAY: "wss://relay.test" }), relay: urls[0] ?? "", pause: 0.5 });
+  const pushService = start({ ...push, loadConfig }, "push.localhost", 9, {});
+
   const config: Config = {
     verifier: theVerifier,
     directories,
     roles: { inbox: urls, market: urls },
     syncRelays,
     photoServers: [photos.baseUrl],
+    pushService,
     movedPhotoServers: {},
     priceSources: [],
     profileRelays: [profiles.url],
@@ -86,6 +102,7 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     config,
     relays,
     profiles,
+    pushServer,
     /** One more, that nobody uses yet. */
     startDirectory,
     /** Every service keeps its seed and its data and gets another domain. Nothing answers at the old ones. */

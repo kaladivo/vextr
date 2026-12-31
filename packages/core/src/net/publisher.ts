@@ -41,6 +41,8 @@ export type PublisherLink = {
 export type Publisher = {
   add(build: EventBuilder, urgent: boolean): Promise<PublishResult>;
   pending(): number;
+  /** Without those that the relay did not take on the second try either. The next tries can go on for a minute. */
+  hopeful(): number;
   /** The connection is open. */
   opened(): void;
   /** The connection ended. Unanswered events go again on the next one. */
@@ -137,6 +139,7 @@ export function createPublisher(link: PublisherLink): Publisher {
         timer.set(0);
       }),
     pending: () => jobs.size,
+    hopeful: () => [...jobs].filter(({ attempts, sent }) => attempts < 2 || (attempts === 2 && sent !== undefined)).length,
     opened: pump,
     interrupted() {
       timer.clear();

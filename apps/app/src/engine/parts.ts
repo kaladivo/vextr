@@ -17,6 +17,7 @@ import { createPrices } from "./prices";
 import { createRelays } from "./relays";
 import { createReveal } from "./reveal";
 import { createState } from "./state";
+import { createWakes } from "./wakes";
 
 /** Everything that works below the screens. Each part names what it needs. */
 export function createParts(config: Config, device: Device) {
@@ -37,6 +38,7 @@ export function createParts(config: Config, device: Device) {
   const chats = createChats(state, chatsState, relays, photos, reveal.source);
   const prices = createPrices(state);
   const addressBook = createAddressBook(state, device);
-  return { device, state, offers, chatsState, notices, intake, relays, friends, checks, discovery, directories, posting, photos, nostr, reveal, chats, prices, addressBook };
+  const wakes = createWakes(state, offers, chatsState, intake, notices, directories, device);
+  return { device, state, offers, chatsState, notices, intake, relays, friends, checks, discovery, directories, posting, photos, nostr, reveal, chats, prices, addressBook, wakes };
 }
 export type Parts = ReturnType<typeof createParts>;

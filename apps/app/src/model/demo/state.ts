@@ -1,4 +1,4 @@
-import type { About, Me, Notifications, Preferences } from "../account";
+import type { About, Me, Notifications, Preferences, Waking } from "../account";
 import type { Access, AppStatus, Notice } from "../app";
 import type { Chat, MessageRow } from "../chats";
 import type { Club } from "../clubs";
@@ -88,6 +88,7 @@ export type DemoState = {
   readonly me: Me;
   readonly isBackedUp: boolean;
   readonly notifications: Notifications;
+  readonly waking: Waking | null;
   readonly preferences: Preferences;
   readonly about: About;
   readonly network: Network;

@@ -31,6 +31,7 @@ export function PrivacyScreen() {
       />
       <Article title={t(`${words}.relays.title`)} paragraphs={[t(`${words}.relays.body`)]} />
       <Article title={t(`${words}.photoServers.title`)} paragraphs={[t(`${words}.photoServers.body`)]} />
+      <Article title={t(`${words}.push.title`)} paragraphs={[t(`${words}.push.body`)]} />
       <Article title={t(`${words}.sync.title`)} paragraphs={[t(`${words}.sync.body`)]} />
     </Screen>
   );

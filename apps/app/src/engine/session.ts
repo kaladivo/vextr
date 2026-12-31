@@ -25,7 +25,7 @@ const END_TIMEOUT = 10_000;
 
 /** Opens an account, and starts sending only when this device knows enough about it. */
 export function createSession(parts: Parts, startViews: () => () => void) {
-  const { device, state, intake, relays, friends, discovery, directories, posting, photos, nostr, reveal, chats, prices } = parts;
+  const { device, state, intake, relays, friends, discovery, directories, posting, photos, nostr, reveal, chats, prices, wakes } = parts;
   const { config, tables, settings, database, minute } = state;
   const stage = signal<Stage>({ state: "opening" });
   const blocked = signal<Blocked | null>(null);
@@ -57,7 +57,10 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     });
     try {
       const root = await device.secrets.read(ROOT);
-      if (!root) return void (stage.value = { state: "none" });
+      if (!root) {
+        wakes.forget();
+        return void (stage.value = { state: "none" });
+      }
       await open(hexToBytes(root));
       if (settings.local.get("mayBeSent")) run();
       else await search();
@@ -104,6 +107,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       reveal.start(),
       chats.start(),
       prices.start(),
+      wakes.start(),
       startViews(),
       () => clearInterval(timer),
       () => clearInterval(renewal),
@@ -151,7 +155,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     searches++;
     for (const stop of stops) stop();
     stops = [];
-    for (const part of [posting, chats, reveal, nostr, friends, discovery, directories, photos, prices]) part.stop();
+    for (const part of [posting, chats, reveal, nostr, friends, discovery, directories, photos, prices, wakes]) part.stop();
     intake.flush();
     relays.close();
     intake.forget();
@@ -216,11 +220,12 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
   async function removeAccount() {
     batch(() => {
+      wakes.choose(null);
       for (const { id } of state.identities.peek()) tables.identity.change(id, { removed: true });
       photos.discard([...tables._picture.rows().values()].flatMap(({ id, file }) => (tables._discarded.get(id) ? [] : [file])));
       photos.discard(sentPictures());
     });
-    await until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
+    await until(() => discovery.isWithdrawn.value && photos.isDiscarded.value && wakes.isEnded.value, END_TIMEOUT);
     await leave();
   }
 
@@ -233,6 +238,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       await database.peek()?.destroy();
       forget();
       device.notifications.clear();
+      wakes.forget();
     });
   }
 
@@ -256,6 +262,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   /** At most one at a time, or the first to end would close the connections of the other. */
   let check: Promise<void> | null = null;
   device.runInBackground(() => {
+    wakes.look();
     check ??= checkInBackground().finally(() => {
       check = null;
     });
@@ -264,8 +271,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
 
   /** Answers to friends and offers for them follow from what was read. */
   async function finishWork(end: number) {
-    do await until(() => !relays.isBusy.value, end - Date.now());
-    while ((await until(() => relays.isBusy.value, QUIET)) && Date.now() < end);
+    const isBusy = () => relays.isBusy.value || wakes.isBusy.value;
+    do await until(() => !isBusy(), end - Date.now());
+    while ((await until(isBusy, QUIET)) && Date.now() < end);
   }
 
   async function checkInBackground() {

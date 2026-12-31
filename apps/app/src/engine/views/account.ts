@@ -10,7 +10,7 @@ import type { Session } from "../session";
 import { preferencesOf } from "../settings";
 
 export function createAccount(parts: Parts, session: Session) {
-  const { state, photos, nostr, notices, device } = parts;
+  const { state, photos, nostr, notices, wakes, device } = parts;
   const { settings, tables, identities, attestations } = state;
 
   const me = view((): Me => {
@@ -73,6 +73,10 @@ export function createAccount(parts: Parts, session: Session) {
     useNotifications: () => useValue(notifications),
     setNotifications: async (isOn) => ((await notices.setOn(isOn)) ? done : fail("denied")),
     setNoticeType: notices.setType,
+
+    useWaking: () => useValue(wakes.waking),
+    setWaking: wakes.choose,
+    tryWaking: async () => ((await wakes.try()) ? done : fail("nothing arrived")),
 
     usePreferences: () => useValue(preferences),
     setPreferences(changes) {

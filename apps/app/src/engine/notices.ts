@@ -10,6 +10,9 @@ import type { State } from "./state";
 
 const DEFAULTS: Pick<Notifications, "isOn" | "types"> = { isOn: false, types: { friends: true, requests: true, messages: true, trades: true, reveals: true, offers: true, ending: true } };
 
+/** What arrives in a chat. */
+const IN_CHATS: readonly NoticeType[] = ["requests", "messages", "trades", "reveals"];
+
 const NOTICE_OF: Partial<Record<ChatMessage["type"], { readonly notice: ChatNotice; readonly type: NoticeType }>> = {
   request: { notice: "request", type: "requests" },
   accept: { notice: "message", type: "messages" },
@@ -62,6 +65,8 @@ export function createNotices({ settings, peopleByPeer }: State, device: Device)
     access,
     opened,
     chosen,
+    /** Whether the system allows it is asked only after the start, so it does not count here. */
+    wantsChats: () => chosen().isOn && IN_CHATS.some((type) => chosen().types[type]),
     readAccess,
     setText(next: NonNullable<typeof describe.value>) {
       describe.value = next;

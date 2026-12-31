@@ -1,7 +1,7 @@
 import type { Access } from "./app";
 import type { NostrVia } from "./nostr";
 import type { Outcome, Reason } from "./outcome";
-import type { Currency, Id, Language, Photo, PhotoProblem, PickedPhoto } from "./shared";
+import type { Currency, Id, Language, Photo, PhotoProblem, PickedPhoto, Seconds } from "./shared";
 
 export type Me = {
   /** Used only when I show myself to somebody. */
@@ -24,6 +24,16 @@ export type Notifications = {
   readonly types: Record<NoticeType, boolean>;
   /** iPhone: hours late while the app is closed. */
   readonly canBeLate: boolean;
+};
+
+/** What wakes the closed app. */
+export type Waking = {
+  /** Installed apps that can do it, such as Sunup. */
+  readonly distributors: readonly { readonly id: string; readonly name: string }[];
+  /** Null: only the system, from time to time. */
+  readonly chosen: string | null;
+  /** When one of them last did it. */
+  readonly lastWake: Seconds | null;
 };
 
 export const APPEARANCES = ["system", "light", "dark"] as const;
@@ -58,6 +68,12 @@ export type AccountModel = {
   /** Turning on asks the system when it was never asked. */
   setNotifications(on: boolean): Promise<Outcome<Reason<"denied">>>;
   setNoticeType(type: NoticeType, on: boolean): void;
+
+  /** Null where nothing but the system can do it. */
+  useWaking(): Waking | null;
+  setWaking(distributor: string | null): void;
+  /** Sends a push to this phone. */
+  tryWaking(): Promise<Outcome<Reason<"nothing arrived">>>;
 
   usePreferences(): Preferences;
   setPreferences(changes: Partial<Preferences>): void;
