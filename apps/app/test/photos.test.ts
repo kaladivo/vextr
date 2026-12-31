@@ -233,3 +233,25 @@ test("a silent photo server holds back neither uploads nor downloads", async () 
   await eventually(() => ben.photos.usePhoto(photo).state === "ready", "the photo from the other server", 15_000);
   await silent.stop(true);
 }, 40_000);
+
+test("the owner is told while no server has a photo of a published offer", async () => {
+  let release = () => {};
+  const isFree = new Promise<void>((resolve) => (release = resolve));
+  const server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      await isFree;
+      await request.arrayBuffer();
+      return Response.json({ sha256: new URL(request.url).pathname.slice(1) });
+    },
+  });
+  const [ana, ben] = await Promise.all([newPerson([`http://127.0.0.1:${server.port}`]), newPerson()]);
+  await meet(ana, ben);
+  await ana.drafts.addPhotos("new", [PICTURE]);
+  publish(ana, "Kolo", { to: "friends" });
+  const stateNow = () => ana.offers.useMyOffers().active[0]?.publishing.state;
+  await eventually(() => stateNow() === "photos missing", "a note about the photo");
+  release();
+  await eventually(() => stateNow() === "sent", "a complete offer");
+  await server.stop(true);
+});

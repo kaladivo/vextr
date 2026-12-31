@@ -15,6 +15,11 @@ import { useValue, view, viewOf } from "../reactive";
 import { rowId } from "../storage/tables";
 import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./offerCards";
 
+/** On its way for longer than anybody expects, in seconds. */
+const LATE = 60;
+/** What was not read before the end needs no answer any more. */
+const IS_OVER: Readonly<Partial<Record<ChatPhase["type"], true>>> = { declined: true, cancelled: true, blocked: true, "offer ended": true };
+
 type Shown = Pick<MessageRow, "id" | "mine" | "content" | "reactions"> & { readonly message: ChatMessage };
 
 export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device, friends }: Parts, cards: OfferCards) {
@@ -30,11 +35,20 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     return { ...summaryOf(row.snapshot), id, mine: isAuthor, status };
   }
 
+  const isFull = () => state.database.value?.health.value === "full";
+
   function deliveryOf({ message, sent }: OpenChat["messages"][number]): Delivery {
     if (sent) return "sent";
+    if (isFull()) return "not saved";
     if (relays.isOffline.value) return "waiting";
     const isRefused = sending.failed.value.has(message.id) || (message.type === "file" && photos.failed.value.has(message.file.encryptedHash));
-    return isRefused ? "failed" : "sending";
+    if (isRefused) return "failed";
+    return message.at < minute.value - LATE ? "late" : "sending";
+  }
+
+  function unsentOf(chat: OpenChat, types: readonly ChatContent["type"][]): Delivery | null {
+    const unsent = chat.messages.findLast(({ message, sent }) => !sent && types.includes(message.type) && isMine(chat, message));
+    return unsent ? deliveryOf(unsent) : null;
   }
 
   function phaseOf(chat: OpenChat, offer: ChatOffer): ChatPhase {
@@ -95,7 +109,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       reveal: shown,
       next: phase.type === "open" ? nextStep(trade, shown) : null,
       safety: safetyTips(offer, offer.mine, trade.state === "none" ? NO_TERMS : trade.terms),
-      unread: chat.row.blocked ? 0 : unreadIn(chat),
+      unsent: { trade: unsentOf(chat, ["trade", "trade-ok"]), reveal: unsentOf(chat, ["reveal-ask", "reveal-ok"]) },
+      unread: IS_OVER[phase.type] ? 0 : unreadIn(chat),
     };
   };
 
@@ -155,7 +170,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
         content,
         replyTo: original && preview && content.type !== "deleted" ? { id: original.id, preview } : null,
         reactions,
-        delivery: mine && own && content.type !== "event" ? deliveryOf(own) : null,
+        delivery: mine && own && !(content.type === "event" && own.sent) ? deliveryOf(own) : null,
       };
     });
   });
@@ -281,10 +296,12 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       const trimmed = text.trim();
       if (!trimmed) return fail("empty");
       if (trimmed.length > MAX_TEXT) return fail("too long");
+      if (isFull()) return fail("no room");
       say(chatId, () => ({ type: "text", text: trimmed, re: replyTo }));
       return done;
     },
     async sendPhoto(chatId, picked) {
+      if (isFull()) return fail("no room");
       const added = await photos.add(picked);
       if (!added.ok) return added;
       say(chatId, () => ({ type: "file", file: added.value }));
@@ -339,6 +356,11 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     rows,
     blockOffer,
     blockFriend,
+    /** Nothing in it is unread any more. */
+    isOver(chatId: string): boolean {
+      const chat = find(chatId);
+      return chat !== undefined && IS_OVER[phaseOf(chat, offerOf(chat)).type] === true;
+    },
     /** Messages in all chats. */
     unread: computed(() => rows.value.reduce((count, { unread }) => count + unread, 0)),
     /** Messages that wait for a connection. */

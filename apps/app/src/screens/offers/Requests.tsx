@@ -3,7 +3,9 @@ import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { requestConnectionWords } from "@/i18n/words";
 import type { ChatRow } from "@/model";
+import { sorted } from "@/model/list";
 import { PersonPicture } from "@/screens/shared/PersonPicture";
+import { useFolded } from "@/screens/shared/useFolded";
 import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
 import { SectionHeading } from "@/ui/Notes";
@@ -11,12 +13,16 @@ import { arrow, Row } from "@/ui/Row";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
 
+const isWaiting = ({ note }: ChatRow) => note === "new request";
+const waitingFirst = (a: ChatRow, b: ChatRow) => Number(isWaiting(b)) - Number(isWaiting(a));
+
 /** Who asked about my offer. Those who wait for an answer are first and have a button. */
 export function Requests({ chats }: { readonly chats: readonly ChatRow[] }) {
   const { t } = useI18n();
+  const { shown, isFolded, showAll } = useFolded(sorted(chats, waitingFirst));
   if (chats.length === 0) return null;
-  const waiting = chats.filter(({ note }) => note === "new request");
-  const answered = chats.filter(({ note }) => note !== "new request");
+  const waiting = shown.filter(isWaiting);
+  const answered = shown.filter((chat) => !isWaiting(chat));
   return (
     <View>
       <SectionHeading>{t("chats.sections.requests")}</SectionHeading>
@@ -30,6 +36,9 @@ export function Requests({ chats }: { readonly chats: readonly ChatRow[] }) {
               <Answered key={chat.id} chat={chat} />
             ))}
           </Joined>
+        )}
+        {isFolded && (
+          <Button kind="quiet" small label={t("chats.request.showAll", { count: chats.length })} onPress={showAll} />
         )}
       </View>
     </View>

@@ -46,7 +46,8 @@ export type FeedHost = {
   ended(): void;
 };
 
-export type FeedState = "waiting" | "loading" | "synced" | "ended";
+/** `paused`: it waits for its turn to load the next page. Its first request stays open. */
+export type FeedState = "waiting" | "loading" | "paused" | "synced" | "ended";
 
 /** One filter on one relay: loads what is stored page by page, then stays live and survives reconnects. */
 export type Feed = {
@@ -54,7 +55,10 @@ export type Feed = {
   state(): FeedState;
   /** While waiting: when it may start, by `clock`. */
   startAt(): number;
+  /** Loaded since it started. */
+  pages(): number;
   owns(id: string): boolean;
+  /** Begins, or loads the next page. */
   start(): void;
   event(id: string, event: NostrEvent): void;
   stored(id: string, hints: readonly string[]): void;
@@ -88,6 +92,10 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
   let page = startPage(filter);
   let pages = 0;
   let queued: Filter | undefined;
+  /** The next page while paused. */
+  let older: Filter | undefined;
+  /** What was loaded before the connection broke. The second pass skips it. */
+  let loaded: { readonly from: number; readonly to: number } | undefined;
   let wasCrowdedOut = false;
   const timer = createTimer(() => (queued ? ask(queued) : retry("no answer")));
 
@@ -108,6 +116,11 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
 
   function start() {
     state = "loading";
+    if (older) {
+      const next = older;
+      older = undefined;
+      return ask(next);
+    }
     attempts += 1;
     pages = 0;
     startedAt = unixNow();
@@ -116,12 +129,24 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
   }
 
   function closeRequests() {
+    keepLoaded();
     timer.clear();
-    queued = undefined;
+    queued = older = undefined;
     if (mainId !== undefined) link.stopRequest(mainId);
     if (pageId !== undefined) link.stopRequest(pageId);
     mainId = pageId = loadingId = undefined;
   }
+
+  /** New events may have been dated up to `overlap` back, so that much is read again. */
+  function keepLoaded() {
+    if (state !== "loading" && state !== "paused") return;
+    const from = (older ?? queued ?? page.filter).until;
+    if (from === undefined || (loaded && from > loaded.to)) return;
+    loaded = { from, to: startedAt - overlap };
+  }
+
+  const skipLoaded = (next: Filter | null) =>
+    next?.until !== undefined && loaded && next.until <= loaded.to && next.until > loaded.from ? { ...next, until: loaded.from } : next;
 
   function leaveSynced() {
     if (state !== "synced") return;
@@ -181,6 +206,7 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
   function finishLoading(missingBefore: number | null) {
     timer.clear();
     syncedAt = startedAt;
+    loaded = undefined;
     if (missingBefore !== null) request.onProblem("too many events");
     request.onSynced(filter, startedAt, missingBefore);
     if (live) {
@@ -198,6 +224,7 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
     live,
     state: () => state,
     startAt: () => startAt,
+    pages: () => pages,
     owns: (id) => id === mainId || id === pageId,
     start,
     event(id, event) {
@@ -210,7 +237,7 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
       }
       const result = request.onEvent(event);
       if (result === "forged") link.strike();
-      if (result === "lost" && (state === "loading" || state === "synced")) reload("the app could not store an event");
+      if (result === "lost" && state !== "waiting" && state !== "ended") reload("the app could not store an event");
     },
     stored(id, hints) {
       if (id !== loadingId) return;
@@ -220,9 +247,12 @@ export function createFeed(request: FeedRequest, link: FeedLink, host: FeedHost)
       pageId = undefined;
       pages += 1;
       if (isCrowded(page)) request.onProblem("too many events in one second");
-      const next = nextPage(page, hints, link.limits);
-      if (next && pages < MAX_PAGES) ask(next);
-      else finishLoading(next?.until ?? null);
+      const next = skipLoaded(nextPage(page, hints, link.limits));
+      if (!next || pages >= MAX_PAGES) return finishLoading(next?.until ?? null);
+      timer.clear();
+      older = next;
+      state = "paused";
+      host.changed();
     },
     closed(reason, waitMs) {
       switch (classifyReason(reason)) {

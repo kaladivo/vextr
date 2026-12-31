@@ -3,11 +3,13 @@ import {
   currentEpoch,
   DAY,
   doneKey,
+  isAhead,
   isRenewalDue,
   jobWrap,
   needsNewGeneration,
   planPosting,
   randomBelow,
+  redateOffer,
   reviseOffer,
   startEpoch,
   unixNow,
@@ -100,9 +102,13 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
       if (own.offer.expiresAt <= unixNow()) continue;
       const sent = recipients(currentEpoch(own.generations)?.id ?? "");
       if (!needsNewGeneration(own, postingNetwork.value, offerRelays.value, sent, done)) continue;
-      const { id, time, relays: named } = startEpoch(own.generations, offerRelays.value, unixNow());
-      tables.generation.put(rowId(id), { offerId: own.offer.id, generationId: id, time, relays: named });
+      startGeneration(own);
     }
+  }
+
+  function startGeneration({ offer, generations }: OwnOffer) {
+    const { id, time, relays: named } = startEpoch(generations, offerRelays.value, unixNow());
+    tables.generation.put(rowId(id), { offerId: offer.id, generationId: id, time, relays: named });
   }
 
   const recentRecipients = (generationId: Hex) => {
@@ -285,13 +291,23 @@ export function createPosting(state: State, { mine }: OffersState, relays: Relay
     save,
     start: () =>
       effect(() => {
-        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value, relays.maySend()];
+        void [mine.value, postingNetwork.value, offerRelays.value, stored.value, epoch.value, relays.maySend(), state.database.value?.health.value];
         loop.wake();
       }),
     /** Offers and their pointers, once somebody has the app open. */
     renew() {
       for (const { offer } of mine.peek().values()) if (isRenewalDue(offer, unixNow())) revise(offer.id, {}, inLastDay());
       loop.wake();
+    },
+    /** For a clock that is right again. The new generation is there because readers refused the pointers, too. */
+    redate() {
+      batch(() => {
+        for (const own of mine.peek().values()) {
+          if (!isAhead(own.offer, unixNow())) continue;
+          store(redateOffer(own.offer, inLastDay()), own.audience);
+          startGeneration(own);
+        }
+      });
     },
     stop() {
       loop.stop();

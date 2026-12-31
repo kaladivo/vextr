@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-const CONTROLS = "[role=button], a[href], input, textarea";
+/** Without the skip link, which would cover the page of somebody who does not use a keyboard. */
+const CONTROLS = "[role=button]:not([data-testid=skip]), a[href], input, textarea";
 
 /** A page can get hidden before the sheet over it is drawn, and then the browser has already forgotten this. */
 let lastFocused: Element | null = null;

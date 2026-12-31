@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { countryNames } from "@/i18n/countryNames";
-import { type Country, model, useCountries, useVerification } from "@/model";
+import { type Country, model, useCountries, usePeople, useVerification } from "@/model";
 import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { Field } from "@/ui/Field";
@@ -69,7 +69,10 @@ export function PhoneScreen({ from }: { readonly from?: "account" | undefined })
   const problemWords = useSmsProblemWords();
   const countries = useCountries();
   const [chosen, setChosen] = useState<Country | null>(null);
-  const [typed, setTyped] = useState("");
+  const [toRenew = ""] = usePeople().questions.flatMap((question) =>
+    question.type === "confirm again" && question.source === "phone" ? question.value : [],
+  );
+  const [typed, setTyped] = useState(toRenew);
   const [numberProblem, setNumberProblem] = useState<"invalid number" | "offline" | null>(null);
   const [toConfirm, setToConfirm] = useState("");
   const [open, setOpen] = useState<"country" | "confirm" | null>(null);

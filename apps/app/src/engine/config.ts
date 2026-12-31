@@ -44,7 +44,10 @@ export type Config = {
   readonly maxDiscoveries?: number;
   /** Milliseconds for a browser extension to answer. A test waits less. */
   readonly extensionTimeout?: number;
+  /** Servers of this machine need no encryption. */
   readonly isTest?: boolean;
+  /** With `isTest`, the same for a computer in the same network, so that a phone can use its servers. */
+  readonly localHost?: string;
 };
 
 const DEFAULTS: Config = {
@@ -84,6 +87,6 @@ const DEFAULTS: Config = {
 export function readConfig(json = process.env.EXPO_PUBLIC_VEXTR): Config {
   if (!json) return DEFAULTS;
   const changes = JSON.parse(json) as Partial<Config>;
-  if (changes.isTest) allowLocalServers();
+  if (changes.isTest) allowLocalServers(changes.localHost);
   return { ...DEFAULTS, ...changes };
 }

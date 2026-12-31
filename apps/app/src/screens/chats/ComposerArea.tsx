@@ -3,7 +3,7 @@ import { type Dispatch, type RefObject, type SetStateAction, useState } from "re
 import { Platform, ScrollView, StyleSheet, type TextInputInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useI18n } from "@/i18n";
-import { type Chat, MAX_PHOTOS, model, type PhotoProblem, type PickedPhoto } from "@/model";
+import { type Chat, MAX_PHOTOS, MAX_TEXT, model, type PickedPhoto } from "@/model";
 import { PhotoSourceSheet } from "@/screens/shared/photos/PhotoSourceSheet";
 import { choosePhotos } from "@/screens/shared/photos/pickPhotos";
 import { useFileDrop } from "@/screens/shared/photos/useFileDrop";
@@ -44,12 +44,17 @@ export function ComposerArea({
   const insets = useSafeAreaInsets();
   const { isLow } = useRoom();
   const [problem, setProblem] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
   const [isPicking, setIsPicking] = useState(false);
   const noCamera = t("everywhere.errors.cameraDenied");
   const { text, replyTo, photos, setText, setReplyTo, setPhotos } = draft;
 
-  const photoProblem = (reason: PhotoProblem) =>
-    setProblem(t(reason === "too large" ? "newOffer.details.photoTooLarge" : "everywhere.errors.notPicture"));
+  const problemWords = {
+    "too large": "newOffer.details.photoTooLarge",
+    unreadable: "everywhere.errors.notPicture",
+    "too long": "chats.chat.tooLong",
+    "no room": "chats.chat.noRoom",
+  } as const;
   const add = (picked: readonly PickedPhoto[]) => {
     const readable = picked.filter(({ width }) => width > 0);
     setProblem(readable.length < picked.length ? t("everywhere.errors.notPicture") : null);
@@ -58,28 +63,37 @@ export function ComposerArea({
   };
   const isDragging = useFileDrop(add, useIsFocused());
 
-  const sendPhoto = async (photo: PickedPhoto) => {
-    setSending((sending) => [...sending, photo]);
-    const sent = await model.chats.sendPhoto(id, photo);
-    setSending((sending) => sending.filter((other) => other !== photo));
-    if (sent.ok) return;
-    photoProblem(sent.reason);
-    setPhotos([photo]);
+  /** One after the other, so that they arrive in the order they were chosen. Gives those that could not be sent. */
+  const sendPhotos = async () => {
+    const left: PickedPhoto[] = [];
+    setPhotos([]);
+    setSending(photos);
+    for (const photo of photos) {
+      const sent = await model.chats.sendPhoto(id, photo);
+      setSending((sending) => sending.filter((other) => other !== photo));
+      if (sent.ok) continue;
+      left.push(photo);
+      setProblem(t(problemWords[sent.reason]));
+    }
+    if (left.length > 0) setPhotos(left);
   };
-  const send = () => {
+  const send = async () => {
+    // A press on the button would close the keyboard of a browser.
+    if (Platform.OS === "web") fieldRef.current?.focus();
+    if (text.trim().length > MAX_TEXT) return setProblem(t("chats.chat.tooLong"));
     setProblem(null);
-    if (photos.length > 0) {
-      setPhotos([]);
-      for (const photo of photos) void sendPhoto(photo);
-    }
-    if (text.trim() !== "") {
-      const sent = model.chats.sendText(id, text, replyTo?.id ?? null);
-      if (!sent.ok && sent.reason === "too long") return setProblem(t("chats.chat.tooLong"));
-      setText("");
-      // A press on the button would close the keyboard of a browser.
-      if (Platform.OS === "web") fieldRef.current?.focus();
-    }
+    setText("");
     setReplyTo(null);
+    if (photos.length > 0) {
+      setIsSending(true);
+      await sendPhotos();
+      setIsSending(false);
+    }
+    const sent = model.chats.sendText(id, text, replyTo?.id ?? null);
+    if (sent.ok || sent.reason === "empty") return;
+    setProblem(t(problemWords[sent.reason]));
+    setText(text);
+    setReplyTo(replyTo);
   };
   const choose = () => {
     setProblem(null);
@@ -124,8 +138,8 @@ export function ComposerArea({
         <Composer
           value={text}
           onChange={setText}
-          onSend={send}
-          canSend={text.trim() !== "" || photos.length > 0}
+          onSend={() => void send()}
+          canSend={!isSending && (text.trim() !== "" || photos.length > 0)}
           onPhoto={choose}
           onFocusChange={onFocusChange}
           fieldRef={fieldRef}

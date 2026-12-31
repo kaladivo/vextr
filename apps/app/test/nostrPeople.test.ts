@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { bech32 } from "@scure/base";
 import { createLocalSigner, nobleSecp, toNpub } from "@vextr/core";
 import { startFakeSigner } from "../../../packages/core/test/signer/fake-signer";
-import { copyOf } from "./support/memory";
+import { copyOf, sync } from "./support/memory";
 import { chatOf, meet, openChat } from "./support/offers";
 import { createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
@@ -53,6 +53,28 @@ test("a friend whom I removed can be chosen again", async () => {
 
   ana.people.block(ana.people.useFriends("")[0]?.id ?? "");
   expect(ana.nostr.useFollows("")).toMatchObject({ state: "ready", rows: [] });
+}, 20_000);
+
+test("somebody chosen here who became a friend on another device is not chosen any more", async () => {
+  const [a, b] = [newKey(), newKey()];
+  await Promise.all([follow(a, b), follow(b, a)]);
+  const [ana, ben] = await Promise.all([withKey(a), withKey(b)]);
+  const tablet = await reopen(ana, servers.config, { cloud: copyOf(ana.cloud) });
+  await choose(ana);
+  expect(ana.nostr.useFollows("")).toMatchObject({ chosen: 1 });
+
+  for (const person of [tablet, ben]) {
+    await choose(person);
+    expect((await person.nostr.addChosen()).ok).toBe(true);
+  }
+  await eventually(() => rowOf(tablet)?.isFriend, "a friendship on the tablet");
+  sync(tablet.cloud, ana.cloud);
+  await eventually(() => rowOf(ana)?.isFriend, "the friendship here");
+  expect(ana.nostr.useFollows("")).toMatchObject({ chosen: 0 });
+  expect(await ana.nostr.addChosen()).toEqual({ ok: false, reason: "nobody chosen" });
+
+  ana.people.block(ana.people.useFriends("")[0]?.id ?? "");
+  expect(ana.nostr.useFollows("")).toMatchObject({ rows: [], chosen: 0 });
 }, 20_000);
 
 test("people whose lookup was interrupted are looked up after a restart", async () => {

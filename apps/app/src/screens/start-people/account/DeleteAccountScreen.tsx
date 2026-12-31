@@ -9,33 +9,43 @@ import { BackHeader } from "@/ui/Header";
 import { ErrorLine, Intro } from "@/ui/Notes";
 import { Screen } from "@/ui/Screen";
 
+const problems = {
+  "offers not ended": "account.deleteAccount.offersNotEnded",
+  "number not withdrawn": "account.deleteAccount.numberNotWithdrawn",
+} as const;
+
 /** Deleting goes back to Welcome by itself, because the session ends. */
 export function DeleteAccountScreen() {
   const { t } = useI18n();
   const goBack = useDetailBack("/account");
   const [typed, setTyped] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isStuck, setIsStuck] = useState(false);
+  const [problem, setProblem] = useState<"offers not ended" | "number not withdrawn" | null>(null);
   const word = t("account.deleteAccount.confirmWord");
   const isConfirmed = typed.trim().toLowerCase() === word.toLowerCase();
-  const remove = async () => {
+  const remove = async (anyway = false) => {
     setIsDeleting(true);
-    const outcome = await model.account.deleteAccount({ anyway: isStuck });
+    const outcome = await model.account.deleteAccount({ anyway });
     setIsDeleting(false);
-    setIsStuck(!outcome.ok);
+    setProblem(outcome.ok ? null : outcome.reason);
   };
   return (
     <Screen
       header={<BackHeader title={t("account.deleteAccount.action")} onBack={goBack} />}
       footer={
-        <Button
-          kind="quiet"
-          danger
-          label={isStuck ? t("account.deleteAccount.deleteAnyway") : t("account.deleteAccount.confirmButton")}
-          disabled={!isConfirmed}
-          busy={isDeleting}
-          onPress={() => void remove()}
-        />
+        <>
+          {problem && (
+            <Button label={t("common.actions.retry")} disabled={!isConfirmed} busy={isDeleting} onPress={() => void remove()} />
+          )}
+          <Button
+            kind="quiet"
+            danger
+            label={t(problem ? "account.deleteAccount.deleteAnyway" : "account.deleteAccount.confirmButton")}
+            disabled={!isConfirmed || (isDeleting && problem !== null)}
+            busy={isDeleting && problem === null}
+            onPress={() => void remove(problem !== null)}
+          />
+        </>
       }
     >
       <Intro title={t("account.deleteAccount.confirmTitle")}>{t("account.deleteAccount.confirmBody")}</Intro>
@@ -49,9 +59,9 @@ export function DeleteAccountScreen() {
         spellCheck={false}
         enterKeyHint="done"
       />
-      {isStuck && (
+      {problem && (
         <View style={styles.stuck}>
-          <ErrorLine>{t("account.deleteAccount.offersNotEnded")}</ErrorLine>
+          <ErrorLine>{t(problems[problem])}</ErrorLine>
         </View>
       )}
     </Screen>

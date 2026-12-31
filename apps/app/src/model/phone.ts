@@ -104,7 +104,7 @@ export type Lookup =
       readonly state: "finished";
       /** They become friends once they have my number, too. */
       readonly onVextr: readonly NamedPerson[];
-      /** Saved numbers that now connect me to others. */
+      /** Saved numbers that now connect me to others, also those of people on Vextr. */
       readonly connecting: number;
     };
 

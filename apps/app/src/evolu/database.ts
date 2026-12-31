@@ -84,6 +84,7 @@ export async function openEvolu(
   let writes = 0;
   let position = (await evolu.loadQuery(headQuery, { cache: false }))[0]?.position ?? 0;
   let reading: Promise<void> | null = null;
+  let isOver = false;
   let readAgain = false;
   let stopSync: (() => void) | undefined;
   /** When each sync relay was last sent something before the last question, by transport. */
@@ -149,12 +150,13 @@ export async function openEvolu(
     } while (readAgain);
   }
 
-  function catchUp(): Promise<void> {
+  async function catchUp(): Promise<void> {
+    if (isOver) return;
     readAgain = true;
     reading ??= readChanges().finally(() => {
       reading = null;
     });
-    return reading;
+    await reading;
   }
 
   const stops = [
@@ -175,10 +177,12 @@ export async function openEvolu(
   }
 
   async function end() {
+    isOver = true;
     for (const stop of stops) stop();
     stopSync?.();
     clearTimeout(retryTimer);
     listeners.clear();
+    await reading?.catch(() => {});
   }
 
   return {

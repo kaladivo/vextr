@@ -116,6 +116,20 @@ test("the push service knows only what is of use, and forgets it", async () => {
   expect(servers.pushServer.posted.length).toBe(before);
 }, 60_000);
 
+test("an account that could not be deleted is still woken", async () => {
+  const lonely = await startServers();
+  const ana = await newPhone(lonely.config, lonely.pushServer.createPhone());
+  await bringPhone(ana.person, "601500031", "601500099, Taxi");
+  await isRegistered(ana, 2);
+  await Bun.sleep(1000);
+  await lonely.relays[0]?.stop();
+  expect(await ana.person.account.deleteAccount()).toEqual({ ok: false, reason: "number not withdrawn" });
+  expect(ana.person.account.useWaking()?.chosen).toBe(DISTRIBUTOR);
+  await ana.person.account.deleteAccount({ anyway: true });
+  expect(registered(ana)).toEqual([]);
+  await lonely.stop();
+}, 60_000);
+
 test("a chat that is blocked wakes only its author, whose offer stays, and nobody is told about it", async () => {
   const [ana, ben] = [await newPhone(), await newPhone()];
   await meet(ana.person, ben.person);

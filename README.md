@@ -52,6 +52,53 @@ bun run build:web     # into apps/app/dist
 bun run preview:web
 ```
 
+## Everything on your computer
+
+```sh
+bun run dev
+```
+
+This starts all relays and servers on your computer and the web app at <http://localhost:4709>, which talks only to them. Every phone number is confirmed with the code `000000`, and nobody gets a message. The data stays in `.dev/4700` for the next start. Ctrl+C ends all of it.
+
+| | |
+|---|---|
+| `bun run dev --empty` | Deletes the data first |
+| `bun run dev --port 4800` | Another stack next to the first, with its own data. It uses the ports 4800 to 4820 |
+| `bun run dev --lan` | For a phone or an emulator, see below. `--host <address>` sets the address yourself |
+| `bun run dev --paced` | The app pauses between messages, as with real relays. Otherwise it sends without pauses |
+| `bun run dev --strfry` | Real [strfry](https://github.com/hoytech/strfry) relays instead of the small ones. Needs Docker |
+| `bun run dev:servers` | Without the web app. Takes the same options |
+
+`.dev/4700/config.json` is the configuration for any other build: `EXPO_PUBLIC_VEXTR="$(cat .dev/4700/config.json)"`.
+
+### With people
+
+While the stack runs, fill it with people who know each other:
+
+```sh
+bun run dev:people 200
+```
+
+They have numbers, names, contacts who are partly not on Vextr, friends by link and through nostr, offers in Czech, Slovak and English, and chats. On an Apple M1 Max, 50 people take a quarter of a minute, 200 less than one, and 1,000 about nine. The command prints the recovery keys of a few of them. Choose "I have an account" in the app and enter one to be that person. All of them are in `.dev/4700/people.json`. `--seed 2` gives other people, and the same seed always gives the same ones.
+
+Afterwards they are offline: their offers and messages are on the relays, but nobody answers. `bun run dev:people --online 20` opens the apps of 20 of them, who accept every request and answer every message until Ctrl+C.
+
+### On a phone or an emulator
+
+```sh
+bun run dev --lan
+bun run android --port 4709     # or ios, in another terminal
+```
+
+`--lan` uses the address of your computer in the network for everything, because offers and links hold the addresses of the relays. A phone in the same Wi-Fi reaches it, and so do a simulator and an emulator, which needs no `10.0.2.2`. The port makes the app load its code from this stack. When Android asks about nearby devices, allow it. Only development builds may talk to servers without encryption, and a browser on the phone cannot run the web app this way.
+
+### What is different from the real thing
+
+- The small relays are a test program. They return at most 500 events at once, and the one that carries only inboxes wants a login first. But they never slow anybody down or refuse an event, and they keep everything until it expires. `--strfry` runs a real relay program, which also takes everything here and wants no login.
+- The Evolu relay is the real one. It is always reachable from your network, also without `--lan`.
+- The verifier, the directories and the photo server are the real programs with their limits lifted, one process, and keys that anybody can work out. Never use them for anything else. The verifier refuses the fake code with `NODE_ENV=production`, and for any `DOMAIN` that can be reached from the internet.
+- One bitcoin always costs 90,000 dollars.
+
 ## What is where
 
 | Folder | What it is |
@@ -85,7 +132,7 @@ bun run preview:web
 
 You can host a verifier, a directory, a media server or a push service, each on its own. [deploy/README.md](deploy/README.md) explains it step by step. A server with Bun, Caddy and a DNS name for each service is enough. To verify phone numbers you also need an account at [Prelude](https://prelude.so), which sends the text messages.
 
-To try one on your computer, copy the commands from its README. The verifier has a `fake` provider that sends nothing and accepts the code `000000`.
+To try all of them on your computer, use [`bun run dev`](#everything-on-your-computer).
 
 ## Change relays and servers
 

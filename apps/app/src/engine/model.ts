@@ -37,7 +37,7 @@ export function createModel(config: Config, device: Device): Model {
   const myOffers = createMyOffers(parts, cards, chats);
   const drafts = createDrafts(parts, cards, myOffers);
   const session = createSession(parts, () => {
-    const stops = [market.start(), drafts.start(), notices.start(market.arrived, friends.questions, offers.mine)];
+    const stops = [market.start(), drafts.start(), notices.start(market.arrived, friends.questions, offers.mine, chats.isOver)];
     return () => {
       for (const stop of stops) stop();
       invites.stop();

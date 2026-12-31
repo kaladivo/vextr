@@ -1,14 +1,16 @@
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type ChatList, type ChatRow, type Id, model, useChats } from "@/model";
+import { useFolded } from "@/screens/shared/useFolded";
 import { STARTS_AGAIN, useListTop } from "@/screens/shared/useListTop";
 import { useDetail } from "@/shell/navigation";
 import { OfflineNotice } from "@/shell/OfflineNotice";
 import { Crowd } from "@/ui/art/Crowd";
 import { Button } from "@/ui/Button";
+import { listKeyboard } from "@/ui/keyboard";
 import { SectionHeading } from "@/ui/Notes";
 import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -19,16 +21,18 @@ import { DeclineSheet } from "./DeclineSheet";
 import { celebrate } from "./useTrade";
 
 type Item =
+  | { readonly type: "all requests"; readonly id: "all" }
   | { readonly type: "heading"; readonly id: "requests" | "chats" }
   | { readonly type: "request" | "chat"; readonly id: Id; readonly chat: ChatRow };
 
 /** The page is called Chats already, so without requests there is no heading. */
-const itemsOf = (requests: readonly ChatRow[], chats: readonly ChatRow[]): readonly Item[] => {
+const itemsOf = (requests: readonly ChatRow[], isFolded: boolean, chats: readonly ChatRow[]): readonly Item[] => {
   const rows = chats.map((chat) => ({ type: "chat", id: chat.id, chat }) as const);
   if (requests.length === 0) return rows;
   return [
     { type: "heading", id: "requests" },
     ...requests.map((chat) => ({ type: "request", id: chat.id, chat }) as const),
+    ...(isFolded ? [{ type: "all requests", id: "all" } as const] : []),
     ...(rows.length > 0 ? [{ type: "heading", id: "chats" } as const, ...rows] : []),
   ];
 };
@@ -46,7 +50,8 @@ export function ChatsScreen() {
   const { openId, open, hrefOf } = useDetail("chat");
   const [declining, setDeclining] = useState<Id | null>(null);
   const { requests, chats, isLoading, empty } = list;
-  const items = useMemo(() => itemsOf(requests, chats), [requests, chats]);
+  const { shown, isFolded, showAll } = useFolded(requests, applied === "");
+  const items = itemsOf(shown, isFolded, chats);
   const accept = (id: Id) => {
     model.chats.accept(id);
     celebrate();
@@ -75,6 +80,8 @@ export function ChatsScreen() {
           getItemType={typeOf}
           renderItem={({ item }) => {
             if (item.type === "heading") return <SectionHeading>{t(`chats.sections.${item.id}`)}</SectionHeading>;
+            if (item.type === "all requests")
+              return <Button kind="quiet" label={t("chats.request.showAll", { count: requests.length })} onPress={showAll} />;
             // Beside the page of a request the row only opens it, because the answers are there.
             return item.type === "request" && !isWide ? (
               <RequestCard
@@ -89,7 +96,7 @@ export function ChatsScreen() {
             );
           }}
           drawDistance={400}
-          keyboardDismissMode="on-drag"
+          {...listKeyboard}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={isWide}
           contentContainerStyle={styles.list}

@@ -163,9 +163,10 @@ function proposalsOf(messages: readonly ChatMessage[], requestId: Hex): OfType<"
   return proposals.filter(({ n }) => n <= proposals.length + NUMBER_GAP);
 }
 
-/** Only the first one counts. It needs its own approval, so it cancels what was agreed before. */
+/** Only the first one counts. It needs its own approval, so it cancels what was agreed before. Of two that crossed on their way, one never counted. */
 function tradesOf(messages: readonly ChatMessage[], proposals: readonly OfType<"trade">[], me: Hex): TradeState[] {
-  return sorted(proposals, (a, b) => b.n - a.n || byText(a.id, b.id)).map(({ id, from, trade }) => ({
+  const inTurn = sorted(proposals, (a, b) => b.n - a.n || byText(a.id, b.id));
+  return inTurn.filter(({ n }, i) => n !== inTurn[i - 1]?.n).map(({ id, from, trade }) => ({
     id,
     trade: { ...trade, payments: readPayments(trade.payments) },
     by: from === me ? "me" : "them",

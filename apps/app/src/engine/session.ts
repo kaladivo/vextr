@@ -118,6 +118,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       prices.start(),
       wakes.start(),
       startViews(),
+      effect(() => {
+        if (directories.isClockRight.value) void renew();
+      }),
       () => clearInterval(timer),
       () => clearInterval(renewal),
     ];
@@ -151,6 +154,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   async function renew() {
     if (!device.isActive() || !(await learnFromOthers())) return;
     directories.renew();
+    if (directories.isClockRight.peek()) posting.redate();
     posting.renew();
     await photos.prolong(oldPictures());
   }
@@ -234,16 +238,29 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       chat.messages.flatMap(({ message }) => (isMine(chat, message) ? (photoIn(message) ?? []) : [])),
     );
 
+  /** Or those I talk to would go on writing to nobody. */
+  async function leaveChats(): Promise<void> {
+    const talks = () => [...parts.chatsState.chats.value.values()].filter(({ state: { phase } }) => phase === "accepted" || phase === "left");
+    batch(() => {
+      for (const { id, state: { phase, request } } of talks()) if (phase === "accepted" && request) parts.chats.say(id, { type: "leave", re: request.id });
+    });
+    await until(() => relays.isOffline.value || talks().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
+  }
+
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
   async function withdraw(): Promise<boolean> {
     const uploaded = [...tables._picture.rows().values()].map(({ file }) => file);
     const offered = [...parts.offers.mine.peek().values()].flatMap(({ offer }) => offer.images);
     batch(() => {
-      wakes.choose(null);
       for (const { id } of state.identities.peek()) tables.identity.change(id, { removed: true });
       photos.discard([...uploaded, ...offered, ...sentPictures()].filter(({ encryptedHash }) => !tables._discarded.get(rowId(encryptedHash))));
     });
-    return until(() => discovery.isWithdrawn.value && photos.isDiscarded.value && wakes.isEnded.value, END_TIMEOUT);
+    return until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
+  }
+
+  function endWakes(): Promise<boolean> {
+    wakes.choose(null);
+    return until(() => wakes.isEnded.value, END_TIMEOUT);
   }
 
   function leave(): Promise<void> {
@@ -365,7 +382,10 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async deleteAccount(anyway: boolean) {
       const isEnded = await endOffers();
       if (!isEnded && !anyway) return fail("offers not ended");
-      await withdraw();
+      await Promise.all([withdraw(), leaveChats()]);
+      if (!discovery.isWithdrawn.peek() && !anyway) return fail("number not withdrawn");
+      // Last, because until here the user can still keep the account.
+      await endWakes();
       await leave();
       return done;
     },
@@ -377,12 +397,12 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async erase(): Promise<boolean> {
       if (stage.peek().state !== "ready") run();
       const isEnded = await endOffers();
-      const isWithdrawn = await withdraw();
+      const [isWithdrawn, isAsleep] = await Promise.all([withdraw(), endWakes(), leaveChats()]);
       // Or another device of this account would go on with its offers.
       await state.requiredDatabase().saved();
       const isShared = await until(() => isSynced(syncRelays.value), END_TIMEOUT);
       await leave();
-      return isEnded && isWithdrawn && isShared;
+      return isEnded && isWithdrawn && isAsleep && isShared;
     },
   };
 }

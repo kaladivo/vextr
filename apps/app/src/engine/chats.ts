@@ -160,7 +160,7 @@ export function createChats(state: State, { chats }: ChatsState, relays: Relays,
     drop: (messageId: Hex) => tables.message.remove(rowId(messageId)),
     start: () =>
       effect(() => {
-        void [chats.value, failed.value, tables._picture.rows(), state.trustedRelays.value, relays.maySend()];
+        void [chats.value, failed.value, tables._picture.rows(), state.trustedRelays.value, relays.maySend(), state.database.value?.health.value];
         loop.wake();
       }),
     stop() {

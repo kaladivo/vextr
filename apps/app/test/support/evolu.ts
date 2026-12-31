@@ -28,11 +28,11 @@ import { lockManager as locks } from "../../../../node_modules/@evolu/react-nati
 installPolyfills();
 
 /** Evolu writes its files into the current directory, so a test changes to an empty one first. */
-export async function startSyncRelay(port = 0) {
+export async function startSyncRelay(port = 0, { name = `relay-${crypto.randomUUID()}`, host = "localhost" } = {}) {
   const relay = await createRun(createRelayDeps()).ok(
-    createRelay({ port: Port.orThrow(port), name: Name.orThrow(`relay-${crypto.randomUUID()}`), isOwnerWithinQuota: () => true }),
+    createRelay({ port: Port.orThrow(port), name: Name.orThrow(name), isOwnerWithinQuota: () => true }),
   );
-  return { url: `ws://localhost:${relay.port}`, relay };
+  return { url: `ws://${host}:${relay.port}`, relay };
 }
 
 /** Another address of a sync relay. While it is held, nothing gets through, and nobody is told. */

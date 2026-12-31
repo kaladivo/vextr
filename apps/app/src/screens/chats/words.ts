@@ -33,10 +33,13 @@ const offerName = (i18n: I18n, offer: ChatOffer) =>
 
 const joined = (...parts: readonly string[]) => parts.filter(Boolean).join(" · ");
 
+/** An offer of bitcoin has no title. */
+const myOfferName = (i18n: I18n, { title, price }: ChatOffer) => title || priceWords(i18n, price);
+
 /** The second line of a chat. */
 export const offerLine = (i18n: I18n, offer: ChatOffer) =>
   offer.mine
-    ? joined(i18n.t("chats.request.aboutOffer"), offer.title || priceWords(i18n, offer.price))
+    ? joined(i18n.t("chats.request.aboutOffer"), myOfferName(i18n, offer))
     : joined(offerName(i18n, offer), placeWords(i18n, offer));
 
 export const placeLine = (i18n: I18n, offer: ChatOffer) =>
@@ -92,34 +95,35 @@ export const tradeWords = ({ t }: I18n, state: "theyProposed" | "youProposed" | 
 /** The most important thing about a chat, under its last message. */
 export const noteWords = (i18n: I18n, note: ChatNote, offer: ChatOffer): ChatRowState => {
   const { t } = i18n;
+  const detail = offer.mine ? myOfferName(i18n, offer) : offerName(i18n, offer);
   switch (note) {
     case "new request":
-      return { mark: "todo", tone: "todo", text: t("chats.request.aboutOffer") };
+      return { mark: "todo", tone: "todo", text: t("chats.request.aboutOffer"), detail };
     case "waiting for answer":
-      return { mark: "time", tone: "quiet", text: t("chats.request.sentTitle") };
+      return { mark: "time", tone: "quiet", text: t("chats.request.sentTitle"), detail };
     case "accepted":
-      return { mark: "check", tone: "ok", text: t("chats.requestAccepted"), detail: offer.title || undefined };
+      return { mark: "check", tone: "ok", text: t("chats.requestAccepted"), detail };
     case "declined":
-      return { mark: "close", tone: "quiet", text: t("chats.request.declinedTitle") };
+      return { mark: "close", tone: "quiet", text: t("chats.request.declinedTitle"), detail };
     case "cancelled":
-      return { mark: "close", tone: "quiet", text: t("chats.request.cancelledTitle") };
+      return { mark: "close", tone: "quiet", text: t("chats.request.cancelledTitle"), detail };
     case "left":
-      return { mark: "close", tone: "quiet", text: t("chats.closed.title") };
+      return { mark: "close", tone: "quiet", text: t("chats.closed.title"), detail };
     case "blocked":
-      return { mark: "close", tone: "quiet", text: t("chats.closed.blocked") };
+      return { mark: "close", tone: "quiet", text: t("chats.closed.blocked"), detail };
     case "offer ended":
-      return { mark: "time", tone: "quiet", text: t("chats.request.endedTitle") };
+      return { mark: "time", tone: "quiet", text: t("chats.request.endedTitle"), detail };
     case "answer trade":
-      return { mark: "todo", tone: "todo", text: tradeWords(i18n, "theyProposed") };
+      return { mark: "todo", tone: "todo", text: tradeWords(i18n, "theyProposed"), detail };
     case "trade sent":
-      return { mark: "time", tone: "quiet", text: tradeWords(i18n, "youProposed") };
+      return { mark: "time", tone: "quiet", text: tradeWords(i18n, "youProposed"), detail };
     case "agreed":
     case "done":
-      return { mark: "check", tone: "ok", text: tradeWords(i18n, note) };
+      return { mark: "check", tone: "ok", text: tradeWords(i18n, note), detail };
     case "answer reveal":
-      return { mark: "todo", tone: "todo", text: t("chats.reveal.incoming.title") };
+      return { mark: "todo", tone: "todo", text: t("chats.reveal.incoming.title"), detail };
     case "revealed":
-      return { mark: "open", tone: "quiet", text: t("chats.reveal.revealed.title") };
+      return { mark: "open", tone: "quiet", text: t("chats.reveal.revealed.title"), detail };
   }
 };
 

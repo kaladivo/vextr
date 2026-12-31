@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -16,6 +16,10 @@ import { createPushServer } from "./push";
 type Options = {
   /** The first port, up to 21 after it are used. Without it they are chosen freely. */
   readonly port?: number;
+  /** Where this machine is found, for a phone in the same network. */
+  readonly host?: string;
+  /** Keeps everything for the next start. */
+  readonly folder?: string;
   readonly eventInterval?: number;
   readonly syncRelays?: readonly string[];
   readonly lookupQuota?: number;
@@ -37,15 +41,24 @@ function hide(socket: Socket, id: string) {
   return true;
 }
 
+/** Everybody in a test has the same address, and in a small network, too. */
+const MANY = "1000000";
+
 /** Relays, a verifier that sends no SMS, two directories, a photo server, and push, all in this process. */
-export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [] }: Options = {}) {
-  const folder = mkdtempSync(join(tmpdir(), "vextr-app-"));
+export async function startServers({ port, host = "127.0.0.1", folder: kept, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [] }: Options = {}) {
+  const folder = kept ?? mkdtempSync(join(tmpdir(), "vextr-app-"));
+  mkdirSync(folder, { recursive: true });
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
-  const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000, ...(stubborn.includes(offset) && { onEvent: refuse }), ...(closed.includes(offset) && { onReq: hide }) }));
+  // In the stack for development the first relay carries only inboxes and hands messages out only after a login.
+  const likeReal = (offset: number) => ({ gated: offset === 0, file: join(folder, `relay-${offset}.jsonl`) });
+  const inTrouble = (offset: number) => ({ ...(stubborn.includes(offset) && { onEvent: refuse }), ...(closed.includes(offset) && { onReq: hide }) });
+  const startRelay = (offset: number) => startFakeRelay({ port: portOf(offset), host, ...(kept ? likeReal(offset) : { maxLimit: 5000 }), ...inTrouble(offset) });
+  const relays = [0, 1, 2].map(startRelay);
   const urls = relays.map(({ url }) => url);
   /** For everything about an npub. Never one that carries circles. */
-  const profiles = startFakeRelay({ port: portOf(20) });
+  const profiles = startRelay(20);
   const running: RunningServer[] = [];
+  const isPrivate = host === "127.0.0.1";
 
   /** Each needs a domain of its own. All of them lead to this machine. `before` is the domain from which it moved. */
   function start<C extends ServerConfig>(service: ServiceDefinition<C>, domain: string, offset: number, env: Record<string, string>, before = domain) {
@@ -55,15 +68,16 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     writeFileSync(seedFile, bytesToHex(sha256(utf8ToBytes(name))));
     const config = service.loadConfig({
       DOMAIN: domain,
+      HOST: isPrivate ? "127.0.0.1" : "0.0.0.0",
       PORT: String(portOf(offset)),
       STATE_DIRECTORY: join(folder, name),
       SEED_FILE: seedFile,
-      REQUESTS_PER_MINUTE: "100000",
+      REQUESTS_PER_MINUTE: MANY,
       ...env,
     });
     const server = startService(service, config, { log: () => {} });
     running.push(server);
-    return { domain, baseUrl: `http://${domain}:${server.port}` };
+    return { domain, baseUrl: `http://${isPrivate ? domain : host}:${server.port}` };
   }
 
   async function pinned(address: ReturnType<typeof start>): Promise<DirectoryConfig> {
@@ -71,15 +85,17 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     return { ...address, pubkey, oprfKeys: { ...oprf.keys } };
   }
 
-  const lookups = { LOOKUP_QUOTA: String(lookupQuota) };
+  const lifted = ["IP_HOUR", "IP_DAY", "COUNTRY_DAY", "DAY", ...(kept ? ["NUMBER_HOUR", "NUMBER_DAY"] : [])];
+  const codes = Object.fromEntries(lifted.map((limit) => [`SMS_PER_${limit}`, MANY]));
+  const lookups = { LOOKUP_QUOTA: String(lookupQuota), CONCURRENT_BATCHES: MANY };
   const startVerifier = (domain: string, offset: number, before?: string) =>
-    pinned(start(verifier, domain, offset, { ...lookups, OTP_PROVIDER: "fake", SMS_PER_IP_HOUR: "1000", SMS_PER_IP_DAY: "1000", SMS_PER_DAY: "1000" }, before));
-  const theVerifier = await startVerifier("127.0.0.1", 3);
+    pinned(start(verifier, domain, offset, { ...lookups, ...codes, OTP_PROVIDER: "fake", NPUBS_PER_IP_DAY: MANY }, before));
+  const theVerifier = await startVerifier(host, 3);
   const startDirectory = (domain: string, offset: number, { domain: accepted, pubkey } = theVerifier, named = urls.join(), before?: string) =>
     start(directory, domain, offset, { ...lookups, DISCOVERY_RELAYS: named, OFFER_RELAYS: named, ACCEPTS: `${accepted}=${pubkey}`, NEW_NUMBERS_PER_DAY: String(newNumbersPerDay) }, before);
   const directories = await Promise.all([startDirectory("one.localhost", 4), startDirectory("two.localhost", 7)].map(pinned));
-  const startMedia = (domain: string, offset: number, before?: string) => start(media, domain, offset, { UPLOADS_PER_HOUR: "1000" }, before);
-  const photos = startMedia("127.0.0.1", 8);
+  const startMedia = (domain: string, offset: number, before?: string) => start(media, domain, offset, { UPLOADS_PER_HOUR: MANY, UPLOAD_BYTES_PER_DAY: `${MANY}000` }, before);
+  const photos = startMedia(host, 8);
 
   const pushServer = createPushServer();
   const push = createPush(pushServer.post);
@@ -127,7 +143,7 @@ export async function startServers({ port, eventInterval = 1, syncRelays = ["wss
     },
     async stop() {
       await Promise.all([...relays, profiles, ...running].map((server) => server.stop()));
-      rmSync(folder, { recursive: true, force: true });
+      if (!kept) rmSync(folder, { recursive: true, force: true });
     },
   };
 }

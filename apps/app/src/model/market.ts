@@ -29,7 +29,14 @@ export type MarketRow =
     };
 
 /** Each has one main action. */
-export type MarketEmpty = "no people" | "no offers" | "all filtered" | "offline" | "loading";
+export type MarketEmpty =
+  | "no people"
+  /** The friends I added have not opened Vextr since. */
+  | "waiting for friends"
+  | "no offers"
+  | "all filtered"
+  | "offline"
+  | "loading";
 
 export type Market = {
   /** Sorted, filtered and collapsed. A row keeps its object for as long as nothing in it changes. */
@@ -40,6 +47,8 @@ export type Market = {
   readonly empty: MarketEmpty | null;
   /** Offers that arrived since the list was shown. `showNew` puts them in. */
   readonly newOffers: number;
+  /** What the relays have of a circle is still coming. It goes into the list by itself, unless it is held. */
+  readonly loading: boolean;
   readonly refreshing: boolean;
   readonly active: readonly ActiveFilter[];
 };
@@ -76,7 +85,14 @@ export type Page<Name extends string, Value> =
 
 export type SetupCard =
   | { readonly type: "bring people" | "recovery key" | "notifications" | "first offer" }
-  | { readonly type: "lookup"; readonly done: number; readonly total: number; readonly isWaiting: boolean };
+  /** At the limit it goes on by itself. */
+  | {
+      readonly type: "lookup";
+      readonly state: "running" | "waiting" | "limit reached";
+      readonly done: number;
+      readonly total: number;
+      readonly moreAt: Seconds | null;
+    };
 
 export type HiddenCircle = { readonly connection: Connection; readonly offers: number };
 export type HiddenOffer = { readonly offer: OfferCard; readonly reported: boolean };
@@ -89,6 +105,8 @@ export type MarketModel = {
   useMatches(filters: Filters): number;
   refresh(): Promise<void>;
   showNew(): void;
+  /** While somebody reads further down, nothing may push the list away. */
+  hold(isHeld: boolean): void;
 
   useCrowd(personId: Id): Crowd | null;
   useOffer(id: Id): Page<"offer", OfferDetail>;

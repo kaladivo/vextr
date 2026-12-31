@@ -3,21 +3,20 @@ import { check, parsed, readText } from "../parse";
 /** Normalised: lowercase host, no default port, no trailing slash. Equal relays have equal strings. */
 export type RelayUrl = string;
 
-const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
-let localAllowed = false;
+let localHosts: readonly string[] = [];
 
 /**
- * For tests and development builds: also accepts `ws://` and `http://` on this machine. Addresses come from strangers,
- * who could otherwise make the app talk to other programs on the reader's device.
+ * For tests and development builds: also accepts `ws://` and `http://` on this machine and on `host`. Null forbids it
+ * again. Addresses come from strangers, who could otherwise make the app talk to other programs near the reader.
  */
-export function allowLocalServers(allowed = true): void {
-  localAllowed = allowed;
+export function allowLocalServers(host: string | null = "localhost"): void {
+  localHosts = host === null ? [] : ["localhost", "127.0.0.1", host];
 }
 
-/** Encrypted, or on this machine while that is allowed. */
+/** Encrypted, or on a host that is allowed without it. */
 function isSafe(url: URL): boolean {
   if (url.protocol === "wss:" || url.protocol === "https:") return true;
-  return localAllowed && LOCAL_HOSTS.includes(url.hostname);
+  return localHosts.includes(url.hostname);
 }
 
 /** Accepts only `wss://`. */

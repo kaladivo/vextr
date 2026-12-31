@@ -529,7 +529,7 @@ export const en = {
       },
       waiting: {
         title: "Waiting for {name}",
-        body: "You will be friends once {name}'s app answers. If it takes a while, ask for a new link. Each link works for one person.",
+        body: "You will be friends once {name} opens Vextr. If that does not help, ask for a new link. Each link works for one person.",
         pasteNew: "Paste a new link",
       },
       success: {
@@ -604,6 +604,7 @@ export const en = {
       showAgain: "Show again",
     },
     refreshA11y: "Refresh offers",
+    loadingMore: "Loading more",
     newOffersPill: {
       one: "{count} new offer",
       other: "{count} new offers",
@@ -720,6 +721,11 @@ export const en = {
         title: "Quiet in your circle",
         body: "Nobody in your circle has an active offer right now. Go first and post what you want to trade.",
         action: "New offer",
+      },
+      waiting: {
+        title: "Waiting for your friend",
+        body: "Offers appear here once your friend opens Vextr. Both apps have to answer each other, so it can take a while.",
+        action: "Add another friend",
       },
       allFiltered: {
         title: "Nothing matches your filters",
@@ -986,7 +992,7 @@ export const en = {
       maxPhotos: "You can add up to 5 photos.",
       photoTooLarge: "This photo is over 5 MB. Choose a smaller one.",
       photoUploadFailed:
-        "Could not upload this photo. Check your connection and try again.",
+        "Could not upload this photo. Try again in a while, or go on without it.",
       forbiddenWordError:
         "This offer contains \"{word}\", which is not allowed by Vextr's rules. Change the text to continue.",
       missingTextError:
@@ -1041,6 +1047,7 @@ export const en = {
         reachContactsOnly: "People who share your contacts.",
       },
       nobody: "Nobody yet.",
+      toNobody: "Nobody",
       nobodyWarning:
         "Nobody can get this offer yet. Save it now, and it goes out automatically once you add a friend.",
       fewFriendsWarning:
@@ -1077,6 +1084,8 @@ export const en = {
         partialFailure: "Some servers did not answer",
         retrying: "Retrying",
         waitingConnection: "Waiting for connection",
+        photosMissing: "Uploading photos",
+        photosMissingNote: "The offer is out. Its photos show up for others once they are uploaded.",
         nobodyYet: "Nobody gets it yet",
         nobodyYetNote: "It goes out automatically once you add a friend.",
       },
@@ -1124,8 +1133,8 @@ export const en = {
     requestAccepted: "Request accepted",
     closed: {
       title: "Chat closed",
-      blocked: "Blocked",
-      youBlocked: "You blocked this person.",
+      blocked: "Chat blocked",
+      youBlocked: "They can no longer write to you here. Vextr does not know who they are, so they can still ask about another offer.",
       youDeclined: "You declined this request.",
     },
     gone: {
@@ -1171,7 +1180,9 @@ export const en = {
         title: "Cancel this request?",
         body: "The other person will see that you cancelled.",
         confirm: "Cancel request",
+        keep: "Keep request",
       },
+      showAll: "Show all requests ({count})",
       declinedTitle: "Request declined",
       declinedWithReason: "Reason: {reason}",
       declinedNoReason: "The other person declined this request.",
@@ -1189,6 +1200,7 @@ export const en = {
       you: "You",
       composerPlaceholder: "Write a message",
       tooLong: "This message is too long. Split it into two.",
+      noRoom: "This device has no free space, so nothing was sent. Free up some space and send it again.",
       photoHelper: "Location data is removed before sending.",
       friendInvite: "Friend invitation from {name}",
       clubInvite: "Club invitation: {club}",
@@ -1209,6 +1221,8 @@ export const en = {
       deletedPlaceholder: "Message deleted",
       status: {
         sending: "Sending",
+        late: "Not sent yet, still trying",
+        notSaved: "Not saved, no space on this device",
         sent: "Sent",
         failed: "Not sent. Tap to retry.",
         failedMouse: "Not sent. Click to retry.",
@@ -1577,7 +1591,12 @@ export const en = {
     },
     friendDetail: {
       rename: "Rename",
-      notAddedYou: "Has not added you yet",
+      noAnswerYet: "No answer yet",
+      notOpenedYet: "Has not opened Vextr since",
+      noAnswerNote:
+        "You become friends once {name} opens Vextr and has your number saved too.",
+      noAnswerNostrNote:
+        "You become friends once {name} opens Vextr and adds you by Nostr too.",
       nicknameLabel: "Nickname",
       nicknamePlaceholder: "How you know them",
       leaveOutLabel: "Leave out of my offers",
@@ -1592,6 +1611,7 @@ export const en = {
         confirm: "Remove",
       },
       block: "Block",
+      namesake: "{name} is among your friends more than once. If it is the same person, remove or block the other entries too.",
       blockConfirm: {
         title: "Block {name}?",
         body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Chats in which they proved who they are end, too. Offers can still pass through a shared contact.",
@@ -1964,6 +1984,8 @@ export const en = {
       confirmButton: "Delete account",
       offersNotEnded:
         "No server accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 4 weeks.",
+      numberNotWithdrawn:
+        "Some servers did not answer, so people who have your number may still see that you use Vextr. Try again in a moment. If you delete anyway, they can see it until the confirmation of your number runs out.",
       deleteAnyway: "Delete anyway",
     },
     eraseAccount: {
@@ -2013,6 +2035,10 @@ export const en = {
       body: "Use one tab or app at a time so your data stays in sync.",
       action: "Use it here",
     },
+    fullStorage: {
+      title: "No free space on this device",
+      body: "New messages and changes are not saved or sent, and closing Vextr loses them. Free up some space and it goes on by itself.",
+    },
     temporaryStorage: {
       title: "Temporary browser storage",
       body: "This private window may erase your data when it closes. Save your recovery key or switch to a regular window.",
@@ -2031,7 +2057,6 @@ export const en = {
       rateLimited: "Too many requests right now. Wait a minute and try again.",
       wrongClock:
         "Your device clock is off. Turn on automatic time so your offers and messages get through.",
-      storageFull: "Your device is low on storage. Free up space and try again.",
       notPicture: "This file is not a picture.",
       cameraDenied:
         "Camera access is off. Allow it in device settings to take photos.",

@@ -75,12 +75,19 @@ function TaskCard({ type, onPanel = false }: Place & { readonly type: keyof type
   );
 }
 
+const lookupTitles = {
+  running: "bringPeople.lookup.title",
+  waiting: "bringPeople.lookup.directoryWaiting.title",
+  "limit reached": "bringPeople.lookup.quotaReached.title",
+} as const;
+
 /** Contacts are being looked up while the user does something else. */
-function LookupCard({ done, total, isWaiting, onPanel = false }: Place & Extract<Setup, { type: "lookup" }>) {
-  const { t } = useI18n();
+function LookupCard({ state, done, total, moreAt, onPanel = false }: Place & Extract<Setup, { type: "lookup" }>) {
+  const { t, format } = useI18n();
   const router = useRouter();
-  const title = t(isWaiting ? "bringPeople.lookup.directoryWaiting.title" : "bringPeople.lookup.title");
-  const progress = t("bringPeople.lookup.progress", { done, total });
+  const title = t(lookupTitles[state]);
+  const checked = t("bringPeople.lookup.progress", { done, total });
+  const progress = moreAt === null ? checked : `${checked}. ${t("bringPeople.lookup.quotaReached.moreAt", { when: format.dayTime(moreAt) })}`;
   return (
     <Touch
       onPress={() => router.push("/bring/lookup")}

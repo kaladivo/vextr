@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { type I18n, useI18n } from "@/i18n";
 import type { Chat } from "@/model";
 import { PersonPicture } from "@/screens/shared/PersonPicture";
+import { deliveryWords } from "@/ui/chat/Bubble";
 import { RevealRow } from "@/ui/chat/Trade";
 import { Icon } from "@/ui/Icon";
 import { TodoDot } from "@/ui/Notes";
@@ -16,7 +17,9 @@ type Line = {
 };
 
 /** Their question comes first, then what I already know about them. */
-const lineOf = ({ t }: I18n, { reveal: { question, theirs } }: Chat): Line => {
+const lineOf = (i18n: I18n, { reveal: { question, theirs }, unsent }: Chat): Line => {
+  const { t } = i18n;
+  const waiting = deliveryWords(i18n, unsent.reveal);
   const view = { action: t("chats.trade.pinned.waitingAction"), page: "revealed" } as const;
   if (question.state === "they asked")
     return {
@@ -33,9 +36,9 @@ const lineOf = ({ t }: I18n, { reveal: { question, theirs } }: Chat): Line => {
     };
   switch (question.state) {
     case "you asked":
-      return { text: t("chats.reveal.waiting"), picture: "time", ...view, page: "reveal" };
+      return { text: waiting ? `${t("chats.reveal.incoming.title")} · ${waiting}` : t("chats.reveal.waiting"), picture: "time", ...view, page: "reveal" };
     case "waiting for theirs":
-      return { text: t("chats.reveal.waitingTitle"), picture: "time", ...view };
+      return { text: waiting ?? t("chats.reveal.waitingTitle"), picture: "time", ...view };
     default:
       return {
         text: t(question.state === "they declined" ? "chats.reveal.declined" : "chats.reveal.bothHidden"),

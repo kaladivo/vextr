@@ -33,6 +33,7 @@ export function createNotices({ settings }: State, device: Device) {
   /** Messages can arrive twice, for example from two devices of their author. */
   const told = new Set<Hex>();
   const opened = signal<Notice | null>(null);
+  let isOver = (_chatId: string) => false;
   const describe = signal<((notice: Notice, language: Preferences["language"]) => NoticeText) | null>(null);
 
   function chosen(): Pick<Notifications, "isOn" | "types"> {
@@ -89,18 +90,20 @@ export function createNotices({ settings }: State, device: Device) {
       const known = NOTICE_OF[message.type];
       if (!known || told.has(message.id) || message.at <= unixNow() - NEWS_FOR) return;
       told.add(message.id);
-      show(chatId, known.type, { type: known.notice, chatId });
+      if (!isOver(chatId)) show(chatId, known.type, { type: known.notice, chatId });
     },
     /** Heard from for the first time. */
     onFriend() {
       show("friends", "friends", { type: "new friend" });
     },
-    /** Watches what is not a message. */
+    /** Watches what is not a message. A message in a chat that is over is not unread, so it is not told either. */
     start(
-      newOffers: { readonly value: number },
+      newOffers: { readonly value: number | null },
       questions: { readonly value: readonly FriendQuestion[] },
       mine: { readonly value: ReadonlyMap<Hex, OwnOffer> },
+      isChatOver: typeof isOver,
     ) {
+      isOver = isChatOver;
       const ending = view(() => endingOf(mine.value.values()));
       const stopEnding = effect(() => {
         if (access.value !== "not asked") device.notifications.plan("ending", ending.value);
@@ -108,6 +111,7 @@ export function createNotices({ settings }: State, device: Device) {
       let lastCount = 0;
       const stopOffers = effect(() => {
         const count = newOffers.value;
+        if (count === null) return;
         if (count > lastCount) show("offers", "offers", { type: "offers", count });
         lastCount = count;
       });

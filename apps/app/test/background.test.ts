@@ -261,6 +261,54 @@ test("a new offer is announced once, whether the app was asleep or the system st
   expect(await look()).toEqual([]);
 }, 60_000);
 
+test("offers of a new friend are told together with those of others, and an old one is not told again", async () => {
+  const [ana, ben, nova] = [await newPhone(), await newPhone(), await newPhone()];
+  await meet(ana, ben);
+  publish(ben, "Kolo", { to: "friends" });
+  await eventually(() => titles(ana).includes("Kolo"), "the first offer");
+  ana.invites.setMyName("Ana");
+  const invite = readInvite(ana);
+  await Bun.sleep(500);
+  ana.setActive(false);
+  publish(ben, "Lampa", { to: "friends" });
+  await eventually(() => isSent(ben), "the second offer");
+  await Bun.sleep(500);
+  await ana.wake();
+  expect(ana.shown).toEqual([{ type: "offers", count: 1 }]);
+
+  publish(nova, "Stan", { to: "friends" });
+  expect((await nova.invites.addFriend(invite, { nickname: "Ana", myName: "Nova" })).ok).toBe(true);
+  await Bun.sleep(500);
+  await ana.wake();
+  expect(ana.shown.slice(1)).toEqual([{ type: "new friend" }, { type: "offers", count: 2 }]);
+}, 60_000);
+
+test("a request that was taken back, or is about an offer that has ended, is not told", async () => {
+  const [ana, ben] = [await newPhone(), await newPhone()];
+  await meet(ana, ben);
+  publish(ana, "Kolo", { to: "friends" });
+  const table = publish(ana, "Stůl", { to: "friends" });
+  await eventually(() => titles(ben).length === 2, "the offers");
+  const askFor = (title: string) => {
+    const asked = ben.market.request(offersFor(ben).find((offer) => offer.title === title)?.id ?? "", "Ahoj");
+    if (!asked.ok) throw new Error(asked.reason);
+    return asked.value;
+  };
+  ben.setActive(false);
+  const late = askFor("Stůl");
+  ana.offers.end(table);
+  await Bun.sleep(1000);
+  ana.setActive(false);
+  ben.setActive(true);
+  const cancelled = askFor("Kolo");
+  await Bun.sleep(500);
+  ben.chats.cancelRequest(cancelled);
+  await Bun.sleep(1000);
+  await ana.wake();
+  expect([chatOf(ana, late), chatOf(ana, cancelled)].map((chat) => chat?.phase.type)).toEqual(["offer ended", "cancelled"]);
+  expect(ana.shown).toEqual([]);
+}, 60_000);
+
 test.each([["is woken", "60140002"], ["is started", "60140003"]])("a phone that %s neither tells nor takes back what another device read, blocked, reported, left out or answered in the meantime", async (how, numbers) => {
   const [local, cloud] = [new Map(), createMemoryCloud()];
   const syncRelays = signal<readonly SyncRelay[]>([]);

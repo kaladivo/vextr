@@ -65,6 +65,7 @@ function chatPage({ chats: all, isLoading }: DemoState, id: Id): Page<"chat", Ch
       ...rest,
       next: phase.type === "open" ? nextStep(trade, reveal) : null,
       safety: safetyTips(offer, offer.mine, terms),
+      unsent: { trade: null, reveal: null },
     },
   };
 }

@@ -1,6 +1,7 @@
 import type { NostrEvent } from "../event";
 import { KIND } from "../kinds";
 import type { Hex, KeyPair } from "../secp";
+import { sorted } from "../sorted";
 import { DAY, HOUR, POINTER_LIFETIME, unixNow, WRAP_NOISE } from "../time";
 import type { Pool, RelayRequest, Subscription } from "./pool";
 import type { RelayUrl } from "./url";
@@ -27,7 +28,7 @@ export type WrapSource = { readonly key: Hex; readonly relays: readonly RelayUrl
 
 export type WrapHandlers = {
   readonly cursor: SyncCursor;
-  /** Wraps the app already has, so that their signature is not checked again. */
+  /** Wraps the app already has, also from another relay, so that they are not checked and opened again. */
   readonly isKnown?: (id: Hex) => boolean;
   /**
    * Open and store the wrap before returning. That slows the relay down to the speed of this device. If it cannot be
@@ -47,7 +48,17 @@ export type WrapSubscription = {
 /** One key on one relay. */
 type Address = { readonly relay: RelayUrl; readonly key: Hex };
 
-/** Requests for added keys, before all are put together again. Each takes a subscription on the relay. */
+/** Keys that one request reads from one relay. */
+type Part = {
+  /** Without those that nobody wants any more. */
+  readonly keys: Set<Hex>;
+  readonly asked: number;
+  /** While it still reads what is stored, starting it again costs the most. */
+  isLoaded(): boolean;
+  stop(): void;
+};
+
+/** Requests to one relay. Each takes a few subscriptions there. */
 const MAX_PARTS = 4;
 
 /**
@@ -55,29 +66,49 @@ const MAX_PARTS = 4;
  * the most important sources first, because a relay may not take them all.
  */
 export function subscribeWraps(pool: Pool, sources: readonly WrapSource[], handlers: WrapHandlers): WrapSubscription {
-  let parts: { readonly ids: readonly string[]; stop(): void }[] = [];
+  const partsOf = new Map<RelayUrl, readonly Part[]>();
+  const { cursor } = handlers;
 
-  function update(wantedSources: readonly WrapSource[]) {
-    const wanted = new Map(toAddresses(wantedSources).map((address) => [`${address.relay} ${address.key}`, address]));
-    const followed = new Set(parts.flatMap(({ ids }) => ids));
-    const added = [...wanted].filter(([id]) => !followed.has(id));
-    // A key that is no longer wanted must go at once, or the cursor would move past wraps nobody stored.
-    const hasRemoved = [...followed].some((id) => !wanted.has(id));
-    if (added.length === 0 && !hasRemoved) return;
-    const restarts = hasRemoved || parts.length >= MAX_PARTS;
-    const next = restarts ? [...wanted] : added;
-    const addresses = next.map(([, address]) => address);
-    const part = {
-      ids: next.map(([id]) => id),
-      stop: follow(pool, "market", addresses, handlers, unixNow() - POINTER_LIFETIME),
+  function start(relay: RelayUrl, asked: readonly Hex[]): Part {
+    const keys = new Set(asked);
+    const loaded = new Set<Hex>();
+    const ownCursor: SyncCursor = {
+      get: cursor.get,
+      set(_, key, position) {
+        if (position.missingBefore === null) loaded.add(key);
+        // Or it would move past wraps nobody stored.
+        if (keys.has(key)) cursor.set(relay, key, position);
+      },
     };
-    const old = restarts ? parts : [];
-    parts = restarts ? [part] : [...parts, part];
-    for (const { stop } of old) stop();
+    const addresses = asked.map((key) => ({ relay, key }));
+    const stop = follow(pool, "market", addresses, { ...handlers, cursor: ownCursor }, unixNow() - POINTER_LIFETIME);
+    return { keys, asked: asked.length, isLoaded: () => [...keys].every((key) => loaded.has(key)), stop };
+  }
+
+  /** What was read must not be read again, so only the parts that have to start again do. */
+  function updateRelay(relay: RelayUrl, wanted: ReadonlySet<Hex>) {
+    const parts = partsOf.get(relay) ?? [];
+    for (const { keys } of parts) for (const key of keys) if (!wanted.has(key)) keys.delete(key);
+    const added = new Set(wanted);
+    for (const { keys } of parts) for (const key of keys) added.delete(key);
+    const restarted = new Set(parts.filter(({ keys, asked }) => keys.size < asked / 2));
+    if (added.size > 0 && restarted.size === 0 && parts.length >= MAX_PARTS) {
+      const [cheapest] = sorted(parts, (a, b) => Number(b.isLoaded()) - Number(a.isLoaded()) || a.keys.size - b.keys.size);
+      if (cheapest) restarted.add(cheapest);
+    }
+    const next = [...[...restarted].flatMap(({ keys }) => [...keys]), ...added];
+    partsOf.set(relay, [...parts.filter((part) => !restarted.has(part)), ...(next.length > 0 ? [start(relay, next)] : [])]);
+    for (const { stop } of restarted) stop();
+  }
+
+  function update(wanted: readonly WrapSource[]) {
+    const keysOf = new Map([...partsOf.keys()].map((relay) => [relay, new Set<Hex>()]));
+    for (const { relay, key } of toAddresses(wanted)) keysOf.set(relay, (keysOf.get(relay) ?? new Set()).add(key));
+    for (const [relay, keys] of keysOf) updateRelay(relay, keys);
   }
 
   update(sources);
-  return { update, stop: () => parts.forEach(({ stop }) => stop()) };
+  return { update, stop: () => [...partsOf.values()].flat().forEach(({ stop }) => stop()) };
 }
 
 /**

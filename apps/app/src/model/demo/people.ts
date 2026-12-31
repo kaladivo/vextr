@@ -1,6 +1,6 @@
 import { byName, sorted } from "../list";
 import type { Page } from "../market";
-import type { ConnectingRow, Friend, FriendRow, People, PeopleModel } from "../people";
+import { type ConnectingRow, type Friend, type FriendRow, friendsFirst, type People, type PeopleModel } from "../people";
 import { matches } from "../search";
 import type { Id } from "../shared";
 import { newId } from "./data/make";
@@ -20,7 +20,7 @@ const overview = ({ people: all, questions }: DemoState): People => ({
 });
 
 function friends({ people: all }: DemoState, search: string) {
-  return sorted(all.flatMap(friendRow), byName).filter(({ name }) => matches(search, [name]));
+  return sorted(all.flatMap(friendRow), friendsFirst).filter(({ name }) => matches(search, [name]));
 }
 
 function connecting({ people: all }: DemoState, search: string) {

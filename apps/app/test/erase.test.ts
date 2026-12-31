@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Device } from "@/engine/device/device";
 import { copyOf, createMemoryCloud, type MemoryCloud } from "./support/memory";
-import { meet, publish, titles } from "./support/offers";
+import { chatOf, meet, openChat, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, type Person, PICTURE, recoveryKeyOf } from "./support/person";
 import { DISTRIBUTOR } from "./support/push";
 import { startServers, type Servers } from "./support/servers";
@@ -96,3 +96,20 @@ test("what a server missed is sent with the next try", async () => {
   expect(await visitor.session.erase(key)).toMatchObject({ ok: true });
   await eventually(() => titles(guest).length === 0, "the end", 25_000);
 }, 90_000);
+
+test("somebody who deletes the account leaves the open chats, and hears about a number that stays confirmed", async () => {
+  const [ana, ben] = [await newPerson(), await newPerson()];
+  await meet(ana, ben);
+  await bringPhone(ana, "601700011", "601700012, Taxi");
+  const chat = await openChat(ben, ana);
+  const [discovery] = servers.relays;
+  await eventually(() => ana.app.useStatus().queued === 0, "everything is out");
+  await Bun.sleep(1000);
+  await discovery?.stop();
+  expect(await ana.account.deleteAccount()).toEqual({ ok: false, reason: "number not withdrawn" });
+  await eventually(() => chatOf(ben, chat)?.phase.type === "left", "the end of the chat");
+  discovery?.restart();
+  await Bun.sleep(1000);
+  ana.app.retryConnection();
+  expect((await ana.account.deleteAccount()).ok).toBe(true);
+}, 60_000);

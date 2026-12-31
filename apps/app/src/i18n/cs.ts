@@ -541,7 +541,7 @@ export const cs: Copy = {
       },
       waiting: {
         title: "Čekáme na odpověď: {name}",
-        body: "Kamarádi budete, jakmile odpoví aplikace druhé strany. Když to trvá dlouho, popros o nový odkaz. Každý platí jen pro jednoho člověka.",
+        body: "Kamarádi budete, až druhá strana otevře Vextr. Když to nepomůže, popros o nový odkaz. Každý platí jen pro jednoho člověka.",
         pasteNew: "Vložit nový odkaz",
       },
       success: {
@@ -621,6 +621,7 @@ export const cs: Copy = {
       showAgain: "Znovu ukázat",
     },
     refreshA11y: "Obnovit nabídky",
+    loadingMore: "Načítáme další",
     newOffersPill: {
       one: "{count} nová nabídka",
       few: "{count} nové nabídky",
@@ -743,6 +744,11 @@ export const cs: Copy = {
         title: "V tvém okruhu je ticho",
         body: "Nikdo v tvém okruhu teď nemá aktivní nabídku. Začni a přidej, co nabízíš nebo hledáš.",
         action: "Nová nabídka",
+      },
+      waiting: {
+        title: "Čekáme na kamaráda",
+        body: "Nabídky přijdou, až kamarád otevře Vextr. Obě aplikace si musí odpovědět, takže to může chvíli trvat.",
+        action: "Přidat dalšího kamaráda",
       },
       allFiltered: {
         title: "Filtrům nic neodpovídá",
@@ -1018,7 +1024,7 @@ export const cs: Copy = {
       maxPhotos: "Můžeš přidat nejvýše 5 fotek.",
       photoTooLarge: "Tahle fotka má přes 5 MB. Vyber prosím menší.",
       photoUploadFailed:
-        "Fotku se nepodařilo nahrát. Zkontroluj připojení a zkus to znovu.",
+        "Fotku se nepodařilo nahrát. Zkus to za chvíli znovu, nebo pokračuj bez ní.",
       forbiddenWordError:
         "Tahle nabídka obsahuje slovo \"{word}\", které pravidla aplikace Vextr nedovolují. Aby šlo pokračovat, uprav text.",
       missingTextError:
@@ -1079,6 +1085,7 @@ export const cs: Copy = {
         reachContactsOnly: "Lidé, kteří mají stejné kontakty jako ty.",
       },
       nobody: "Zatím nikdo.",
+      toNobody: "Nikomu",
       nobodyWarning:
         "Tuhle nabídku teď nemá kdo dostat. Ulož ji a odešle se sama, až si přidáš kamaráda.",
       fewFriendsWarning:
@@ -1117,6 +1124,8 @@ export const cs: Copy = {
         partialFailure: "Některé servery neodpověděly",
         retrying: "Zkoušíme znovu",
         waitingConnection: "Čeká na připojení",
+        photosMissing: "Nahráváme fotky",
+        photosMissingNote: "Nabídka je odeslaná a fotky se doplní, jakmile se nahrají.",
         nobodyYet: "Zatím ji nikdo nedostane",
         nobodyYetNote: "Odešle se sama, až si přidáš kamaráda.",
       },
@@ -1166,8 +1175,8 @@ export const cs: Copy = {
     requestAccepted: "Žádost přijata",
     closed: {
       title: "Chat je uzavřený",
-      blocked: "Blokováno",
-      youBlocked: "Tohoto člověka blokuješ.",
+      blocked: "Chat je zablokovaný",
+      youBlocked: "Druhá strana ti sem už nenapíše. Vextr neví, kdo to je, takže se ti může ozvat k jiné nabídce.",
       youDeclined: "Odmítnutí přišlo od tebe.",
     },
     gone: {
@@ -1215,7 +1224,9 @@ export const cs: Copy = {
         title: "Zrušit tuhle žádost?",
         body: "Druhá strana uvidí, že žádost byla zrušena.",
         confirm: "Zrušit žádost",
+        keep: "Nechat žádost",
       },
+      showAll: "Zobrazit všechny žádosti ({count})",
       declinedTitle: "Žádost odmítnuta",
       declinedWithReason: "Důvod: {reason}",
       declinedNoReason: "Druhá strana tuhle žádost odmítla.",
@@ -1235,6 +1246,7 @@ export const cs: Copy = {
       you: "Ty",
       composerPlaceholder: "Napiš zprávu",
       tooLong: "Zpráva je moc dlouhá. Rozděl ji na dvě.",
+      noRoom: "V zařízení není volné místo, takže se nic neodeslalo. Uvolni trochu prostoru a pošli to znovu.",
       photoHelper: "Údaje o poloze před odesláním odstraníme.",
       friendInvite: "Pozvánka mezi kamarády: {name}",
       clubInvite: "Klubová pozvánka: {club}",
@@ -1255,6 +1267,8 @@ export const cs: Copy = {
       deletedPlaceholder: "Zpráva smazána",
       status: {
         sending: "Odesílá se",
+        late: "Zatím neodesláno, zkoušíme to dál",
+        notSaved: "Neuloženo, v zařízení není místo",
         sent: "Odesláno",
         failed: "Nepodařilo se odeslat. Klepni a zkus to znovu.",
         failedMouse: "Nepodařilo se odeslat. Klikni a zkus to znovu.",
@@ -1627,7 +1641,12 @@ export const cs: Copy = {
     },
     friendDetail: {
       rename: "Přejmenovat",
-      notAddedYou: "Zatím tě nemá mezi kamarády",
+      noAnswerYet: "Zatím bez odpovědi",
+      notOpenedYet: "Čeká se, až otevře Vextr",
+      noAnswerNote:
+        "Kamarádi budete, až {name} otevře Vextr a bude mít uložené i tvoje číslo.",
+      noAnswerNostrNote:
+        "Kamarádi budete, až {name} otevře Vextr a přidá si tě přes Nostr.",
       nicknameLabel: "Přezdívka",
       nicknamePlaceholder: "Jak si toho člověka uložíš",
       leaveOutLabel: "Vynechat z mých nabídek",
@@ -1642,6 +1661,7 @@ export const cs: Copy = {
         confirm: "Odebrat",
       },
       block: "Zablokovat",
+      namesake: "{name} je mezi tvými kamarády víckrát. Pokud je to tentýž člověk, odeber nebo zablokuj i další záznamy.",
       blockConfirm: {
         title: "{name}: zablokovat?",
         body: "{name} zmizí z tvých kamarádů a nepropojí se s tebou, dokud blokování nezrušíš v záložce Lidé. Zablokují se i chaty, ve kterých má ověřené číslo nebo npub. Nabídky ale pořád můžou projít přes společný kontakt.",
@@ -2017,6 +2037,8 @@ export const cs: Copy = {
       confirmButton: "Smazat účet",
       offersNotEnded:
         "Žádný server nepřijal zprávu, že tvoje nabídky končí. Pokud účet přesto smažeš, můžou být vidět ještě až 4 týdny.",
+      numberNotWithdrawn:
+        "Některé servery neodpověděly, takže lidé s tvým číslem možná pořád uvidí, že používáš Vextr. Zkus to za chvíli znovu. Pokud účet přesto smažeš, zmizí to, až potvrzení čísla samo vyprší.",
       deleteAnyway: "Přesto smazat",
     },
     eraseAccount: {
@@ -2068,6 +2090,10 @@ export const cs: Copy = {
       body: "Používej vždy jen jednu kartu nebo aplikaci, ať se ti data nerozejdou.",
       action: "Použít tady",
     },
+    fullStorage: {
+      title: "V zařízení není volné místo",
+      body: "Nové zprávy a změny se neukládají ani neodesílají a po zavření Vextru se ztratí. Uvolni trochu prostoru, pak to půjde samo dál.",
+    },
     temporaryStorage: {
       title: "Dočasné úložiště prohlížeče",
       body: "Anonymní okno může po zavření smazat tvoje data. Ulož si svůj obnovovací klíč, nebo přejdi do běžného okna.",
@@ -2086,8 +2112,6 @@ export const cs: Copy = {
       rateLimited: "Moc požadavků najednou. Počkej minutu a zkus to znovu.",
       wrongClock:
         "Hodiny v tomhle zařízení nesedí. Zapni automatický čas, jinak tvoje nabídky a zprávy nedorazí.",
-      storageFull:
-        "V zařízení dochází místo. Uvolni trochu prostoru a zkus to znovu.",
       notPicture: "Tenhle soubor není obrázek.",
       cameraDenied:
         "Přístup k fotoaparátu je vypnutý. Povol ho v nastavení zařízení.",

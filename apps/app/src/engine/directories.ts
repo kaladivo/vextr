@@ -330,7 +330,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     return {
       state: "finished",
       onVextr: looked.filter(({ friend }) => friend !== null).map(({ id, name }) => ({ id, name })),
-      connecting: looked.filter(({ friend }) => friend === null).length,
+      connecting: looked.length,
     };
   });
 
@@ -367,6 +367,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     clockError,
     /** This device is minutes away from the time of the verifier. */
     isClockWrong,
+    isClockRight: computed(() => clockError.value !== null && !isClockWrong.value),
     clientOf,
     keyFor,
     refresh: refreshing.wake,

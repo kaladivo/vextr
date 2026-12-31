@@ -8,6 +8,8 @@ type Answers = {
   /** Something is lost by it, so the button is quiet and red. */
   readonly danger?: boolean;
   readonly onConfirm: () => void;
+  /** Instead of "Cancel", where that could mean the thing itself. */
+  readonly keep?: string;
   /** A softer way to get what they want. It is the main button. */
   readonly instead?: { readonly label: string; readonly onPress: () => void };
 };
@@ -34,7 +36,7 @@ export function ConfirmSheet({
   );
 }
 
-function Buttons({ confirm, danger = false, onConfirm, instead }: Answers) {
+function Buttons({ confirm, danger = false, onConfirm, keep, instead }: Answers) {
   const { t } = useI18n();
   const close = useCloseSheet();
   return (
@@ -47,7 +49,7 @@ function Buttons({ confirm, danger = false, onConfirm, instead }: Answers) {
         onPress={() => close(onConfirm)}
         style={instead && { marginTop: 8 }}
       />
-      <Button kind="text" label={t("common.actions.cancel")} onPress={() => close()} />
+      <Button kind="text" label={keep ?? t("common.actions.cancel")} onPress={() => close()} />
     </>
   );
 }

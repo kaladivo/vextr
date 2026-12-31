@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { type Chat, useChat } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
+import { UrgentNotice } from "@/shell/OfflineNotice";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { Intro } from "@/ui/Notes";
@@ -52,6 +53,7 @@ function ChatPage({ chat }: { readonly chat: Chat }) {
         <View style={styles.main}>
           <View style={styles.column}>
             <ChatTop chat={chat} />
+            <UrgentNotice />
           </View>
           {type === "open" || type === "left" || type === "blocked" ? (
             <Conversation chat={chat} trade={trade} hasAside={hasAside} />

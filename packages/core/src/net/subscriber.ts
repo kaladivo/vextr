@@ -1,5 +1,6 @@
 import type { NostrEvent } from "../event";
 import { createFeed, type Feed, type FeedLink, type FeedRequest, type FeedState } from "./feed";
+import { sorted } from "../sorted";
 import { countValues, splitFilter } from "./filter";
 import { createTimer } from "./timer";
 import { clock } from "./timing";
@@ -27,11 +28,11 @@ export type Subscriber = {
 /** More only for somebody who follows so many keys that the relay's subscriptions would not be enough. */
 const KEYS = 200;
 /** Filters of one request, until each has as many keys as fit into a message. */
-const FILTERS = 4;
+const FILTERS = 3;
 /** A tag value of 64 characters with its quotes and comma. */
 const KEY_LENGTH = 67;
 const FRAME_OVERHEAD = 300;
-/** Feeds that load stored events at the same time. Bounds what a relay may send at once. */
+/** Feeds that load stored events at the same time. Bounds what a relay may send at once. They take turns after each page. */
 const MAX_LOADING = 2;
 /** The connection's own heartbeat needs a subscription too. */
 const HEARTBEAT = 1;
@@ -49,7 +50,7 @@ export function createSubscriber(link: SubscriberLink): Subscriber {
   let liveEvents = 0;
   const timer = createTimer(pump);
 
-  /** Starts one waiting feed if the limits allow, and comes back when the next one is due. */
+  /** Lets one feed load if the limits allow, and comes back when the next one is due. */
   function pump() {
     timer.clear();
     if (!link.isOpen()) return;
@@ -57,8 +58,11 @@ export function createSubscriber(link: SubscriberLink): Subscriber {
     const waiting = inState("waiting");
     const loading = inState("loading").length;
     const synced = inState("synced").length;
+    const paused = inState("paused");
+    const open = loading + synced + paused.length;
     const due = waiting.filter((feed) => feed.startAt() <= now);
-    const next = due.find((feed) => loading < MAX_LOADING && loading + synced < (feed.live ? maxLive : maxOpen));
+    // The one with the fewest pages, or what was just added would wait for somebody's whole history.
+    const [next] = loading >= MAX_LOADING ? [] : sorted([...due.filter((feed) => open < (feed.live ? maxLive : maxOpen)), ...paused], (a, b) => a.pages() - b.pages());
     if (next) {
       next.start();
       return timer.set(0);

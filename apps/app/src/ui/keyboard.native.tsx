@@ -37,6 +37,8 @@ function ChatScroll(scroll: KeyboardChatScrollViewProps) {
 /** For a FlashList. */
 export const chatScroll = { renderScrollComponent: ChatScroll };
 
+export const listKeyboard = { keyboardDismissMode: "on-drag" } as const;
+
 export const useKeyboardIsOpen = () => useKeyboardState(({ isVisible }) => isVisible);
 export const isKeyboardOpen = () => KeyboardController.isVisible();
 

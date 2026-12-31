@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { subscribeWraps, unixNow } from "../../src/index";
+import { DAY, subscribeWraps, unixNow } from "../../src/index";
 import { until } from "./fake-relay";
 import { memoryCursor, newKey, pool, relay, sources, wrapTo } from "./helpers";
 
@@ -20,15 +20,38 @@ test("a new key is one small request, and keys nobody wants are dropped", async 
     wraps.update(sources([...keys, ...more.slice(0, i)], [target.url]));
     await until(() => cursor.values.size === 300 + i);
   }
-  // The fourth change puts everything together, to give the subscriptions back. The same list again asks for nothing.
+  // From the fourth change on, two small requests become one, to give the subscriptions back. The same list again asks for nothing.
   wraps.update(sources([...keys, ...more], [target.url]));
-  expect(sizes()).toEqual([200, 100, 1, 1, 1, 1, 200, 103, 1]);
+  expect(sizes()).toEqual([200, 100, 1, 1, 1, 1, 1, 1, 1]);
 
   wraps.update(sources([keys[0] ?? ""], [target.url]));
   await until(() => [...target.sockets].every((socket) => socket.data.subs.size === 1));
   expect(sizes().at(-1)).toBe(1);
   wraps.stop();
   await until(() => target.sockets.size === 0);
+});
+
+test("keys that are added while old wraps load come in between, and nothing is read twice", async () => {
+  const target = relay({ maxLimit: 10 });
+  const limits = { maxMessageLength: 65536, maxSubscriptions: 20, maxLimit: 10 };
+  const [friend, ...offers] = Array.from({ length: 13 }, () => newKey().pk);
+  const old = unixNow() - 5 * DAY;
+  const history = Array.from({ length: 400 }, (_, i) => wrapTo(friend ?? "", old - i));
+  for (const wrap of [...history, ...offers.map((key) => wrapTo(key, old))]) target.store(wrap);
+  const got: string[] = [];
+  const isKnown = (id: string) => got.includes(id);
+  const wraps = subscribeWraps(pool({ requestInterval: 10 }, { limitsOf: () => limits }), sources([friend ?? ""], [target.url]), {
+    cursor: memoryCursor(), isKnown, onEvent: ({ id }) => got.push(id),
+  });
+  for (let i = 1; i <= offers.length; i++) {
+    const before = got.length;
+    wraps.update(sources([friend ?? "", ...offers.slice(0, i)], [target.url]));
+    await until(() => target.requests().some((filter) => filter["#p"]?.includes(offers[i - 1] ?? "")) && got.length > before + 10);
+  }
+  expect(got.length).toBeLessThan(400);
+  await until(() => got.length === 412);
+  const ofFriend = target.requests().filter((filter) => filter["#p"]?.includes(friend ?? ""));
+  expect(ofFriend.length).toBeLessThan(50);
 });
 
 test("chats come through although somebody follows thousands of offers", async () => {

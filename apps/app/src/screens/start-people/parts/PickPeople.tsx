@@ -3,6 +3,7 @@ import { FlashList, type ListRenderItem } from "@shopify/flash-list";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { STARTS_AGAIN } from "@/screens/shared/useListTop";
+import { listKeyboard } from "@/ui/keyboard";
 import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { space, useRoom } from "@/ui/theme";
@@ -50,7 +51,7 @@ export function PickPeople<Person extends { readonly id: string }>({
         </Text>
       }
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      {...listKeyboard}
       contentContainerStyle={styles.list}
     />
   );
