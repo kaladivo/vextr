@@ -86,18 +86,18 @@ const when = (text: string, look = "") => `<p class="when ${look}">${text}</p>`;
 
 const NUMBER = "+420 ••• ••• 111";
 /**
- * Calculated once with @noble/curves and two made-up directory keys: a random mask, the number under it, and the key to
- * the circle, which came out the same every time.
+ * Calculated once with @noble/curves, two made-up directory keys and the number +420 000 000 111: a random mask, the
+ * number under it, and K_Eva, which came out the same every time.
  */
 const LOOKUPS = [
-  ["b5c3…9807", "7cef…2b35"],
-  ["3e8a…9209", "1238…af4d"],
-  ["3f17…6c05", "de50…e767"],
-  ["10f2…9905", "1844…d902"],
-  ["77c7…960b", "a83b…846b"],
-  ["6e89…6301", "50fb…2630"],
+  ["cbbd…6b02", "bcac…dd37"],
+  ["4ef0…e20d", "9aa7…9c46"],
+  ["ad91…db07", "96cd…ad14"],
+  ["5998…9605", "14b0…8623"],
+  ["5d36…c300", "e8c8…ba0f"],
+  ["520e…2003", "54f3…b75f"],
 ] as const;
-const CIRCLE_KEY = "9f01…77b8";
+const CIRCLE_KEY = "ccee…c97b";
 
 const demo = (t: Texts) => {
   const { demo: words } = t.friends;
@@ -126,10 +126,10 @@ const steps = (t: Texts) => {
         formulas: [
           ["O", 'sk("offer/" + offer id)'],
           ["B", 'sk("body/" + offer id + "/" + generation id)'],
-          ["box", "wrap 1059 to B ( seal 13 by O ( offer 30402 ) )"],
+          ["box", "wrap 1059 to B (seal 13 by O (offer 30402))"],
         ],
         protocol: [spec.keys, spec.offers],
-        code: [core("offer"), core("body"), core("wrap"), core("keys")],
+        code: [core("offer"), core("body"), core("wrap"), core("keys"), sourceFile("apps/app/src/engine/posting.ts")],
         standards: [nip(99), nip(69), nip(59), nip(44)],
       },
     },
@@ -144,7 +144,7 @@ const steps = (t: Texts) => {
       exact: {
         words: words.hide,
         formulas: [
-          ["note", "wrap 1059 to circle ( seal 13 by O ( pointer 1597 ) )"],
+          ["note", "wrap 1059 to circle (seal 13 by O (pointer 1597))"],
           ["mac", "HMAC-SHA256(circle MAC key, O || B || circle || type)"],
         ],
         protocol: [spec.reach, spec.offers, spec.formats],
@@ -208,6 +208,7 @@ const steps = (t: Texts) => {
           sourceFile("packages/service-client/src/wire/voprfBatch.ts"),
           sourceFile("packages/server-kit/src/lookup/evaluation.ts"),
           core("circle"),
+          sourceFile("apps/app/src/engine/config.ts"),
         ],
         standards: [rfc(9497), rfc(5869)],
       },
@@ -227,7 +228,7 @@ const steps = (t: Texts) => {
           ["circle", "HMAC-SHA256(circle MAC key, O || R || circle)"],
         ],
         protocol: [spec.offers, spec.chat, spec.relays],
-        code: [core("pointer"), core("body"), core("request")],
+        code: [core("net/wraps"), core("pointer"), core("body"), core("request")],
         standards: [nip(59)],
       },
     },
@@ -251,7 +252,7 @@ const ways = (t: Texts) => {
     );
   return `<section>${title(words.title, words.text)}<div class="frames two">${way(words.number, story.byNumber, t.people.evaNotHere)}${way(words.friend, story.byFriend, t.people.eva)}</div>${underTheHood(t, {
     words,
-    formulas: [["K_C", 'HKDF-SHA256(ikm = seed, salt = "vextr/v1", info = "circle/" + M, len = 32)']],
+    formulas: [["K_C", 'HKDF-SHA256(ikm = seed, salt = "vextr/v1", info = "circle/" + hex(M), len = 32)']],
     protocol: [spec.friends, spec.offers],
     code: [core("friend"), core("friend-message"), core("epoch"), core("circle")],
     standards: [nip(59), rfc(5869)],
@@ -293,7 +294,7 @@ const opening = (t: Texts) => {
     [story.alone.note, words.things.note],
     [story.alone.contactKey, words.things.contactKey],
   ] as const;
-  return `<div class="opening"><div><h1>${headline(words.title)}</h1><p class="asked-first">${words.question}</p><p class="lead">${words.answer}</p></div>${journeyPicture(t)}</div>
+  return `<div class="opening"><div><h1>${headline(words.title)}</h1><p class="asked-first">${words.question}</p><p class="lead">${words.answer}</p><a class="further" href="#weak-points">${words.exceptions}</a></div>${journeyPicture(t)}</div>
 <section class="legend"><h2>${words.things.title}</h2><ul>${each(things, ([view, text]) => `<li>${view}<span>${text}</span></li>`)}</ul><p class="quiet">${words.guide}</p></section>`;
 };
 
