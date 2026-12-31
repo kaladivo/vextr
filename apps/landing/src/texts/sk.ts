@@ -4,7 +4,7 @@ export const sk: Texts = {
   meta: {
     title: "Vextr: bitcoin za hotovosť, veci a služby medzi kamarátmi",
     description: "Kupuj a predávaj bitcoin súkromne za hotovosť alebo prevod, k tomu veci a služby s ľuďmi, ktorých poznáš. Sieť si postavíš po svojom a identitu odhalíte len spoločne.",
-    shareTitle: "Vextr: bitcoin súkromne, odhaľ sa, keď chceš",
+    shareTitle: "Vextr: bitcoin súkromne, podľa tvojich pravidiel",
     shareDescription: "Bitcoin za hotovosť alebo prevod, k tomu veci a služby medzi kamarátmi na Nostr a Evolu. Otvorený kód, bez poplatkov, Vextr nedrží peniaze.",
     shareLine: "Bitcoin za hotovosť, veci a služby medzi kamarátmi",
     shareAlt: "Skryté papierové postavy za trhovým stánkom s bitcoinom, knihami, rastlinou, kanvicou a nožnicami vedľa názvu Vextr.",
@@ -22,12 +22,9 @@ export const sk: Texts = {
     openApp: "Otvoriť Vextr",
   },
   hero: {
-    title: "Bitcoin súkromne. Odhaľ sa, keď chceš.",
+    title: "Bitcoin súkromne, podľa tvojich pravidiel.",
     lead: "Kupuj a predávaj bitcoin za hotovosť alebo prevod, k tomu veci a služby s ľuďmi, ktorých poznáš.",
     direct: "Sieť si postavíš po svojom a platíte si napriamo.",
-    network: "Súkromný trh v sieti, ktorú si staviaš",
-    reveal: "Odhalenie až po spoločnej dohode",
-    open: "Postavené na otvorených štandardoch",
     openApp: "Otvoriť Vextr",
     how: "Ako to funguje",
     standards: "Otvorený kód na Nostr a Evolu.",
@@ -89,7 +86,7 @@ export const sk: Texts = {
       more: "Prečítaj si, ako funguje sieť a čo kam chodí",
     },
     alpha: "Relaye zatiaľ bežia v alfa verzii. Môžeš nejaký hostovať?",
-    contact: "Ozvi sa nám",
+    contact: "Napíš nám na",
   },
   open: {
     title: "Otvorené od základu",

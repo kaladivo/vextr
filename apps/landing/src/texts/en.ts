@@ -2,7 +2,7 @@ export const en = {
   meta: {
     title: "Vextr: bitcoin for cash, things, and services among friends",
     description: "Buy and sell bitcoin privately for cash or bank transfer, plus things and services with people you know. Choose how you connect and reveal only when you both agree.",
-    shareTitle: "Vextr: trade bitcoin privately, reveal when ready",
+    shareTitle: "Vextr: trade bitcoin privately, on your own terms",
     shareDescription: "Bitcoin for cash or bank transfer, plus things and services among friends on Nostr and Evolu. Open source, no fees, Vextr never holds money.",
     shareLine: "Bitcoin for cash, things, and services among friends",
     shareAlt: "Hidden paper-cut figures standing behind a friendly market stall with bitcoin, books, a plant, a teapot, and scissors, next to the Vextr name.",
@@ -20,12 +20,9 @@ export const en = {
     openApp: "Open Vextr",
   },
   hero: {
-    title: "Trade bitcoin privately. Reveal when ready.",
+    title: "Trade bitcoin privately. On your own terms.",
     lead: "Buy and sell bitcoin for cash or bank transfer, plus things and services, with people you know.",
     direct: "Choose how you connect and pay each other directly.",
-    network: "A private market on a network you build",
-    reveal: "Hidden until you both agree",
-    open: "Built on open standards",
     openApp: "Open Vextr",
     how: "How it works",
     standards: "Open source on Nostr and Evolu.",
@@ -87,7 +84,7 @@ export const en = {
       more: "Read how the network works and what goes where",
     },
     alpha: "The relays are running in alpha. Can you host one?",
-    contact: "Contact us",
+    contact: "Contact us at",
   },
   open: {
     title: "Built in the open",

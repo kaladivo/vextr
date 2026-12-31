@@ -36,13 +36,11 @@
 @media(max-width:43.74em) and (max-height:48.2em){:root{--k:.62}}
 @media(max-width:43.74em) and (max-height:43em){:root{--k:.55}}
 @media(min-width:43.75em) and (max-width:56.24em) and (max-height:58.75em){:root{--k:.8}}
-@media(min-width:56.25em) and (max-height:58.75em){:root{--k:.94}}
 @media(min-width:56.25em) and (max-height:53.75em){:root{--k:.8}}
-@media(min-width:56.25em) and (max-width:69.99em) and (max-height:58.75em){:root{--k:.68}}
-@media(min-width:56.25em) and (max-width:87.5em) and (max-height:48.2em){:root{--k:.66}}
-@media(min-width:87.51em) and (max-width:97.5em) and (max-height:48.2em){:root{--k:.72}}
+@media(min-width:56.25em) and (max-width:87.5em) and (max-height:46em){:root{--k:.66}}
+@media(min-width:87.51em) and (max-width:97.5em) and (max-height:46em){:root{--k:.72}}
 @media(min-width:106.25em){:root{--k:1}}
-@media(min-width:106.25em) and (min-height:62.5em){:root{--k:1.2}}
+@media(min-width:106.25em) and (min-height:62.5em){:root{--k:1.25}}
 @media(min-width:150em){:root{--k:1.6}}
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -139,25 +137,17 @@ header .button{display:none}
 .pitch{padding:12px var(--margin) 0;position:relative;z-index:3;display:grid}
 .hero .pitch>div{display:contents}
 h1{font-size:clamp(1.45rem,7.15vw,3.5rem);line-height:1.18}
-:lang(en) .hero h1{font-size:clamp(1.25rem,6.5vw,3.5rem)}
+.hero h1{font-size:clamp(1.25rem,6.5vw,3.5rem)}
 h1 span{display:block}
-/* The thread with a knot for each point runs down a phone and across everything wider. */
-.points{order:1;margin-top:14px;position:relative}
-.points svg{display:none;position:absolute;left:0;top:0;width:100%;height:20px;overflow:visible;fill:none;stroke:var(--thread);stroke-width:4}
-.points path{vector-effect:non-scaling-stroke}
-.points ul{list-style:none;font-weight:600;line-height:1.35}
-.points li{position:relative;padding:3px 0 3px 26px}
-.points li::before{content:'';position:absolute;left:0;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--thread)}
-.points li+li::after{content:'';position:absolute;left:5px;bottom:50%;width:4px;height:100%;background:var(--thread)}
-.points a{text-decoration-color:var(--thread);text-decoration-thickness:2px;text-underline-offset:4px}
 .lead{margin-top:14px;color:var(--ink2);text-wrap:balance}
 .hero .lead span{display:none}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;order:2}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .actions .button{flex:1 1 auto;padding-inline:12px}
 .note{font-size:.9375rem;line-height:1.4;color:var(--ink2);margin-top:12px}
-.hero .note{display:none}
+.hero .note span{display:none}
+.hero .note a{padding-block:10px}
 .crowd{position:relative;height:calc(580px*var(--k));margin-top:-30px;flex:none}
-@media(max-width:43.74em) and (max-height:43em){.lead,.points{margin-top:8px}.points{font-size:1rem}.actions{margin-top:12px}.actions .button{min-height:48px}.crowd{margin-top:-24px}}
+@media(max-width:43.74em) and (max-height:43em){.lead{margin-top:8px}.actions{margin-top:12px}.actions .button{min-height:48px}.crowd{margin-top:-24px}}
 .field{position:absolute;left:50%;bottom:0;width:2000px;height:580px;transform:translateX(-50%) scale(var(--k));transform-origin:50% 100%}
 .field>svg{width:100%;height:100%;overflow:visible}
 .reach:not(.far),.offered{cursor:pointer}
@@ -182,24 +172,21 @@ h1 span{display:block}
 .tip.offered::before{content:'';position:absolute;inset:-8px}
 .covered{visibility:hidden}
 @media(min-width:43.75em){
-  .hero .pitch{grid-template:"title title" "lead actions" "lead note" 1fr "points points"/1fr 1fr;gap:0 32px}
+  .hero .pitch{grid-template:"title title" "lead actions" "lead note" 1fr/1fr 1fr;gap:0 32px}
   .hero h1{grid-area:title;margin-bottom:18px}
   .hero .lead{grid-area:lead;margin:0}
   .hero .lead span{display:inline}
   .hero .actions{grid-area:actions;margin:0}
-  .hero .note{grid-area:note;display:block}
-  .points{grid-area:points;margin-top:28px}
-  .points svg{display:block}
-  .points ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .points li{padding:28px 20px 0 0;text-wrap:balance}
-  .points li::before{left:-1px;top:-3px;width:16px;height:16px;margin:0}
-  .points li+li::after{display:none}
+  .hero .note{grid-area:note}
+  .hero .note span{display:inline}
   .crowd{margin-top:0}
 }
 @media(max-width:43.74em) and (scripting:none){.offered{visibility:hidden}}
 @media(min-width:56.25em){
   .hero{min-height:min(calc(100svh - 76px),1004px)}
   .pitch{padding-top:28px}
+  /* The crowd has this much air above the heads. */
+  .hero .pitch{margin-bottom:calc(-62px*var(--k))}
   h1{line-height:1.12;letter-spacing:-.04em}
   .lead{font-size:1.125rem;line-height:1.5}
   .market .title .example{flex-basis:auto;order:-1}
@@ -207,15 +194,16 @@ h1 span{display:block}
   .actions .button{flex:0 1 auto;padding-inline:28px}
   .crowd{margin-top:auto}
 }
-@media(min-width:56.25em) and (max-height:48.2em){.pitch{padding-top:16px;margin-bottom:calc(-62px*var(--k))}}
+@media(min-width:56.25em) and (max-height:48.2em){.pitch{padding-top:16px}}
 @media(min-width:70em){
-  .hero .pitch,.explained{grid-template:none/1fr 24rem;gap:0 40px;align-items:start}
+  .hero .pitch,.explained{grid-template:none/1fr 24rem;gap:0 40px}
+  .hero .pitch{align-items:center}
   .hero .pitch>div{display:block}
   .pitch>:first-child{container-type:inline-size}
-  /* The longest sentence of the three languages fits on one line. */
   h1{font-size:clamp(1.9rem,8.1cqi,4.125rem)}
-  :lang(en) .hero h1{font-size:clamp(1.8rem,7.35cqi,4.125rem)}
-  .hero .lead,.explained .lead{margin-top:6px}
+  /* The longest line of the three languages fits. */
+  .hero h1{font-size:clamp(1.8rem,7.35cqi,4.125rem)}
+  .explained .lead{margin-top:6px}
   .hero .actions{margin-top:20px}
 }
 

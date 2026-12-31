@@ -7,8 +7,8 @@ import { lamp, stallPicture, stallPins } from "./art/stall";
 import { bike, logoMark, server } from "./art/things";
 import type { Person } from "./client/crowd";
 import { route } from "./route";
-import { addressOf, type Assets, card, document, each, head, heading, money, type Offer, openApp, sentences, tag } from "./parts";
-import { source } from "./site";
+import { addressOf, type Assets, card, document, each, head, heading, headline, money, type Offer, openApp, tag } from "./parts";
+import { email, source } from "./site";
 import type { Language, Texts } from "./texts";
 
 // ---------- example offers ----------
@@ -129,7 +129,7 @@ const crowdField = (t: Texts) => {
   return `<div class="crowd"><div class="field" data-first="${crowd.indexOf(seller)}" role="img" aria-label="${t.hero.crowd}"><svg viewBox="0 0 2000 580">${crowdPicture}<path class="route draw" pathLength="1" d="${first.line}"/><g class="knots">${first.knots}</g></svg>${offers}${label(you, "you", t.people.you)}${label(friends.eva, "via", t.people.eva)}<div class="tip full" style="left:${seller.x}px;top:${seller.top - 8}px">${t.connections.eva}${tag(t, "sells", "bitcoin", amountOf(t, sellerOffer))}</div></div><script type="application/json" id="people">${JSON.stringify(peopleData(t))}</script></div>`;
 };
 
-const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><div><h1>${sentences(t.hero.title)}</h1><div class="points"><svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5Q50 27 100 5Q150 27 200 5"/></svg><ul><li>${t.hero.network}</li><li>${t.hero.reveal}</li><li><a href="${addressOf(language, "network")}">${t.hero.open}</a></li></ul></div></div><div><p class="lead">${t.hero.lead} <span>${t.hero.direct}</span></p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note"><a href="${addressOf(language, "network")}">${t.hero.standards}</a> ${t.hero.note}</p></div></div>${crowdField(t)}</div>`;
+const hero = (language: Language, t: Texts) => `<div class="hero"><div class="pitch"><div><h1>${headline(t.hero.title)}</h1></div><div><p class="lead">${t.hero.lead} <span>${t.hero.direct}</span></p><div class="actions">${openApp(language, t.hero.openApp, "main")}<a class="button tiled" href="#how">${t.hero.how}</a></div><p class="note"><a href="${addressOf(language, "network")}">${t.hero.standards}</a> <span>${t.hero.note}</span></p></div></div>${crowdField(t)}</div>`;
 
 const market = (t: Texts) => {
   const { evening, buyer, bikeOffer, tap } = offersOf(t);
@@ -180,7 +180,7 @@ const privacy = (language: Language, t: Texts) => {
   return `<section id="privacy"><div class="plain"><div class="aside"><div><h2>${t.privacy.title}</h2><p class="subtitle">${t.privacy.subtitle}</p></div><div class="watch panel wall paper3">${standing(cast.someone, { order: 9, from: "left" })}</div></div>
 <div class="facts">${fact(phone.title, "phone", `<p>${phone.without} ${phone.confirm}</p>`)}${fact(others.title, "hidden", `<p>${others.hidden}</p><p>${others.givesAway}</p><p>${others.numberCheck}</p>`)}</div>
 ${fact(servers.title, "server", `<p class="big">${servers.text}</p><div class="kinds">${each(kinds, ([name, text]) => `<div><b>${name}</b><p>${text}</p></div>`)}</div>${further(language, servers.more)}`, "servers")}
-<p class="alpha">${alpha} <a href="${source.contact}">${contact}</a></p></div></section>`;
+<p class="alpha">${alpha} ${contact} <a href="mailto:${email}">${email}</a></p></div></section>`;
 };
 
 const open = (language: Language, t: Texts) => {

@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import { stallPicture } from "../src/art/stall";
 import { logoMark } from "../src/art/things";
 import { typeset } from "../src/html";
-import { sentences } from "../src/parts";
+import { headline } from "../src/parts";
 import { languages } from "../src/texts";
 
 const root = `${import.meta.dir}/..`;
@@ -29,7 +29,7 @@ for (const { code, texts } of languages) {
   const { hero, meta } = typeset(texts);
   await Bun.write(
     `${temporary}/${code}.html`,
-    `<!doctype html><html lang="${code}"><meta charset="utf-8"><link rel="stylesheet" href="/${style}"><style>${css}</style><body><div class="card-page"><div><h1>${sentences(hero.title)}</h1><p class="quiet">${meta.shareLine}</p></div><div class="logo">${logoMark("currentColor")}Vextr</div><div class="stall"><div>${stallPicture}</div></div></div></body></html>`,
+    `<!doctype html><html lang="${code}"><meta charset="utf-8"><link rel="stylesheet" href="/${style}"><style>${css}</style><body><div class="card-page"><div><h1>${headline(hero.title)}</h1><p class="quiet">${meta.shareLine}</p></div><div class="logo">${logoMark("currentColor")}Vextr</div><div class="stall"><div>${stallPicture}</div></div></div></body></html>`,
   );
   await tab.goto(`${server.url}share/${code}.html`);
   await tab.evaluate(() => document.fonts.ready.then(() => undefined));

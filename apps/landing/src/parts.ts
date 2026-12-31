@@ -25,8 +25,8 @@ export const money = (text: string) => text.replaceAll(" ", "\u00A0");
 const withHooks = (text: string) => text.replace(/[ďľ](?= )/g, '<i class="hook">$&</i>');
 export const heading = (text: string) => `<h2>${withHooks(text)}</h2>`;
 
-/** Each sentence stands on a line of its own. */
-export const sentences = (text: string) => withHooks(text.replace(/[^.]+\.\s*/g, "<span>$&</span>"));
+/** The headline breaks after its first sentence or comma. */
+export const headline = (text: string) => withHooks(text.replace(/[^.,]+[.,]\s*/g, "<span>$&</span>"));
 
 export const addressOf = ({ path, network }: Language, place: Place) => (place === "network" ? path + network : path);
 
