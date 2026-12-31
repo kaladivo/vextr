@@ -1,10 +1,9 @@
 /**
  * Words that clearly name goods no offer may have, in English, Czech and Slovak and without accents. A star stands for
- * any ending. A word that also names something allowed is left out: "escort" is a car, and a box may be "od munice".
+ * any ending. A word that also names something allowed is left out: "escort" is a car, and a safe may be "na střelivo".
  */
 const FORBIDDEN = [
   "cocaine kokain* heroin heroinu heroinem methamphet* metamfet* pervitin* mdma fentanyl* marihuan* marijuana mephedron* mefedron*",
-  "streliv*",
   "pornogra* prostitu*",
 ]
   .join(" ")

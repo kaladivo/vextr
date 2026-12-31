@@ -4,11 +4,10 @@ import { ConfirmSheet } from "./ConfirmSheet";
 
 type Props = { readonly open: boolean; readonly onClose: () => void; readonly chat: Chat };
 
-/** Who proved a number or an npub in the chat is also blocked as a friend. */
+/** For a friend who proved in the chat who they are. */
 export const useFriendToo = (chat: Chat | null) => {
   const { t } = useI18n();
-  const theirs = chat?.reveal.theirs;
-  return theirs?.phone?.verified || theirs?.npub?.verified ? t("chats.chat.blockConfirm.friendToo") : null;
+  return chat?.reveal.friendship === "friends" ? t("chats.chat.blockConfirm.friendToo") : null;
 };
 
 export function BlockSheet({ open, onClose, chat }: Props) {

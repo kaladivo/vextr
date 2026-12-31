@@ -1227,7 +1227,7 @@ export const en = {
         title: "Block this person?",
         body: "They cannot write to you in this chat any more, and their offer disappears from your market. You may still see other offers of theirs, because Vextr cannot tell that they belong together.",
         bodyMine: "They cannot write to you in this chat any more. Vextr cannot recognise them if they ask about another offer of yours.",
-        friendToo: "They are also removed from your friends, and your offers stop going through their contact. Offers can still pass through another contact you share.",
+        friendToo: "They are also removed from your friends and blocked in other chats where they proved who they are, and your offers stop going through their contact. Offers can still pass through another contact you share.",
         confirm: "Block",
       },
       youLeft: "You left this chat.",
@@ -1594,7 +1594,7 @@ export const en = {
       block: "Block",
       blockConfirm: {
         title: "Block {name}?",
-        body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Offers can still pass through a shared contact.",
+        body: "{name} will be removed from your friends and cannot reconnect until you unblock them in People. Chats in which they proved who they are end, too. Offers can still pass through a shared contact.",
         confirm: "Block",
       },
     },

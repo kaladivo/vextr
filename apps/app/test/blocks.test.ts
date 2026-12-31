@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { rowId } from "@/engine/storage/tables";
-import { ask, chatOf, meet, offersFor, openChat, publish, titles } from "./support/offers";
+import { ask, chatOf, forge, meet, offersFor, openChat, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -67,7 +67,7 @@ test("blocking a chat hides its offer, also while my request waits and after the
   const left = await openChat(host, guest, "Lampa");
   host.chats.leave(left);
   await eventually(() => phaseIn(guest, left) === "left", "the end of the chat");
-  guest.chats.block(left);
+  guest.market.block((await see(guest, "Lampa")).id);
   expect(titles(guest)).toEqual([]);
   expect(hiddenIn(guest).toSorted()).toEqual([["Kolo", false], ["Lampa", false]]);
   // Nobody proved who they are here, so the friend stays.
@@ -90,17 +90,28 @@ test("a report about somebody who asked me blocks only that chat", async () => {
   expect(phaseIn(host, chat)).toBe("declined");
 });
 
+test("nothing that a blocked person writes with a modified app arrives, also not on another device or after a restart", async () => {
+  const [host, guest] = await newPeople();
+  const chat = await openChat(host, guest);
+  host.chats.block(chat);
+  await eventually(() => phaseIn(guest, chat) === "left", "the end of the chat");
+  const second = await reopen(host, servers.config);
+  await eventually(() => phaseIn(second, chat) === "blocked", "the block on another device");
+  await forge(guest, servers, chat, [{ type: "text", text: "Ozvi se!", re: null }]);
+  const next = await ask(host, guest, "Lampa");
+  await eventually(() => phaseIn(second, next) === "asked me", "a later request on the other device");
+  for (const device of [host, second, await reopen(host, servers.config)]) {
+    expect(device.chats.useMessages(chat).some(({ content }) => content.type === "text")).toBe(false);
+    expect(phaseIn(device, chat)).toBe("blocked");
+    expect(device.app.useBadges().chats).toBe(1);
+  }
+});
+
 let number = 601900001;
 
-/** Friends by phone, and in a chat the guest proved the number. */
-async function revealed() {
-  const [host, guest] = [createPerson(servers.config), createPerson(servers.config)];
-  const numbers = [String(number++), String(number++)] as const;
-  await Promise.all([host, guest].map(lookAround));
-  await bringPhone(host, numbers[0], `${numbers[1]}, Guest`);
-  await bringPhone(guest, numbers[1], `${numbers[0]}, Host`);
-  await eventually(() => host.people.usePeople().friends + guest.people.usePeople().friends === 2, "friends by phone");
-  const chat = await openChat(guest, host);
+/** In a chat about an offer of the guest, who proves the number there. */
+async function provenChat(host: Person, guest: Person, title: string) {
+  const chat = await openChat(guest, host, title);
   guest.reveal.ask(chat, ["phone"]);
   const question = await eventually(() => {
     const found = chatOf(host, chat)?.reveal.question;
@@ -108,22 +119,36 @@ async function revealed() {
   }, "a question");
   await host.reveal.accept(chat, question.id);
   await eventually(() => chatOf(host, chat)?.reveal.theirs?.phone?.verified, "a proven number");
-  return { host, chat };
+  return chat;
 }
 
-test("blocking in a chat blocks the friend who proved the number there, a report does not", async () => {
-  const { host, chat } = await revealed();
+/** Friends by phone with two such chats. */
+async function revealed() {
+  const [host, guest] = [createPerson(servers.config), createPerson(servers.config)];
+  const numbers = [String(number++), String(number++)] as const;
+  await Promise.all([host, guest].map(lookAround));
+  await bringPhone(host, numbers[0], `${numbers[1]}, Guest`);
+  await bringPhone(guest, numbers[1], `${numbers[0]}, Host`);
+  await eventually(() => host.people.usePeople().friends + guest.people.usePeople().friends === 2, "friends by phone");
+  const [chat, other] = [await provenChat(host, guest, "Kolo"), await provenChat(host, guest, "Lampa")];
+  return { host, guest, chat, other };
+}
+
+test("blocking in a chat blocks the friend who proved the number there with all their chats, a report does not", async () => {
+  const { host, guest, chat, other } = await revealed();
   host.chats.report(chat);
   expect(host.people.usePeople().friends).toBe(1);
   host.chats.block(chat);
+  expect(phaseIn(host, other)).toBe("blocked");
+  await eventually(() => phaseIn(guest, other) === "left", "the end of the other chat");
   expect(host.people.useBlocked()).toMatchObject([{ name: "Guest" }]);
   expect(host.people.usePeople().friends).toBe(0);
 });
 
-test("blocking a friend blocks the chat in which they proved the number", async () => {
-  const { host, chat } = await revealed();
+test("blocking a friend blocks every chat in which they proved the number", async () => {
+  const { host, chat, other } = await revealed();
   host.people.block(host.people.useFriends("")[0]?.id ?? "");
-  expect(phaseIn(host, chat)).toBe("blocked");
+  expect([phaseIn(host, chat), phaseIn(host, other)]).toEqual(["blocked", "blocked"]);
   expect(titles(host)).toEqual([]);
 });
 

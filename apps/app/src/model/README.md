@@ -77,7 +77,7 @@ What to type to get a certain answer:
 | Market | `useMarket`, `useFilters`, `useSetup` | `market`: `setFilters`, `refresh`, `showNew`, `save`, `hide`, `dismissSetup` |
 | Filters | `useFilters`, `useMatches`, `usePlaces`, `useClubs` | `market.setFilters` |
 | Crowd | `useCrowd` | `phone.leaveOut`, `market.hideCircle` |
-| Offer detail, request | `useOffer`, `usePhoto`, `useRate` | `market`: `request`, `save`, `hide`, `report`, `hideCircle`; `chats.block`; `photos`: `allow`, `retry` |
+| Offer detail, request | `useOffer`, `usePhoto`, `useRate` | `market`: `request`, `save`, `hide`, `block`, `report`, `hideCircle`; `chats.block`; `photos`: `allow`, `retry` |
 | Hidden | `useHiddenOffers`, `useHiddenCircles` | `market`: `hide`, `hideCircle` |
 | New offer, edit | `useDraft`, `useAudience`, `useRate`, `usePlaces` | `drafts`: `change`, `addPhotos`, `removePhoto`, `movePhoto`, `retryPhoto`, `discard`, `publish` |
 | My offers, my offer | `useMyOffers`, `useMyOffer` | `offers`: `pause`, `resume`, `end`, `renew` |

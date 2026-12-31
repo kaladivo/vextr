@@ -115,7 +115,7 @@ export function OfferTools({
         danger
         onConfirm={() => {
           if (chatId) model.chats.block(chatId);
-          else hideOffer(id);
+          else model.market.block(id);
           goBack();
         }}
       />

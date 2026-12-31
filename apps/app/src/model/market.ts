@@ -95,7 +95,9 @@ export type MarketModel = {
   save(id: Id, saved: boolean): void;
   /** False also takes back a report and unblocks the chat about it, which stays closed. */
   hide(id: Id, hidden: boolean): void;
-  /** Hides it and blocks the chat about it. Nobody is told. */
+  /** Hides it and blocks the chat about it, also one that ended. */
+  block(id: Id): void;
+  /** Like `block`. Nobody is told. */
   report(id: Id): void;
   /** Without those that ended. */
   useHiddenOffers(): readonly HiddenOffer[];

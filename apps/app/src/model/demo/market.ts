@@ -113,6 +113,7 @@ export const market: MarketModel = {
     if (hidden) changeOffer(id, { hidden });
     else showOffer(id);
   },
+  block: (id) => blockOffer(id, false),
   report: (id) => blockOffer(id, true),
   useHiddenOffers: () => useDemo(hiddenOffers),
   useHiddenCircles: () => useDemo(hiddenCircles),

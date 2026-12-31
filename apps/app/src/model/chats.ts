@@ -149,7 +149,7 @@ export type ChatsModel = {
   leave(chatId: Id): void;
   /**
    * Hides their offer, too. The person has another key for every offer, so only somebody who proved a number or an npub
-   * here is also blocked as a friend.
+   * here is also blocked as a friend, and in other chats where they proved it.
    */
   block(chatId: Id): void;
   /** It stays closed. Their offer is shown again. */

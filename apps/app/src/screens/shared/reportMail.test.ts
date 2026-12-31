@@ -24,6 +24,11 @@ test("a key that somebody wrote never gets into the mail", () => {
   }
 });
 
+test("an emoji where the text is cut does not break the link", () => {
+  const mail = reportMail(t, "scam", { type: "message", text: `x${"😀".repeat(300)}`, photos: [] });
+  assert.match(mailLink("info@vextr.app", mail), /%F0%9F%98%80$/);
+});
+
 test("a mail link keeps lines, letters and signs", () => {
   const link = new URL(mailLink("info@vextr.app", { subject: "Report: a&b", body: "Co se stalo?\nčtvrtek" }));
   assert.equal(link.pathname, "info@vextr.app");

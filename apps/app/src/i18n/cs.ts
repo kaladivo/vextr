@@ -1273,7 +1273,7 @@ export const cs: Copy = {
         title: "Zablokovat tohoto člověka?",
         body: "V tomhle chatu ti už nenapíše a jeho nabídka zmizí z tvého trhu. Další jeho nabídky se ti ale pořád můžou ukázat, protože Vextr nepozná, že patří k sobě.",
         bodyMine: "V tomhle chatu ti už nenapíše. Pokud se ozve k jiné tvojí nabídce, Vextr nepozná, že jde o stejného člověka.",
-        friendToo: "Zmizí i z tvých kamarádů a tvoje nabídky přestanou chodit přes jeho kontakt. Přes jiný společný kontakt ale nabídky pořád projít můžou.",
+        friendToo: "Zmizí i z tvých kamarádů, zablokují se další chaty, ve kterých má ověřené číslo nebo npub, a tvoje nabídky přestanou chodit přes jeho kontakt. Přes jiný společný kontakt ale nabídky pořád projít můžou.",
         confirm: "Zablokovat",
       },
       youLeft: "Už nejsi v tomhle chatu.",
@@ -1644,7 +1644,7 @@ export const cs: Copy = {
       block: "Zablokovat",
       blockConfirm: {
         title: "{name}: zablokovat?",
-        body: "{name} zmizí z tvých kamarádů a nepropojí se s tebou, dokud blokování nezrušíš v záložce Lidé. Nabídky ale pořád můžou projít přes společný kontakt.",
+        body: "{name} zmizí z tvých kamarádů a nepropojí se s tebou, dokud blokování nezrušíš v záložce Lidé. Zablokují se i chaty, ve kterých má ověřené číslo nebo npub. Nabídky ale pořád můžou projít přes společný kontakt.",
         confirm: "Zablokovat",
       },
     },

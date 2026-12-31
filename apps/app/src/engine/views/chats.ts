@@ -219,11 +219,20 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     });
   }
 
-  function reportOffer(offer: string) {
+  function blockOffer(offer: string, reported: boolean) {
     const chat = chatsState.byOffer.peek().get(offer);
     batch(() => {
-      tables.mark.put(rowId(offer), { offer, hidden: true, reported: true });
+      tables.mark.put(rowId(offer), { offer, hidden: true, reported });
       if (chat) close(chat.id);
+    });
+  }
+
+  /** With every chat in which they proved who they are. */
+  function blockFriend(friend: Parameters<typeof friends.setBlocked>[0]) {
+    const { identifier } = friend;
+    batch(() => {
+      for (const chat of chatsState.chats.peek().values()) if (identifier && reveal.theirsOf(chat)?.identifiers.includes(identifier)) close(chat.id);
+      friends.setBlocked(friend, true);
     });
   }
 
@@ -254,7 +263,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       const proven = (chat && reveal.theirsOf(chat)?.identifiers) ?? [];
       batch(() => {
         close(chatId);
-        for (const identifier of proven) friends.setBlocked({ peer: "", identifier }, true);
+        for (const identifier of proven) blockFriend({ peer: "", identifier });
       });
     },
     unblock(chatId) {
@@ -265,7 +274,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     report(chatId) {
       const chat = find(chatId);
       if (chat?.isAuthor) close(chatId);
-      else if (chat) reportOffer(chat.pair.offer);
+      else if (chat) blockOffer(chat.pair.offer, true);
     },
 
     sendText(chatId, text, replyTo) {
@@ -328,8 +337,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
   return {
     model,
     rows,
-    close,
-    reportOffer,
+    blockOffer,
+    blockFriend,
     /** Messages in all chats. */
     unread: computed(() => rows.value.reduce((count, { unread }) => count + unread, 0)),
     /** Messages that wait for a connection. */

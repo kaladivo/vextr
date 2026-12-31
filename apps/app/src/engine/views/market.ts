@@ -13,7 +13,7 @@ import { circleOf, type OfferCards, type TheirOffer } from "./offerCards";
 const FIRST_LOAD = 15_000;
 const REFRESH = 10_000;
 
-export function createMarket(parts: Parts, cards: OfferCards, { reportOffer }: ChatsView) {
+export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: ChatsView) {
   const { state, offers, chats, relays, intake, directories, notices, prices } = parts;
   const { tables, settings, people, peopleByIdentifier } = state;
   const { visible, theirs, mine } = cards;
@@ -161,7 +161,8 @@ export function createMarket(parts: Parts, cards: OfferCards, { reportOffer }: C
     useOffer: (id) => useValue(offerPage(id)),
     save: (id, saved) => tables.mark.put(rowId(id), { offer: id, saved }),
     hide: (id, hidden) => (hidden ? tables.mark.put(rowId(id), { offer: id, hidden }) : cards.showAgain(id)),
-    report: reportOffer,
+    block: (id) => blockOffer(id, false),
+    report: (id) => blockOffer(id, true),
     useHiddenOffers: () => useValue(hiddenOffers),
     useHiddenCircles: () => useValue(hiddenCircles),
     hideCircle(circle, hidden) {
