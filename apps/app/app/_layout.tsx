@@ -8,6 +8,7 @@ import { I18nProvider, useI18n } from "@/i18n";
 import { usePreferences, useSession, useStatus } from "@/model";
 import { BlockedScreen } from "@/shell/BlockedScreen";
 import { keepAppearance, lastAppearance } from "@/shell/lastAppearance";
+import { useComeBack } from "@/shell/useComeBack";
 import { useLoadPages } from "@/shell/loadPages";
 import { useNewVersion } from "@/shell/newVersion";
 import { useNotices } from "@/shell/notices";
@@ -142,6 +143,7 @@ function Navigator() {
   usePageStyle(language);
   useNotices();
   useLoadPages();
+  useComeBack();
   useNewVersion();
   const base = mode === "dark" ? DarkTheme : DefaultTheme;
   const theme = {
