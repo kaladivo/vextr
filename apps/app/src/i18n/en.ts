@@ -1788,8 +1788,6 @@ export const en = {
           body: "Your contacts, chats, offers, and settings are encrypted with your 12 recovery words before syncing. Sync relays never see the contents, only your IP address, timing, and rough data size.",
         },
       },
-      licences: "Open source licences",
-      showLicence: "Show licence for {name}",
       version: "Version {version}",
       diagnosticsTitle: "Export diagnostics",
       diagnosticsHelper:

@@ -1842,8 +1842,6 @@ export const cs: Copy = {
           body: "Tvoje kontakty, chaty, nabídky a nastavení se před synchronizací zašifrují tvými 12 obnovovacími slovy. Synchronizační relaye obsah nikdy nevidí, jen tvoji IP adresu, časování a přibližnou velikost dat.",
         },
       },
-      licences: "Open source licence",
-      showLicence: "Zobrazit licenci: {name}",
       version: "Verze {version}",
       diagnosticsTitle: "Exportovat diagnostiku",
       diagnosticsHelper:

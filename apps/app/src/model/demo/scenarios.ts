@@ -53,13 +53,7 @@ const newcomer = (): DemoState => ({
     canBeLate: true,
   },
   preferences: { appearance: "system", currency: "CZK", language: "system" },
-  about: {
-    version: "0.1.0 (demo)",
-    licences: [
-      { name: "Evolu", licence: "MIT", text: "Copyright (c) Evolu contributors" },
-      { name: "React Native", licence: "MIT", text: "Copyright (c) Meta Platforms, Inc. and affiliates." },
-    ],
-  },
+  about: { version: "0.1.0 (demo)" },
   network: network(),
   rate: "known",
   photos: {

@@ -1,6 +1,5 @@
-import { signal } from "@preact/signals-core";
 import { MAX_NAME, rootToPhrase, toNpub } from "@vextr/core";
-import type { About, AccountModel, Me, Notifications } from "@/model/account";
+import type { AccountModel, Me, Notifications } from "@/model/account";
 import { noFilters } from "@/model/filters";
 import { sorted } from "@/model/list";
 import { done, fail, succeed } from "@/model/outcome";
@@ -47,15 +46,6 @@ export function createAccount(parts: Parts, session: Session) {
     const access = notices.access.value;
     return { access, isOn: isOn && access === "allowed", types, canBeLate: device.notifications.canBeLate };
   });
-
-  // The texts of all licences are larger than the rest of the app's own code, so they load when they are looked at.
-  const licences = signal<About["licences"]>([]);
-  const about = view((): About => ({ version: device.version, licences: licences.value }));
-  async function loadLicences() {
-    if (licences.peek().length > 0) return;
-    const { packages, texts } = (await import("../data/licences.json")) as unknown as LicenceFile;
-    licences.value = packages.map(([name, licence, text]) => ({ name, licence, text: texts[text] ?? "" }));
-  }
 
   const phrase = () => {
     const root = state.root.peek();
@@ -113,18 +103,12 @@ export function createAccount(parts: Parts, session: Session) {
       settings.local.set("filters", { ...filters, price: { ...filters.price, currency } });
     },
 
-    useAbout() {
-      void loadLicences();
-      return useValue(about);
-    },
+    useAbout: () => ({ version: device.version }),
     exportDiagnostics: async () => succeed(diagnosticsOf(parts)),
     deleteAccount: (options) => session.deleteAccount(options?.anyway ?? false),
   };
   return { model };
 }
-
-/** Each package with its licence and the place of the text, because many packages share one. */
-type LicenceFile = { readonly packages: readonly (readonly [name: string, licence: string, text: number])[]; readonly texts: readonly string[] };
 
 /** Only counts and states. An address that the user added could tell who it is. */
 function diagnosticsOf({ device, state, relays, directories, offers, chatsState, posting }: Parts): string {
