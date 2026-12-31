@@ -1,3 +1,4 @@
+import { sk as app } from "../../../app/src/i18n/sk";
 import type { Texts } from "./index";
 
 export const sk: Texts = {
@@ -383,10 +384,91 @@ export const sk: Texts = {
       nip98: "Ako aplikácia podpisuje svoje dopyty.",
     },
   },
+  rules: {
+    title: "Pravidlá a bezpečnosť",
+    description: "Čo do aplikácie Vextr nepatrí, ako funguje blokovanie a nahlasovanie a ako chránime deti.",
+    lead: "Vextr je trh medzi kamarátmi a ľuďmi, ktorých poznajú. Používať ho môžu ľudia od 18 rokov.",
+    list: {
+      title: "Čo do aplikácie Vextr nepatrí",
+      items: app.start.rules.items,
+      note: "Ponuky ani ľudí, ktorí tieto pravidlá porušujú, netolerujeme. Nikto ponuky vopred nekontroluje.",
+    },
+    report: {
+      title: "Ako nahlasovať a blokovať",
+      where: "Otvor menu pri ponuke alebo v chate a vyber nahlásenie alebo blokovanie. Správu v chate nahlásiš, keď ju podržíš.",
+      what: "Oboje ti ponuku skryje a ukončí chat o nej. Druhá strana vidí, že sa chat skončil, ale nie prečo. Nahlásenie ostáva na tvojich zariadeniach, kým nám nepošleš aj e-mail, ktorý aplikácia pripraví.",
+      undo: "Čo máš skryté, nájdeš cez Trh > Filtre > Skryté, blokovaných ľudí a chaty v Ľudia > Blokovaní ľudia.",
+      limits: "Ponuky a chaty sú zašifrované na Nostr relayoch, ktoré prevádzkujú iní. Nevieme ich čítať, mazať ich tam ani zistiť ich autorov. Keď nám napíšeš o nelegálnom obsahu, zmažeme jeho fotky z nášho servera na fotky.",
+    },
+    children: {
+      title: "Bezpečnosť detí",
+      zero: "Vextr netoleruje žiadne sexuálne zneužívanie, vykorisťovanie ani akýkoľvek obsah ubližujúci deťom.",
+      report: "Nahlásiť to môžeš priamo v aplikácii pri každej ponuke, chate alebo správe s dôvodom „Ubližovanie deťom“, alebo napíš na {email}. Neposielaj nám fotky. Ak je dieťa v bezprostrednom ohrození, zavolaj najprv políciu.",
+      police: "Sexuálne zneužívanie a vykorisťovanie detí hlásime polícii a nelegálne fotky odstraňujeme z nášho servera na fotky.",
+    },
+    contact: {
+      title: "Kontakt",
+      text: "Otázky, hlásenia nelegálneho obsahu alebo podnety k bezpečnosti: {email}.",
+    },
+  },
+  policy: {
+    title: "Zásady súkromia",
+    description: "Aké dáta Vextr používa, kam putujú, ako dlho tam ostávajú, ktoré služby časť z nich vidia a ako zmazať účet.",
+    lead: "Vextr nepotrebuje registráciu ani telefónne číslo. Táto stránka opisuje, s akými dátami aplikácia pracuje, kam putujú, ako dlho tam ostávajú a ako zmazať účet.",
+    data: {
+      title: "S akými dátami Vextr pracuje",
+      text: "Tvoj účet vznikne priamo v zariadení z náhodného obnovovacieho kľúča. Vyberieš si, či pridáš meno, profilovú fotku, telefónne číslo, kontakty z telefónu, Nostr npub, ponuky, fotky alebo správy v chate. Mená kontaktov ostávajú v zariadení a v jeho šifrovanej synchronizácii. Pri kontrole, ktoré čísla používajú Vextr, sa nikdy neposielajú.",
+    },
+    device: {
+      title: "Tvoje zariadenie",
+      text: "Drží tvoj obnovovací kľúč, kontakty, kamarátov, ponuky, chaty a nastavenia, kým účet nezmažeš. iPhone si môže obnovovací kľúč nechať aj po odinštalovaní aplikácie. Ak ho tam nechceš, zmaž najprv účet.",
+    },
+    verifier: {
+      title: "Overovací server a adresáre",
+      text: "Používajú sa len vtedy, keď potvrdíš telefónne číslo alebo npub. Overovací server ho pri kontrole vidí a na disk ho neukladá. Oba adresáre ho nikdy nedostanú. Každý z týchto serverov vidí tvoju IP adresu a koľko kontaktov kontroluješ, ale nie ktoré. Kvôli kvótam a limitom ukladajú len hashe: pri IP adresách na jeden deň, pri číslach a npuboch najviac na 2 roky od posledného potvrdenia.",
+    },
+    sms: {
+      title: "Poskytovateľ SMS: Prelude",
+      text: "Používa sa len pri potvrdení telefónneho čísla. Overovací server pošle tvoje číslo službe Prelude, ktorá doručí a skontroluje SMS kód. Prelude vidí tvoje číslo a čas odoslania aj kontroly kódu, nikdy tvoju IP adresu, kontakty, ponuky ani chaty. Pevný termín zmazania Prelude neuvádza.",
+    },
+    relays: {
+      title: "Nostr relaye",
+      text: "Prenášajú zašifrované ponuky, chaty a správy medzi kamarátmi a verejné hashe potvrdených čísel a npubov. Ponuky ani chaty neprečítajú, ale vidia IP adresy, časy a veľkosti správ a na aké kľúče sa pripojenie pýta alebo im niečo posiela.",
+      time: "Ponuka vyprší po 14 dňoch, ak ju aplikácia autora neobnoví. Vextr žiada relaye, aby zašifrované kópie ponúk zmazali po 35 dňoch, chaty po 90 dňoch a verejné hashe najneskôr po 1 roku. Správy medzi kamarátmi žiadny koniec nemajú. Relaye sú nezávislé a nikto ich nedonúti čokoľvek zmazať.",
+    },
+    sync: {
+      title: "Synchronizačné servery",
+      text: "Ukladajú end-to-end šifrované kópie tvojich kontaktov, ponúk, chatov a nastavení, aby sa tvoje zariadenia synchronizovali. Otvorí ich len tvoj obnovovací kľúč. Tieto servery vidia tvoju IP adresu, kedy sa zariadenie synchronizuje a približnú veľkosť dát. O žiadnom pevnom termíne zmazania nevieme. Vlastné servery si môžeš vybrať cez Účet > Sieť.",
+    },
+    photos: {
+      title: "Servery na fotky",
+      text: "Z fotiek sa zmaže poloha a zašifrujú sa v zariadení ešte pred nahratím. Keď nič nezmeníš, každá ide na náš server media.vextr.app a na nostr.download, ktorý prevádzkuje niekto iný podľa vlastných pravidiel. Oba vidia veľkosť súboru, časy nahratia aj stiahnutia a IP adresy.",
+      time: "Náš server súbor zmaže 90 dní po poslednom nahratí, alebo skôr, keď dôjde miesto. Kým ponuka beží, aplikácia jej fotky v prípade potreby nahrá znova. Keď fotku odoberieš, ukončíš ponuku alebo zmažeš účet, Vextr servery požiada o jej zmazanie.",
+    },
+    others: {
+      title: "Ďalšie služby",
+      text: "Kurz bitcoinu berie aplikácia z troch verejných zdrojov a web.vextr.app sa načítava z webhostingu. Vidia tvoju IP adresu a čas. Ak pripojíš Nostr, uvidia tvoj npub a IP adresu relaye s nostrovými profilmi a zoznamami kontaktov, a keď zvolíš „Nájsť kontakty z Linky“, tak aj dva relaye Linky.",
+    },
+    limits: {
+      title: "Dnešné obmedzenia",
+      text: "Overovací server aj oba adresáre dnes bežia u jedného prevádzkovateľa. Dokopy by mohli odvodiť kľúče k okruhom kontaktov, čítať ponuky zdieľané cez telefónne kontakty a zistiť, aké čísla má autor uložené. Ponúk len pre kamarátov ani súkromných chatov sa to netýka. Kto má tvoje číslo, môže zistiť, že je v aplikácii Vextr potvrdené. Vextr je zatiaľ v ranej verzii a jeho kód ani protokol ešte nikto neauditoval.",
+      more: "Všetky podrobnosti",
+    },
+    delete: {
+      title: "Zmazanie účtu",
+      text: "Účet môžeš kedykoľvek zmazať v aplikácii cez Účet > Zmazať účet, alebo obnovovacím kľúčom na {delete}. Tým sa skončia tvoje ponuky, zruší sa potvrdenie čísla aj npubu, servery dostanú žiadosť o zmazanie tvojich fotiek a zmiznú dáta v tomto zariadení. Nikto však nedonúti relaye a synchronizačné servery zmazať kópie, ktoré už majú. Ponuky, chaty a synchronizované dáta tam ostávajú zašifrované.",
+    },
+    contact: {
+      title: "Kontakt",
+      text: "S otázkami alebo žiadosťami o súkromí napíš na {email}.",
+    },
+  },
   footer: {
     tagline: "Otvorený trh medzi kamarátmi a ľuďmi, ktorých poznajú.",
     network: "Ako funguje sieť",
     friends: "Ako fungujú kamaráti kamarátov",
+    rules: "Pravidlá a bezpečnosť",
+    privacy: "Zásady súkromia",
     code: "Zdrojový kód",
     protocol: "Protokol",
     ownServer: "Spustiť vlastný server",

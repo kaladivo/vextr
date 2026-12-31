@@ -12,11 +12,12 @@ import { changedTerms, NO_TERMS, safetyTips, type Trade, type TradeTerms } from 
 import { isMine, type OpenChat } from "../chatsState";
 import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
+import { rowId } from "../storage/tables";
 import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./offerCards";
 
 type Shown = Pick<MessageRow, "id" | "mine" | "content" | "reactions"> & { readonly message: ChatMessage };
 
-export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device }: Parts, cards: OfferCards) {
+export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device, friends }: Parts, cards: OfferCards) {
   const { tables, minute } = state;
   const started = computed(() => [...chatsState.chats.value.values()].filter(({ state: { request } }) => request !== null));
 
@@ -208,6 +209,24 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     if (content) sending.say(chatId, content);
   }
 
+  /** For them it ends like any other chat. Nothing they write after that arrives. */
+  function close(chatId: string) {
+    batch(() => {
+      model.leave(chatId);
+      model.decline(chatId, null);
+      model.cancelRequest(chatId);
+      tables.chat.change(chatId, { blocked: true });
+    });
+  }
+
+  function reportOffer(offer: string) {
+    const chat = chatsState.byOffer.peek().get(offer);
+    batch(() => {
+      tables.mark.put(rowId(offer), { offer, hidden: true, reported: true });
+      if (chat) close(chat.id);
+    });
+  }
+
   const model: ChatsModel = {
     useChats: (search) => useValue(listOf(search)),
     useChat: (id) => useValue(pageOf(id)),
@@ -231,12 +250,22 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     cancelRequest: (chatId) => say(chatId, ({ isAuthor, state: { phase } }, re) => (!isAuthor && phase === "requested" ? { type: "cancel", re } : null)),
     leave: (chatId) => say(chatId, ({ state: { phase } }, re) => (phase === "accepted" ? { type: "leave", re } : null)),
     block(chatId) {
+      const chat = find(chatId);
+      const proven = (chat && reveal.theirsOf(chat)?.identifiers) ?? [];
       batch(() => {
-        model.leave(chatId);
-        model.decline(chatId, null);
-        model.cancelRequest(chatId);
-        tables.chat.change(chatId, { blocked: true });
+        close(chatId);
+        for (const identifier of proven) friends.setBlocked({ peer: "", identifier }, true);
       });
+    },
+    unblock(chatId) {
+      const chat = find(chatId);
+      if (chat?.isAuthor) tables.chat.change(chatId, { blocked: false });
+      else if (chat) cards.showAgain(chat.pair.offer);
+    },
+    report(chatId) {
+      const chat = find(chatId);
+      if (chat?.isAuthor) close(chatId);
+      else if (chat) reportOffer(chat.pair.offer);
     },
 
     sendText(chatId, text, replyTo) {
@@ -299,6 +328,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
   return {
     model,
     rows,
+    close,
+    reportOffer,
     /** Messages in all chats. */
     unread: computed(() => rows.value.reduce((count, { unread }) => count + unread, 0)),
     /** Messages that wait for a connection. */

@@ -12,4 +12,6 @@ export type PhotosModel = {
   usePhoto(photo: Photo | null): LoadedPhoto;
   allow(photo: Photo): void;
   retry(photo: Photo): void;
+  /** Where its encrypted copies are, without the key to them. */
+  addressesOf(photo: Photo): readonly string[];
 };

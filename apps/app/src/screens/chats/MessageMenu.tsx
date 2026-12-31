@@ -2,13 +2,14 @@ import { setStringAsync } from "expo-clipboard";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { type Id, type MessageRow, model } from "@/model";
+import { type Chat, type Id, type MessageRow, model } from "@/model";
 import { type Anchor, Menu, type MenuItem } from "@/ui/Menu";
 import { useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
 import { TARGET, Touch } from "@/ui/Touch";
 import { usesMouse } from "@/ui/usesMouse";
 import { ConfirmSheet } from "@/screens/shared/ConfirmSheet";
+import { ReportChatSheet } from "./ReportChatSheet";
 
 const EMOJI = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -16,12 +17,12 @@ export type Chosen = { readonly message: MessageRow; readonly anchor: Anchor | n
 
 /** What can be done with a message: a sheet after a long press, a menu at the button with a mouse. */
 export function MessageMenu({
-  chatId,
+  chat,
   chosen,
   onClose,
   onReply,
 }: {
-  readonly chatId: Id;
+  readonly chat: Chat;
   readonly chosen: Chosen | null;
   readonly onClose: () => void;
   readonly onReply: (message: MessageRow) => void;
@@ -31,8 +32,10 @@ export function MessageMenu({
   const [last, setLast] = useState(chosen);
   if (chosen && chosen !== last) setLast(chosen);
   const [toDelete, setToDelete] = useState<Id | null>(null);
+  const [isReporting, setIsReporting] = useState(false);
   if (!last) return null;
 
+  const { id: chatId } = chat;
   const { message, anchor } = last;
   const { content, delivery, mine, id, reactions } = message;
   const isSent = delivery === "sent" || !mine;
@@ -58,6 +61,7 @@ export function MessageMenu({
             label: t("common.actions.delete"),
             onPress: () => model.chats.deleteMessage(chatId, id),
           }),
+    !mine && { icon: "alert", danger: true, label: t("chats.chat.report"), onPress: () => setIsReporting(true) },
   ];
   const myEmoji = reactions.find((reaction) => reaction.mine)?.emoji;
   const react = (emoji: string) => {
@@ -76,6 +80,7 @@ export function MessageMenu({
       >
         {isSent && <Reactions mine={myEmoji} onChoose={react} />}
       </Menu>
+      <ReportChatSheet chat={chat} message={content} open={isReporting} onClose={() => setIsReporting(false)} />
       <ConfirmSheet
         open={toDelete !== null}
         onClose={() => setToDelete(null)}

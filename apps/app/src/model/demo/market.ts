@@ -1,12 +1,12 @@
 import { MAX_TEXT } from "@vextr/core";
 import { activeFilters, applyFilters, type Filters } from "../filters";
 import { sorted } from "../list";
-import { crowdOf, toRows, type Crowd, type HiddenCircle, type Market, type MarketEmpty, type MarketModel, type OfferCard, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "../market";
+import { crowdOf, toRows, type Crowd, type HiddenCircle, type HiddenOffer, type Market, type MarketEmpty, type MarketModel, type OfferCard, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "../market";
 import { fail, succeed } from "../outcome";
 import type { Connection, Id } from "../shared";
 import { chatOffer, newMessage, NOTHING_SHOWN } from "./data/chats";
 import { newId, now } from "./data/make";
-import { answerRequest } from "./chats";
+import { answerRequest, blockOffer, showOffer } from "./chats";
 import { rateOf } from "./prices";
 import type { DemoState, StoredOffer } from "./state";
 import { getState, later, update, useDemo, wait } from "./store";
@@ -60,7 +60,8 @@ function crowd(state: DemoState, personId: Id): Crowd | null {
   };
 }
 
-function footer({ chatId, status, coolingDownUntil }: StoredOffer): OfferFooter {
+function footer({ chatId, status, coolingDownUntil, hidden }: StoredOffer): OfferFooter {
+  if (hidden && !chatId) return { state: "hidden" };
   if (status !== "active") return { state: status };
   if (coolingDownUntil) return { state: "cooling down", until: coolingDownUntil };
   return chatId ? { state: "talking", chatId } : { state: "can request" };
@@ -73,6 +74,9 @@ function offerPage(state: DemoState, id: Id): Page<"offer", OfferDetail> {
   const offer = [...state.offers, ...state.arriving].find((item) => item.id === id);
   return offer ? { state: "ready", offer: { ...offer, footer: footer(offer) } } : { state: "gone" };
 }
+
+const hiddenOffers = ({ offers }: DemoState): readonly HiddenOffer[] =>
+  offers.flatMap((offer) => (offer.hidden && offer.status === "active" ? [{ offer, reported: offer.reported ?? false }] : []));
 
 const hiddenCircles = ({ hiddenCircles: circles, offers }: DemoState): readonly HiddenCircle[] =>
   circles.map((connection) => ({
@@ -105,7 +109,12 @@ export const market: MarketModel = {
   useCrowd: (personId) => useDemo(crowd, personId),
   useOffer: (id) => useDemo(offerPage, id),
   save: (id, saved) => changeOffer(id, { saved }),
-  hide: (id, hidden) => changeOffer(id, { hidden }),
+  hide(id, hidden) {
+    if (hidden) changeOffer(id, { hidden });
+    else showOffer(id);
+  },
+  report: (id) => blockOffer(id, true),
+  useHiddenOffers: () => useDemo(hiddenOffers),
   useHiddenCircles: () => useDemo(hiddenCircles),
   hideCircle(circle, hidden) {
     update(({ hiddenCircles: circles, offers }) => {
@@ -123,6 +132,7 @@ export const market: MarketModel = {
     if (!offer || offer.status !== "active") return fail("offer ended");
     if (offer.coolingDownUntil && offer.coolingDownUntil > now()) return fail("cooling down");
     if (offer.chatId) return fail("already talking");
+    if (offer.hidden) return fail("hidden");
     const id = newId("chat");
     const delivery = status.offline ? "waiting" : "sending";
     update(({ chats }) => ({

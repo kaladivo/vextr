@@ -1,16 +1,17 @@
-import { computed } from "@preact/signals-core";
+import { batch, computed } from "@preact/signals-core";
 import { isMutual, MAX_NAME } from "@vextr/core";
 import { byName, sorted } from "@/model/list";
 import type { Page } from "@/model/market";
 import type { ConnectingRow, Friend, FriendRow, FriendSource, People, PeopleModel } from "@/model/people";
 import { matches } from "@/model/search";
 import type { Parts } from "../parts";
+import type { ChatsView } from "./chats";
 import { formatNumber } from "@/model/phoneNumbers";
 import { useValue, view, viewOf } from "../reactive";
 import type { Person } from "../state";
 import { rowId } from "../storage/tables";
 
-export function createPeople({ state, friends, checks }: Parts) {
+export function createPeople({ state, friends, checks, chatsState, reveal }: Parts, { close }: ChatsView) {
   const { people, peopleById, tables } = state;
 
   function friendRow({ id, name, identifier, leftOut, friend }: Person): FriendRow[] {
@@ -85,7 +86,13 @@ export function createPeople({ state, friends, checks }: Parts) {
     },
     block(id) {
       const friend = peopleById.peek().get(id)?.friend;
-      if (friend) friends.setBlocked(friend, true);
+      if (!friend) return;
+      const { identifier } = friend;
+      const chats = [...chatsState.chats.peek().values()].filter((chat) => identifier && reveal.theirsOf(chat)?.identifiers.includes(identifier));
+      batch(() => {
+        for (const chat of chats) close(chat.id);
+        friends.setBlocked(friend, true);
+      });
     },
     useBlocked: () => useValue(blocked),
     unblock(id) {

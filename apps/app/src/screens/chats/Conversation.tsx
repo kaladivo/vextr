@@ -174,7 +174,7 @@ export function Conversation({
         )}
       </OnKeyboard>
       <NewMessage chat={chat} messages={messages} />
-      <MessageMenu chatId={id} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
+      <MessageMenu chat={chat} chosen={chosen} onClose={() => setChosen(null)} onReply={actions.onReply} />
       <LightStatusBar on={photo !== null} />
       {photo && <PhotoViewer photo={photo} onClose={() => setPhoto(null)} />}
     </>

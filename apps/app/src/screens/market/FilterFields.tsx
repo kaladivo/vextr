@@ -12,7 +12,6 @@ import {
   SORTS,
   type Sort,
   useClubs,
-  useHiddenCircles,
 } from "@/model";
 import { AmountField } from "@/screens/shared/AmountField";
 import { useFitsTwo } from "@/screens/shared/useFitsTwo";
@@ -23,6 +22,7 @@ import { Joined } from "@/ui/Joined";
 import { SectionHeading } from "@/ui/Notes";
 import { SettingsRow } from "@/ui/Row";
 import { connectionKeys, howKeys, sortKeys } from "./filterWords";
+import { useHiddenCount } from "./hiddenNotice";
 
 const USUAL_DISTANCE = 25;
 const languages: readonly Language[] = ["cs", "sk", "en", "other"];
@@ -43,7 +43,7 @@ export function FilterFields({ filters, onChange, twoColumns = false, onLeave }:
   const { t, format } = i18n;
   const router = useRouter();
   const clubs = useClubs();
-  const hiddenCircles = useHiddenCircles();
+  const hidden = useHiddenCount();
   const fitsTwo = useFitsTwo();
   const max = useRef<TextInputInstance>(null);
   const { savedOnly, connection, near, price, how, sort, club } = filters;
@@ -171,12 +171,12 @@ export function FilterFields({ filters, onChange, twoColumns = false, onLeave }:
             chosen={sort}
             onChoose={(name) => set({ sort: name })}
           />
-          {hiddenCircles.length > 0 && (
+          {hidden > 0 && (
             <SettingsRow
               icon="hidden"
-              label={t("market.hiddenCircles.title")}
-              value={format.number(hiddenCircles.length)}
-              onPress={() => onLeave(() => router.push("/hidden-circles"))}
+              label={t("market.hidden.title")}
+              value={format.number(hidden)}
+              onPress={() => onLeave(() => router.push("/hidden"))}
             />
           )}
         </Joined>
