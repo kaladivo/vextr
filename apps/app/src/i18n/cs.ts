@@ -39,7 +39,7 @@ export const cs: Copy = {
       openSettings: "Otevřít nastavení",
     },
     a11y: {
-      back: "Jít zpět",
+      back: "Zpět",
       close: "Zavřít obrazovku",
       search: "Hledat",
       clearSearch: "Vymazat hledání",
@@ -135,7 +135,7 @@ export const cs: Copy = {
       title: "Vextr",
       headline: "Bitcoin soukromě,\npodle tvých pravidel.",
       promise:
-        "Kupuj a\u00a0prodávej bitcoin za hotovost, k\u00a0tomu věci a\u00a0služby s\u00a0lidmi, které znáš.",
+        "Kupuj a\u00a0prodávej bitcoin za hotovost, k\u00a0tomu i\u00a0věci a\u00a0služby. Mezi\u00a0lidmi, které znáš.",
       note: "Žádná registrace, nepotřebuješ ani telefonní číslo. Vextr si vše připraví sám v tvém zařízení.",
       getStarted: "Začít",
       alreadyUse: "Vextr už používám",
@@ -185,8 +185,8 @@ export const cs: Copy = {
         openMarket: "Otevřít trh",
       },
       nothingFound: {
-        title: "Zatím nic nenalezeno",
-        body: "Synchronizační servery pro tenhle obnovovací klíč zatím nic nenašly. Pokud Vextr používáš jinde, zkus ještě počkat. Začátek načisto neobnoví staré nabídky, chaty, kluby, blokování ani vynechané kontakty a staré nabídky můžou zůstat viditelné až 14 dní bez odpovědi.",
+        title: "Zatím jsme nic nenašli",
+        body: "Na synchronizačních serverech zatím pro tenhle obnovovací klíč nic není. Pokud Vextr používáš jinde, zkus ještě počkat. Když začneš načisto, staré nabídky, chaty, kluby, blokovaní lidé ani vynechané kontakty se nevrátí. Staré nabídky můžou být vidět ještě až 14 dní, ale nikdo na ně neodpoví.",
         keepWaiting: "Počkat déle",
         startFresh: "Začít načisto",
       },
@@ -219,17 +219,17 @@ export const cs: Copy = {
   bringPeople: {
     choose: {
       title: "Přidat lidi",
-      subtitle: "Na začátek stačí jeden člověk. Telefonní číslo není potřeba.",
+      subtitle: "Na začátek stačí jeden kamarád. Telefonní číslo není potřeba.",
       skip: "Teď ne",
       phone: {
         title: "Kontakty z telefonu",
-        needs: "Dobrovolné. Použije tvoje číslo a jeden SMS kód.",
+        needs: "Nepovinné. Použije tvoje číslo a jeden SMS kód.",
         gives: "Najde tvoje známé, kteří používají Vextr, a propojí tě přes uložené kontakty",
       },
       nostr: {
         title: "Nostr",
-        needs: "Potřebuje podpisovou aplikaci, rozšíření v prohlížeči nebo klíč",
-        gives: "Umožní vybrat lidi, které znáš z Nostru",
+        needs: "Potřebuješ Nostr signer, rozšíření v prohlížeči nebo klíč",
+        gives: "Vybereš si lidi, které znáš z Nostru",
       },
       qr: {
         title: "Přidat kamaráda",
@@ -237,7 +237,7 @@ export const cs: Copy = {
         gives: "Vedle sebe QR kódem, na dálku odkazem",
       },
       club: {
-        title: "Přidat se ke klubu",
+        title: "Vstoupit do klubu",
         gives: "Ukáže ti nabídky celé skupiny",
         needs: "Potřebuješ odkaz nebo QR kód klubu",
       },
@@ -246,13 +246,13 @@ export const cs: Copy = {
       title: "Potvrdit telefonní číslo",
       whoSees: "Kdo uvidí tvoje číslo",
       privacyNotice:
-        "Prelude pošle jeden ověřovací SMS kód pro ověřovač, takže tvoje telefonní číslo vidí a nestanovuje pevnou dobu, kdy ho smaže.",
+        "SMS s kódem posílá Prelude, takže tvoje číslo vidí. Kdy ho smaže, přesně neuvádí.",
       directoryNotice:
-        "Ověřovač tvoje číslo vidí při kontrole, neukládá ho a drží si jen zakódované počítadlo limitů. Umí zjistit, která čísla používají Vextr, a ověří tvoje kontakty, aniž vidí, na koho se ptáš. Oba adresáře tvoje číslo nikdy nedostanou.",
+        "Ověřovač tvoje číslo při kontrole vidí, ale neukládá ho. Nechá si jen počítadlo dotazů pod hashem. Umí zjistit, která čísla používají Vextr, a zkontroluje tvoje kontakty, aniž by viděl, na koho se ptáš. Oba adresáře tvoje číslo nikdy nedostanou.",
       countryLabel: "Země",
-      countryHelper: "Vyber zemi, nebo číslo začni znakem +.",
+      countryHelper: "Vyber zemi, nebo číslo začni znakem\u00a0+.",
       countrySearch: "Název nebo předvolba",
-      noCountry: "Žádná země neodpovídá. Zkus předvolbu, třeba +49.",
+      noCountry: "Takovou zemi jsme nenašli. Zkus předvolbu, třeba +49.",
       numberLabel: "Telefonní číslo",
       submit: "Poslat kód",
       confirmSend: {
@@ -296,14 +296,14 @@ export const cs: Copy = {
     contacts: {
       explainer: {
         title: "Najdi lidi, které znáš",
-        body: "Vextr zjistí, která uložená čísla používají Vextr, a propojí tě přes společné kontakty. Jména se při kontrole nikdy neposílají a čísla se před odesláním zakódují.",
+        body: "Vextr zjistí, kdo z tvých kontaktů ho už používá, a propojí tě přes společné kontakty. Jména se nikdy neposílají a servery nevidí, na která čísla se ptáš.",
         allow: "Povolit kontakty",
         skip: "Přeskočit",
       },
       picker: {
         title: "Vyber kontakty",
         subtitle:
-          "Ve výchozím nastavení jsou vybraní všichni. Koho chceš vynechat, toho vypni. Volby si pamatujeme.",
+          "Na začátku jsou vybraní všichni. Zruš výběr u těch, které chceš vynechat. Vextr si to zapamatuje.",
         searchPlaceholder: "Hledat v kontaktech",
         selectedCount: {
           one: "Vybrán {count} kontakt",
@@ -328,8 +328,8 @@ export const cs: Copy = {
         submit: "Pokračovat",
       },
       denied: {
-        title: "Přístup ke kontaktům je vypnutý",
-        body: "Bez oprávnění Vextr tvůj adresář neuvidí. Můžeš ho zapnout v nastavení zařízení, nebo přidat kamarády přes QR kód.",
+        title: "Přístup ke\u00a0kontaktům je vypnutý",
+        body: "Bez povolení Vextr tvoje kontakty neuvidí. Přístup zapneš v nastavení zařízení, nebo přidej kamarády přes QR kód.",
         openSettings: "Otevřít nastavení",
         useQr: "Použít QR kód",
       },
@@ -372,7 +372,7 @@ export const cs: Copy = {
       },
     },
     lookup: {
-      title: "Ověřujeme kontakty",
+      title: "Kontrolujeme kontakty",
       progress: "Zkontrolováno {done} z {total}",
       backgroundBody:
         "Vše běží na pozadí. Zatím se můžeš klidně rozhlédnout po trhu.",
@@ -383,15 +383,15 @@ export const cs: Copy = {
         retry: "Zkusit znovu",
       },
       quotaReached: {
-        title: "Limit vyhledávání vyčerpán",
-        body: "Tvůj aktuální limit pro ověření kontaktů je vyčerpaný. Každý týden přibude další a už ověřené kontakty zůstávají uložené.",
+        title: "Limit kontrol je vyčerpaný",
+        body: "Víc kontaktů teď zkontrolovat nejde. Každý týden přibudou další kontroly a už zkontrolované kontakty zůstávají uložené.",
         tooManyNew:
-          "Dnešní limit pro nová čísla je naplněný. Kontrola bude sama pokračovat a už ověřené kontakty zůstávají uložené.",
+          "Dnešní limit pro nová čísla je vyčerpaný. Kontrola bude sama pokračovat a už zkontrolované kontakty zůstávají uložené.",
         moreAt: "Další od {when}",
         continue: "Pokračovat",
       },
       newCodeNeeded:
-        "Ověřovač potřebuje nový kód z SMS, než vyhledávání proběhne. Už ověřené kontakty zůstávají uložené.",
+        "Aby kontrola mohla pokračovat, potvrď číslo novým kódem z SMS. Už zkontrolované kontakty zůstávají uložené.",
     },
     result: {
       title: "Kontakty jsou hotové",
@@ -414,23 +414,23 @@ export const cs: Copy = {
       inviteFriends: "Pozvat kamaráda",
     },
     nostr: {
-      title: "Propojit Nostr",
+      title: "Připojit Nostr",
       body: "Tvůj npub se neukazuje na nabídkách ani v chatech, dokud ho neodhalíš.",
       privacyNote:
-        "Ověřovač tvůj npub vidí při kontrole a kdokoliv už tvůj npub zná, může zjistit, že používá Vextr. Oba adresáře tvůj npub nikdy nedostanou.",
+        "Ověřovač tvůj npub při kontrole vidí a každý, kdo ho už zná, může zjistit, že používáš Vextr. Oba adresáře tvůj npub nikdy nedostanou.",
       skip: "Přeskočit",
       signer: {
-        title: "Podpisová aplikace",
-        body: "Potvrď propojení v podpisové aplikaci přes odkaz nebo QR kód. Tvůj klíč do Vextr vůbec nevstoupí.",
-        openSigner: "Otevřít aplikaci",
+        title: "Nostr signer",
+        body: "Potvrď připojení ve svém signeru přes odkaz nebo QR kód. Vextr tvůj klíč vůbec neuvidí.",
+        openSigner: "Otevřít signer",
         showQr: "Ukázat QR kód",
-        pasteLink: "Vložit odkaz z podpisové aplikace",
-        linkLabel: "Odkaz z podpisové aplikace",
+        pasteLink: "Vložit odkaz ze signeru",
+        linkLabel: "Odkaz ze signeru",
         connect: "Připojit",
-        wrongLink: "Tohle není odkaz z podpisové aplikace. Začíná na bunker://.",
+        wrongLink: "Tohle není odkaz ze signeru. Začíná na bunker://.",
         unsupported:
-          "Téhle podpisové aplikaci chybí něco, co Vextr potřebuje. Zkus jinou.",
-        waiting: "Čekáme na potvrzení v podpisové aplikaci...",
+          "Tomuhle signeru chybí něco, co Vextr potřebuje. Zkus jiný.",
+        waiting: "Čekáme na potvrzení v signeru...",
       },
       extension: {
         title: "Rozšíření prohlížeče",
@@ -438,12 +438,12 @@ export const cs: Copy = {
         useExtension: "Použít rozšíření",
         waiting: "Čekáme na potvrzení v rozšíření prohlížeče...",
         missing:
-          "V prohlížeči jsme nenašli žádné Nostr rozšíření. Nainstaluj ho, nebo použij podpisovou aplikaci.",
+          "V prohlížeči jsme nenašli žádné Nostr rozšíření. Nainstaluj ho, nebo použij signer.",
       },
       key: {
         title: "Vložit klíč",
         warning:
-          "Vložením nsec dáš tomuto zařízení plný přístup k téhle Nostr identitě. Pokud máš podpisovou aplikaci, raději použij ji.",
+          "Vložením nsec dáš tomuto zařízení plný přístup k téhle Nostr identitě. Pokud máš signer, raději použij ten.",
         label: "Soukromý klíč (nsec)",
         placeholder: "nsec1...",
         show: "Ukázat klíč",
@@ -468,12 +468,12 @@ export const cs: Copy = {
         },
         addSelected: "Přidat vybrané",
         privateLists: {
-          opening: "Když se podpisová aplikace zeptá, povol jí otevřít tvoje soukromé seznamy.",
+          opening: "Když se signer zeptá, povol mu otevřít tvoje soukromé seznamy.",
           notOpened: "Soukromé seznamy se nepodařilo otevřít.",
         },
         linky: {
           action: "Najít kontakty z Linky",
-          note: "Dva relaye aplikace Linky uvidí tvůj npub i to, že přichází ze stejné internetové adresy jako aplikace Vextr.",
+          note: "Dva relaye aplikace Linky uvidí tvůj npub i to, že přichází ze stejné IP adresy jako Vextr.",
           found: "Kontakty z Linky jsou v seznamu.",
           nothing: "Pro tento npub jsme žádné kontakty z Linky nenašli.",
           noAnswer: "Relaye aplikace Linky neodpověděly. Zkus to znovu.",
@@ -482,25 +482,25 @@ export const cs: Copy = {
       directorySilent:
         "Ověřovač neodpověděl, takže se nic nezměnilo. Zkus to znovu.",
       error:
-        "Nepodařilo se propojit Nostr. Zkontroluj podpisovou aplikaci a zkus to znovu.",
+        "Nostr se nepodařilo připojit. Zkontroluj signer a zkus to znovu.",
     },
     qr: {
       title: "Přidat kamaráda",
-      subtitle: "Ukaž svůj kód, nebo naskenuj ten druhý. Na dálku pošli odkaz.",
+      subtitle: "Ukaž svůj kód, nebo naskenuj kód druhé strany. Na dálku pošli odkaz.",
       tabs: {
         myCode: "Můj kód",
         scan: "Skenovat",
         link: "Mám odkaz",
       },
       nicknameLabel: "Tvoje jméno",
-      nicknamePlaceholder: "Jak tě druhá strana zná",
+      nicknamePlaceholder: "Jak ti kamarádi říkají",
       nicknameHelper: "Uvidí ho kamarádi, které si přidáš, a lidé, kterým ho odhalíš. Na nabídkách se nikdy neukazuje.",
       createCodeNote: "Potom dostaneš QR kód a odkaz, který můžeš poslat.",
       expiryNote: "Stačí fotoaparát telefonu. Platí pro jednoho člověka, jeden den.",
-      friendScans: "Druhá strana na kód namíří telefon.",
+      friendScans: "Kamarád na kód jen namíří telefon.",
       scanWithCamera: "Naskenovat kód fotoaparátem",
       orSendLink: "Nebo pošli tenhle odkaz",
-      haveLink: "Vložit pozvánkový odkaz",
+      haveLink: "Vložit odkaz s pozvánkou",
       noCamera: "Tenhle prohlížeč nemá přístup k fotoaparátu. Vlož místo toho odkaz.",
       newCode: "Nový kód",
       createCode: "Vytvořit svůj kód",
@@ -508,12 +508,12 @@ export const cs: Copy = {
       alreadyFriends: "Ty a {name} jste kamarádi",
       shareLink: "Sdílet svůj odkaz",
       copyLink: "Kopírovat svůj odkaz",
-      scanPrompt: "Namiř fotoaparát na kamarádský nebo klubový QR kód.",
+      scanPrompt: "Namiř fotoaparát na QR kód kamaráda nebo klubu.",
       cameraDenied:
-        "Přístup k fotoaparátu je vypnutý. Povol ho v nastavení zařízení, nebo vlož pozvánkový odkaz.",
+        "Přístup k fotoaparátu je vypnutý. Povol ho v nastavení zařízení, nebo vlož odkaz s pozvánkou.",
       cameraBlocked:
-        "Povol téhle stránce v prohlížeči fotoaparát, nebo vlož pozvánkový odkaz.",
-      pasteLinkLabel: "Pozvánkový odkaz",
+        "Povol téhle stránce v prohlížeči fotoaparát, nebo vlož odkaz s pozvánkou.",
+      pasteLinkLabel: "Odkaz s pozvánkou",
       pasteLinkPlaceholder: "https://...",
       pasteSubmit: "Ověřit odkaz",
       confirm: {
@@ -545,11 +545,11 @@ export const cs: Copy = {
       },
     },
     clubConfirm: {
-      title: "{club}: chceš se přidat?",
-      body: "Uvidíš nabídky sdílené v tomto klubu a můžeš do něj taky přispívat. Nikdo nevidí seznam členů, takže k nabídkám z klubů přistupuj opatrněji než k nabídkám od kamarádů.",
+      title: "{club}: chceš vstoupit?",
+      body: "Uvidíš nabídky sdílené v tomto klubu a můžeš do něj přidávat i svoje. Nikdo nevidí seznam členů, takže k nabídkám z klubů přistupuj opatrněji než k nabídkám od kamarádů.",
       relaysHeading: "Servery, které klub přidá",
       relaysNote:
-        "Vstupem se aplikace připojí k těmto serverům, aby šlo v klubu číst a přidávat nabídky.",
+        "Když vstoupíš, aplikace se připojí k těmto serverům, aby šlo v klubu číst a přidávat nabídky.",
       join: "Vstoupit do klubu",
       decline: "Raději ne",
       errors: {
@@ -592,7 +592,7 @@ export const cs: Copy = {
     newOffer: "Nová nabídka",
     pick: "Otevři nabídku a uvidíš ji tady",
     pickMyOffer: "Otevři některou ze svých nabídek",
-    circleHiddenToast: "Okruh skrytý.",
+    circleHiddenToast: "Okruh skryt.",
     hiddenCircles: {
       title: "Skryté okruhy",
       body: "Nabídky, které chodí jen přes tyhle okruhy, se na trhu neukazují.",
@@ -615,7 +615,7 @@ export const cs: Copy = {
     },
     card: {
       free: "Zdarma",
-      makeOffer: "Navrhni cenu",
+      makeOffer: "Cena dohodou",
       priceRange: "{min} – {max}",
       upTo: "Do {max}",
       perHour: "{price} za hodinu",
@@ -625,7 +625,7 @@ export const cs: Copy = {
       underMarket: "{percent} % pod trhem",
       atMarket: "Tržní kurz",
       saved: "Uloženo",
-      alreadyTalking: "Už píšete",
+      alreadyTalking: "Už si píšete",
       yours: "Tvoje",
       paused: "Pozastaveno",
       ended: "Ukončeno",
@@ -652,7 +652,7 @@ export const cs: Copy = {
       ownNumberCapped: "Další nabídky přes tvoje číslo se dnes nenačetly.",
       suggestion:
         "Přes tento kontakt chodí hodně nabídek. V záložce Lidé můžeš kontakt {name} vynechat ze svých vlastních nabídek.",
-      showAll: "Ukázat vše",
+      showAll: "Zobrazit vše",
       manageInPeople: "Upravit kontakt",
     },
     filters: {
@@ -664,7 +664,7 @@ export const cs: Copy = {
         many: "Ukázat {count} nabídky",
         other: "Ukázat {count} nabídek",
       },
-      applyZero: "Žádné odpovídající nabídky",
+      applyZero: "Žádné nabídky",
       connection: {
         label: "Propojení",
         all: "Vše",
@@ -714,13 +714,13 @@ export const cs: Copy = {
     },
     empty: {
       noPeople: {
-        title: "Přidej lidi, ať vidíš nabídky",
-        body: "Nabídky chodí od kamarádů, z klubů a od lidí, které znají. Přidej kontakt přes QR kód nebo odkaz, vstup do klubu, nebo propoj kontakty z telefonu.",
+        title: "Přidej lidi, ať\u00a0vidíš nabídky",
+        body: "Nabídky chodí od kamarádů, od lidí, které znají, a z klubů. Přidej kamaráda přes QR kód nebo odkaz, vstup do klubu, nebo propoj kontakty z telefonu.",
         action: "Přidat kamaráda",
       },
       noOffers: {
         title: "V tvém okruhu je ticho",
-        body: "Nikdo v tvém okruhu teď nemá aktivní nabídku. Začni jako první a napiš, co chceš směnit nebo prodat.",
+        body: "Nikdo v tvém okruhu teď nemá aktivní nabídku. Začni a přidej, co nabízíš nebo hledáš.",
         action: "Nová nabídka",
       },
       allFiltered: {
@@ -731,7 +731,7 @@ export const cs: Copy = {
         action: "Zrušit filtry",
       },
       nothingFound: {
-        title: "Žádné odpovídající nabídky",
+        title: "Nic jsme nenašli",
         body: "Zkus jiné slovo nebo jméno.",
         action: "Vymazat hledání",
       },
@@ -754,7 +754,7 @@ export const cs: Copy = {
     setupCard: {
       bringPeople: {
         title: "Přidej další lidi",
-        body: "Přidej lidi přes QR kód nebo odkaz, vstup do klubu, nebo propoj kontakty z telefonu, ať máš bohatší trh.",
+        body: "Přidej kamarády přes QR kód nebo odkaz, vstup do klubu, nebo propoj kontakty z telefonu. Na trhu ti přibudou nabídky.",
         action: "Přidat lidi",
       },
       recoveryKey: {
@@ -768,11 +768,11 @@ export const cs: Copy = {
         action: "Zapnout",
       },
       firstOffer: {
-        title: "Vystav první nabídku",
-        body: "Trh ožije, až někdo rozloží první stánek. Zabere to necelou minutu.",
+        title: "Přidej první nabídku",
+        body: "Někdo musí začít a zabere to necelou minutu.",
         action: "Nová nabídka",
       },
-      dismissA11y: "Skrýt kartu nastavení",
+      dismissA11y: "Skrýt tenhle tip",
     },
   },
 
@@ -794,7 +794,7 @@ export const cs: Copy = {
     photos: {
       loadFrom: "Načíst fotku z {server}",
       serverNote:
-        "Tahle fotka je na serveru mimo tvůj seznam. Načtením uvidí {server} tvoji IP adresu.",
+        "Tahle fotka je na serveru mimo tvůj seznam. Když ji načteš, {server} uvidí tvoji IP adresu.",
       gone: "Tahle fotka už na serveru není.",
       damaged: "Tahle fotka je poškozená a nejde otevřít.",
       notLoaded: "Fotku se nepodařilo načíst.",
@@ -816,9 +816,9 @@ export const cs: Copy = {
       hideCircle: "Skrýt vše z tohoto okruhu",
       hideCircleConfirm: {
         title: "Skrýt vše z tohoto okruhu?",
-        body: "Okruh: {circle}. Nabídky odtud zůstanou skryté na tvém zařízení. Nikoho to nehlásí ani neinformuje.",
+        body: "Okruh: {circle}. Nabídky z něj se ti v tomto zařízení přestanou ukazovat. Nikdo se to nedozví a nikoho tím nenahlásíš.",
         myNumber: "tvoje číslo",
-        friend: "přímé spojení",
+        friend: "tenhle kamarád",
         confirm: "Skrýt okruh",
       },
     },
@@ -830,7 +830,7 @@ export const cs: Copy = {
       friendStaysHidden:
         "Je to někdo z tvých kamarádů. Jména zůstanou skrytá, dokud si neukážete, kdo jste.",
       clubCaution:
-        "Sdíleno v klubu. Přidat se mohl kdokoliv s odkazem.",
+        "Sdíleno v klubu. Vstoupit mohl kdokoliv s odkazem.",
       nobodyVouches:
         "Ukazuje to jen, kudy se k tobě nabídka dostala. Nikdo se za tohoto člověka nezaručuje.",
       askFriend: "Zeptat se kamaráda",
@@ -843,12 +843,12 @@ export const cs: Copy = {
       },
       askSheet: {
         title: "Zeptej se kamaráda",
-        body: "Otevře tvoji aplikaci pro volání nebo zprávy, ať se můžeš zeptat společného kontaktu.",
+        body: "Otevře tvoji aplikaci pro volání nebo zprávy, ať se můžeš zeptat společného kamaráda.",
         call: "Zavolat",
         message: "Napsat zprávu",
         copyMessage: "Kopírovat zprávu",
         prefill:
-          "Ahoj, máš chvilku? Mám dotaz na někoho ze společných známých.",
+          "Ahoj, máš chvilku? Chci se tě zeptat na někoho, koho možná známe oba.",
       },
     },
     footer: {
@@ -864,10 +864,10 @@ export const cs: Copy = {
       alreadyTalkingNote: "K téhle nabídce už máš otevřený chat.",
       openChat: "Otevřít chat",
       coolingDownNote: {
-        one: "Tvoje minulá žádost byla zamítnutá. Znovu to můžeš zkusit za {count} den.",
-        few: "Tvoje minulá žádost byla zamítnutá. Znovu to můžeš zkusit za {count} dny.",
-        many: "Tvoje minulá žádost byla zamítnutá. Znovu to můžeš zkusit za {count} dne.",
-        other: "Tvoje minulá žádost byla zamítnutá. Znovu to můžeš zkusit za {count} dní.",
+        one: "Tvoji minulou žádost druhá strana odmítla. Znovu to můžeš zkusit za {count} den.",
+        few: "Tvoji minulou žádost druhá strana odmítla. Znovu to můžeš zkusit za {count} dny.",
+        many: "Tvoji minulou žádost druhá strana odmítla. Znovu to můžeš zkusit za {count} dne.",
+        other: "Tvoji minulou žádost druhá strana odmítla. Znovu to můžeš zkusit za {count} dní.",
       },
       coolingDownButton: {
         one: "Počkej {count} den",
@@ -936,7 +936,7 @@ export const cs: Copy = {
         },
       },
       rateUnknown:
-        "Aktuální kurz bitcoinu teď nejde načíst. Nabídku můžeš i tak zveřejnit s procentem nad nebo pod trhem.",
+        "Aktuální kurz bitcoinu teď nejde načíst. Nabídku můžeš zveřejnit i tak, s cenou v procentech nad trhem nebo pod ním.",
       premiumLabel: "Odchylka od trhu",
       premiumAtMarket: "Za tržní kurz",
       premiumAbove: "{percent} % nad trhem ({amount})",
@@ -950,7 +950,7 @@ export const cs: Copy = {
         amount: "Jedna částka",
         range: "Rozpětí",
         free: "Zdarma",
-        makeOffer: "Navrhni cenu",
+        makeOffer: "Cena dohodou",
       },
       priceLabel: "Částka",
       pricePlaceholder: "0",
@@ -968,7 +968,7 @@ export const cs: Copy = {
       },
     },
     details: {
-      question: "Slova a fotky",
+      question: "Popis a fotky",
       titleLabel: "Název",
       titlePlaceholder: "Co nabízíš nebo hledáš?",
       textLabel: "Podrobnosti",
@@ -999,7 +999,7 @@ export const cs: Copy = {
       areasHeading: "Oblasti (až 3)",
       addArea: "Přidat oblast",
       areaPlaceholder: "Město nebo čtvrť",
-      radiusLabel: "Okruh {km} km",
+      radiusLabel: "Do {km} km",
       areaHelper: "Sdílí se jen přibližná oblast, nikdy tvoje přesná adresa.",
       maxAreas: "Můžeš přidat nejvýše 3 oblasti.",
       paymentHeading: "Platba",
@@ -1007,10 +1007,10 @@ export const cs: Copy = {
       remoteSafety: {
         title: "Pravidla pro obchod na dálku",
         rule1:
-          "Na dálku obchoduj jen s lidmi, které znáš nebo si je ověříš přes společného kamaráda.",
+          "Na dálku obchoduj jen s lidmi, které znáš nebo které si ověříš přes společného kamaráda.",
         rule2:
           "Než pošleš balík nebo začneš pracovat, počkej, až platba opravdu dorazí.",
-        rule3: "Když na tebe někdo tlačí nebo ti cokoliv nesedí, hned skonči.",
+        rule3: "Když na tebe někdo tlačí nebo ti něco nesedí, obchod hned ukonči.",
       },
       errors: {
         selectMode: "Vyber osobně, na dálku, nebo obojí.",
@@ -1052,7 +1052,7 @@ export const cs: Copy = {
       nobodyWarning:
         "Tuhle nabídku teď nemá kdo dostat. Ulož ji a odešle se sama, až si přidáš kamaráda.",
       fewFriendsWarning:
-        "Když máš míň než 5 kamarádů, snadno poznají, že je nabídka od tebe.",
+        "Když máš míň než 5 kamarádů, můžou uhodnout, že je nabídka od tebe.",
       clubsHeading: "Kluby",
       clubsCount: {
         one: "{count} klub",
@@ -1063,15 +1063,15 @@ export const cs: Copy = {
       clubsHelper: "Sdílet tuhle nabídku i ve vybraných klubech.",
       excludedHeading: "Vynechané kontakty",
       excludedNote:
-        "Přes tyhle kontakty se nabídky neposílají. Pořád je ale můžou vidět jinudy, třeba přes klub nebo jiný společný kontakt. Vynechat neznamená zablokovat.",
+        "Přes tyhle kontakty se nabídky neposílají. Pořád se k nim ale můžou dostat jinudy, třeba přes klub nebo jiný společný kontakt. Vynechat neznamená zablokovat.",
       excludedFromFriends: "Tuhle nabídku nedostanou.",
       editExcluded: "Upravit",
       leftOutPage: {
         included: "Zase zahrnuto",
-        note: "Platí to pro všechny tvoje nabídky. Vynechat neznamená zablokovat, nabídku můžou pořád vidět jinudy.",
+        note: "Platí to pro všechny tvoje nabídky. Vynechat neznamená zablokovat, nabídka se k nim pořád může dostat jinudy.",
       },
       directoryLine:
-        "Právě teď ověřovač i oba adresáře provozuje jeden provozovatel, takže může číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal.",
+        "Ověřovač i oba adresáře teď běží u jednoho provozovatele, takže může číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal.",
       directoryDetailsLink: "Podrobnosti o soukromí",
       selectAudienceError: "Než nabídku zveřejníš, vyber, kdo ji má vidět.",
     },
@@ -1096,7 +1096,7 @@ export const cs: Copy = {
       editHint: "Klepnutím na libovolný řádek ho upravíš.",
       editHintMouse: "Kliknutím na libovolný řádek ho upravíš.",
       autoRenewNote:
-        "Dokud Vextr používáš, obnovuje se automaticky. Bez aktivity vyprší {date}.",
+        "Dokud Vextr používáš, prodlužuje se automaticky. Bez aktivity vyprší {date}.",
       renew: "Prodloužit o 14 dní",
       renewed: "Prodlouženo. Bez aktivity vyprší {date}.",
       gone: "Tahle nabídka tu není.",
@@ -1112,7 +1112,7 @@ export const cs: Copy = {
       end: "Ukončit nabídku",
       pauseConfirm: {
         title: "Pozastavit nabídku?",
-        body: "Lidé ji přestanou vidět, dokud ji znovu neobnovíš.",
+        body: "Lidé ji přestanou vidět, dokud ji neobnovíš.",
         confirm: "Pozastavit",
       },
       endConfirm: {
@@ -1138,7 +1138,7 @@ export const cs: Copy = {
       title: "Chat je uzavřený",
       blocked: "Blokováno",
       youBlocked: "Tohoto člověka blokuješ.",
-      youDeclined: "Z tvojí strany odmítnuto.",
+      youDeclined: "Odmítnutí přišlo od tebe.",
     },
     gone: {
       title: "Tenhle chat tu není",
@@ -1157,7 +1157,7 @@ export const cs: Copy = {
         action: "Otevřít trh",
       },
       noSearchResults: {
-        title: "Žádné odpovídající chaty",
+        title: "Žádný chat jsme nenašli",
         body: "Zkus jiné slovo nebo jméno.",
         action: "Vymazat hledání",
       },
@@ -1208,7 +1208,7 @@ export const cs: Copy = {
       photoHelper: "Údaje o poloze před odesláním odstraníme.",
       friendInvite: "Pozvánka mezi kamarády: {name}",
       clubInvite: "Klubová pozvánka: {club}",
-      photoFailed: "Fotku se nepodařilo načíst. Klepni pro opakování.",
+      photoFailed: "Fotku se nepodařilo načíst. Klepni a zkus to znovu.",
       dropPhotos: "Sem přetáhni fotky",
       replyingTo: "Odpověď pro: {sender}",
       actions: {
@@ -1226,8 +1226,8 @@ export const cs: Copy = {
       status: {
         sending: "Odesílá se",
         sent: "Odesláno",
-        failed: "Nepodařilo se odeslat. Klepni pro opakování.",
-        failedMouse: "Nepodařilo se odeslat. Klikni pro opakování.",
+        failed: "Nepodařilo se odeslat. Klepni a zkus to znovu.",
+        failedMouse: "Nepodařilo se odeslat. Klikni a zkus to znovu.",
       },
       viewOffer: "Zobrazit nabídku",
       noReadReceipts: "Vextr neposílá potvrzení o přečtení.",
@@ -1240,7 +1240,7 @@ export const cs: Copy = {
       blockPerson: "Zablokovat",
       blockConfirm: {
         title: "Zablokovat tohoto člověka?",
-        body: "V tomhle chatu ti už nenapíše. Pokud máte společný kontakt, nabídky k tobě pořád můžou doputovat přes okruh toho kontaktu.",
+        body: "V tomhle chatu ti už nenapíše. Pokud máte společný kontakt, nabídky od tohoto člověka se k tobě přes něj pořád můžou dostat.",
         confirm: "Zablokovat",
       },
       youLeft: "Už nejsi v tomhle chatu.",
@@ -1248,7 +1248,7 @@ export const cs: Copy = {
     },
     trade: {
       rowLabel: "Obchod",
-      notSet: "Nenastaveno",
+      notSet: "Neurčeno",
       changed: "Změněno",
       unchanged: "Beze změny",
       was: "Předtím {value}",
@@ -1286,7 +1286,7 @@ export const cs: Copy = {
         reviewAction: "Zobrazit",
         waiting: "Čekáme, až druhá strana potvrdí tvůj návrh.",
         waitingAction: "Zobrazit",
-        agreed: "Obchod domluven na {time}.",
+        agreed: "Domluveno: {time}.",
         addCalendar: "Do kalendáře",
         markDone: "Označit jako hotové",
         change: "Změnit",
@@ -1332,7 +1332,7 @@ export const cs: Copy = {
       doneConfirm: {
         title: "Označit obchod jako hotový?",
         body: "Potvrď až ve chvíli, kdy obě strany dostaly to, na čem jste se domluvili. Uvidíš to jen ty.",
-        confirm: "Označit hotové",
+        confirm: "Označit jako hotový",
       },
       done: {
         title: "Obchod je hotový!",
@@ -1361,9 +1361,9 @@ export const cs: Copy = {
       askLessNote:
         "Pošle novou žádost, na kterou musí druhá strana odpovědět.",
       questionChanged: "Druhá strana žádost změnila. Podívej se na ni znovu.",
-      signerRefused: "Podpisová aplikace to zamítla, takže se nic neposlalo.",
+      signerRefused: "Signer to odmítl, takže se nic neposlalo.",
       signerUnreachable:
-        "Podpisová aplikace neodpověděla, takže se nic neposlalo. Otevři ji a zkus to znovu.",
+        "Signer neodpověděl, takže se nic neposlalo. Otevři ho a zkus to znovu.",
       notAsked: "Nebylo v žádosti",
       askedFor: "Druhá strana o to žádá. Zapni to, jen pokud chceš.",
       waitingTitle: "Čeká se na druhou stranu",
@@ -1374,7 +1374,7 @@ export const cs: Copy = {
       notArrived: "Ještě nedorazilo",
       thisIs: "Tohle je {name}",
       bothSee: "Druhá strana vidí i tvoje údaje: {fields}.",
-      chosenByThem: "Vlastní volba",
+      chosenByThem: "Uvádí druhá strana",
       askAbout: "Zeptat se: {friend}",
       sendFriendLink: "Poslat pozvánku mezi kamarády",
       alreadyFriends: "Přidáno mezi kamarády",
@@ -1382,26 +1382,26 @@ export const cs: Copy = {
       subtitle: "Vyber, co si vyměníte. Nic se neposílá, dokud nepotvrdí obě strany.",
       fields: {
         name: "Jméno",
-        nameHelper: "Vlastní volba, neověřeno",
+        nameHelper: "Podle tebe, neověřeno",
         photo: "Fotka",
-        photoHelper: "Vlastní volba, neověřeno",
+        photoHelper: "Podle tebe, neověřeno",
         nameAndPhoto: "Jméno a fotka",
         phone: "Telefonní číslo",
-        phoneHelper: "Ověřeno, pokud patří k tvému číslu",
+        phoneHelper: "Ověřeno, pokud máš číslo potvrzené",
         npub: "Nostr npub",
         npubHelper: "Ověřeno tvou Nostr identitou",
       },
       setInAccount: "Nejdřív nastav v Účtu",
       previewHeading: "Co pošleš",
       previewNote:
-        "Druhá strana nejdřív uvidí jen to, jaká pole chceš vyměnit, ne samotné údaje.",
+        "Druhá strana nejdřív uvidí jen to, co si chceš vyměnit, ne samotné údaje.",
       askButton: "Požádat o odhalení",
       emptyError: "Vyber aspoň jeden údaj ke sdílení.",
       waiting: "Žádost o odhalení odeslána. Čekáme na druhou stranu.",
       sharingIsFinal: "Odeslané údaje už nejde vzít zpět.",
       askIsFinal:
         "Když druhá strana souhlasí, tvoje údaje se hned odešlou. Žádost nejde vzít zpět.",
-      youAsked: "Žádáš o výměnu: {fields}.",
+      youAsked: "Chceš si vyměnit: {fields}.",
       incoming: {
         title: "Žádost o odhalení",
         body: "Druhá strana si chce vyměnit: {fields}.",
@@ -1410,14 +1410,14 @@ export const cs: Copy = {
         chooseLessNote:
           "Odmítne tuhle žádost a pošle zpět novou s méně údaji.",
         decline: "Odmítnout",
-        declineNote: "Důvod není třeba. Nic se sdílet nebude.",
+        declineNote: "Důvod uvádět nemusíš. Nic se nepošle.",
       },
       declined: "Odhalení odmítnuto. Nic se nesdílelo.",
       waitingTheirValues:
         "Tvoje údaje odešly. Údaje druhé strany ještě nedorazily.",
       revealed: {
         title: "Identity odhaleny",
-        preview: "Údaje vyměněné",
+        preview: "Údaje jsou vyměněné",
         verified: "Ověřeno",
         notVerified: "Neověřeno",
         selfChosenNote: "Jméno a fotku si každý volí podle sebe.",
@@ -1425,10 +1425,10 @@ export const cs: Copy = {
       postReveal: {
         askFriendTitle: "Ověř si to u společného kamaráda",
         askFriendBody:
-          "Než budete obchodovat, zkus se společného kamaráda zeptat na kontakt {name}.",
+          "Než budete obchodovat, zeptej se společného kamaráda, co je {name} za člověka.",
         askFriendButton: "Zeptat se kamaráda",
         askFriendPrefill:
-          "Ahoj, znáš člověka jménem {name}? Přemýšlím, že spolu vyřídíme jednu drobnou věc.",
+          "Ahoj, znáš člověka jménem {name}? Chystáme spolu menší obchod.",
         addFriendTitle: "{name}: přidat mezi kamarády?",
         addFriendBody: "Uvidíte si navzájem i nabídky jen pro kamarády.",
         addFriendButton: "Přidat kamaráda",
@@ -1446,12 +1446,12 @@ export const cs: Copy = {
       other: "{count} věcí čeká na potvrzení",
     },
     searchPlaceholder: "Hledat lidi",
-    noMatch: "Hledání nikdo neodpovídá.",
+    noMatch: "Nikoho jsme nenašli.",
     nobodyYet: "Zatím tu nikdo není.",
     friendsHeading: "Kamarádi",
     circleNote: {
-      one: "a lidé, které zná. Nikdo je nespočítá.",
-      other: "a lidé, které znají. Nikdo je nespočítá.",
+      one: "a lidé, které zná. Kolik jich je, neví nikdo.",
+      other: "a lidé, které znají. Kolik jich je, neví nikdo.",
     },
     seeAll: "Zobrazit vše",
     sources: {
@@ -1461,15 +1461,15 @@ export const cs: Copy = {
     },
     empty: {
       title: "Zatím žádní kamarádi",
-      body: "Přidej kamarády přes QR kód nebo odkaz, vstup do klubu, propoj Nostr, nebo použij kontakty z telefonu.",
+      body: "Přidej kamarády přes QR kód nebo odkaz, vstup do klubu, připoj Nostr, nebo použij kontakty z telefonu.",
     },
     keyChange: {
       heading: "Čeká na tvoje potvrzení",
       title: "Má kontakt {name} nový telefon?",
-      body: "K číslu kontaktu {name} se přihlásil jiný účet. Potvrď to až po ověření, ať se do tvého okruhu nedostane ukradená SIM karta.",
+      body: "K číslu kontaktu {name} se přihlásil jiný účet. Nejdřív si to ověř přímo u toho člověka a teprve pak to potvrď, ať se do tvého okruhu nedostane někdo s ukradenou SIM kartou.",
       nostrTitle: "{name}: nový Nostr klíč?",
       nostrBody:
-        "Kontakt {name} teď používá jiný klíč. Potvrď to až po ověření.",
+        "Kontakt {name} teď používá jiný klíč. Nejdřív si to ověř přímo u toho člověka a teprve pak to potvrď.",
       confirm: "Ano, aktualizovat",
       reject: "Ne, nechat starý",
       rejectedNote:
@@ -1483,7 +1483,7 @@ export const cs: Copy = {
       nostrTitle: "Potvrď znovu svůj Nostr účet",
       nostrTaken: "Tvůj npub potvrdil i jiný účet Vextr a kamarádi teď najdou ten. Odpoj Nostr a připoj ho znovu.",
       nostrRunsOut: "Potvrzení brzy vyprší a samo se neprodlouží. Kamarádi, které už máš, zůstanou. Odpoj Nostr a připoj ho znovu.",
-      nostrEnded: "Potvrzení už neplatí, takže tě kamarádi podle npub už nenajdou. Kamarádi, které už máš, zůstanou. Odpoj Nostr a připoj ho znovu.",
+      nostrEnded: "Potvrzení už neplatí, takže tě kamarádi podle npubu už nenajdou. Kamarádi, které už máš, zůstanou. Odpoj Nostr a připoj ho znovu.",
       confirm: "Potvrdit znovu",
       openAccount: "Otevřít účet",
       later: "Teď ne",
@@ -1509,29 +1509,29 @@ export const cs: Copy = {
         "Když kontakt vynecháš, tvoje nabídky nepůjdou přes tohle číslo. Pořád je ale může vidět přes jiný společný kontakt.",
     },
     addFriend: "Přidat kamaráda",
-    moreWays: "Další způsoby, jak přidat lidi",
+    moreWays: "Další způsoby, jak přidat\u00a0lidi",
     inviteMessage:
-      "Přidej si mě v aplikaci Vextr, na trhu mezi kamarády a lidmi, které znají. Odkaz platí jednou, jeden den: {link}",
+      "Přidej si mě v aplikaci Vextr, na trhu mezi kamarády a lidmi, které znají. Odkaz je na jedno použití a platí jeden den: {link}",
     clubs: {
       heading: "Kluby",
       empty: {
         title: "Zatím žádné kluby",
-        body: "Kluby dovolí skupině sdílet nabídky bez výměny telefonních čísel.",
+        body: "V klubu může skupina sdílet nabídky, aniž by si lidé museli vyměnit telefonní čísla.",
         create: "Vytvořit klub",
-        join: "Připojit se",
+        join: "Vstoupit do klubu",
       },
       create: {
         title: "Vytvořit klub",
         nameLabel: "Název klubu",
         namePlaceholder: "Pražští cyklisté",
         linkNote:
-          "Kdo má odkaz na klub, může vstoupit, a odkazy zatím nejdou vzít zpět. Sdílej ho jen s lidmi, které v klubu chceš.",
+          "Vstoupit může každý, kdo má odkaz na klub, a odkaz zatím nejde zrušit. Posílej ho jen lidem, které v klubu chceš.",
         submit: "Vytvořit klub",
         nameError: "Napiš název klubu.",
       },
       join: {
-        title: "Připojit se ke klubu",
-        body: "Naskenuj klubový QR kód nebo vlož pozvánkový odkaz.",
+        title: "Vstoupit do klubu",
+        body: "Naskenuj QR kód klubu nebo vlož odkaz s pozvánkou.",
         scanQr: "Skenovat QR",
         linkLabel: "Odkaz na klub",
         linkPlaceholder: "https://...",
@@ -1541,7 +1541,7 @@ export const cs: Copy = {
         membersNote:
           "Seznam členů neexistuje, protože nikdo neví, kdo všechno v klubu je.",
         shareNote:
-          "Kdo má tento odkaz nebo QR kód, může vstoupit, a odkaz zatím nejde zrušit.",
+          "Vstoupit může každý, kdo má tento odkaz nebo QR kód, a odkaz zatím nejde zrušit.",
         shareLink: "Sdílet odkaz",
         showQr: "Ukázat QR",
         seeOffers: "Zobrazit nabídky klubu",
@@ -1563,7 +1563,7 @@ export const cs: Copy = {
       leaveOutNote:
         "Přestane dostávat tvoje nabídky napřímo a nabídky nepůjdou ani přes tohle číslo. Pořád je ale může vidět přes jiný společný kontakt nebo společný klub.",
       hiddenNote:
-        "U nabídky od kamaráda uvidíš jen \"Tvůj kamarád\", nikdy který.",
+        "U nabídky od kamaráda uvidíš jen \"Tvůj kamarád\", nikdy ne to, který.",
       remove: "Odebrat kamaráda",
       removeConfirm: {
         title: "{name}: odebrat z kamarádů?",
@@ -1586,10 +1586,10 @@ export const cs: Copy = {
     resetCircle: {
       action: "Vyměnit svůj okruh",
       description:
-        "Použij, pokud ti jako kamarádi začnou chodit nabídky od cizích lidí.",
+        "Použij to, když se ti mezi nabídkami od kamarádů začnou objevovat nabídky od cizích lidí.",
       confirm: {
         title: "Vyměnit svůj okruh?",
-        body: "Vextr vytvoří nový okruh a pošle ho jen tvým současným kamarádům. Kdokoliv měl starý uniklý okruh, přijde o přístup.",
+        body: "Vextr vytvoří nový okruh a pošle ho jen tvým současným kamarádům. Kdo se k tomu starému dostal bez tvého vědomí, přijde o přístup.",
         confirm: "Vyměnit okruh",
       },
       doneToast: "Okruh kamarádů vyměněn.",
@@ -1620,16 +1620,16 @@ export const cs: Copy = {
       verified: "Ověřeno",
       unverified: "Neověřeno",
       nostrHeading: "Nostr identita",
-      connectNostr: "Propojit Nostr",
+      connectNostr: "Připojit Nostr",
       disconnectNostr: "Odpojit",
       signerAway:
-        "Podpisová aplikace neodpovídá. Otevři ji, nebo se připoj znovu.",
-      viaSigner: "Připojeno přes podpisovou aplikaci",
+        "Signer neodpovídá. Otevři ho, nebo se připoj znovu.",
+      viaSigner: "Připojeno přes signer",
       viaExtension: "Připojeno přes rozšíření prohlížeče",
       viaKey: "Připojeno pomocí klíče",
       disconnectConfirm: {
         title: "Odpojit Nostr?",
-        body: "Tvůj npub už nepůjde odhalit v chatu. Už přidaní kamarádi ti zůstanou.",
+        body: "Svůj npub už v chatu neodhalíš. Kamarádi, které už máš, ti zůstanou.",
         confirm: "Odpojit",
       },
     },
@@ -1659,7 +1659,7 @@ export const cs: Copy = {
         offers: "Nové nabídky",
         offersHelper: "Když v tvém okruhu přibudou nové nabídky",
         friends: "Kamarádi",
-        friendsHelper: "Noví kamarádi a kontrola změny telefonu",
+        friendsHelper: "Noví kamarádi a kamarádi s novým telefonem",
       },
       lateNote:
         "Zařízení samo rozhoduje, kdy zkontroluje novinky na pozadí. Když je Vextr zavřený, oznámení můžou přijít i o hodiny později.",
@@ -1671,7 +1671,7 @@ export const cs: Copy = {
         newMessageTitle: "Nová zpráva",
         newMessageBody: "Máš novou zprávu v aplikaci Vextr.",
         tradeUpdateTitle: "Změna v obchodu",
-        tradeUpdateBody: "V chatu je nová aktualizace.",
+        tradeUpdateBody: "Podívej se do chatu, co je nového.",
         revealTitle: "Žádost o odhalení",
         revealBody: "Někdo si chce vyměnit údaje.",
         newOffersTitle: "Nové nabídky",
@@ -1681,17 +1681,17 @@ export const cs: Copy = {
           many: "{count} nové nabídky v tvém okruhu.",
           other: "{count} nových nabídek v tvém okruhu.",
         },
-        friendChangeTitle: "Kontrola kamaráda",
+        friendChangeTitle: "Nový telefon?",
         friendChangeBody: "Ověř, jestli má kontakt {name} nový telefon.",
       },
     },
     network: {
       title: "Síť",
       intro:
-        "Relaye můžou vypadávat po jednom a aplikace jede dál. Ověřovač a oba adresáře ne: odpovědět musí všechny.",
+        "Když některý relay vypadne, aplikace funguje dál. Ověřovač a oba adresáře ale musí odpovědět vždycky.",
       verifier: "Ověřovač",
       verifierHelper:
-        "Jednou ověří tvoje číslo nebo npub a naslepo zkontroluje, které kontakty používají Vextr.",
+        "Jednou ověří tvoje číslo nebo npub. Pak přes blinded dotazy zjišťuje, které kontakty používají Vextr.",
       operatorSees: "Co může vidět provozovatel",
       change: {
         stays: "Zůstává",
@@ -1701,20 +1701,20 @@ export const cs: Copy = {
       kinds: {
         directory: "adresář",
         relay: "Nostr relay",
-        syncRelay: "synchronizační relay",
-        photoServer: "fotkový server",
+        syncRelay: "synchronizační server",
+        photoServer: "server pro fotky",
         priceSource: "zdroj kurzu",
       },
       nostrRelays: "Nostr relaye",
       nostrRelaysHelper: "Přenášejí šifrované nabídky a zprávy.",
-      syncRelays: "Synchronizační relaye",
+      syncRelays: "Synchronizační servery",
       syncRelaysHelper: "Synchronizují tvoje šifrovaná data mezi zařízeními.",
       directories: "Adresáře",
       directoriesHelper:
-        "Každý drží polovinu tajemství za okruhy kamarádů kamarádů. Ani jeden nedostane tvoje číslo.",
-      photoServers: "Fotkové servery",
+        "Každý má jen část tajemství, ze kterého vznikají okruhy kamarádů kamarádů. Tvoje číslo nedostane ani jeden.",
+      photoServers: "Servery pro fotky",
       photoServersHelper: "Ukládají šifrované fotky z nabídek a chatů.",
-      priceSources: "Zdroje kurzů",
+      priceSources: "Zdroje kurzu",
       priceSourcesHelper: "Dodávají aktuální kurz bitcoinu.",
       status: {
         connected: "Připojeno",
@@ -1751,21 +1751,21 @@ export const cs: Copy = {
       },
       resetConfirm: {
         title: "Vrátit doporučené?",
-        body: "Tvůj vlastní seznam se nahradí doporučeným výchozím nastavením.",
-        confirm: "Obnovit",
+        body: "Tvůj vlastní seznam se nahradí doporučeným.",
+        confirm: "Vrátit",
       },
       directoriesInfo: {
         matchingNotice:
-          "Lidé se potkají jen tehdy, když používají stejný ověřovač a adresáře. Jejich změna znovu ověří tvoje kontakty.",
+          "Lidé se navzájem najdou, jen když používají stejný ověřovač a stejné adresáře. Když je změníš, tvoje kontakty se zkontrolují znovu.",
         singleOperatorTruth:
-          "Právě teď ověřovač i oba výchozí adresáře provozuje jeden provozovatel. Může spočítat kontaktní okruhy a číst nabídky pro kamarády kamarádů.",
+          "Ověřovač i oba výchozí adresáře teď běží u jednoho provozovatele. Ten dokáže odvodit klíče k okruhům kontaktů a číst nabídky pro kamarády kamarádů.",
         singleOperatorAuthor:
-          "Když vidí, ve kterých okruzích je stejná nabídka, může poznat, z čích kontaktů pochází, a určit, kdo ji přidal. Žádný z adresářů tvoje číslo nedostane a jeden adresář sám žádný okruh nespočítá. Oba adresáře dohromady, nebo nepoctivý ověřovač, který si vymyslí čísla a zeptá se obou, ale pořád můžou spočítat okruhy a číst nabídky pro kamarády kamarádů.",
+          "Podle toho, ve kterých okruzích je stejná nabídka, může poznat, z čích kontaktů pochází, a tím i to, kdo ji přidal. Žádný adresář tvoje číslo nedostane a jeden sám klíč k okruhu neodvodí. Oba dohromady to ale dokážou a pak můžou číst nabídky pro kamarády kamarádů. Stejně tak nepoctivý ověřovač, který si vymyslí čísla a zeptá se obou.",
         relaysNotice:
           "Nabídky a okruhy půjdou i přes tyhle relaye: {relays}",
         changeConfirmTitle: "Změnit adresáře?",
         changeConfirmBody:
-          "Tvoje kontakty se znovu ověří a potkáš jen lidi, kteří používají stejné adresáře. Nový kód z SMS není potřeba.",
+          "Tvoje kontakty se zkontrolují znovu a najdeš jen lidi, kteří používají stejné adresáře. Nový kód z SMS není potřeba.",
         changeConfirmButton: "Použít změny",
       },
     },
@@ -1788,11 +1788,11 @@ export const cs: Copy = {
       helpItems: {
         circles: {
           title: "Jak fungují okruhy",
-          body: "Nabídky chodí přes vzájemné kamarády, společné kontakty z telefonu nebo kluby. Řádek propojení říká jen, kudy nabídka přišla, ne že se za někoho někdo zaručuje.",
+          body: "Nabídky chodí přes kamarády, společné kontakty z telefonu nebo kluby. Řádek s propojením říká jen to, kudy nabídka přišla, ne že se za někoho někdo zaručuje.",
         },
         offers: {
           title: "Jak fungují nabídky",
-          body: "Každá nabídka má jinou skrytou postavu, takže vypadá jako jiný člověk. Lidé, se kterými máš víc společných kontaktů, ale můžou přesto uhodnout, že jde o tebe. Z fotek se před nahráním smaže poloha a zašifrují se.",
+          body: "Každá nabídka má jinou skrytou postavu, takže vypadá jako jiný člověk. Lidé, se kterými máš víc společných kontaktů, ale můžou přesto uhodnout, že jde o tebe. Z fotek před nahráním odstraníme polohu a zašifrujeme je.",
         },
         reveal: {
           title: "Jak funguje odhalení",
@@ -1800,7 +1800,7 @@ export const cs: Copy = {
         },
         recovery: {
           title: "Jak funguje obnova",
-          body: "Tvůj obnovovací klíč obnoví účet a tvoje kamarády, nabídky i chaty do té míry, jak se stihly synchronizovat. Ulož si ho do správce hesel. Nikdo ho neumí resetovat a kdokoliv ho má, má i tvůj účet.",
+          body: "Obnovovacím klíčem vrátíš svůj účet i kamarády, nabídky a chaty, které se stihly synchronizovat. Ulož si ho do správce hesel. Nikdo ho neumí resetovat a kdokoliv ho má, má i tvůj účet.",
         },
       },
       privacyTitle: "Soukromí",
@@ -1811,33 +1811,33 @@ export const cs: Copy = {
           title: "Ostatní lidé používající Vextr",
           body: "Ostatní vidí jen to, kudy se k nim nabídka dostala, nikdy tvoje jméno, fotku ani číslo, dokud si je obě strany neodhalí. Společné kontakty nebo méně než 5 kamarádů ale můžou stačit k tomu, aby poznali, kdo ji přidal.",
           extra:
-            "Dva kamarádi, kteří tě znají pod různými údaji, třeba podle čísla a podle npub, můžou zjistit, že oba patří tobě. Kdokoliv s volným limitem dotazů může ověřit, jestli je nějaké číslo v aplikaci Vextr potvrzené, a může číst okruh libovolného čísla, i nepotvrzeného.",
+            "Dva kamarádi, kteří tě znají pod různými údaji, třeba podle čísla a podle npubu, můžou zjistit, že oba patří tobě. Kdo ještě nevyčerpal svůj limit dotazů, může zjistit, jestli je nějaké číslo v aplikaci Vextr potvrzené, a číst nabídky v okruhu libovolného čísla, i nepotvrzeného.",
         },
         smsProvider: {
           title: "Poskytovatel SMS (Prelude)",
-          body: "Prelude vidí tvoje telefonní číslo při odesílání ověřovacího kódu a nestanovuje pevnou dobu, kdy ho smaže.",
+          body: "Prelude vidí tvoje telefonní číslo, když posílá ověřovací kód. Kdy ho smaže, přesně neuvádí.",
         },
         verifier: {
           title: "Ověřovač",
-          body: "Ověřovač ověří tvoje telefonní číslo jedním kódem z SMS přes Prelude, nebo ověří tvůj npub. Číslo ani npub po kontrole neukládá, drží si jen zakódované počítadlo pro limity. Dokáže zjistit, která čísla používají Vextr, a odpovídá, které z tvých kontaktů Vextr používají, aniž vidí, na koho se ptáš.",
+          body: "Potvrdí tvoje telefonní číslo jedním kódem z SMS přes Prelude, nebo tvůj npub. Při kontrole je vidí, ale neukládá je. Nechá si jen počítadlo dotazů pod hashem. Dokáže zjistit, která čísla používají Vextr, a přes blinded dotazy odpovídá, které z tvých kontaktů ho mají, aniž by viděl, na koho se ptáš.",
         },
         directories: {
           title: "Adresáře",
-          body: "Oba adresáře tvoje telefonní číslo ani npub nikdy nedostanou. Každý drží polovinu tajemství za okruhy kamarádů kamarádů a vidí IP adresy, počet dotazů, zaslepené dotazy a zakódovaná potvrzení. Jeden adresář sám žádný okruh nespočítá.",
+          body: "Oba adresáře tvoje telefonní číslo ani npub nikdy nedostanou. Každý má jen část tajemství, ze kterého vznikají okruhy kamarádů kamarádů. Vidí IP adresy, počet dotazů, samotné blinded dotazy a potvrzení, ve kterých je místo čísla jen hash. Jeden adresář sám klíč k okruhu neodvodí.",
           extra:
-            "Oba adresáře dohromady, nebo nepoctivý ověřovač, který si vymyslí čísla a zeptá se obou, můžou spočítat kontaktní okruhy, číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal. Právě teď všechny tři provozuje jeden provozovatel.",
+            "Oba adresáře dohromady, nebo nepoctivý ověřovač, který si vymyslí čísla a zeptá se obou, dokážou odvodit klíče k okruhům kontaktů, číst nabídky pro kamarády kamarádů a odhadnout, kdo je přidal. Všechny tři servery teď běží u jednoho provozovatele.",
         },
         relays: {
           title: "Relaye",
-          body: "Relaye přenášejí šifrované nabídky a zprávy a jejich obsah nepřečtou. Vidí tvoji IP adresu, na jaké adresy se připojení ptá a na jaké posílá. Dotazované adresy se časem nemění a fungují jako adresář pod přezdívkami, zatímco odesílání ukáže, které připojení zveřejnilo nabídku a které dvě chatovací adresy spolu mluví. VPN nebo Tor skryje jen tvoji IP adresu.",
+          body: "Relaye přenášejí šifrované nabídky a zprávy, ale jejich obsah nepřečtou. Vidí tvoji IP adresu, na které adresy se ptáš a na které posíláš. Adresy, na které se ptáš, se časem nemění, takže prozrazují, s kým máš spojení, jen beze jmen. Z odesílání je vidět, ze kterého připojení přišla nabídka a které dvě adresy si spolu píšou. VPN nebo Tor skryje jen tvoji IP adresu.",
         },
         photoServers: {
-          title: "Fotkové servery",
-          body: "Z fotek se odstraní poloha a před nahráním se zašifrují. Fotkové servery ukládají jen šifrované soubory, ale vidí jejich velikost, čas nahrání a tvoji IP adresu. Když fotku odebereš nebo nabídka skončí, Vextr je požádá o smazání.",
+          title: "Servery pro fotky",
+          body: "Z fotek před nahráním odstraníme polohu a zašifrujeme je. Servery pro fotky ukládají jen šifrované soubory, ale vidí jejich velikost, čas nahrání a tvoji IP adresu. Když fotku odebereš nebo nabídka skončí, Vextr je požádá o smazání.",
         },
         sync: {
-          title: "Synchronizační relaye",
-          body: "Tvoje kontakty, chaty, nabídky a nastavení se před synchronizací zašifrují tvým obnovovacím klíčem. Synchronizační relaye obsah nikdy nevidí, jen tvoji IP adresu, časování a přibližnou velikost dat.",
+          title: "Synchronizační servery",
+          body: "Tvoje kontakty, chaty, nabídky a nastavení se před synchronizací zašifrují tvým obnovovacím klíčem. Synchronizační servery obsah nikdy nevidí, jen tvoji IP adresu, kdy se data synchronizují a jejich přibližnou velikost.",
         },
       },
       version: "Verze {version}",
@@ -1858,7 +1858,7 @@ export const cs: Copy = {
       confirmWord: "SMAZAT",
       confirmButton: "Smazat účet",
       offersNotEnded:
-        "Žádný server nepřijal zprávy pro ukončení tvých nabídek. Pokud účet přesto smažeš, můžou zůstat viditelné až 14 dní.",
+        "Žádný server nepřijal zprávu, že tvoje nabídky končí. Pokud účet přesto smažeš, můžou být vidět ještě až 14 dní.",
       deleteAnyway: "Přesto smazat",
     },
   },
@@ -1879,7 +1879,7 @@ export const cs: Copy = {
     },
     offlineBanner: {
       title: "Jsi offline",
-      body: "Změny se zařadily do fronty a odešlou se, jakmile se připojíš.",
+      body: "Změny počkají a odešlou se, jakmile se připojíš.",
     },
     queuedWrites: {
       label: "Čeká na připojení",
@@ -1892,7 +1892,7 @@ export const cs: Copy = {
     },
     anotherTab: {
       title: "Vextr je otevřený v jiné kartě",
-      body: "Používej vždy jen jednu kartu, ať zůstanou tvoje data v souladu.",
+      body: "Používej vždy jen jednu kartu, ať se ti data nerozejdou.",
       action: "Použít tuhle kartu",
     },
     temporaryStorage: {
@@ -1910,7 +1910,7 @@ export const cs: Copy = {
       network: "Připojení selhalo. Zkontroluj internet a zkus to znovu.",
       unexpected:
         "Tady se něco pokazilo. Zkus to znovu, případně restartuj Vextr.",
-      rateLimited: "Teď bylo moc požadavků. Počkej minutu a zkus to znovu.",
+      rateLimited: "Moc požadavků najednou. Počkej minutu a zkus to znovu.",
       wrongClock:
         "Hodiny v tomhle zařízení nesedí. Zapni automatický čas, jinak tvoje nabídky a zprávy nedorazí.",
       storageFull:

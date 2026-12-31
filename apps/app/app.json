@@ -133,8 +133,8 @@
     "locales": {
       "cs": {
         "ios": {
-          "NSContactsUsageDescription": "Vextr zjistí, která uložená čísla používají Vextr, a najde nabídky přes společné kontakty. Jména se při kontrole nikdy neposílají.",
-          "NSCameraUsageDescription": "Vextr používá fotoaparát na skenování QR kódů a focení do nabídek a chatů.",
+          "NSContactsUsageDescription": "Vextr zjistí, kdo z tvých kontaktů ho už používá, a najde nabídky přes společné kontakty. Jména se nikdy neposílají.",
+          "NSCameraUsageDescription": "Vextr používá fotoaparát ke skenování QR kódů a k focení do nabídek a chatů.",
           "NSPhotoLibraryUsageDescription": "Vextr použije jen fotky, které vybereš do nabídek, chatů nebo na svůj profil.",
           "NSCalendarsUsageDescription": "Vextr přidá domluvenou schůzku do tvého kalendáře, jen když na to klepneš.",
           "NSCalendarsFullAccessUsageDescription": "Vextr přidá domluvenou schůzku do tvého kalendáře, jen když na to klepneš."
@@ -142,7 +142,7 @@
       },
       "sk": {
         "ios": {
-          "NSContactsUsageDescription": "Vextr zistí, ktoré uložené čísla používajú Vextr, a nájde ponuky cez spoločné kontakty. Mená sa pri kontrole nikdy neposielajú.",
+          "NSContactsUsageDescription": "Vextr zistí, kto z tvojich kontaktov ho už používa, a nájde ponuky cez spoločné kontakty. Mená sa nikdy neposielajú.",
           "NSCameraUsageDescription": "Vextr používa fotoaparát na skenovanie QR kódov a fotenie do ponúk a chatov.",
           "NSPhotoLibraryUsageDescription": "Vextr použije len fotky, ktoré vyberieš do ponúk, chatov alebo na svoj profil.",
           "NSCalendarsUsageDescription": "Vextr pridá dohodnuté stretnutie do tvojho kalendára, len keď na to ťukneš.",
