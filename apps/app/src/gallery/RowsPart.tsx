@@ -27,7 +27,7 @@ export function RowsPart() {
               <>
                 <TodoDot />
                 <Text variant="meta" strong>
-                  Not backed up
+                  Not saved
                 </Text>
               </>
             }

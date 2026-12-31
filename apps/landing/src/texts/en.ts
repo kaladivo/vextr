@@ -47,7 +47,7 @@ export const en = {
     offers: {
       label: "Step 2",
       title: "See offers",
-      text: "Browse offers from friends and friends of friends. Each one shows how it reached you, not a name.",
+      text: "Browse offers from friends and friends of friends. You see who you both know, not who posted it.",
     },
     chat: {
       label: "Step 3",
@@ -110,7 +110,7 @@ export const en = {
     },
     lostPhone: {
       question: "What if I lose my phone?",
-      answer: "Your 12 recovery words bring back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Write the 12 words on paper when Vextr reminds you. Without them, nobody can recover your account.",
+      answer: "Your 12 recovery words bring back your account on a new device. Friends, offers, and chats come back only as far as they were synced beforehand. Save the 12 words in a password manager when Vextr reminds you. Without them, nobody can recover your account.",
     },
     apps: {
       question: "Is there an iPhone or Android app?",
@@ -146,8 +146,8 @@ export const en = {
       },
       nostr: {
         title: "Nostr follows",
-        text: "Confirm your npub, your public Nostr address, with a signer app or a key. Load the people you follow and pick who to connect with. You connect once they pick you too.",
-        leaves: "Your npub goes to the verifier to prove it is yours, and a scrambled ID lets contacts who already have your npub find you. Your follow list loads from separate relays, which see your npub and internet address. The people you pick are looked up scrambled, so no server sees who you ask about.",
+        text: "Confirm your npub, your public Nostr address, with a signer app or a key. Load the people you follow and your private lists, such as Linky’s. They are only suggestions: you pick who to connect with. You connect once they pick you too.",
+        leaves: "Your npub goes to the verifier to prove it is yours, and a scrambled ID lets contacts who already have your npub find you. Your lists load from separate relays, which see your npub, your internet address, and whose names you load. The people you pick are looked up scrambled, so no server sees who you pick.",
         picture: "Threads run from you to two of the three people you follow. The third one stays grey.",
       },
       phone: {
@@ -285,6 +285,11 @@ export const en = {
     tomas: "Also a friend of Tomáš",
     jana: "Also a friend of Jana",
     evasNumber: "You both have Eva’s number",
+    tomasAndMarek: "Friends in common: Tomáš, Marek",
+    janaAndMarek: "Friends in common: Jana, Marek",
+    numbersOfEvaAndJana: "You both have numbers of Eva and Jana",
+    threeMore: "+3 more",
+    twoSharedNumbers: "+2 shared numbers",
   },
   sides: {
     sells: "Sells",

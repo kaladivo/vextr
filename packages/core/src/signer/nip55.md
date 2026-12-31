@@ -9,8 +9,8 @@ Needs a native module with two calls, so it cannot live in this package. The app
 
 Rules from the spec:
 
-- `get_public_key` once, with the permissions `sign_event` of kind 27235 and `nip44_encrypt`. Save the package name and
-  the key, never ask again.
+- `get_public_key` once, with the permissions `sign_event` of kind 27235, `nip44_encrypt` and `nip44_decrypt`. Save the
+  package name and the key, never ask again.
 - Try `resolve` first, then `intent`. If `resolve` returns a `rejected` column, stop there with `refused`.
 - `RESULT_OK` with `rejected=true` is a refusal. Any other result code means the signer failed.
 - Pass every signed event through `checkSigned`.

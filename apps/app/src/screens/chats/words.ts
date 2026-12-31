@@ -4,6 +4,7 @@ import {
   offerPaymentWords,
   placeWords,
   priceWords,
+  reachWords,
   requestConnectionWords,
   sideWord,
 } from "@/i18n/words";
@@ -19,9 +20,9 @@ export const connectionWords = (i18n: I18n, { mine }: ChatOffer, connection: Con
 /** Their name after they showed it, how we are connected until then. */
 export const chatName = (i18n: I18n, { person, connections, offer }: Side) => {
   const [closest] = connections;
-  return (
-    person.known?.name ?? (closest ? connectionWords(i18n, offer, closest) : undefined) ?? i18n.t("chats.hiddenName")
-  );
+  if (person.known?.name) return person.known.name;
+  if (!closest) return i18n.t("chats.hiddenName");
+  return offer.mine ? requestConnectionWords(i18n, closest) : reachWords(i18n, connections).connection;
 };
 
 /** "Sells bitcoin", or the title of a thing or a service. */

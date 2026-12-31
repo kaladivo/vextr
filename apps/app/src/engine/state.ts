@@ -38,6 +38,8 @@ const MAX_RELAYS = 5;
 /** What every reader asks, so two of them are enough to be found. */
 const NAMED_RELAYS = 2;
 
+const hostOf = (relay: RelayUrl) => new URL(relay).host;
+
 /** Somebody from my address book, a friend, or both. */
 export type Person = {
   readonly id: string;
@@ -108,8 +110,9 @@ export function createState(config: Config) {
       new Set([...roles.value.inbox, ...roles.value.market, ...ownRelays.value.map(({ url }) => url), ...clubs.value.flatMap(({ relays }) => relays)]),
   );
   const trusted = (relays: readonly RelayUrl[]) => relays.filter((relay) => trustedRelays.value.has(relay));
-  /** For everything about my npub. A relay with my circles must not learn who I am on nostr. */
-  const apart = (relays: readonly RelayUrl[]) => relays.filter((relay) => !trustedRelays.value.has(relay));
+  const trustedHosts = computed(() => new Set([...trustedRelays.value].map(hostOf)));
+  /** For everything about my npub. A relay with my circles must not learn who I am on nostr, on no path of its host. */
+  const apart = (relays: readonly RelayUrl[]) => relays.filter((relay) => !trustedHosts.value.has(hostOf(relay)));
 
   // Me
 

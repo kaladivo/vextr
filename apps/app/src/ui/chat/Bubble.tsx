@@ -100,7 +100,7 @@ export function Bubble({
       <View id={contentId} style={[styles.bubble, photo && styles.photoBubble, { backgroundColor: colours[mine ? "soft" : "tile"] }]}>
         {quote && (
           <View style={[styles.quote, photo && styles.padded, { borderColor: colours[ink2] }]}>
-            <Text variant="meta" strong colour={ink2} numberOfLines={1}>
+            <Text variant="meta" strong colour={ink2} numberOfLines={2}>
               {quote.sender}
             </Text>
             <Text variant="meta" colour={ink2} numberOfLines={1}>

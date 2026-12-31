@@ -45,6 +45,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
   const capped = view(() => contactIds(offers.capped.value));
 
   const found = (wanted: Filters) => applyFilters(shown.value, wanted, prices.rateOf);
+  const matching = computed(() => found(filters.value));
 
   function emptyReason(): MarketEmpty {
     if (shown.value.some(({ status }) => status === "active")) return "all filtered";
@@ -53,17 +54,14 @@ export function createMarket(parts: Parts, cards: OfferCards) {
     return people.value.some(({ friend, connects }) => friend || connects) || state.clubs.value.length > 0 ? "no offers" : "no people";
   }
 
-  const market = view((): Market => {
-    const matching = found(filters.value);
-    return {
-      rows: toRows(matching, crowded.value, capped.value),
-      count: matching.length,
-      empty: matching.length === 0 ? emptyReason() : null,
-      newOffers: arrived.value,
-      refreshing: isRefreshing.value,
-      active: activeFilters(filters.value),
-    };
-  });
+  const market = view((): Market => ({
+    rows: toRows(matching.value, crowded.value, capped.value),
+    count: matching.value.length,
+    empty: matching.value.length === 0 ? emptyReason() : null,
+    newOffers: arrived.value,
+    refreshing: isRefreshing.value,
+    active: activeFilters(filters.value),
+  }));
 
   const matchesOf = viewOf((wanted: Filters) => found(wanted).length);
 
@@ -211,7 +209,7 @@ export function createMarket(parts: Parts, cards: OfferCards) {
       });
       const stop = effect(() => {
         // An empty list has nothing that could jump.
-        if (!isLoading.value && arrived.value > 0 && !shown.value.some(({ mine: isMine }) => !isMine)) showNew();
+        if (!isLoading.value && arrived.value > 0 && !matching.value.some(({ mine: isMine }) => !isMine)) showNew();
       });
       return () => {
         hasStopped = true;

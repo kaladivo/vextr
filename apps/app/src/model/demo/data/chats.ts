@@ -1,6 +1,6 @@
 import type { ChatOffer, MessageContent, MessageRow, Preview } from "../../chats";
 import type { Reveal, RevealedPerson } from "../../reveal";
-import type { Connection, Id, OfferSummary, Seconds } from "../../shared";
+import type { Id, OfferSummary, Seconds } from "../../shared";
 import { changedTerms, NO_TERMS, type Trade, type TradeTerms } from "../../trade";
 import type { StoredChat, StoredMyOffer, StoredOffer } from "../state";
 import { avatar, DAY, HOUR, MINUTE, newId, next, now, photo } from "./make";
@@ -76,7 +76,7 @@ const shown = (person: Partial<RevealedPerson>): RevealedPerson => ({
   ...person,
 });
 
-type Written = Partial<StoredChat> & { readonly offerId: Id; readonly connections: readonly Connection[]; readonly lines: readonly Line[] };
+type Written = Partial<StoredChat> & { readonly offerId: Id; readonly lines: readonly Line[] };
 
 export function chats(
   others: readonly StoredOffer[],
@@ -90,6 +90,7 @@ export function chats(
     return {
       id,
       person: { avatar: offer.mine ? avatar(id) : offer.avatar, known: null },
+      connections: offer.connections,
       offer: chatOffer(offer),
       phase: { type: "open" },
       trade: { state: "none" },
@@ -136,7 +137,6 @@ export function chats(
     }),
     chat("trade-proposed", {
       offerId: "eva-bitcoin",
-      connections: [through.friendOf("marek"), through.contact("eva"), through.bitcoiners],
       trade: trade("proposed", "them", bitcoinTerms),
       lines: [
         request("me", 5 * HOUR, "Ahoj, chtěla bych za 20 000 Kč. Jsem v Brně celý týden."),
@@ -148,7 +148,6 @@ export function chats(
     }),
     chat("open", {
       offerId: "lamp",
-      connections: [through.friendOf("marek")],
       lines: [
         request("me", 2 * DAY + 3 * HOUR, "Dobrý den, je ta lampa ještě volná? Vyzvedla bych ji na Žižkově."),
         event(2 * DAY + 2 * HOUR, "accepted"),
@@ -184,13 +183,11 @@ export function chats(
     }),
     chat("request-sent", {
       offerId: "haircut",
-      connections: [through.myNumber],
       phase: { type: "asked them", delivery: "sent" },
       lines: [request("me", 7 * HOUR, "Dobrý deň, potrebovali by sme ostrihať dvoch chlapcov, päť a osem rokov. Dá sa cez víkend?")],
     }),
     chat("request-waiting", {
       offerId: "translation",
-      connections: [through.friendOf("tomas")],
       phase: { type: "asked them", delivery: "waiting" },
       lines: [{ ...request("me", 8 * MINUTE, "Hi! I have a two page CV in English. Could you look at it this week?"), delivery: "waiting" }],
     }),
@@ -221,7 +218,6 @@ export function chats(
     }),
     chat("agreed", {
       offerId: "boots",
-      connections: [through.contact("jana")],
       trade: trade("agreed", "me", bootsTerms),
       lines: [
         request("me", 3 * DAY, "Dobrý den, 28,5 je přesně naše. Můžu si je zkusit?"),
@@ -245,7 +241,6 @@ export function chats(
     }),
     chat("revealed", {
       offerId: "bike",
-      connections: [through.friendOf("tomas"), through.contact("eva")],
       person: { avatar: avatar("bike"), known: { name: "Ondřej", photo: photo("ondrej") } },
       reveal: {
         question: { state: "none" },
@@ -263,7 +258,6 @@ export function chats(
     }),
     chat("reveal-sent", {
       offerId: "synth",
-      connections: [through.friendOf("sam")],
       reveal: { ...NOTHING_SHOWN, question: { state: "you asked", fields: ["name", "npub"] } },
       lines: [
         request("me", 4 * DAY, "I have a Volca Keys in a drawer. One key sticks a bit."),
@@ -273,7 +267,6 @@ export function chats(
     }),
     chat("reveal-declined", {
       offerId: "math",
-      connections: [through.friendOf("tomas"), through.cyclists],
       reveal: { ...NOTHING_SHOWN, question: { state: "they declined" } },
       lines: [
         request("me", 5 * DAY, "Dobrý den, syn dělá v dubnu přijímačky. Máte místo?"),
@@ -283,7 +276,6 @@ export function chats(
     }),
     chat("reveal-waiting", {
       offerId: "plumber-wanted",
-      connections: [through.friend],
       reveal: { ...NOTHING_SHOWN, question: { state: "waiting for theirs", fields: ["name", "phone"] }, sent: ["name", "phone"] },
       lines: [
         request("me", 6 * DAY, "Radiátor viem odvzdušniť aj batériu vymeniť. Kedy?"),
@@ -313,7 +305,6 @@ export function chats(
     }),
     chat("declined", {
       offerId: "club-bitcoin",
-      connections: [through.bitcoiners],
       phase: { type: "declined", by: "them", reason: "Tenhle týden už mám plno. Zkuste to příští.", askAgainAt: now() + 30 * HOUR },
       lines: [request("me", 7 * DAY, "Ahoj, stačilo by mi 3 000 Kč.")],
     }),
@@ -331,7 +322,6 @@ export function chats(
     }),
     chat("left", {
       offerId: "moving-boxes",
-      connections: [through.contact("eva"), through.contact("jana")],
       phase: { type: "left", by: "them" },
       lines: [
         request("me", 10 * DAY, "Dobrý den, krabice si odvezu hned dnes."),
@@ -351,7 +341,6 @@ export function chats(
     }),
     chat("offer-ended", {
       offerId: "ended",
-      connections: [through.contact("eva")],
       phase: { type: "offer ended" },
       lines: [request("me", 12 * DAY, "Dobrý den, jak je gauč široký?")],
     }),

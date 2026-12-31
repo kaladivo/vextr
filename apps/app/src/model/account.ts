@@ -48,15 +48,11 @@ export type AccountModel = {
   setMainPhone(id: Id): void;
   removePhone(id: Id): void;
 
-  /** True once the words were confirmed. */
+  /** True once somebody said that the words are saved. */
   useBackedUp(): boolean;
   /** Ask only when they are shown. Do not keep them. */
   readPhrase(): Promise<Outcome<Reason<"unreadable">, readonly string[]>>;
-  /** Three positions from 1 to 12, in the order to ask for them. */
-  pickWordsToCheck(): readonly number[];
-  checkWords(
-    words: readonly { readonly position: number; readonly word: string }[],
-  ): Promise<Outcome<{ readonly reason: "no match"; readonly positions: readonly number[] }>>;
+  markBackedUp(): void;
 
   useNotifications(): Notifications;
   /** Turning on asks the system when it was never asked. */

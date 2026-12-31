@@ -6,7 +6,6 @@ import { useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { ErrorLine, InfoRow, Intro } from "@/ui/Notes";
-import { useNoScreenshots } from "../parts/noScreenshots";
 import { PhraseField } from "./PhraseField";
 import { StartFrame } from "./StartFrame";
 
@@ -27,13 +26,15 @@ const useFailureWords = () => {
 export function RestoreScreen() {
   const { t } = useI18n();
   const goBack = useGoBack("/welcome");
-  useNoScreenshots("restore");
   const failureWords = useFailureWords();
   const [phrase, setPhrase] = useState("");
   const [failure, setFailure] = useState<PhraseFailure | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
+  const canRestore = phrase.trim() !== "" && failure === null && !isChecking;
+
   const restore = async () => {
+    if (!canRestore) return;
     setIsChecking(true);
     const outcome = await model.session.restore(phrase);
     setIsChecking(false);
@@ -47,7 +48,7 @@ export function RestoreScreen() {
         <Button
           label={t("start.restore.submit")}
           busy={isChecking}
-          disabled={phrase.trim() === "" || failure !== null}
+          disabled={!canRestore && !isChecking}
           onPress={restore}
         />
       }
@@ -61,6 +62,7 @@ export function RestoreScreen() {
           setPhrase(text);
           setFailure(null);
         }}
+        onSubmit={() => void restore()}
       />
       {failure && <ErrorLine>{failureWords(failure)}</ErrorLine>}
       <InfoRow icon="hidden">{t("start.restore.helper")}</InfoRow>

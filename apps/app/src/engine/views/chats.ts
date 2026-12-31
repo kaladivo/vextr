@@ -87,7 +87,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
     return {
       id: chat.id,
       person: { avatar: avatarOf(chat.isAuthor ? chat.pair.request : chat.pair.offer), known: theirs && { name: theirs.name, photo: theirs.photo } },
-      connections: chat.row.routes.map(cards.connectionOf),
+      connections: cards.connectionsOf(chat.row.routes),
       offer,
       phase,
       trade,

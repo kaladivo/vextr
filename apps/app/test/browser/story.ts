@@ -30,6 +30,28 @@ async function takePicture({ page }: BrowserPerson) {
   });
 }
 
+/** The page with the 12 words, as somebody uses it. Gives what a password manager can read. */
+async function saveWords({ page }: BrowserPerson) {
+  await page.goto(new URL("/account/phrase", page.url()).href);
+  const press = (name: string) => page.getByRole("button", { name }).click();
+  await press("Ukázat slova");
+  await press("Kopírovat");
+  await page.getByRole("button", { name: "Zkopírováno" }).waitFor();
+  const entry = page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        document.addEventListener("submit", ({ target }) => {
+          if (target instanceof HTMLFormElement) resolve([...new FormData(target).values()].map(String));
+        });
+      }),
+  );
+  await press("Uložit do správce hesel");
+  const asked = { entry: await entry, path: new URL(page.url()).pathname, forms: await page.locator("form").count() };
+  await press("Mám uloženo");
+  await page.waitForURL("**/account");
+  return asked;
+}
+
 try {
   const [ana, ben, cyril] = await Promise.all([web.open("ana"), web.open("ben"), web.open("cyril")]);
   step("three browsers opened");
@@ -123,9 +145,17 @@ try {
 
   const phrase = await ana.act((model) => model.account.readPhrase());
   if (!phrase.ok) throw new Error(phrase.reason);
+  const words = phrase.value.join(" ");
+  expect(await saveWords(ana)).toEqual({ entry: [expect.stringMatching(/^Vextr [0-9A-F]{4}$/), words], path: "/account/phrase", forms: 0 });
+  // WebKit loses what was written in the last moment before a page closes.
+  await Bun.sleep(1000);
+  await ana.load();
+  await ana.until("the saved words", (model) => model.account.useBackedUp());
+  step("Ana copied her words, asked the browser to save them and said that she has them");
+
   const second = await web.open("second");
   await second.until("no account", (model) => model.session.useSession().state === "none");
-  await second.act((model, words) => model.session.restore(words), phrase.value.join(" "));
+  await second.act((model, typed) => model.session.restore(typed), phrase.value.map((word, i) => `${i + 1}. ${word.toUpperCase()}`).join("\n"));
   const found = await second.until("the account", (model) => {
     const session = model.session.useSession();
     return session.state === "restoring" && session.step.type !== "searching" && session.step;

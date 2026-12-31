@@ -200,6 +200,11 @@ test("a query ends and names the relays that failed", async () => {
   const result = await query(pool(), { lane: "discovery", relays: [good.url, silent.url, dead.url], filter: { kinds: [1059] } });
   expect(result.events).toEqual([event]);
   expect(result.problems.map(({ relay: url }) => url).toSorted()).toEqual([silent.url, dead.url].toSorted());
+  const hurried = await query(pool({ answerTimeout: 60_000 }), { lane: "discovery", relays: [good.url, silent.url], filter: { kinds: [1059] }, patience: 50 });
+  expect(hurried.events).toEqual(result.events);
+  expect(hurried.problems).toEqual([{ relay: silent.url, reason: "too slow" }]);
+  const unanswered = await query(pool({ answerTimeout: 60_000 }), { lane: "discovery", relays: [silent.url], filter: { kinds: [1059] }, patience: 50, timeout: 100 });
+  expect(unanswered).toEqual({ events: [], problems: [{ relay: silent.url, reason: "too slow" }] });
   expect((await query(pool(), { lane: "market", relays: [good.url], filter: { "#p": [] } })).events).toEqual([]);
   expect((await query(pool(), { lane: "market", relays: [], filter: {} })).events).toEqual([]);
 });

@@ -50,7 +50,7 @@ test("every hook answers in every scenario", () => {
       const { app, session, phone, nostr, invites, market, prices, photos, places, account, network, reveal } = demo;
       return [
         app.useStatus(), app.useBadges(), app.useCamera(), app.useOpenedNotice(), session.useSession(),
-        phone.useVerification(), phone.useContacts("a"), phone.useLookup(), nostr.useLogin(), nostr.useFollows(""),
+        phone.useVerification(), phone.useContacts("a"), phone.useLookup(), nostr.useLogin(), nostr.useFollows(""), nostr.usePrivateLists(),
         invites.useMyCode(), market.useMarket(), market.useFilters(), market.useMatches(filters), market.useCrowd("taxi"),
         market.useOffer(offers[0]?.id ?? "x"), market.useHiddenCircles(), market.useSetup(),
         demo.offers.useMyOffers(), demo.offers.useMyOffer(myOffers[0]?.id ?? "x"), demo.offers.useAudience(),
@@ -104,6 +104,12 @@ test("every footer, next step and note is in the market scenario", () => {
       "answer trade", "trade sent", "agreed", "done", "answer reveal", "revealed",
     ]),
   );
+});
+
+test("a chat is found by everybody we have in common", () => {
+  load("market");
+  const found = read(() => demo.chats.useChats("Lucie")).chats.map(({ id }) => id);
+  assert.deepEqual(found, ["request-waiting", "left"]);
 });
 
 test("a new person becomes connected and sees offers", async () => {
@@ -242,4 +248,20 @@ test("the numbers on different screens agree", () => {
   load("lookup");
   const contacts = read(() => demo.phone.useContacts(""));
   assert.equal(contacts.state === "ready" && contacts.selected, 248);
+});
+
+test("the 12 words are saved and bring the account back from messy text", async () => {
+  const { account, market } = load("market");
+  const card = () => read(market.useSetup)?.type;
+  assert.equal(card(), "recovery phrase");
+  account.markBackedUp();
+  assert.equal(read(account.useBackedUp), true);
+  assert.notEqual(card(), "recovery phrase");
+
+  const words = await account.readPhrase();
+  if (!words.ok) assert.fail();
+  const { session } = load("welcome");
+  const lines = words.value.map((word, i) => `${i + 1}) ${word.toUpperCase()} `);
+  assert.deepEqual(await session.restore(lines.slice(1).join("\n")), { ok: false, reason: "wrong count", count: 11 });
+  assert.equal((await session.restore(lines.join("\r\n"))).ok, true);
 });

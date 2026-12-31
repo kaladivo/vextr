@@ -82,7 +82,6 @@ The packages, fonts and data in the Vextr app, with their licences. Many package
 | expo-modules-core | 58.2.4 | MIT | [5](#text-5) |
 | expo-notifications | 58.1.12 | MIT | [5](#text-5) |
 | expo-router | 58.1.2 | MIT | [5](#text-5) |
-| expo-screen-capture | 58.0.6 | MIT | [5](#text-5) |
 | expo-secure-store | 58.0.4 | MIT | [5](#text-5) |
 | expo-status-bar | 58.0.6 | MIT | [5](#text-5) |
 | expo-system-ui | 58.0.7 | MIT | [5](#text-5) |
@@ -667,7 +666,7 @@ THE SOFTWARE.
 
 ## Text 5
 
-@expo/cli 58.1.27, @expo/metro-runtime 58.0.19, expo 58.1.5, expo-application 58.1.2, expo-asset 58.0.21, expo-background-task 58.0.16, expo-calendar 58.0.8, expo-camera 58.0.15, expo-clipboard 58.0.4, expo-constants 58.0.16, expo-contacts 58.0.12, expo-file-system 58.0.18, expo-font 58.0.12, expo-glass-effect 58.0.6, expo-haptics 58.0.8, expo-image 58.0.19, expo-image-manipulator 58.0.16, expo-image-picker 58.0.10, expo-linking 58.0.18, expo-localization 58.0.5, expo-modules-core 58.2.4, expo-notifications 58.1.12, expo-router 58.1.2, expo-screen-capture 58.0.6, expo-secure-store 58.0.4, expo-status-bar 58.0.6, expo-system-ui 58.0.7, expo-task-manager 58.0.17
+@expo/cli 58.1.27, @expo/metro-runtime 58.0.19, expo 58.1.5, expo-application 58.1.2, expo-asset 58.0.21, expo-background-task 58.0.16, expo-calendar 58.0.8, expo-camera 58.0.15, expo-clipboard 58.0.4, expo-constants 58.0.16, expo-contacts 58.0.12, expo-file-system 58.0.18, expo-font 58.0.12, expo-glass-effect 58.0.6, expo-haptics 58.0.8, expo-image 58.0.19, expo-image-manipulator 58.0.16, expo-image-picker 58.0.10, expo-linking 58.0.18, expo-localization 58.0.5, expo-modules-core 58.2.4, expo-notifications 58.1.12, expo-router 58.1.2, expo-secure-store 58.0.4, expo-status-bar 58.0.6, expo-system-ui 58.0.7, expo-task-manager 58.0.17
 
 ~~~~text
 The MIT License (MIT)

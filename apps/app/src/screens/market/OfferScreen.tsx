@@ -77,7 +77,7 @@ function InOneColumn({ offer }: { readonly offer: OfferDetail }) {
       />
       <OfferWords offer={offer} />
       <OfferPrice offer={offer} />
-      {connections.length > 0 && <OfferConnections connections={connections} />}
+      {connections.length > 0 && <OfferConnections connections={connections} limit={3} />}
       <View style={styles.facts}>
         <OfferFactsBlock offer={offer} />
       </View>

@@ -47,6 +47,8 @@ export const openApp = ({ code }: Language, text: string, look: string) => `<a c
 export type Offer = {
   readonly who: Look;
   readonly connection: string;
+  /** "+3 more" */
+  readonly more?: string;
   readonly side: Side;
   readonly kind: Kind;
   readonly details?: {
@@ -68,8 +70,8 @@ export const tag = (t: Texts, side: Side, kind: Kind, amount = "") => {
     : `<span class="tag wants">${arrowIn}${label}</span>`;
 };
 
-export const card = (t: Texts, { who, connection, side, kind, details }: Offer, look = "") =>
-  `<article class="card ${look}"><div class="who">${avatar(who)}<b>${connection}</b>${tag(t, side, kind)}</div>${
+export const card = (t: Texts, { who, connection, more, side, kind, details }: Offer, look = "") =>
+  `<article class="card ${look}"><div class="who">${avatar(who)}<div${more ? ' class="counted"' : ""}><b>${connection}</b>${more ? `<span class="quiet">${more}</span>` : ""}${tag(t, side, kind)}</div></div>${
     details
       ? `<div class="offer"><div><p class="price">${details.price}</p>${details.rate ? `<p class="rate">${details.rate}</p>` : ""}${details.title ? `<p class="strong">${details.title}</p>` : ""}<p>${details.text}</p></div>${details.photo ?? ""}</div><p class="foot"><b>${details.place} · ${details.payment}</b><span class="quiet">${details.age}</span></p>`
       : ""

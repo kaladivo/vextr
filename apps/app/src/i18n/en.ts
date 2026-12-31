@@ -84,7 +84,9 @@ export const en = {
     connection: {
       hasYourNumber: "Has your number",
       sharedContact: "You both have {name}'s number",
+      sharedContacts: "You both have numbers of {first} and {second}",
       friendOfFriend: "Also a friend of {name}",
+      friendsInCommon: "Friends in common: {first}, {second}",
       directFriend: "Your friend",
       club: "In {club}",
       requestDirectFriend: "One of your friends",
@@ -97,6 +99,10 @@ export const en = {
       more: {
         one: "+{count} more",
         other: "+{count} more",
+      },
+      moreNumbers: {
+        one: "+{count} shared number",
+        other: "+{count} shared numbers",
       },
     },
     age: {
@@ -147,12 +153,14 @@ export const en = {
     restore: {
       title: "Restore your account",
       body:
-        "Use the 12 words from Vextr, in order. Never type the words that protect your bitcoin here.",
+        "Enter your 12 Vextr words, or let your password manager fill them in. Never enter the words that protect your bitcoin here.",
       label: "Recovery phrase",
-      placeholder: "twelve words separated by spaces",
+      placeholder: "12 words separated by spaces",
       helper: "Nothing is sent to anyone until your saved data finishes loading.",
       lostDevice: "A lost device keeps your account. Vextr cannot sign it out remotely.",
       wordCount: "{count} of 12 words",
+      show: "Show",
+      hide: "Hide",
       paste: "Paste",
       submit: "Restore",
       errors: {
@@ -231,7 +239,7 @@ export const en = {
       nostr: {
         title: "Nostr",
         needs: "Needs a signer app, browser extension, or key",
-        gives: "Lets you add people you already follow",
+        gives: "Lets you add people you know from Nostr",
       },
       qr: {
         title: "Add a friend",
@@ -443,18 +451,29 @@ export const en = {
           "That is not a valid nsec key. Check that you copied the full key starting with nsec1.",
       },
       follows: {
-        title: "Pick from your follows",
-        subtitle: "Only the people you choose here become friends on Vextr.",
+        title: "Pick people from Nostr",
+        subtitle: "Choose from people you follow or have in a private list. Only those you choose become friends on Vextr.",
         mutualNote: "You become friends once they pick you too.",
-        loading: "Loading your follow list...",
-        empty: "No follows found for this Nostr account.",
+        loading: "Loading people from Nostr...",
+        empty: "No people found for this Nostr account.",
         noneOnVextr: "None of them are on Vextr yet.",
-        searchPlaceholder: "Search follows",
+        searchPlaceholder: "Search people",
         selectedCount: {
           one: "{count} person selected",
           other: "{count} people selected",
         },
         addSelected: "Add selected",
+        privateLists: {
+          opening: "If your signer asks, let it open your private lists.",
+          notOpened: "Your private lists could not be opened.",
+        },
+        linky: {
+          action: "Find Linky contacts",
+          note: "Two Linky relays will see your npub, and that it comes from the same internet address as Vextr.",
+          found: "Your Linky contacts are in the list.",
+          nothing: "No Linky contacts found for this npub.",
+          noAnswer: "The Linky relays did not answer. Try again.",
+        },
       },
       directorySilent:
         "The verifier did not answer, so nothing changed. Try again.",
@@ -723,9 +742,9 @@ export const en = {
         action: "Bring people",
       },
       recoveryPhrase: {
-        title: "Write down your 12 words",
-        body: "You have something worth keeping now. Without these words, you cannot get your account back if you lose this device.",
-        action: "Show words",
+        title: "Save your 12 words",
+        body: "Keep them in a password manager so you do not lose your account if you lose this device.",
+        action: "Save words",
       },
       notifications: {
         title: "Turn on notifications",
@@ -1572,24 +1591,16 @@ export const en = {
     },
     recovery: {
       title: "Recovery phrase",
-      backedUp: "Backed up",
-      notBackedUp: "Not backed up",
-      introTitle: "Write down your 12 words",
+      backedUp: "Saved",
+      notBackedUp: "Not saved",
+      introTitle: "Save your 12 words",
       introBody:
-        "These 12 words are the only way back into your account. Nobody can reset them for you. Keep them on paper, offline, and never share them.",
+        "Save these 12 words in a password manager or another safe place. Nobody can reset them for you, and whoever has them has your account.",
       showWords: "Show words",
-      listHelper: "Write all 12 words down in exact order.",
-      screenshotNote:
-        "Do not take a screenshot. Photos often sync to other places.",
-      wroteDown: "I wrote them down",
-      confirmTitle: "Confirm three words",
-      confirmBody:
-        "Type these three words from your paper copy to make sure it matches.",
-      wordPrompt: "Word #{number}",
-      confirmButton: "Confirm",
-      mismatchError:
-        "One or more words did not match. Check your paper copy and try again.",
-      successToast: "Recovery phrase backed up.",
+      saveToManager: "Save to password manager",
+      managerPrompted:
+        "Your browser was asked to save them. Confirm its prompt. If none appeared, copy the words yourself.",
+      savedConfirm: "I saved it",
     },
     notifications: {
       title: "Notifications",
@@ -1743,7 +1754,7 @@ export const en = {
         },
         recovery: {
           title: "How recovery works",
-          body: "Your 12 words restore your account, plus your friends, offers, and chats as far as they were synced. Without them, nobody can recover your account.",
+          body: "Your 12 words restore your account, plus your friends, offers, and chats as far as they were synced. Keep them in a password manager. Nobody can reset them, and whoever has them has your account.",
         },
       },
       privacyTitle: "Privacy",
@@ -1837,8 +1848,8 @@ export const en = {
     },
     temporaryStorage: {
       title: "Temporary browser storage",
-      body: "This private window may erase your data when it closes. Write down your 12 words or switch to a regular window.",
-      action: "Show words",
+      body: "This private window may erase your data when it closes. Save your 12 words or switch to a regular window.",
+      action: "Save words",
     },
     shortcuts: {
       title: "Keyboard shortcuts",

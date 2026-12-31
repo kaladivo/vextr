@@ -57,7 +57,7 @@ function hasValidSignature(secp: Secp, { sig, pubkey }: NostrEvent, hash: Uint8A
   }
 }
 
-function readTag(value: unknown): Tag {
+export function readTag(value: unknown): Tag {
   const tag = readArray(value, "tag", (item) => readText(item, "tag item"));
   check(tag.length > 0, "empty tag");
   return tag;

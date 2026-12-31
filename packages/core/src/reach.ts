@@ -3,7 +3,8 @@ import { isMutual, type Friend } from "./friend";
 import type { Identifier } from "./identifier";
 import type { RelayUrl } from "./net/url";
 import type { Hex, Secp } from "./secp";
-import { sorted } from "./sorted";
+import type { RequestRoute } from "./request";
+import { byText, sorted } from "./sorted";
 
 /** Why somebody's post could reach me, or why my post could reach them. */
 export type Route =
@@ -146,10 +147,14 @@ export function inboxRelaysFor(theirs: readonly RelayUrl[], recommended: readonl
   return [named, common].flatMap((relay) => relay ?? []);
 }
 
-const CLOSEST_FIRST: readonly Route["via"][] = ["own", "own number", "friend", "contact", "club"];
+const CLOSEST_FIRST: readonly (Route | RequestRoute)["via"][] = ["own", "own number", "friend", "contact", "club", "unproven"];
 
-export function closestFirst(routes: readonly Route[]): Route[] {
-  return sorted(routes, (a, b) => CLOSEST_FIRST.indexOf(a.via) - CLOSEST_FIRST.indexOf(b.via));
+/** The order does not depend on which pointer came first, so a card says the same names every time. */
+export function closestFirst<R extends Route | RequestRoute>(routes: readonly R[]): R[] {
+  return sorted(
+    routes,
+    (a, b) => CLOSEST_FIRST.indexOf(a.via) - CLOSEST_FIRST.indexOf(b.via) || byText(JSON.stringify(a), JSON.stringify(b)),
+  );
 }
 
 /** English wording of the spec. `nameOf` returns the name from my own contacts, friends or clubs. */

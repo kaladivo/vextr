@@ -69,7 +69,9 @@ export const sk: Copy = {
     connection: {
       hasYourNumber: "Má tvoje číslo",
       sharedContact: "Obaja máte v kontaktoch: {name}",
+      sharedContacts: "Obaja máte v kontaktoch: {first}, {second}",
       friendOfFriend: "Spoločný kamarát: {name}",
+      friendsInCommon: "Spoloční kamaráti: {first}, {second}",
       directFriend: "Tvoj kamarát",
       club: "Spoločný klub: {club}",
       requestDirectFriend: "Niekto z tvojich kamarátov",
@@ -84,6 +86,12 @@ export const sk: Copy = {
         few: "+{count} ďalšie",
         many: "+{count} ďalšieho",
         other: "+{count} ďalších",
+      },
+      moreNumbers: {
+        one: "+{count} spoločný kontakt",
+        few: "+{count} spoločné kontakty",
+        many: "+{count} spoločného kontaktu",
+        other: "+{count} spoločných kontaktov",
       },
     },
     age: {
@@ -136,12 +144,14 @@ export const sk: Copy = {
     restore: {
       title: "Obnoviť účet",
       body:
-        "Zadaj 12 slov z aplikácie Vextr v správnom poradí. Slová, ktoré chránia tvoje bitcoiny, sem nikdy nepíš.",
+        "Zadaj svojich 12 slov pre Vextr, alebo ich nechaj vyplniť správcom hesiel. Slová, ktoré chránia tvoje bitcoiny, sem nikdy nepíš.",
       label: "Obnovovacia fráza",
-      placeholder: "dvanásť slov oddelených medzerou",
+      placeholder: "12 slov oddelených medzerou",
       helper: "Kým sa nenačítajú tvoje uložené dáta, nič sa nikam neposiela.",
       lostDevice: "Na stratenom zariadení účet ostáva. Vextr ho na diaľku odhlásiť nevie.",
       wordCount: "{count} z 12 slov",
+      show: "Ukázať",
+      hide: "Skryť",
       paste: "Vložiť",
       submit: "Obnoviť",
       errors: {
@@ -228,7 +238,7 @@ export const sk: Copy = {
       nostr: {
         title: "Nostr",
         needs: "Potrebuje podpisovaciu aplikáciu, rozšírenie v prehliadači alebo kľúč",
-        gives: "Umožní vybrať ľudí, ktorých už sleduješ",
+        gives: "Umožní vybrať ľudí, ktorých poznáš z Nostru",
       },
       qr: {
         title: "Pridať kamaráta",
@@ -453,13 +463,13 @@ export const sk: Copy = {
           "Toto nie je platný nsec kľúč. Skontroluj, či máš skopírovaný celý kľúč začínajúci na nsec1.",
       },
       follows: {
-        title: "Vyber zo sledovaných",
-        subtitle: "Kamarátmi v aplikácii Vextr sa stanú len ľudia, ktorých tu vyberieš.",
+        title: "Vyber ľudí z Nostru",
+        subtitle: "Vyberaj z ľudí, ktorých sleduješ alebo máš v súkromnom zozname. Kamarátmi v aplikácii Vextr sa stanú len tí, ktorých vyberieš.",
         mutualNote: "Kamaráti ste, až keď si vyberú aj teba.",
-        loading: "Načítavame ľudí, ktorých sleduješ...",
-        empty: "Pri tomto Nostr účte sme nenašli žiadnych sledovaných ľudí.",
+        loading: "Načítavame ľudí z Nostru...",
+        empty: "Pri tomto Nostr účte sme nikoho nenašli.",
         noneOnVextr: "Nikto z nich zatiaľ nepoužíva Vextr.",
-        searchPlaceholder: "Hľadať v sledovaných",
+        searchPlaceholder: "Hľadať ľudí",
         selectedCount: {
           one: "Vybraný {count} človek",
           few: "Vybraní {count} ľudia",
@@ -467,6 +477,17 @@ export const sk: Copy = {
           other: "Vybraných {count} ľudí",
         },
         addSelected: "Pridať vybraných",
+        privateLists: {
+          opening: "Keď sa podpisovacia aplikácia opýta, povoľ jej otvoriť tvoje súkromné zoznamy.",
+          notOpened: "Súkromné zoznamy sa nepodarilo otvoriť.",
+        },
+        linky: {
+          action: "Nájsť kontakty z Linky",
+          note: "Dva relaye aplikácie Linky uvidia tvoj npub aj to, že prichádza z rovnakej internetovej adresy ako aplikácia Vextr.",
+          found: "Kontakty z Linky sú v zozname.",
+          nothing: "Pre tento npub sme žiadne kontakty z Linky nenašli.",
+          noAnswer: "Relaye aplikácie Linky neodpovedali. Skús to znova.",
+        },
       },
       directorySilent:
         "Overovač neodpovedal, takže sa nič nezmenilo. Skús to znova.",
@@ -746,9 +767,9 @@ export const sk: Copy = {
         action: "Pridať ľudí",
       },
       recoveryPhrase: {
-        title: "Zapíš si svojich 12 slov",
-        body: "Už tu máš veci, o ktoré nechceš prísť. Bez týchto slov sa k účtu nevrátiš, ak o toto zariadenie prídeš.",
-        action: "Ukázať slová",
+        title: "Ulož si svojich 12 slov",
+        body: "Ulož si ich do správcu hesiel, nech o účet neprídeš, keby sa niečo stalo s týmto zariadením.",
+        action: "Uložiť slová",
       },
       notifications: {
         title: "Zapni si upozornenia",
@@ -1622,24 +1643,16 @@ export const sk: Copy = {
     },
     recovery: {
       title: "Obnovovacia fráza",
-      backedUp: "Zálohované",
-      notBackedUp: "Nezálohované",
-      introTitle: "Zapíš si svojich 12 slov",
+      backedUp: "Uložené",
+      notBackedUp: "Neuložené",
+      introTitle: "Ulož si svojich 12 slov",
       introBody:
-        "Týchto 12 slov je jediná cesta späť k tvojmu účtu. Nikto ich za teba nevie obnoviť. Napíš si ich na papier, mimo internetu, a nikomu ich neukazuj.",
+        "Ulož si tých 12 slov do správcu hesiel alebo na iné bezpečné miesto. Nikto ich za teba nevie resetovať a ktokoľvek ich má, má aj tvoj účet.",
       showWords: "Ukázať slová",
-      listHelper: "Zapíš si všetkých 12 slov v presnom poradí.",
-      screenshotNote:
-        "Nerob snímku obrazovky. Fotky sa často ukladajú aj inam.",
-      wroteDown: "Mám zapísané",
-      confirmTitle: "Potvrď tri slová",
-      confirmBody:
-        "Napíš tieto tri slová zo svojho papiera, nech máš istotu, že sedia.",
-      wordPrompt: "Slovo č. {number}",
-      confirmButton: "Potvrdiť",
-      mismatchError:
-        "Niektoré zo slov nesedí. Skontroluj svoj papier a skús to znova.",
-      successToast: "Obnovovacia fráza zálohovaná.",
+      saveToManager: "Uložiť do správcu hesiel",
+      managerPrompted:
+        "Prehliadač dostal žiadosť o uloženie. Potvrď jeho výzvu. Ak sa žiadna neobjavila, skopíruj si slová ručne.",
+      savedConfirm: "Mám uložené",
     },
     notifications: {
       title: "Upozornenia",
@@ -1796,7 +1809,7 @@ export const sk: Copy = {
         },
         recovery: {
           title: "Ako funguje obnova",
-          body: "Tvojich 12 slov obnoví účet a tvojich kamarátov, ponuky aj chaty do tej miery, ako sa stihli synchronizovať. Bez nich účet nikto neobnoví.",
+          body: "Tvojich 12 slov obnoví účet a tvojich kamarátov, ponuky aj chaty do tej miery, ako sa stihli synchronizovať. Ulož si ich do správcu hesiel. Nikto ich nevie resetovať a ktokoľvek ich má, má aj tvoj účet.",
         },
       },
       privacyTitle: "Súkromie",
@@ -1893,8 +1906,8 @@ export const sk: Copy = {
     },
     temporaryStorage: {
       title: "Dočasné úložisko prehliadača",
-      body: "Anonymné okno môže po zatvorení zmazať tvoje dáta. Zapíš si svojich 12 slov alebo prejdi do bežného okna.",
-      action: "Ukázať slová",
+      body: "Anonymné okno môže po zatvorení zmazať tvoje dáta. Ulož si svojich 12 slov, alebo prejdi do bežného okna.",
+      action: "Uložiť slová",
     },
     shortcuts: {
       title: "Klávesové skratky",

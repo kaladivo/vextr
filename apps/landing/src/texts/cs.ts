@@ -49,7 +49,7 @@ export const cs: Texts = {
     offers: {
       label: "Krok 2",
       title: "Projdi nabídky",
-      text: "Procházej nabídky od kamarádů a jejich známých. Místo jména u každé uvidíš, kudy k tobě přišla.",
+      text: "Procházej nabídky od kamarádů a jejich známých. Místo jména u každé uvidíš, koho oba znáte.",
     },
     chat: {
       label: "Krok 3",
@@ -112,7 +112,7 @@ export const cs: Texts = {
     },
     lostPhone: {
       question: "Co když ztratím telefon?",
-      answer: "Tvých 12 obnovovacích slov vrátí účet v novém zařízení. Kamarádi, nabídky a chaty se obnoví jen do té míry, jak se stihly synchronizovat. Zapiš si těch 12 slov na papír, až ti to Vextr připomene. Bez nich účet nikdo neobnoví.",
+      answer: "Tvých 12 obnovovacích slov vrátí účet v novém zařízení. Kamarádi, nabídky a chaty se obnoví jen do té míry, jak se stihly synchronizovat. Ulož si těch 12 slov do správce hesel, až ti to Vextr připomene. Bez nich účet nikdo neobnoví.",
     },
     apps: {
       question: "Existuje aplikace pro iPhone nebo Android?",
@@ -148,8 +148,8 @@ export const cs: Texts = {
       },
       nostr: {
         title: "Sledovaní z Nostr",
-        text: "Potvrdíš svůj npub, tedy veřejnou adresu na Nostr, podepisovací aplikací nebo klíčem. Načteš si sledované a vybereš, s kým se propojit. Propojíte se, jakmile si tě vybere i druhá strana.",
-        leaves: "Tvůj npub jde na ověřovač, který potvrdí, že je tvůj, a podle zakódovaného ID tě najdou lidé, kteří tvůj npub už mají. Seznam sledovaných se načítá z oddělených relayů, které vidí tvůj npub a internetovou adresu. Vybraní lidé se dohledávají zašifrovaně, takže servery nevidí, na koho se ptáš.",
+        text: "Potvrdíš svůj npub, tedy veřejnou adresu na Nostr, podepisovací aplikací nebo klíčem. Načteš si sledované i soukromé seznamy, třeba z aplikace Linky. Jsou to jen návrhy: s kým se propojit, vybíráš ty. Propojíte se, jakmile si tě vybere i druhá strana.",
+        leaves: "Tvůj npub jde na ověřovač, který potvrdí, že je tvůj, a podle zakódovaného ID tě najdou lidé, kteří tvůj npub už mají. Seznamy se načítají z oddělených relayů, které vidí tvůj npub, internetovou adresu i to, čí jména načítáš. Vybraní lidé se dohledávají zašifrovaně, takže servery nevidí, koho vybereš.",
         picture: "Od tebe vedou nitě ke dvěma ze tří lidí, které sleduješ. Třetí zůstává šedý.",
       },
       phone: {
@@ -287,6 +287,11 @@ export const cs: Texts = {
     tomas: "Společný kamarád: Tomáš",
     jana: "Společný kamarád: Jana",
     evasNumber: "Oba máte v kontaktech: Eva",
+    tomasAndMarek: "Společní kamarádi: Tomáš, Marek",
+    janaAndMarek: "Společní kamarádi: Jana, Marek",
+    numbersOfEvaAndJana: "Oba máte v kontaktech: Eva, Jana",
+    threeMore: "+3 další",
+    twoSharedNumbers: "+2 společné kontakty",
   },
   sides: {
     sells: "Prodává",

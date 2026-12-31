@@ -27,7 +27,7 @@ export type Nip46Options = {
   readonly onSession: (session: Nip46Session) => void;
   /** Open this page for the user, who confirms a request there. */
   readonly onAuthUrl?: (url: string) => void;
-  /** Default: the two things Vextr needs. */
+  /** Default: the three things Vextr needs. */
   readonly permissions?: readonly string[];
   /** Third parties see this name, so it does not say Vextr. */
   readonly clientName?: string;
@@ -38,8 +38,8 @@ export type Nip46Signer = Signer & {
   logout(): Promise<void>;
 };
 
-/** Confirming the npub at the verifier, and the proof on reveal. */
-export const DEFAULT_PERMISSIONS = [`sign_event:${KIND.httpAuth}`, "nip44_encrypt"] as const;
+/** Confirming the npub at the verifier, the proof on reveal, and my private contact lists. */
+export const DEFAULT_PERMISSIONS = [`sign_event:${KIND.httpAuth}`, "nip44_encrypt", "nip44_decrypt"] as const;
 const DEFAULT_NAME = "Nostr client";
 const CONNECT_TIMEOUT = 120_000;
 const SHORT_TIMEOUT = 10_000;

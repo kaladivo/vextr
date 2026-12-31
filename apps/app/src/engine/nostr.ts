@@ -10,20 +10,13 @@ import {
   nostrIdentifier,
   parseBunkerUri,
   parseNip46Session,
-  parseRelayUrl,
-  query,
   resumeNip46,
   SignerError,
   startNostrConnect,
-  toNpub,
-  type Filter,
   type Hex,
   type Identifier,
   type Nip46Options,
   type Nip46Session,
-  type NostrEvent,
-  type NostrIdentifier,
-  type RelayUrl,
   type Signer,
 } from "@vextr/core";
 import { bech32 } from "@scure/base";
@@ -34,16 +27,12 @@ import { fail, succeed } from "@/model/outcome";
 import type { Device } from "./device/device";
 import { hashNameOf, isNetworkProblem, NotVerified, type Directories } from "./directories";
 import type { DiscoveryLoop } from "./discovery";
+import { createFollows } from "./follows";
 import type { Relays } from "./relays";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
 
 const SECRET = "vextr.signer";
-const AUTHORS_PER_QUERY = 200;
-const MAX_FOLLOWS = 5000;
-/** Of my own relay list. */
-const MAX_WRITE_RELAYS = 3;
-const [PROFILE, CONTACT_LIST, RELAY_LIST] = [0, 3, 10002];
 
 /** What this device needs to use the signer again after a restart. An extension is asked for the key each time. */
 type Stored =
@@ -51,10 +40,7 @@ type Stored =
   | { readonly via: "key"; readonly key: Hex }
   | { readonly via: "extension" };
 
-export type KnownFollow = { readonly id: string; readonly name: string; readonly npub: string; readonly identifier: NostrIdentifier };
-type FollowList = { readonly state: "loading" | "none" } | { readonly state: "failed"; readonly reason: "offline" | "no answer" } | { readonly state: "ready"; readonly all: readonly KnownFollow[] };
-
-/** My nostr identity, which stays in its signer, and the people it follows. */
+/** My nostr identity, which stays in its signer, and the people it knows. */
 export function createNostr(state: State, relays: Relays, directories: Directories, discovery: DiscoveryLoop, device: Device) {
   const { tables, settings, identities } = state;
   const { verifier } = state.config;
@@ -62,6 +48,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   const problem = signal<NostrProblem | null>(null);
   const signer = signal<Signer | null>(null);
   const identity = computed(() => identities.value.find(({ identifier }) => identifier.startsWith("nostr:")) ?? null);
+  const pubkey = (): Hex | null => identity.peek()?.identifier.slice("nostr:".length) ?? null;
   /** Goes up with every login, so that the answer to a cancelled one is ignored. */
   let attempt = 0;
   let cancel = () => {};
@@ -85,9 +72,8 @@ export function createNostr(state: State, relays: Relays, directories: Directori
       await device.secrets.write(SECRET, JSON.stringify(stored));
       signer.value = connected;
       settings.shared.set("nostrVia", via);
-      follows.value = { state: "loading" };
-      isAsked = false;
-      loadWanted();
+      follows.reset();
+      follows.loadWanted();
     } catch (error) {
       if (current === attempt) problem.value = problemOf(error, relays.isOffline.peek());
     } finally {
@@ -138,70 +124,31 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     if (!stored || !identity.peek()) return null;
     if (stored.via === "key") return createLocalSigner(secp, hexToBytes(stored.key));
     if (stored.via === "signer") return resumeNip46(stored.session, remoteOptions(save));
-    return connectExtension(secp);
+    return connectExtension(secp, state.config.extensionTimeout);
   }
 
-  // Follows
+  let resuming: Promise<void> | null = null;
+  /** One attempt at a time, because an extension may ask the user. */
+  async function reachSigner(): Promise<Signer | null> {
+    if (signer.peek()) return signer.peek();
+    const current = attempt;
+    resuming ??= resume()
+      .catch(() => null)
+      .then((resumed) => {
+        resuming = null;
+        // The user may have switched the account in the extension.
+        if (current === attempt && resumed?.publicKey === pubkey()) signer.value = resumed;
+        else resumed?.close();
+      });
+    await resuming;
+    return signer.peek();
+  }
 
-  const follows = signal<FollowList>({ state: "loading" });
+  const follows = createFollows(state, relays, { pubkey, signer: reachSigner });
   const chosen = signal<ReadonlySet<string>>(new Set());
-  /** The screen with my follows was opened. Before that, no relay hears of my npub. */
-  let isWanted = false;
-  let isAsked = false;
-
-  function loadWanted() {
-    if (!isWanted || isAsked || !identity.peek() || !relays.pool()) return;
-    isAsked = true;
-    void loadFollows();
-  }
-
-  /** Where I publish, as NIP-65 says. */
-  const writeRelays = (list: NostrEvent | null): RelayUrl[] =>
-    state.apart((list?.tags ?? []).flatMap(([name, relay, use]) => (name === "r" && use !== "read" ? (parseRelayUrl(relay) ?? []) : []))).slice(0, MAX_WRITE_RELAYS);
-
-  async function loadFollows() {
-    const mine = identity.peek();
-    const pool = relays.pool();
-    if (!mine || !pool) return;
-    follows.value = { state: "loading" };
-    const pubkey = mine.identifier.slice("nostr:".length);
-    const profileRelays = state.apart(state.config.profileRelays);
-    const load = (asked: readonly RelayUrl[], filter: Filter) => query(pool, { lane: "signer", relays: asked, filter, maxEvents: MAX_FOLLOWS });
-    const { events: lists } = await load(profileRelays, { kinds: [RELAY_LIST], authors: [pubkey] });
-    const sources = [...new Set([...profileRelays, ...writeRelays(newest(lists))])];
-    const { events, problems } = await load(sources, { kinds: [CONTACT_LIST], authors: [pubkey] });
-    const list = newest(events);
-    if (!list) {
-      const isSilent = problems.length >= sources.length;
-      follows.value = isSilent ? { state: "failed", reason: relays.isOffline.peek() ? "offline" : "no answer" } : { state: "none" };
-      return;
-    }
-    const pubkeys = [...new Set(list.tags.flatMap(([name, value]) => (name === "p" && value && nostrIdentifier(value) ? [value.toLowerCase()] : [])))].slice(0, MAX_FOLLOWS);
-    if (pubkeys.length === 0) {
-      follows.value = { state: "none" };
-      return;
-    }
-    const names = new Map<Hex, string>();
-    for (let start = 0; start < pubkeys.length; start += AUTHORS_PER_QUERY) {
-      const { events: profiles } = await load(sources, { kinds: [PROFILE], authors: pubkeys.slice(start, start + AUTHORS_PER_QUERY) });
-      for (const author of new Set(profiles.map((profile) => profile.pubkey))) {
-        const name = nameIn(newest(profiles.filter((profile) => profile.pubkey === author)));
-        if (name) names.set(author, name);
-      }
-    }
-    follows.value = {
-      state: "ready",
-      all: pubkeys.flatMap((followed) => {
-        const identifier = nostrIdentifier(followed);
-        if (!identifier) return [];
-        const npub = toNpub(followed);
-        return [{ id: rowId(identifier), identifier, npub, name: names.get(followed) ?? shortNpub(npub) }];
-      }),
-    };
-  }
 
   async function addChosen() {
-    const list = follows.peek();
+    const list = follows.list.peek();
     const wanted = list.state === "ready" ? list.all.filter(({ id }) => chosen.peek().has(id)) : [];
     if (wanted.length === 0) return fail("nobody chosen");
     batch(() => {
@@ -230,11 +177,6 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     identity,
     follows,
     chosen,
-    loadFollows,
-    openFollows() {
-      isWanted = true;
-      loadWanted();
-    },
     addChosen,
     lookUp,
     isFriend: (id: string) => {
@@ -257,7 +199,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
       if (!bunker) return void (problem.value = "invalid link");
       void signIn("signer", () => remote((options) => connectBunker(bunker, options)));
     },
-    startExtension: () => void signIn("extension", async () => ({ signer: await connectExtension(secp), stored: { via: "extension" } })),
+    startExtension: () => void signIn("extension", async () => ({ signer: await connectExtension(secp, state.config.extensionTimeout), stored: { via: "extension" } })),
     signInWithKey(text: string) {
       const found = readSecretKey(text);
       if (!found) return void (problem.value = "invalid key");
@@ -276,7 +218,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
       const [mine, connected] = [identity.peek(), signer.peek()];
       batch(() => {
         signer.value = null;
-        follows.value = { state: "loading" };
+        follows.reset();
         if (mine) tables.identity.change(mine.id, { removed: true });
       });
       await device.secrets.remove(SECRET);
@@ -285,17 +227,16 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     },
     hasExtension,
     async start() {
-      signer.value = await resume().catch(() => null);
-      loadWanted();
+      await reachSigner();
+      follows.loadWanted();
     },
     stop() {
-      isWanted = isAsked = false;
       attempt++;
       cancel();
       signer.peek()?.close();
       batch(() => {
         signer.value = waiting.value = problem.value = null;
-        follows.value = { state: "loading" };
+        follows.reset();
         chosen.value = new Set();
       });
     },
@@ -321,21 +262,6 @@ function readSecretKey(text: string): { readonly key: Hex; readonly signer: Sign
     return null;
   }
 }
-
-const newest = (events: readonly NostrEvent[]): NostrEvent | null =>
-  events.reduce<NostrEvent | null>((best, event) => (best && best.created_at >= event.created_at ? best : event), null);
-
-function nameIn(profile: NostrEvent | null): string | null {
-  try {
-    const { display_name: display, name } = JSON.parse(profile?.content ?? "") as { display_name?: unknown; name?: unknown };
-    const found = [display, name].find((text): text is string => typeof text === "string" && text.trim() !== "");
-    return found?.trim().slice(0, 60) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export const shortNpub = (npub: string) => `${npub.slice(0, 10)}…${npub.slice(-4)}`;
 
 const PROBLEMS: Readonly<Record<SignerError["code"], NostrProblem>> = {
   refused: "refused",
