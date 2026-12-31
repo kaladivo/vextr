@@ -433,7 +433,6 @@ footer .quiet,.project{grid-column:1/-1}
   footer{padding-top:120px;gap:8px 40px}
   footer .languages{justify-self:end}
 }
-@media(min-width:80em){footer .quiet,.project{grid-column:auto}}
 
 /* ---------- the page about the network ---------- */
 .explained .lead{max-width:36rem}
