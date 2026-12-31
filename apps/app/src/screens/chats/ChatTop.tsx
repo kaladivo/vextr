@@ -60,7 +60,7 @@ export function ChatTop({ chat }: { readonly chat: Chat }) {
     },
     (phase.type === "open" || isRequest) && {
       icon: "alert",
-      label: t("chats.chat.blockPerson"),
+      label: t("chats.chat.blockChat"),
       danger: true,
       onPress: () => setPage("block"),
     },

@@ -1102,8 +1102,8 @@ export const en = {
     requestAccepted: "Request accepted",
     closed: {
       title: "Chat closed",
-      blocked: "Blocked",
-      youBlocked: "You blocked this person.",
+      blocked: "Chat blocked",
+      youBlocked: "They can no longer write to you here. Vextr does not know who they are, so they can still ask about another offer.",
       youDeclined: "You declined this request.",
     },
     gone: {
@@ -1201,11 +1201,11 @@ export const en = {
         body: "You will stop getting messages here. Messages already sent remain on the other person's device.",
         confirm: "Leave",
       },
-      blockPerson: "Block",
+      blockChat: "Block chat",
       blockConfirm: {
-        title: "Block this person?",
-        body: "They will not be able to message you in this chat. If you share a contact, offers can still pass through that contact's circle.",
-        confirm: "Block",
+        title: "Block this chat?",
+        body: "They will not be able to write to you here. Vextr does not know who they are, so they can still ask about another offer. You block friends on their page in People.",
+        confirm: "Block chat",
       },
       youLeft: "You left this chat.",
       otherLeft: "The other person left this chat.",

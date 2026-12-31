@@ -14,6 +14,11 @@ import type { Parts } from "../parts";
 import { useValue, view, viewOf } from "../reactive";
 import { avatarOf, COOLING_DOWN, statusOf, summaryOf, type OfferCards } from "./offerCards";
 
+/** On its way for longer than anybody expects, in seconds. */
+const LATE = 60;
+/** What was not read before the end needs no answer any more. */
+const IS_OVER: Readonly<Partial<Record<ChatPhase["type"], true>>> = { declined: true, cancelled: true, blocked: true, "offer ended": true };
+
 type Shown = Pick<MessageRow, "id" | "mine" | "content" | "reactions"> & { readonly message: ChatMessage };
 
 export function createChatsView({ state, offers, chatsState, chats: sending, photos, reveal, relays, device }: Parts, cards: OfferCards) {
@@ -94,7 +99,8 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       reveal: shown,
       next: phase.type === "open" ? nextStep(trade, shown) : null,
       safety: safetyTips(offer, offer.mine, trade.state === "none" ? NO_TERMS : trade.terms),
-      unread: chat.row.blocked ? 0 : unreadIn(chat),
+      unsent: { trade: unsentOf(chat, ["trade", "trade-ok"]), reveal: unsentOf(chat, ["reveal-ask", "reveal-ok"]) },
+      unread: IS_OVER[phase.type] ? 0 : unreadIn(chat),
     };
   };
 
@@ -239,6 +245,7 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
       });
     },
 
+    unblock: (chatId) => tables.chat.change(chatId, { blocked: false }),
     sendText(chatId, text, replyTo) {
       const trimmed = text.trim();
       if (!trimmed) return fail("empty");

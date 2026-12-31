@@ -156,6 +156,8 @@ export type ChatsModel = {
   /** Null takes my reaction back. */
   react(chatId: Id, messageId: Id, emoji: string | null): void;
   /** Asks the other app to remove it, too. One that was never sent just disappears. */
+  /** The chat stays closed, but they can ask about the offer again. */
+  unblock(chatId: Id): void;
   deleteMessage(chatId: Id, messageId: Id): void;
 
   propose(chatId: Id, terms: TradeTerms): Outcome<Reason<"empty" | "place too long" | "invalid amount">>;

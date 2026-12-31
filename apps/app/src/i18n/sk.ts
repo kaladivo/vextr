@@ -1144,8 +1144,8 @@ export const sk: Copy = {
     requestAccepted: "Žiadosť prijatá",
     closed: {
       title: "Chat je uzavretý",
-      blocked: "Blokované",
-      youBlocked: "Tohto človeka blokuješ.",
+      blocked: "Chat je zablokovaný",
+      youBlocked: "Druhá strana ti sem už nenapíše. Vextr nevie, kto to je, takže sa ti môže ozvať k inej ponuke.",
       youDeclined: "Odmietnutie prišlo od teba.",
     },
     gone: {
@@ -1247,7 +1247,7 @@ export const sk: Copy = {
         body: "Prestanú ti sem chodiť ďalšie správy. Už odoslané správy však ostanú v zariadení druhej strany.",
         confirm: "Opustiť",
       },
-      blockPerson: "Zablokovať",
+      blockChat: "Zablokovať chat",
       blockConfirm: {
         title: "Zablokovať tohto človeka?",
         body: "V tomto chate ti už nenapíše. Ak máte spoločný kontakt, ponuky od tohto človeka sa k tebe cezeň stále môžu dostať.",
