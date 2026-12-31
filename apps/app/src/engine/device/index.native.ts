@@ -47,7 +47,7 @@ export const device: Device = {
     write: (name, value) => SecureStore.setItemAsync(name, value, SECRET),
     remove: (name) => SecureStore.deleteItemAsync(name, SECRET),
   },
-  openDatabase: (secret) => openEvolu(run, secret),
+  openDatabase: (secret, options) => openEvolu(run, secret, options),
   claim: async () => true,
   restart: () => void reloadAppAsync(),
   openLink: (url) => void Linking.openURL(url),

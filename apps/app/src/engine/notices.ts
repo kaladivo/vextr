@@ -8,6 +8,9 @@ import { preferencesOf } from "./settings";
 import { view } from "./reactive";
 import type { State } from "./state";
 
+/** Older messages that this device reads for the first time, such as after a restore, are no news. */
+const NEWS_FOR = 7 * DAY;
+
 const DEFAULTS: Pick<Notifications, "isOn" | "types"> = { isOn: false, types: { friends: true, requests: true, messages: true, trades: true, reveals: true, offers: true, ending: true } };
 
 /** What arrives in a chat. */
@@ -25,7 +28,7 @@ const NOTICE_OF: Partial<Record<ChatMessage["type"], { readonly notice: ChatNoti
 };
 
 /** Notifications of the system. They show only while nobody looks at the app. */
-export function createNotices({ settings, peopleByPeer }: State, device: Device) {
+export function createNotices({ settings }: State, device: Device) {
   const access = signal<Access>("not asked");
   const opened = signal<Notice | null>(null);
   const describe = signal<((notice: Notice, language: Preferences["language"]) => NoticeText) | null>(null);
@@ -81,12 +84,11 @@ export function createNotices({ settings, peopleByPeer }: State, device: Device)
       settings.local.set("notifications", { ...chosen(), types: { ...chosen().types, [type]: isOn } }),
     onMessage(chatId: string, message: ChatMessage) {
       const known = NOTICE_OF[message.type];
-      // An old message that this device reads for the first time is no news.
-      if (known && message.at > unixNow() - DAY) show(chatId, known.type, { type: known.notice, chatId });
+      if (known && message.at > unixNow() - NEWS_FOR) show(chatId, known.type, { type: known.notice, chatId });
     },
     /** Heard from for the first time. */
     onFriend({ peer }: Friend) {
-      show(peer, "friends", { type: "new friend", name: peopleByPeer.value.get(peer)?.name ?? "" });
+      show(peer, "friends", { type: "new friend" });
     },
     /** Watches what is not a message. */
     start(

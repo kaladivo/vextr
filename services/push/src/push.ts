@@ -1,3 +1,5 @@
+import { gcm } from "@noble/ciphers/aes.js";
+import { bytesToUtf8, managedNonce, utf8ToBytes } from "@noble/ciphers/utils.js";
 import {
   ApiError,
   DAY,
@@ -23,6 +25,10 @@ import { watchWraps } from "./watchWraps";
 const LIFETIME = 15 * DAY;
 const ADDRESSES_PER_KEY = 5;
 const PUSHES_PER_DAY = 300;
+/** All readers of an offer know its key and can send junk to it. Then there is something left for the other chats. */
+const PUSHES_PER_KEY = 100;
+/** An address rests so many times as long as its server took to answer. So a slow one can hardly hold up the others. */
+const REST_FACTOR = 100;
 const REGISTRATIONS_PER_DAY = 1000;
 const MAX_ADDRESS_LENGTH = 1000;
 const MAX_LETTER_BYTES = 512;
@@ -31,20 +37,27 @@ const MAX_WAITING_POSTS = 1000;
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS wakes (
-    key TEXT, url TEXT, letter BLOB NOT NULL, expires_at INTEGER NOT NULL,
-    PRIMARY KEY (key, url)
+    key TEXT, address TEXT, url BLOB NOT NULL, letter BLOB NOT NULL, expires_at INTEGER NOT NULL,
+    PRIMARY KEY (key, address)
   ) WITHOUT ROWID;
-  CREATE INDEX IF NOT EXISTS wakes_by_url ON wakes (url);
+  CREATE INDEX IF NOT EXISTS wakes_by_address ON wakes (address);
 `;
+
+/** `key` and `address` are hashes of the app key and the push address, so the database alone shows neither. */
+interface Stored {
+  url: Uint8Array;
+  letter: Uint8Array;
+}
 
 export class Push implements Service {
   private readonly routes: Record<string, Route>;
   private readonly requests: SignedRequests;
   private readonly vapid: Vapid;
-  private readonly addressKey: Uint8Array;
+  private readonly hash: (text: string) => string;
+  private readonly cipher: ReturnType<typeof sealedWith>;
   private readonly posts = new Queue(MAX_POSTS, MAX_WAITING_POSTS);
-  /** Addresses that got a push just now, and the last key that something arrived for since then. */
-  private readonly resting = new Map<string, string | null>();
+  /** Addresses that got a push just now, and the keys that something arrived for since then. */
+  private readonly resting = new Map<string, Set<string>>();
   private readonly stopWatching: () => void;
   private isFull = false;
 
@@ -57,7 +70,9 @@ export class Push implements Service {
     db.run(SCHEMA);
     this.requests = new SignedRequests(config.domain, clock);
     this.vapid = new Vapid(deriveKey(config.seed, "vapid"));
-    this.addressKey = deriveKey(config.seed, "push-address");
+    const hashKey = deriveKey(config.seed, "push-hash");
+    this.hash = (text) => keyedHash(hashKey, text);
+    this.cipher = sealedWith(deriveKey(config.seed, "push-address"));
     const vapidResponse: VapidResponse = { public_key: this.vapid.publicKey };
     this.routes = {
       "/v1/vapid": { name: "vapid", methods: { GET: () => Response.json(vapidResponse) } },
@@ -92,31 +107,30 @@ export class Push implements Service {
     const { pubkey } = this.requests.check(request, body);
     const wake = parseJsonObject(body);
     const url = readAddress(wake.url);
+    const key = this.hash(pubkey);
     if (wake.letter === null) {
-      this.context.db.query("DELETE FROM wakes WHERE key = ? AND url = ?").run(pubkey, url);
+      this.context.db.query("DELETE FROM wakes WHERE key = ? AND address = ?").run(key, this.hash(url));
       return Response.json({});
     }
-    return Response.json({ expires_at: this.save(pubkey, url, readLetter(wake.letter)) });
+    return Response.json({ expires_at: this.save(key, url, readLetter(wake.letter)) });
   }
 
   private save(key: string, url: string, letter: Uint8Array): number {
     const { db, clock } = this.context;
-    if (this.isFull && !this.findLetter(key, url))
+    const address = this.hash(url);
+    if (this.isFull && !this.find(key, address))
       throw new ApiError(507, "insufficient_storage", "All places are taken");
     // Only the day, or the database would show which registrations came together.
     const expiresAt = startOfDay(clock()) + LIFETIME;
-    db.query("INSERT OR REPLACE INTO wakes (key, url, letter, expires_at) VALUES (?, ?, ?, ?)").run(
-      key,
-      url,
-      letter,
-      expiresAt,
-    );
     db.query(
-      `DELETE FROM wakes WHERE key = ?1 AND url IN (
-         SELECT url FROM wakes WHERE key = ?1
-         ORDER BY url = ?2 DESC, expires_at DESC LIMIT -1 OFFSET ?3
+      "INSERT OR REPLACE INTO wakes (key, address, url, letter, expires_at) VALUES (?, ?, ?, ?, ?)",
+    ).run(key, address, this.cipher.encrypt(utf8ToBytes(url)), letter, expiresAt);
+    db.query(
+      `DELETE FROM wakes WHERE key = ?1 AND address IN (
+         SELECT address FROM wakes WHERE key = ?1
+         ORDER BY address = ?2 DESC, expires_at DESC LIMIT -1 OFFSET ?3
        )`,
-    ).run(key, url, ADDRESSES_PER_KEY);
+    ).run(key, address, ADDRESSES_PER_KEY);
     return expiresAt;
   }
 
@@ -128,69 +142,83 @@ export class Push implements Service {
     if (exceeded) throw rateLimited("Too many registrations", exceeded.retryAfter);
   }
 
-  private onWrap(key: string): void {
+  private onWrap(pubkey: string): void {
     this.context.metrics.count("wrap");
+    const key = this.hash(pubkey);
     const wakes = this.context.db
-      .query<{ url: string }, [string]>("SELECT url FROM wakes WHERE key = ?")
+      .query<{ address: string }, [string]>("SELECT address FROM wakes WHERE key = ?")
       .all(key);
-    for (const { url } of wakes) this.wake(key, url);
+    for (const { address } of wakes) this.wake(key, address);
   }
 
-  /** At once, then not again during the pause. What arrives in it gets one more push at its end. */
-  private wake(key: string, url: string): void {
-    if (this.resting.has(url)) {
-      this.resting.set(url, key);
-      return;
+  /** At once, then not again while the address rests. What arrives meanwhile gets one more push at the end. */
+  private wake(key: string, address: string): boolean {
+    const waiting = this.resting.get(address);
+    if (waiting) {
+      waiting.add(key);
+      return true;
     }
-    const letter = this.findLetter(key, url);
-    if (!letter || !this.countPush(url)) return;
-    this.resting.set(url, null);
-    setTimeout(() => {
-      const next = this.resting.get(url);
-      this.resting.delete(url);
-      if (next) this.wake(next, url);
-    }, this.config.pause * 1000).unref();
-    void this.post(url, letter);
+    const wake = this.find(key, address);
+    if (!wake || !this.countPush(key, address)) return false;
+    this.resting.set(address, new Set());
+    void this.post(address, wake).then((seconds) => {
+      const rest = Math.max(this.config.pause, seconds * REST_FACTOR);
+      setTimeout(() => this.endRest(address), rest * 1000).unref();
+    });
+    return true;
   }
 
-  private findLetter(key: string, url: string): Uint8Array | undefined {
+  private endRest(address: string): void {
+    const waiting = [...(this.resting.get(address) ?? [])];
+    this.resting.delete(address);
+    waiting.some((key) => this.wake(key, address));
+  }
+
+  private find(key: string, address: string): Stored | null {
     return this.context.db
-      .query<{ letter: Uint8Array }, [string, string]>(
-        "SELECT letter FROM wakes WHERE key = ? AND url = ?",
-      )
-      .get(key, url)?.letter;
+      .query<Stored, [string, string]>("SELECT url, letter FROM wakes WHERE key = ? AND address = ?")
+      .get(key, address);
   }
 
-  private countPush(url: string): boolean {
+  private countPush(key: string, address: string): boolean {
     const { rateLimits, metrics } = this.context;
     const exceeded = rateLimits.take([
-      { key: `push:${keyedHash(this.addressKey, url)}`, max: PUSHES_PER_DAY, window: DAY },
+      { key: `push:${address}`, max: PUSHES_PER_DAY, window: DAY },
+      { key: `push:${address} ${key}`, max: PUSHES_PER_KEY, window: DAY },
     ]);
     if (exceeded) metrics.count("push over_limit");
     return !exceeded;
   }
 
-  /** Not repeated when it fails: the app looks by itself from time to time. */
-  private async post(url: string, letter: Uint8Array): Promise<void> {
+  /** Not repeated when it fails: the app looks by itself from time to time. Returns how many seconds the server took. */
+  private async post(address: string, { url: sealed, letter }: Stored): Promise<number> {
     const { db, clock, metrics } = this.context;
+    const url = bytesToUtf8(this.cipher.decrypt(sealed));
+    let startedAt = performance.now();
     try {
-      const status = await this.posts.run(() =>
-        this.postLetter(url, letter, this.vapid.authorization(url, clock())),
-      );
+      const status = await this.posts.run(() => {
+        const authorization = this.vapid.authorization(url, clock());
+        startedAt = performance.now();
+        return this.postLetter(url, letter, authorization);
+      });
       metrics.count(`push ${status}`);
-      if (status === 404 || status === 410) db.query("DELETE FROM wakes WHERE url = ?").run(url);
+      if (status === 404 || status === 410) db.query("DELETE FROM wakes WHERE address = ?").run(address);
     } catch {
       metrics.count("push failed");
     }
+    return (performance.now() - startedAt) / 1000;
   }
 }
+
+const sealedWith = managedNonce(gcm);
 
 function readAddress(value: unknown): string {
   const url = typeof value === "string" ? URL.parse(value) : null;
   // `URL` turns every spelling of an IP address into numbers, and no domain ends with a number.
   const hasDomain = /\.[a-z][a-z0-9-]*$/.test(url?.hostname ?? "");
-  if (url?.protocol !== "https:" || !hasDomain || url.port + url.username + url.password !== "")
-    throw invalidRequest("url must be https with a domain, without a port or a user");
+  // The part after "#" is never sent, so with it one address could count as many.
+  if (url?.protocol !== "https:" || !hasDomain || url.port + url.username + url.password + url.hash !== "")
+    throw invalidRequest("url must be https with a domain, without a port, a user or a fragment");
   if (url.href.length > MAX_ADDRESS_LENGTH)
     throw invalidRequest(`url must have at most ${MAX_ADDRESS_LENGTH} characters`);
   return url.href;

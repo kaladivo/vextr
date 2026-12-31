@@ -1,7 +1,10 @@
 import { afterAll, afterEach, beforeAll, expect, setSystemTime, test } from "bun:test";
+import { signal } from "@preact/signals-core";
 import { DAY, KIND, unixNow } from "@vextr/core";
+import type { SyncRelay } from "@/engine/storage/database";
 import { readInvite } from "./support/invites";
-import { insideOf, meet, offersFor, publish, titles } from "./support/offers";
+import { createMemoryCloud } from "./support/memory";
+import { insideOf, isSent, meet, offersFor, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -25,7 +28,6 @@ type MemoryLocal = Parameters<Person["cloud"]["open"]>[0];
 const coldStart = (person: Person, local: MemoryLocal) => reopen(person, servers.config, { ...phone, local, isActive: false });
 const goTo = (time: number) => setSystemTime(time * 1000);
 const wraps = () => servers.relays.flatMap(({ stored }) => [...stored.values()].filter(({ kind }) => kind === KIND.wrap)).length;
-const isSent = (person: Person) => person.offers.useMyOffers().active.every(({ publishing }) => publishing.state === "sent");
 
 test("whoever opens an invite sees all offers after the other phone woke up once, and is announced once", async () => {
   const local = new Map();
@@ -40,7 +42,7 @@ test("whoever opens an invite sees all offers after the other phone woke up once
 
   // The two are never online together.
   await Promise.all([ana.wake(), ana.wake()]);
-  expect(ana.shown).toEqual([{ type: "new friend", name: "Nova" }]);
+  expect(ana.shown).toEqual([{ type: "new friend" }]);
   nova.setActive(true);
   await eventually(() => titles(nova).length === 2, "all offers");
 
@@ -66,7 +68,7 @@ test("a contact who joins sees my offers after my phone woke up once", async () 
   await bringPhone(nova, "601400012", "601400011, Ana");
   await Bun.sleep(1000);
   await ana.wake();
-  expect(ana.shown).toEqual([{ type: "new friend", name: "Nova" }]);
+  expect(ana.shown).toEqual([{ type: "new friend" }]);
   await eventually(() => titles(nova).includes("Kolo"), "the offer");
 }, 60_000);
 
@@ -98,6 +100,23 @@ test("only somebody who opens the app renews offers", async () => {
   await eventually(() => wraps() === before.sent + 4, "the renewal");
   expect(await state()).toMatchObject({ revisions: [2], batches: 2 });
   expect(again.offers.useMyOffers().active[0]?.endsAt).toBeGreaterThan(start + 51 * DAY);
+}, 60_000);
+
+test("opening the app for a moment renews offers also while a sync server is away", async () => {
+  const syncRelays = signal<readonly SyncRelay[]>([{ address: "wss://a.test", state: "synced" }, { address: "wss://b.test", state: "unreachable" }]);
+  const cloud = createMemoryCloud();
+  const openDatabase = async () => ({ ...cloud.open(), syncRelays, useSyncRelays() {} });
+  const ana = createPerson({ ...servers.config, syncRelays: syncRelays.value.map(({ address }) => address) }, { cloud, overrides: { ...phone.overrides, openDatabase } });
+  await lookAround(ana);
+  const bike = publish(ana, "Kolo", { to: "friends" });
+  const endsAt = () => ana.offers.useMyOffers().active.find(({ id }) => id === bike)?.endsAt ?? 0;
+  const start = unixNow();
+  ana.setActive(false);
+  goTo(start + 27 * DAY);
+  ana.setActive(true);
+  await Bun.sleep(500);
+  ana.setActive(false);
+  await eventually(() => endsAt() > start + 53 * DAY, "the renewal");
 }, 60_000);
 
 test("an offer stays for at least 14 days after its author was here, and at most 28", async () => {
@@ -147,6 +166,64 @@ test("the phone plans a notice for the day before offers end", async () => {
   expect(notice()).toMatchObject({ notice: { count: 1 } });
   await ana.account.deleteAccount({ anyway: true });
   expect(ana.planned.size).toBe(0);
+}, 60_000);
+
+test("a new offer is announced also when the system starts the app for every look, and only once", async () => {
+  const local = new Map();
+  const [ana, ben] = [await newPhone(local), await newPhone()];
+  await meet(ana, ben);
+  publish(ben, "Kolo", { to: "friends" });
+  await eventually(() => titles(ana).includes("Kolo"), "the first offer");
+  await Bun.sleep(500);
+  ana.setActive(false);
+  const look = async () => {
+    const again = await coldStart(ana, local);
+    await again.wake();
+    return again.shown;
+  };
+  expect(await look()).toEqual([]);
+  publish(ben, "Stůl", { to: "friends" });
+  await eventually(() => isSent(ben), "the second offer");
+  expect(await look()).toEqual([{ type: "offers", count: 1 }]);
+  expect(await look()).toEqual([]);
+}, 60_000);
+
+test("a request is announced also when the phone was off for days", async () => {
+  const [ana, ben] = [await newPhone(), await newPhone()];
+  await meet(ana, ben);
+  publish(ana, "Kolo", { to: "friends" });
+  const offer = await eventually(() => offersFor(ben)[0], "the offer");
+  ana.setActive(false);
+  const asked = ben.market.request(offer.id, "Ahoj");
+  if (!asked.ok) throw new Error(asked.reason);
+  await Bun.sleep(1000);
+  goTo(unixNow() + 3 * DAY);
+  await ana.wake();
+  expect(ana.shown).toEqual([{ type: "request", chatId: asked.value }]);
+}, 60_000);
+
+test("a run ends soon also when a relay shows nothing, or when the user came for a moment", async () => {
+  const slow = await startServers({ closed: [2] });
+  const ana = createPerson(slow.config, phone);
+  await lookAround(ana);
+  publish(ana, "Kolo", { to: "friends" });
+  await Bun.sleep(1000);
+  ana.setActive(false);
+  const run = async (during = () => {}) => {
+    const startedAt = Date.now();
+    const done = ana.wake();
+    await Bun.sleep(5);
+    during();
+    await done;
+    return Date.now() - startedAt;
+  };
+  expect(await run()).toBeLessThan(5000);
+  const visit = () => {
+    ana.setActive(true);
+    ana.setActive(false);
+  };
+  expect(await run(visit)).toBeLessThan(5000);
+  await slow.stop();
 }, 60_000);
 
 test("a relay that always refuses does not hold up a run, and gets what it missed later", async () => {

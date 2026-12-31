@@ -8,6 +8,8 @@ import { createPush, type PushConfig } from "../src/index";
 import { startRelay, until } from "./fakeRelay";
 
 const PAUSE = 0.5;
+/** Milliseconds until a server that never answers is given up. */
+const SILENCE = 200;
 const letter = randomBytes(107);
 const addressOf = (name: string): string => `https://push.example.net/${name}`;
 
@@ -17,6 +19,10 @@ async function startPush(change: Partial<PushConfig> = {}) {
   const answers = new Map<string, number>();
   const service = createPush(async (url, sent, authorization) => {
     posted.push({ url, letter: new Uint8Array(sent), authorization });
+    if (url.includes("silent")) {
+      await Bun.sleep(SILENCE);
+      throw new Error("no answer");
+    }
     return answers.get(url) ?? 201;
   });
   const env = { DOMAIN: "push.test", RELAY: "wss://relay.test" };
@@ -157,21 +163,59 @@ test("a registration survives a restart and ends 14 to 15 days later", async () 
   push.server.timeShift = 0;
 });
 
-test("an address gets 300 pushes a day", async () => {
+test("a key gets 100 pushes a day, and an address 300", async () => {
   const fast = await startPush({ pause: 0 });
-  const key = newKey();
-  await fast.register(key, "busy");
-  for (let wrap = 0; wrap < 310; wrap++) {
-    fast.relay.receive(key.pubkey);
-    await Bun.sleep(3);
-  }
-  await until(() => fast.pushesTo("busy") >= 300);
-  await fast.receive(key);
+  const [offer, ...chats] = Array.from({ length: 4 }, newKey) as [Signer, ...Signer[]];
+  for (const key of [offer, ...chats]) await fast.register(key, "busy");
+  /** Until there was no push for a while. */
+  const flood = async ({ pubkey }: Signer) => {
+    for (let last = Date.now(), count = -1; Date.now() - last < 100; await Bun.sleep(3)) {
+      fast.relay.receive(pubkey);
+      if (count !== fast.posted.length) [last, count] = [Date.now(), fast.posted.length];
+    }
+  };
+  await flood(offer);
+  expect(fast.pushesTo("busy")).toBe(100);
+  for (const chat of chats) await flood(chat);
   expect(fast.pushesTo("busy")).toBe(300);
   fast.server.timeShift = 1.1 * DAY;
-  await fast.receive(key);
+  await fast.receive(offer);
   expect(fast.pushesTo("busy")).toBe(301);
-});
+}, 20_000);
+
+test("junk for one key does not take the push at the end of a pause from another", async () => {
+  const short = await startPush({ pause: 0.02 });
+  const [offer, chat] = [newKey(), newKey()];
+  for (const key of [offer, chat]) await short.register(key, "both");
+  while (short.pushesTo("both") < 100) await short.receive(offer);
+  await short.receive(chat);
+  expect(short.pushesTo("both")).toBe(101);
+  short.relay.receive(chat.pubkey);
+  short.relay.receive(chat.pubkey);
+  await short.receive(offer);
+  await until(() => short.pushesTo("both") === 103);
+}, 20_000);
+
+test("servers that never answer do not hold up the others", async () => {
+  const busy = await startPush({ pause: 0.1 });
+  const silent = Array.from({ length: 60 }, newKey);
+  for (const [index, key] of silent.entries())
+    for (let address = 0; address < 5; address++) await busy.register(key, `silent${index}-${address}`);
+  const good = newKey();
+  await busy.register(good, "good");
+  const flood = setInterval(() => {
+    for (const { pubkey } of silent) busy.relay.receive(pubkey);
+  }, 100);
+  // All 300 were tried once by then, 100 at the same time.
+  await Bun.sleep(4 * SILENCE);
+  for (let wrap = 1; wrap <= 5; wrap++) {
+    await busy.receive(good);
+    expect(busy.pushesTo("good")).toBe(wrap);
+    await Bun.sleep(100);
+  }
+  clearInterval(flood);
+  expect(busy.posted).toHaveLength(305);
+}, 20_000);
 
 test("an IP address gets 1000 registrations a day", async () => {
   const { server } = push;
@@ -237,6 +281,7 @@ test.each([
   "https://ntfy.sh:8443/a",
   "https://user@ntfy.sh/a",
   "https://:password@ntfy.sh/a",
+  "https://ntfy.sh/a#1",
   `https://ntfy.sh/${"a".repeat(1000)}`,
   "ntfy.sh/a",
   17,
@@ -254,11 +299,12 @@ test.each(["", "not base64", undefined, 17, "A".repeat(684)])(
   },
 );
 
-test("neither an IP address nor a push address gets into the log or the counters", async () => {
+test("a stolen database shows no IP address, no push address and no key", async () => {
   const { server } = push;
+  const key = newKey();
+  await push.register(key, "stolen");
   await server.restart();
-  expect(server.written()).not.toContain("198.51.100.1");
+  for (const secret of ["198.51.100.1", "push.example.net", key.pubkey]) expect(server.written()).not.toContain(secret);
   expect(server.logs.join("")).toContain('"push 201"');
   expect(server.logs.join("")).not.toContain("push.example.net");
-  expect(JSON.stringify(server.query("SELECT key FROM counters"))).not.toContain("example.net");
 });

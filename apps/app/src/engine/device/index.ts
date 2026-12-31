@@ -21,7 +21,7 @@ export const device: Device = {
     write: async (name, value) => localStorage.setItem(name, value),
     remove: async (name) => localStorage.removeItem(name),
   },
-  openDatabase: (secret) => openEvolu(run, secret),
+  openDatabase: (secret, options) => openEvolu(run, secret, options),
   claim: ({ takeOver, onLost }) =>
     new Promise((resolve) => {
       const options = takeOver ? { steal: true } : { ifAvailable: true };

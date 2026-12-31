@@ -31,4 +31,8 @@ export const session: SessionModel = {
       setup: setup.filter(({ type }) => type !== "recovery key"),
     })),
   cancelRestore: () => update(SCENARIOS.welcome()),
+  async erase() {
+    await wait(3000);
+    return done;
+  },
 };

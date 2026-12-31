@@ -169,7 +169,7 @@ It asks the relay for all wraps, so the relay does not learn who uses push. If t
 
 `POST /v1/wakes` with `{url, letter}` asks for pushes for the key that signs the request:
 
-- `url` is `https` with a domain name, up to 1,000 characters, without a port, a user or an IP address.
+- `url` is `https` with a domain name, up to 1,000 characters, without a port, a user, an IP address or a part after `#`.
 - `letter` is the base64 of 1 to 512 bytes, which are posted unchanged. The app seals it for itself by RFC 8291 (`sealLetter` in `packages/service-client`), so neither this service nor the push server can read it. A phone seals the word `wake`. A page seals the fixed text that its worker shows, because a worker cannot read relays, and browsers want a notification for every push.
 - `letter: null` ends it for this key and address. The answer is then `{}`.
 - Otherwise the answer is `{expires_at}`, the start of the day plus 15 days. The app registers again every few days.
@@ -178,9 +178,9 @@ It asks the relay for all wraps, so the relay does not learn who uses push. If t
 
 `GET /v1/vapid` answers `{public_key}` in base64url. A browser needs it as `applicationServerKey`, and has to subscribe again when it is no longer the one in `subscription.options`.
 
-A push is a `POST` with `Content-Encoding: aes128gcm`, `TTL: 86400`, `Topic: wake`, `Urgency: high`, and signed as in RFC 8292 (VAPID) with `sub` `https://vextr.app`. Every address gets the signature. Apple and Google refuse a push without it, ntfy and Mozilla take both. After 404 or 410 the address is deleted. Other failures are not repeated, because the app also looks by itself. The log counts the answers, such as `"push 201"`. Many `push 429` mean that a push server limits us: ntfy.sh allows 60 requests in 5 minutes.
+A push is a `POST` with `Content-Encoding: aes128gcm`, `TTL: 86400`, `Topic: wake`, `Urgency: high`, and signed as in RFC 8292 (VAPID) with `sub` `https://vextr.app`. Every address gets the signature. Apple and Google refuse a push without it, ntfy and Mozilla take both. After 404 or 410 the address is deleted. After any other failure the push is not repeated, because the app also looks by itself. The log counts the answers, such as `"push 201"`. Many `push 429` mean that a push server limits us: ntfy.sh allows 60 requests in 5 minutes.
 
-**Strangers choose where the service connects to.** So it only connects to port 443, and only to public IP addresses. It checks the addresses that a name leads to and connects to exactly these. It follows no redirects, does not read answers and tells nobody how a push went. After 10 seconds it gives up.
+**Strangers choose where the service connects to.** So it only connects to port 443, and only to public IP addresses. It checks the addresses that a name leads to and connects to exactly these. It follows no redirects, does not read answers and tells nobody how a push went. After 5 seconds it gives up.
 
 ## Limits
 
@@ -193,9 +193,9 @@ A push is a `POST` with `Content-Encoding: aes128gcm`, `TTL: 86400`, `Topic: wak
 - At most 2 batches are computed at once and up to 20 wait. Batches yield, so that one cannot block the process.
 - **Open connections**: a JSON body has 10 seconds to arrive, an upload 10 seconds and one more for every 25 kB. 12 uploads run at once, 3 per IP, and 100 downloads, 10 per IP. The rest get 429. Bodies of JSON have at most 16 kB.
 - **Ten networks can block photo downloads** for as long as they keep reading slowly or start again. One IPv6 /48 has 256 of them. Only downloads that make no progress for a minute are ended. A minimum speed would not stop it, and it would cost memory: Bun keeps a slow connection open for up to a minute after its download is cut off.
-- **Pushes** to one address: at once, then one every 20 seconds at most. What comes in between gets one more at the end. 300 in 24 hours. 100 are sent at the same time and 1,000 wait.
+- **Pushes** to one address: at once, then the address rests for 20 seconds, or 100 times as long as its server took to answer if that is longer. What comes in between gets one more at the end. 300 in 24 hours, 100 of them for one key. 100 are sent at the same time and 1,000 wait. Because of the rest, an address whose server is slow or silent takes at most 1% of one of these 100 places, so somebody needs about 10,000 such addresses to hold up everybody, ten days of registrations from one IP.
 - **Push registrations**: 1,000 per IP in 24 hours, 5 addresses per key (the oldest goes), and 200,000 in total. When these are taken, the log says `{"alert":"no_places_left"}`, and only those who have a place can renew it.
-- **Anybody can wake a phone whose `D` key they know**, up to 300 times a day, with junk on the relay. Android then slows down our jobs. On a phone the chats have their own address and keep working.
+- **Anybody can wake a phone whose key they know**, with junk on the relay: up to 100 times a day for each key, after which real messages to that key bring no push until the next day. `D` keys are public. All readers of an offer know its `O`, and whoever watches an open relay sees which chat keys get messages. Junk for one chat leaves pushes for the others, but junk for three of them uses up all 300, because the chats share one address. Then only the check that the phone makes by itself is left. Android also slows down our jobs when there are many.
 - `X-Forwarded-For` counts only from loopback and only its last hop. IPv6 is limited by /56, which is what one home gets. So each service must sit behind a proxy on the same machine.
 - Limits per IP start again at midnight UTC, because the salt of their hashes changes then.
 - Services on one machine are not fully protected from each other. A hacked photo server can pretend to be any IP and so get past the limits per IP, and it could take over the port of a service that is down. Totals such as `SMS_PER_DAY` still hold. A verifier with real users should have its own machine.
@@ -223,7 +223,7 @@ Closing this for good would need a second party that checks numbers, which means
 
 Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and the day of the last verification under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
 
-The push service is the only exception. It stores app keys with a push address and the sealed letter for up to 15 days, because that is its job. It rounds the end to a day and stores no IP address. Somebody who steals the database learns which keys share an address. The app gives each `D` key its own address and one more to all chats, so the database does not show that they are one phone. A browser has a single address for everything, so there it does.
+The push service is the only exception. It keeps app keys, each with a push address and a sealed letter, for up to 15 days, because that is its job. It stores the keys as keyed hashes and encrypts the addresses, both with keys from the seed, rounds the end to a day and stores no IP address. So a stolen database without the seed shows how many registrations there are and which share an address, but no key and no address. With the seed it shows both, and then more than the app wants: it gives each `D` key an address of its own and one more to all chats, but Mozilla writes into its addresses in which second they were made, and all those of one phone are made together. A browser has a single address for everything.
 
 There is nothing to back up except the seeds.
 

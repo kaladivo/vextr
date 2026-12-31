@@ -21,8 +21,11 @@ private const val LONGEST_RUN = 90_000L
 /** Runs the task of expo-background-task now. A push alone gives the app only a few seconds. */
 class WakeWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
   override suspend fun doWork(): Result {
+    val store = WakeStore(applicationContext)
     do {
       isDue = false
+      // Without a channel the app would take this for a periodic run and send everything, at a moment that somebody else chose.
+      if (store.woken.isEmpty()) break
       val task = TaskServiceProviderHelper.getTaskServiceImpl(applicationContext)
         ?.getTaskConsumers(applicationContext.packageName)
         ?.filterIsInstance<BackgroundTaskConsumer>()

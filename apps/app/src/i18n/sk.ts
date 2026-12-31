@@ -1684,7 +1684,7 @@ export const sk: Copy = {
         noneInstalled:
           "Na rýchlejšie upozornenia pri zatvorenej aplikácii si nainštaluj push aplikáciu, napríklad Sunup alebo ntfy.",
         sunupLink: "Sunup, bez nastavovania",
-        ntfyLink: "ntfy, funguje aj s vlastným serverom",
+        ntfyLink: "ntfy, funguje aj s vlastným serverom na porte 443",
         lastWokenToday: "Naposledy zobudené dnes o {time}",
         lastWokenYesterday: "Naposledy zobudené včera o {time}",
         lastWokenDate: "Naposledy zobudené {date} o {time}",
@@ -1724,7 +1724,7 @@ export const sk: Copy = {
           other: "Otvor Vextr a ostanú tu ďalšie 4 týždne.",
         },
         newFriendTitle: "Nový kamarát",
-        newFriendBody: "{name} je teraz medzi tvojimi kamarátmi.",
+        newFriendBody: "Máš v aplikácii Vextr nového kamaráta.",
         friendChangeTitle: "Nový telefón?",
         friendChangeBody: "Over, či má kontakt {name} nový telefón.",
       },
@@ -1908,6 +1908,21 @@ export const sk: Copy = {
       offersNotEnded:
         "Žiadny server neprijal správu, že tvoje ponuky končia. Ak účet aj tak zmažeš, môžu ostať viditeľné ešte až 4 týždne.",
       deleteAnyway: "Aj tak zmazať",
+    },
+    eraseAccount: {
+      body:
+        "Zadaj svoj obnovovací kľúč pre Vextr. Tým ukončíš aktívne ponuky, zrušíš potvrdenie svojho čísla a identity Nostr a zmažeš svoje fotky zo serverov na fotky. Ak je účet otvorený v tomto prehliadači, zmizne aj odtiaľto.",
+      confirmBody:
+        "Tým ukončíš aktívne ponuky, zrušíš potvrdenie svojho čísla a identity Nostr a zmažeš svoje fotky zo serverov. Nedá sa to vziať späť.",
+      limits:
+        "Relaye, synchronizačné servery ani iné zariadenia sa nedajú donútiť zmazať kópie, ktoré už majú. Čo na serveroch ostane z tvojich ponúk, chatov a fotiek, je zašifrované. V telefóne zmaž aj samotnú aplikáciu Vextr.",
+      lostKey:
+        "Chýba ti obnovovací kľúč? Účet za teba nikto zmazať nevie a tvoje ponuky skončia samy do 28 dní od chvíle, keď Vextr naposledy otvoríš. Ak sa potrebuješ na niečo opýtať, napíš na mail@davenov.com.",
+      unreachable: "Žiadny server neodpovedal, takže sa nič nezmazalo. Skontroluj pripojenie na internet a skús to znova.",
+      nothingFound: "Servery pre tento kľúč nemajú nič uložené, takže nebolo čo zmazať. Skontroluj, či je správny.",
+      incomplete: "Niektoré servery neodpovedali, takže sa nedalo zmazať všetko. Skús to o chvíľu znova.",
+      doneTitle: "Účet je zmazaný",
+      doneBody: "Aktívne ponuky skončili, potvrdenie tvojho čísla a identity Nostr je zrušené a tvoje fotky sú zo serverov na fotky zmazané.",
     },
   },
 

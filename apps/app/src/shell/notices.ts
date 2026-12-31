@@ -35,7 +35,7 @@ const describe = (notice: Notice, language: Preferences["language"]): NoticeText
     case "new friend":
       return {
         title: t("account.notifications.push.newFriendTitle"),
-        body: t("account.notifications.push.newFriendBody", { name: notice.name }),
+        body: t("account.notifications.push.newFriendBody"),
       };
     case "friend check":
       return {

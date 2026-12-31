@@ -31,12 +31,13 @@ export function createRelays(state: State, intake: Intake, device: Device) {
   const isOffline = signal(false);
   /** Events that no relay has taken yet. */
   const untaken = signal(0);
-  /** Not while relays only refuse something, cannot be reached, or lack what another one has. They get it later. */
-  const isBusy = computed(() =>
-    status.value.some(
-      ({ state: connection, hopeful, synced }) => connection === "connecting" || (connection === "connected" && ((hopeful > 0 && untaken.value > 0) || !synced)),
-    ),
+  /** Something is on the way to a relay that may still take it. Those that refuse or lack what another one has get it later. */
+  const isBusy = computed(
+    () => untaken.value > 0 && status.value.some(({ state: connection, hopeful }) => hopeful > 0 && (connection === "connecting" || connection === "connected")),
   );
+  const isPaused = signal(false);
+  /** The push channels that this run is for. Null when nobody else could choose its moment. */
+  const wokenFor = signal<ReadonlySet<string> | null>(null);
   let pool: Pool | null = null;
   let stops: (() => void)[] = [];
   let wraps: WrapSubscription | null = null;
@@ -45,6 +46,8 @@ export function createRelays(state: State, intake: Intake, device: Device) {
 
   function open() {
     if (pool) return;
+    readWoken();
+    isPaused.value = false;
     const { eventInterval } = state.config;
     const opened = createPool({
       secp,
@@ -70,6 +73,11 @@ export function createRelays(state: State, intake: Intake, device: Device) {
       }),
     ];
     void probe();
+  }
+
+  function readWoken() {
+    const channels = device.isActive() ? [] : (device.push?.woken() ?? []);
+    wokenFor.value = channels.length > 0 ? new Set(channels) : null;
   }
 
   function follow() {
@@ -115,6 +123,13 @@ export function createRelays(state: State, intake: Intake, device: Device) {
     status,
     isOffline,
     isBusy,
+    isPaused,
+    /**
+     * Whoever wakes this phone through one of my keys could watch what it sends right then, and learn which other keys
+     * are mine. So a run after a push sends only what belongs to its channel, and the rest waits for the next run or
+     * for the user.
+     */
+    maySend: (channel?: string) => wokenFor.value === null || (channel !== undefined && wokenFor.value.has(channel)),
     open,
     follow,
     pool: () => pool,
@@ -131,8 +146,14 @@ export function createRelays(state: State, intake: Intake, device: Device) {
     pause() {
       intake.flush();
       pool?.pause();
+      isPaused.value = true;
     },
-    resume: () => pool?.resume(),
+    resume() {
+      readWoken();
+      device.push?.forgetWoken();
+      isPaused.value = false;
+      pool?.resume();
+    },
     /** Connects again at once instead of waiting for the next try. */
     reconnect() {
       pool?.pause();

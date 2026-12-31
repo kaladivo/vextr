@@ -18,4 +18,7 @@ export type UnifiedPush = {
   onAddresses(listener: () => void): void;
   /** In seconds since 1970. */
   lastWake(): number | null;
+  /** The channels that got a push since the last `forgetWoken`. The app may start only after it. */
+  woken(): readonly string[];
+  forgetWoken(): void;
 };

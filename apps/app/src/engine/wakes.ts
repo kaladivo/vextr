@@ -1,6 +1,6 @@
 import { computed, effect, signal, type ReadonlySignal } from "@preact/signals-core";
 import { DAY, HOUR, unixNow, type Hex, type KeyPair } from "@vextr/core";
-import { registerWake, sealLetter, secretKeySigner } from "@vextr/service-client";
+import { registerWake, sealLetter, secretKeySigner, ServerError } from "@vextr/service-client";
 import { sorted } from "@/model/list";
 import type { ChatsState } from "./chatsState";
 import type { Device } from "./device/device";
@@ -10,7 +10,7 @@ import type { OffersState } from "./offersState";
 import { createLoop, remember, share, until, view } from "./reactive";
 import type { State } from "./state";
 
-/** One address for all chats. Each inbox has its own, so that nobody finds a list of my numbers at the push service. */
+/** One address for all chats. Each inbox has its own, so that the push service gets no list of my numbers. */
 const CHATS = "chats";
 const MAX_OFFERS = 20;
 const MAX_CHATS = 20;
@@ -53,13 +53,13 @@ export function createWakes(
 
   function chatKeys(): readonly KeyPair[] {
     const offers = [...mine.value.values()].flatMap(({ offer }) => (offer.status !== "ended" && offer.expiresAt > minute.value ? [offer] : []));
-    const started = [...chats.value.values()].flatMap(({ isAuthor, row, me, messages }) => {
+    const talking = [...chats.value.values()].flatMap(({ row, me, messages }) => {
       const at = messages.at(-1)?.message.at ?? 0;
-      return isAuthor || row.blocked || at < minute.value - CHAT_REST ? [] : [{ me, at }];
+      return row.blocked || at < minute.value - CHAT_REST ? [] : [{ me, at }];
     });
     return [
       ...sorted(offers, (a, b) => b.publishedAt - a.publishedAt).slice(0, MAX_OFFERS).map(({ id }) => keys.offer(id)),
-      ...sorted(started, (a, b) => b.at - a.at).slice(0, MAX_CHATS).map(({ me }) => me),
+      ...sorted(talking, (a, b) => b.at - a.at).slice(0, MAX_CHATS).map(({ me }) => me),
     ];
   }
   const channels = view((): readonly { readonly name: string; readonly keys: readonly KeyPair[] }[] => {
@@ -101,12 +101,20 @@ export function createWakes(
     settings.local.set("push", { ...stored(), registered: at === null ? registered : { ...registered, [id]: at } });
   }
 
-  async function register() {
+  /** False when the push service refused something. The rest goes on, because an address can be of no use to it. */
+  async function register(): Promise<boolean> {
     const current = wanted.peek();
+    let isDone = true;
     for (const [id, { key, address }] of current) {
-      if ((stored().registered[id] ?? 0) > unixNow() - REGISTER_EVERY) continue;
-      await tell(key, address.url, letterFor(address));
-      note(id, unixNow());
+      // Also again when the clock was ahead at that time.
+      if (Math.abs(unixNow() - (stored().registered[id] ?? 0)) < REGISTER_EVERY) continue;
+      try {
+        await tell(key, address.url, letterFor(address));
+        note(id, unixNow());
+      } catch (error) {
+        if (!(error instanceof ServerError)) throw error;
+        isDone = false;
+      }
     }
     for (const id of Object.keys(stored().registered)) {
       const [pubkey = "", url = ""] = id.split(" ");
@@ -114,17 +122,17 @@ export function createWakes(
       if (key) await tell(key, url, null);
       if (!current.has(id)) note(id, null);
     }
+    return isDone;
   }
 
+  /** A run in the background waits for the first try, and not for a push service that is away. */
   const isBusy = signal(false);
+  let hasFailed = false;
   const loop = createLoop(async () => {
-    isBusy.value = true;
-    try {
-      await register();
-      return true;
-    } finally {
-      isBusy.value = false;
-    }
+    isBusy.value = !hasFailed;
+    hasFailed = !(await register().catch(() => false));
+    isBusy.value = false;
+    return !hasFailed;
   });
   const hour = computed(() => Math.floor(minute.value / HOUR));
 
@@ -138,12 +146,13 @@ export function createWakes(
     isEnded: computed(() => Object.keys(stored().registered).length === 0),
     look,
     choose: (next: string | null) => settings.local.set("push", { ...stored(), distributor: next }),
-    /** Sends a push to this phone, past the push service. */
+    /** Sends a push to this phone, past the push service, which has to know its address for the real ones. */
     async try(): Promise<boolean> {
       const startedAt = unixNow();
       await until(() => Object.keys(addresses.value).length > 0, TRY_TIMEOUT);
       const [address] = Object.values(addresses.peek());
-      if (!address || !(await post(address.url, letterFor(address)))) return false;
+      const isKnown = await until(() => Object.keys(stored().registered).length > 0, TRY_TIMEOUT);
+      if (!isKnown || !address || !(await post(address.url, letterFor(address)))) return false;
       return until(() => (lastWake.value ?? 0) >= startedAt, TRY_TIMEOUT);
     },
     start() {

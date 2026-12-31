@@ -23,6 +23,8 @@ type Options = {
   readonly newNumbersPerDay?: number;
   /** Numbers of relays that always say to try again later. */
   readonly stubborn?: readonly number[];
+  /** Numbers of relays that show nothing to anybody. */
+  readonly closed?: readonly number[];
 };
 
 function refuse(socket: Socket, { id }: { readonly id: string }) {
@@ -30,11 +32,16 @@ function refuse(socket: Socket, { id }: { readonly id: string }) {
   return true;
 }
 
+function hide(socket: Socket, id: string) {
+  socket.send(JSON.stringify(["CLOSED", id, "restricted: members only"]));
+  return true;
+}
+
 /** Relays, a verifier that sends no SMS, two directories, a photo server, and push, all in this process. */
-export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [] }: Options = {}) {
+export async function startServers({ port, eventInterval = 1, syncRelays = ["wss://sync.test"], lookupQuota = 5000, newNumbersPerDay = 1000, stubborn = [], closed = [] }: Options = {}) {
   const folder = mkdtempSync(join(tmpdir(), "vextr-app-"));
   const portOf = (offset: number) => (port === undefined ? 0 : port + offset);
-  const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000, ...(stubborn.includes(offset) && { onEvent: refuse }) }));
+  const relays = [0, 1, 2].map((offset) => startFakeRelay({ port: portOf(offset), maxLimit: 5000, ...(stubborn.includes(offset) && { onEvent: refuse }), ...(closed.includes(offset) && { onReq: hide }) }));
   const urls = relays.map(({ url }) => url);
   /** For everything about an npub. Never one that carries circles. */
   const profiles = startFakeRelay({ port: portOf(20) });

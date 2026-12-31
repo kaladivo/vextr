@@ -3,7 +3,7 @@ import { request } from "node:https";
 import { BlockList, isIPv6, type LookupFunction } from "node:net";
 import { DAY } from "@vextr/server-kit";
 
-const TIMEOUT_MS = 10_000;
+const TIMEOUT_MS = 5000;
 
 /** Returns the status of the answer. Throws when there is none. */
 export type PostLetter = (

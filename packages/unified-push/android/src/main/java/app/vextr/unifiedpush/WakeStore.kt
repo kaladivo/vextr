@@ -21,6 +21,11 @@ internal class WakeStore(context: Context) {
     get() = preferences.getLong("lastWake", 0).takeIf { it > 0 }
     set(value) = preferences.edit { putLong("lastWake", value ?: 0) }
 
+  /** Channels that got a push, or a new address, and no run yet. */
+  var woken: Set<String>
+    get() = preferences.getStringSet("woken", null).orEmpty()
+    set(value) = preferences.edit { putStringSet("woken", value) }
+
   fun addressOf(channel: String): Map<String, String>? {
     val address = JSONObject(preferences.getString(entryOf(channel), null) ?: return null)
     return address.keys().asSequence().associateWith(address::getString)

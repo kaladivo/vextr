@@ -51,5 +51,7 @@ class UnifiedPushModule : Module() {
     }
 
     Function("lastWake") { store.lastWake }
+    Function("woken") { store.woken.toList() }
+    Function("forgetWoken") { store.woken = emptySet() }
   }
 }

@@ -4,7 +4,7 @@ import { hkdf } from "@noble/hashes/hkdf.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, concatBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
 import { resolveAddress, type ServerAddress } from "./address";
-import { ANSWER_TIMEOUT_MS, expectOk, retryWhenBusy } from "./http";
+import { expectOk, retryWhenBusy } from "./http";
 import type { Signer } from "./signer";
 import { toBase64 } from "./wire/encoding";
 import { authorizationHeader } from "./wire/nostrEvent";
@@ -16,6 +16,8 @@ export interface PushKeys {
   readonly auth: string;
 }
 
+/** Short, because a phone that was woken waits for it, and it can also ask later. */
+const ANSWER_TIMEOUT_MS = 5000;
 const RECORD_SIZE = Uint8Array.of(0, 0, 16, 0);
 const LAST_RECORD = Uint8Array.of(2);
 

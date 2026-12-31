@@ -11,7 +11,7 @@ class WakeService : PushService() {
 
   override fun onMessage(message: PushMessage, instance: String) {
     store.lastWake = System.currentTimeMillis() / 1000
-    WakeWorker.enqueue(this)
+    wake(instance)
   }
 
   override fun onNewEndpoint(endpoint: PushEndpoint, instance: String) {
@@ -21,6 +21,11 @@ class WakeService : PushService() {
     if (store.addressOf(instance) == address) return
     store.setAddress(instance, address)
     onAddresses?.invoke()
+    wake(instance)
+  }
+
+  private fun wake(channel: String) {
+    store.woken += channel
     WakeWorker.enqueue(this)
   }
 

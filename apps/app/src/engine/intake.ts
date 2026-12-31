@@ -146,7 +146,11 @@ export function createIntake(
       for (const position of newPositions.values()) tables._cursor.put(rowId(position.relay, position.key), position);
       newPositions.clear();
     });
-    if (!isCaughtUp.peek()) isCaughtUp.value = sources.peek().every((source) => source.relays.length === 0 || answered.has(source.key));
+    // Without an account there are no keys.
+    isCaughtUp.value =
+      state.root.peek() !== null &&
+      inboxes.peek().every(({ key }) => answered.has(key.pk)) &&
+      sources.peek().every(({ relays, key }) => relays.length === 0 || answered.has(key));
   }
 
   function countOffers() {
@@ -293,7 +297,7 @@ export function createIntake(
     sources,
     handlers,
     flush,
-    /** Every key was read from at least one relay. */
+    /** Every key was read from at least one relay. False again when what arrived brings new keys. */
     isCaughtUp,
     /** Everything is asked for again. */
     expect() {

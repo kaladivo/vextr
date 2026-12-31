@@ -13,7 +13,7 @@ const FIRST_LOAD = 15_000;
 const REFRESH = 10_000;
 
 export function createMarket(parts: Parts, cards: OfferCards) {
-  const { state, offers, chats, relays, intake, directories, notices, prices } = parts;
+  const { device, state, offers, chats, relays, intake, directories, notices, prices } = parts;
   const { tables, settings, people, peopleByIdentifier } = state;
   const { visible, theirs, mine } = cards;
 
@@ -197,15 +197,18 @@ export function createMarket(parts: Parts, cards: OfferCards) {
   return {
     model,
     arrived,
-    /** The first load goes straight to the list. */
+    /** The first load goes straight to the list. When the system started the app, nobody sees it, so what is new still counts. */
     start() {
+      const startedAt = Date.now();
       shownUntil.value = Number.POSITIVE_INFINITY;
       isLoading.value = true;
       let hasStopped = false;
-      void until(() => intake.isCaughtUp.value && offers.bodies.value.every(({ offer }) => offers.storedOf(offer) !== null), FIRST_LOAD).then(() => {
+      void until(() => intake.isCaughtUp.value, FIRST_LOAD).then(() => {
         if (hasStopped) return;
-        isLoading.value = false;
-        showNew();
+        batch(() => {
+          isLoading.value = false;
+          shownUntil.value = device.isActive() ? Date.now() : startedAt;
+        });
       });
       const stop = effect(() => {
         // An empty list has nothing that could jump.

@@ -13,6 +13,7 @@
     "build": "bun build src/main.ts --target bun --minify --outfile dist/server.js"
   },
   "dependencies": {
+    "@noble/ciphers": "2.5.0",
     "@noble/curves": "2.5.2",
     "@vextr/server-kit": "workspace:*",
     "@vextr/service-client": "workspace:*"

@@ -36,6 +36,9 @@ export function offersFor(person: Person) {
 }
 export const titles = (person: Person) => offersFor(person).map(({ title }) => title);
 
+/** All offers of mine are with everybody who should see them. */
+export const isSent = (person: Person) => person.offers.useMyOffers().active.every(({ publishing }) => publishing.state === "sent");
+
 /** They become friends by QR code. */
 export async function meet(host: Person, guest: Person, names: { readonly host: string; readonly guest: string } = { host: "Host", guest: "Guest" }) {
   const friends = () => host.people.usePeople().friends + guest.people.usePeople().friends;

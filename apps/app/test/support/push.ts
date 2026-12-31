@@ -22,17 +22,19 @@ export function createPushServer() {
   function createPhone(): Phone {
     let chosen: string | null = null;
     let lastWake: number | null = null;
+    const woken = new Set<string>();
     let run = async () => {};
     let isDue = false;
     let isRunning = false;
     let tell = () => {};
     const addresses = new Map<string, PushAddress>();
     /** Like `WakeWorker`: whatever arrives during a run starts one more after it. */
-    async function wake() {
+    async function wake(channel: string) {
+      woken.add(channel);
       isDue = true;
       if (isRunning) return;
       isRunning = true;
-      while (isDue) {
+      while (isDue && woken.size > 0) {
         isDue = false;
         await run();
       }
@@ -59,7 +61,7 @@ export function createPushServer() {
             addresses.set(channel, address);
             listeners.set(address.url, () => {
               lastWake = Math.floor(Date.now() / 1000);
-              void wake();
+              void wake(channel);
             });
             tell();
           }, 10);
@@ -70,6 +72,8 @@ export function createPushServer() {
         tell = listener;
       },
       lastWake: () => lastWake,
+      woken: () => [...woken],
+      forgetWoken: () => woken.clear(),
       onWake(next) {
         run = next;
       },

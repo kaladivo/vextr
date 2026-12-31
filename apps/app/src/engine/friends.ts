@@ -202,7 +202,7 @@ export function createFriends(state: State, relays: Relays, onFriend: (friend: F
     const author = keys.discovery(friend.own);
     const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: nextTime(friend.peer) });
     const to = inboxRelaysFor(state.trusted(friend.relays), state.roles.value.inbox);
-    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery" }));
+    const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery", isWanted: () => relays.maySend(author.pk) }));
     sending.delete(id);
     const now = tables.friend.get(rowId(friend.peer)) && friends.value.find(({ peer }) => peer === friend.peer);
     if (isSent && now && !now.removed) save(markSent(now, type, current));
@@ -215,7 +215,8 @@ export function createFriends(state: State, relays: Relays, onFriend: (friend: F
     const current = epoch.value;
     if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();
     const latest = epoch.value;
-    const due = latest ? friends.value.flatMap((friend) => friendMessagesDue(friend, latest).map((type) => ({ friend, type, wait: waitFor(friend, type, latest) }))) : [];
+    const answered = friends.value.filter(({ own }) => relays.maySend(keys.discovery(own).pk));
+    const due = latest ? answered.flatMap((friend) => friendMessagesDue(friend, latest).map((type) => ({ friend, type, wait: waitFor(friend, type, latest) }))) : [];
     for (const { friend, type, wait } of due) if (wait === 0) void send(friend, type);
     const waits = due.map(({ wait }) => wait).filter((wait) => wait > 0);
     clearTimeout(spreadTimer);
@@ -235,7 +236,7 @@ export function createFriends(state: State, relays: Relays, onFriend: (friend: F
     start() {
       batch(forgetHellos);
       return effect(() => {
-        void [hellos.value, context.value, epoch.value, myRelays.value, attestations.value, tables.grantee.rows()];
+        void [hellos.value, context.value, epoch.value, myRelays.value, attestations.value, tables.grantee.rows(), relays.maySend()];
         loop.wake();
       });
     },

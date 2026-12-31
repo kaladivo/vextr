@@ -14,4 +14,6 @@ export const unifiedPush: UnifiedPush | null = {
   addresses: native.addresses,
   onAddresses: (listener) => native.addListener("onAddresses", listener),
   lastWake: native.lastWake,
+  woken: native.woken,
+  forgetWoken: native.forgetWoken,
 };

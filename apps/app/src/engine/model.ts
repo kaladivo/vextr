@@ -2,9 +2,11 @@ import { signal } from "@preact/signals-core";
 import { useEffect } from "react";
 import type { Access, AppModel, AppStatus } from "@/model/app";
 import type { Model } from "@/model/model";
+import { done, fail } from "@/model/outcome";
 import type { PhotosModel } from "@/model/photos";
 import type { Config } from "./config";
 import type { Device } from "./device/device";
+import { eraseAccount } from "./erase";
 import { createParts } from "./parts";
 import { useValue, view, viewOf } from "./reactive";
 import { createSession } from "./session";
@@ -102,6 +104,10 @@ export function createModel(config: Config, device: Device): Model {
       startFresh: session.startFresh,
       finishRestore: () => void session.finishRestore(),
       cancelRestore: () => void session.cancelRestore(),
+      async erase(recoveryKey) {
+        if (!session.isOpen(recoveryKey)) return eraseAccount(config, device, recoveryKey);
+        return (await session.erase()) ? done : fail("incomplete");
+      },
     },
     phone: createPhone(parts).model,
     nostr: createNostrView(parts).model,
