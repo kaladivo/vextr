@@ -40,18 +40,30 @@ const moveOnArrival = () => {
     },
     { threshold: 0.55 },
   );
-  for (const panel of all(".panel.moves")) {
+  for (const panel of all(".panel.moves, .arriving")) {
     panel.classList.add("before");
     arrivals.observe(panel);
   }
-  one(".night").classList.add("before");
-  const field = one(".field");
-  field.classList.add("before");
-  setTimeout(() => field.classList.remove("before"), 250);
+};
+
+const startMasks = () => {
+  const button = one(".demo button");
+  const values = all(".demo [data-values]").map((element) => ({ element, list: element.dataset.values?.split(" ") ?? [] }));
+  let round = 0;
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    round++;
+    for (const { element, list } of values) element.textContent = list[round % list.length] ?? "";
+  });
 };
 
 const startFrontPage = () => {
-  if (!isCalm) moveOnArrival();
+  if (!isCalm) {
+    one(".night").classList.add("before");
+    const field = one(".field");
+    field.classList.add("before");
+    setTimeout(() => field.classList.remove("before"), 250);
+  }
   const fitCrowd = startCrowd();
   const layThread = startThread();
   const fit = () => {
@@ -64,4 +76,6 @@ const startFrontPage = () => {
 
 offerLanguage();
 lightHeaderButton();
+if (!isCalm) moveOnArrival();
+if (document.querySelector(".demo")) startMasks();
 if (document.querySelector(".crowd")) startFrontPage();

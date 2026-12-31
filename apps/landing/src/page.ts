@@ -164,14 +164,14 @@ const steps = (t: Texts) => {
 </section>`;
 };
 
-const shared = (t: Texts) => `<section class="shared"><div class="panel moves"><div class="told">${heading(t.shared.title)}<p>${t.shared.text}</p><p class="note">${t.shared.note}</p></div>
+const further = (language: Language, place: "network" | "friends", text: string) =>
+  `<a class="further" href="${addressOf(language, place)}">${text}</a>`;
+
+const shared = (language: Language, t: Texts) => `<section class="shared"><div class="panel moves"><div class="told">${heading(t.shared.title)}<p>${t.shared.text}</p><p class="note">${t.shared.note}</p>${further(language, "friends", t.shared.more)}</div>
 <div class="trio" role="img" aria-label="${t.shared.picture}">${standing(cast.you, { order: 6, name: t.people.you, from: "left", pin: 36.5 })}${standing(cast.eva, { order: 7, name: t.people.evaNotHere, look: "leaving", pin: 36.5, sag: 14 })}${standing(cast.someone, { order: 8, height: 49, pin: 37, sag: 8 })}</div>${card(t, { who: cast.someone, connection: t.connections.evasNumber, side: "sells", kind: "item" }, "reached")}</div></section>`;
 
 const fact = (title: string, sign: IconName, text: string, look = "") =>
   `<div class="fact ${look}"><h3>${icon(sign)}${title}</h3>${text}</div>`;
-
-const further = (language: Language, text: string) =>
-  `<a class="further" href="${addressOf(language, "network")}">${text}</a>`;
 
 const privacy = (language: Language, t: Texts) => {
   const { phone, others, servers, alpha, contact } = t.privacy;
@@ -182,7 +182,7 @@ const privacy = (language: Language, t: Texts) => {
   ] as const;
   return `<section id="privacy"><div class="plain"><div class="aside"><div><h2>${t.privacy.title}</h2><p class="subtitle">${t.privacy.subtitle}</p></div><div class="watch panel wall paper3">${standing(cast.someone, { order: 9, from: "left" })}</div></div>
 <div class="facts">${fact(phone.title, "phone", `<p>${phone.without} ${phone.confirm}</p>`)}${fact(others.title, "hidden", `<p>${others.hidden}</p><p>${others.givesAway}</p><p>${others.numberCheck}</p>`)}</div>
-${fact(servers.title, "server", `<p class="big">${servers.text}</p><div class="kinds">${each(kinds, ([name, text]) => `<div><b>${name}</b><p>${text}</p></div>`)}</div>${further(language, servers.more)}`, "servers")}
+${fact(servers.title, "server", `<p class="big">${servers.text}</p><div class="kinds">${each(kinds, ([name, text]) => `<div><b>${name}</b><p>${text}</p></div>`)}</div>${further(language, "network", servers.more)}`, "servers")}
 <p class="alpha">${alpha} ${contact} <a href="mailto:${email}">${email}</a></p></div></section>`;
 };
 
@@ -193,7 +193,7 @@ const open = (language: Language, t: Texts) => {
     [server("#A67DBB", "#875F9C", "doc"), t.servers.directory],
     [server("#6C9BCB", "#4A78AB", "picture"), t.servers.photos],
   ] as const;
-  return `<section id="open"><div class="panel"><div class="words"><h2>${t.open.title}</h2><p>${t.open.text}</p>${further(language, t.open.more)}<div class="buttons"><a class="button raised" href="${source.code}">${t.open.code}</a><a class="button raised" href="${source.protocol}">${t.open.protocol}</a><a class="button raised" href="${source.ownServer}">${t.open.ownServer}</a></div></div>
+  return `<section id="open"><div class="panel"><div class="words"><h2>${t.open.title}</h2><p>${t.open.text}</p>${further(language, "network", t.open.more)}<div class="buttons"><a class="button raised" href="${source.code}">${t.open.code}</a><a class="button raised" href="${source.protocol}">${t.open.protocol}</a><a class="button raised" href="${source.ownServer}">${t.open.ownServer}</a></div></div>
 <div class="scene shop wall paper2">${standing(cast.cap, { order: 10, from: "right" })}<div class="shelf">${each(shelf, ([picture, name]) => `<div>${picture}${name}</div>`)}</div></div></div></section>`;
 };
 
@@ -222,7 +222,7 @@ export const frontPage = (language: Language, t: Texts, assets: Assets) =>
 ${hero(language, t)}
 ${market(t)}
 ${steps(t)}
-${shared(t)}
+${shared(language, t)}
 ${privacy(language, t)}
 ${open(language, t)}
 ${questions(t)}

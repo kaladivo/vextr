@@ -4,8 +4,12 @@ export const email = "mail@davenov.com";
 
 const repository = "https://github.com/kaladivo/vextr";
 
+/** A file in the repository, with the heading to open. */
+export const file = (path: string, heading = "") => `${repository}/blob/main/${path}${heading && `#${heading}`}`;
+
 export const source = {
   code: repository,
-  protocol: `${repository}/blob/main/docs/PROTOCOL.md`,
-  ownServer: `${repository}/blob/main/deploy/README.md`,
+  protocol: file("docs/PROTOCOL.md"),
+  services: file("docs/SERVICES.md"),
+  ownServer: file("deploy/README.md"),
 };
