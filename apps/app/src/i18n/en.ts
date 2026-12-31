@@ -461,7 +461,7 @@ export const en = {
         },
         linky: {
           action: "Find Linky contacts",
-          note: "Two Linky relays will see your npub, and that it comes from the same internet address as this app.",
+          note: "Two Linky relays will see your npub, and that it comes from the same internet address as Vextr.",
           found: "Your Linky contacts are in the list.",
           nothing: "No Linky contacts found for this npub.",
           noAnswer: "The Linky relays did not answer. Try again.",

@@ -28,7 +28,8 @@ export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
   const { lane, relays, filter, isKnown, isWanted = () => true, maxEvents = 5_000, patience } = options;
   const events: NostrEvent[] = [];
   const problems: { relay: RelayUrl; reason: string }[] = [];
-  const answered = new Set<RelayUrl>();
+  const silent = new Set(relays);
+  let hasAnswer = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   return new Promise((resolve) => {
     const finish = () => {
@@ -37,12 +38,11 @@ export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
       resolve({ events, problems });
     };
     const giveUp = () => {
-      const known = new Set([...answered, ...problems.map(({ relay }) => relay)]);
-      for (const relay of relays) if (!known.has(relay)) problems.push({ relay, reason: "too slow" });
+      for (const relay of silent) problems.push({ relay, reason: "too slow" });
       finish();
     };
     const waitOn = () => {
-      if (patience === undefined || answered.size === 0) return;
+      if (patience === undefined || !hasAnswer) return;
       clearTimeout(timer);
       timer = setTimeout(giveUp, patience);
     };
@@ -60,10 +60,14 @@ export function query(pool: Pool, options: QueryOptions): Promise<QueryResult> {
         finish();
       },
       onSynced(relay) {
-        answered.add(relay);
+        hasAnswer = true;
+        silent.delete(relay);
         waitOn();
       },
-      onProblem: (relay, reason) => problems.push({ relay, reason }),
+      onProblem(relay, reason) {
+        silent.delete(relay);
+        problems.push({ relay, reason });
+      },
       onDone: finish,
     });
   });

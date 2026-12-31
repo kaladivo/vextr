@@ -473,10 +473,10 @@ export const sk: Copy = {
         },
         linky: {
           action: "Nájsť kontakty z Linky",
-          note: "Dva relaye Linky pritom uvidia tvoj npub aj to, že prichádza z rovnakej internetovej adresy ako táto aplikácia.",
+          note: "Dva relaye aplikácie Linky uvidia tvoj npub aj to, že prichádza z rovnakej internetovej adresy ako aplikácia Vextr.",
           found: "Kontakty z Linky sú v zozname.",
           nothing: "Pre tento npub sme žiadne kontakty z Linky nenašli.",
-          noAnswer: "Relaye Linky neodpovedali. Skús to znova.",
+          noAnswer: "Relaye aplikácie Linky neodpovedali. Skús to znova.",
         },
       },
       directorySilent:

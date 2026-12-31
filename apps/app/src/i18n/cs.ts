@@ -472,10 +472,10 @@ export const cs: Copy = {
         },
         linky: {
           action: "Najít kontakty z Linky",
-          note: "Dva relaye Linky při tom uvidí tvůj npub i to, že přichází ze stejné internetové adresy jako tahle aplikace.",
+          note: "Dva relaye aplikace Linky uvidí tvůj npub i to, že přichází ze stejné internetové adresy jako aplikace Vextr.",
           found: "Kontakty z Linky jsou v seznamu.",
           nothing: "Pro tento npub jsme žádné kontakty z Linky nenašli.",
-          noAnswer: "Relaye Linky neodpověděly. Zkus to znovu.",
+          noAnswer: "Relaye aplikace Linky neodpověděly. Zkus to znovu.",
         },
       },
       directorySilent:

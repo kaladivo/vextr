@@ -48,6 +48,7 @@ export function createNostr(state: State, relays: Relays, directories: Directori
   const problem = signal<NostrProblem | null>(null);
   const signer = signal<Signer | null>(null);
   const identity = computed(() => identities.value.find(({ identifier }) => identifier.startsWith("nostr:")) ?? null);
+  const pubkey = (): Hex | null => identity.peek()?.identifier.slice("nostr:".length) ?? null;
   /** Goes up with every login, so that the answer to a cancelled one is ignored. */
   let attempt = 0;
   let cancel = () => {};
@@ -126,20 +127,24 @@ export function createNostr(state: State, relays: Relays, directories: Directori
     return connectExtension(secp, state.config.extensionTimeout);
   }
 
-  const reachSigner = async (): Promise<Signer | null> => {
-    const known = signer.peek();
-    if (known) return known;
+  let resuming: Promise<void> | null = null;
+  /** One attempt at a time, because an extension may ask the user. */
+  async function reachSigner(): Promise<Signer | null> {
+    if (signer.peek()) return signer.peek();
     const current = attempt;
-    const resumed = await resume().catch(() => null);
-    if (current === attempt) return (signer.value = resumed);
-    resumed?.close();
-    return null;
-  };
+    resuming ??= resume()
+      .catch(() => null)
+      .then((resumed) => {
+        resuming = null;
+        // The user may have switched the account in the extension.
+        if (current === attempt && resumed?.publicKey === pubkey()) signer.value = resumed;
+        else resumed?.close();
+      });
+    await resuming;
+    return signer.peek();
+  }
 
-  const follows = createFollows(state, relays, {
-    pubkey: () => identity.peek()?.identifier.slice("nostr:".length) ?? null,
-    signer: reachSigner,
-  });
+  const follows = createFollows(state, relays, { pubkey, signer: reachSigner });
   const chosen = signal<ReadonlySet<string>>(new Set());
 
   async function addChosen() {

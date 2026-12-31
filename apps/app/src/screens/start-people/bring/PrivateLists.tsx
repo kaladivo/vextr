@@ -32,12 +32,12 @@ function Linky() {
   const { t } = useI18n();
   const { access, linky } = usePrivateLists();
   if (linky === "found") return access === "open" && <InfoRow icon="check">{t("bringPeople.nostr.follows.linky.found")}</InfoRow>;
-  if (linky === "nothing found") return <InfoRow icon="people">{t("bringPeople.nostr.follows.linky.nothing")}</InfoRow>;
   return (
     <Tile style={styles.linky}>
       <Text variant="meta" colour="ink2">
         {t("bringPeople.nostr.follows.linky.note")}
       </Text>
+      {linky === "nothing found" && <Text variant="meta">{t("bringPeople.nostr.follows.linky.nothing")}</Text>}
       {linky === "no answer" && <ErrorLine>{t("bringPeople.nostr.follows.linky.noAnswer")}</ErrorLine>}
       <Button
         small

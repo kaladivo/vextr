@@ -2,7 +2,7 @@ import { batch, computed, signal } from "@preact/signals-core";
 import {
   CONTACT_KIND,
   contactsIn,
-  currentLists,
+  currentSets,
   isNip44Payload,
   isUnwanted,
   nostrIdentifier,
@@ -29,7 +29,7 @@ import { rowId } from "./storage/tables";
 
 const AUTHORS_PER_QUERY = 200;
 const MAX_FOLLOWS = 5000;
-const MAX_LISTS = 100;
+const MAX_SETS = 100;
 /** Of my own relay list. */
 const MAX_WRITE_RELAYS = 3;
 /** A signer may ask the user about every list. */
@@ -85,12 +85,11 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
     return pool ? query(pool, { lane, relays: asked, filter, maxEvents: MAX_FOLLOWS, patience: PATIENCE }) : { events: [], problems: asked };
   }
 
-  /** Sets first, because they are chosen more carefully than follows. */
-  const lists = () =>
+  const sets = () =>
     sorted(
-      currentLists(events).filter(({ id, tags }) => !isUnwanted([...tags, ...(privateTags.get(id) ?? [])])),
-      (a, b) => b.kind - a.kind || b.created_at - a.created_at,
-    ).slice(0, MAX_LISTS);
+      currentSets(events).filter(({ id, tags }) => !isUnwanted([...tags, ...(privateTags.get(id) ?? [])])),
+      (a, b) => b.created_at - a.created_at,
+    ).slice(0, MAX_SETS);
 
   function contacts() {
     const found = new Map<Hex, { readonly petname: string | null; readonly isPublic: boolean }>();
@@ -101,10 +100,12 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
         found.set(pubkey, { petname: known?.petname ?? petname, isPublic: isPublic || known?.isPublic === true });
       }
     };
-    for (const { id, tags } of lists()) {
+    // Sets first, because they are chosen more carefully than follows.
+    for (const { id, tags } of sets()) {
       add(contactsIn(privateTags.get(id) ?? []), false);
       add(contactsIn(tags), true);
     }
+    add(contactsIn(newest(events.filter(({ kind }) => kind === CONTACT_KIND.follows))?.tags ?? []), true);
     return found;
   }
 
@@ -123,9 +124,10 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
   /** People appear once their names were asked for. */
   async function show() {
     const current = round;
-    const [open, hidden] = [true, false].map((isPublic) => [...contacts()].flatMap(([pubkey, contact]) => (contact.isPublic === isPublic ? [pubkey] : [])));
+    const found = [...contacts()];
+    const those = (isPublic: boolean) => found.flatMap(([pubkey, contact]) => (contact.isPublic === isPublic ? [pubkey] : []));
     // On another connection than my npub, because a relay must not learn who is in my private lists.
-    await Promise.all([loadNames(open ?? [], sources, "signer"), loadNames(hidden ?? [], profileRelays(), "contacts")]);
+    await Promise.all([loadNames(those(true), sources, "signer"), loadNames(those(false), profileRelays(), "contacts")]);
     if (current !== round) return;
     people.value = [...contacts()].flatMap(([pubkey, { petname }]) => {
       const identifier = nostrIdentifier(pubkey);
@@ -143,7 +145,7 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
 
   async function openLists() {
     const current = round;
-    const next = () => (isPageOpen ? lists().find(({ id }) => !privateTags.has(id) && !refused.has(id)) : undefined);
+    const next = () => (isPageOpen ? sets().find(({ id }) => !privateTags.has(id) && !refused.has(id)) : undefined);
     for (let list = next(); list; list = next()) {
       if (!isNip44Payload(list.content)) {
         privateTags.set(list.id, []);
@@ -172,7 +174,7 @@ export function createFollows({ config, apart }: State, relays: Relays, me: Me) 
   const open = () => (opening = opening.then(openLists));
 
   function judge({ ids, isComplete }: NonNullable<typeof linkyAnswer>): PrivateLists["linky"] {
-    const hasSomebody = lists().some(({ id, tags }) => {
+    const hasSomebody = sets().some(({ id, tags }) => {
       const hidden = privateTags.get(id);
       return ids.has(id) && (!hidden || contactsIn([...tags, ...hidden]).length > 0);
     });

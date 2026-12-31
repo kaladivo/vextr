@@ -13,15 +13,16 @@ const MAX_PRIVATE_TAGS = 200_000;
 const MAX_PETNAME = 60;
 const UNWANTED = /^(mutes?|muted|blocks?|blocked|ignored?|spam|spammers?)([ _-]?(lists?|people|users|accounts))?$/i;
 
-/** The newest version of every list of one author. */
-export function currentLists(events: readonly NostrEvent[]): NostrEvent[] {
-  const lists = new Map<string, NostrEvent>();
+/** The newest version of every set of one author. */
+export function currentSets(events: readonly NostrEvent[]): NostrEvent[] {
+  const sets = new Map<string, NostrEvent>();
   for (const event of events) {
-    const address = event.kind === CONTACT_KIND.set ? `set:${tagValue(event, "d") ?? ""}` : "follows";
-    const known = lists.get(address);
-    if (!known || event.created_at > known.created_at || (event.created_at === known.created_at && event.id < known.id)) lists.set(address, event);
+    if (event.kind !== CONTACT_KIND.set) continue;
+    const d = tagValue(event, "d") ?? "";
+    const known = sets.get(d);
+    if (!known || event.created_at > known.created_at || (event.created_at === known.created_at && event.id < known.id)) sets.set(d, event);
   }
-  return [...lists.values()];
+  return [...sets.values()];
 }
 
 /** Some apps keep the people somebody does not want to see in a set, too. */

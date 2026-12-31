@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   contactsIn,
   createLocalSigner,
-  currentLists,
+  currentSets,
   isNip44Payload,
   isUnwanted,
   nobleSecp,
@@ -28,13 +28,13 @@ test("the lists that Linky publishes", async () => {
   }
   expect(await membersOf(full)).toEqual([8, 9].map((byte) => ({ pubkey: nobleSecp.publicKey(new Uint8Array(32).fill(byte)).toHex(), petname: null })));
   expect(await membersOf(empty)).toEqual([]);
-  expect(currentLists([empty, full])).toEqual([empty]);
+  expect(currentSets([empty, full])).toEqual([empty]);
 });
 
-test("the newest version of every list counts, and of two from one second the lower id", () => {
+test("the newest version of every set counts, and of two from one second the lower id", () => {
   const list = (id: string, created_at: number, d?: string): NostrEvent => ({ id, created_at, kind: d === undefined ? 3 : 30000, pubkey: a, tags: d ? [["d", d]] : [], content: "", sig: "" });
-  const lists = [list("c", 5, "x"), list("a", 5, "x"), list("b", 5, "x"), list("0", 4, "x"), list("d", 1, "y"), list("e", 1, ""), list("f", 1), list("g", 2)];
-  expect(currentLists(lists).map(({ id }) => id)).toEqual(["a", "d", "e", "g"]);
+  const lists = [list("c", 5, "x"), list("a", 5, "x"), list("b", 5, "x"), list("0", 4, "x"), list("d", 1, "y"), list("e", 1, ""), list("f", 9)];
+  expect(currentSets(lists).map(({ id }) => id)).toEqual(["a", "d", "e"]);
 });
 
 test("lists of people somebody avoids", () => {

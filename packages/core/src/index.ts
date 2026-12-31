@@ -191,7 +191,7 @@ export { DEFAULT_ROLES, type RelayRoles } from "./net/roles";
 export { allowLocalServers, parseRelayUrl, type RelayUrl } from "./net/url";
 
 // Nostr identity
-export { CONTACT_KIND, contactsIn, currentLists, isUnwanted, parsePrivateTags, type ListedContact } from "./contact-lists";
+export { CONTACT_KIND, contactsIn, currentSets, isUnwanted, parsePrivateTags, type ListedContact } from "./contact-lists";
 export { checkSigned, SignerError, type Signer, type SignerErrorCode } from "./signer/signer";
 export { createLocalSigner } from "./signer/local";
 export { connectExtension, hasExtension } from "./signer/nip07";

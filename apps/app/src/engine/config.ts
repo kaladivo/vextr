@@ -37,7 +37,7 @@ export type Config = {
   readonly circleSpread?: number;
   /** After so many discovery events only those of my contacts are asked for. A test takes fewer. */
   readonly maxDiscoveries?: number;
-  /** Milliseconds for a browser extension to open a private list. A test waits less. */
+  /** Milliseconds for a browser extension to answer. A test waits less. */
   readonly extensionTimeout?: number;
   readonly isTest?: boolean;
 };

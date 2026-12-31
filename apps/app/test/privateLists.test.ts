@@ -4,7 +4,7 @@ import { createLocalSigner, nobleSecp, type Signer, type Tag } from "@vextr/core
 import type { FakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { startFakeSigner } from "../../../packages/core/test/signer/fake-signer";
 import type { Config } from "@/engine/config";
-import { createPerson, eventually, lookAround, type Person } from "./support/person";
+import { createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -194,9 +194,64 @@ test("an emptied Linky list, and relays that do not answer", async () => {
   person.nostr.findLinkyContacts();
   await eventually(() => person.nostr.usePrivateLists().linky === "nothing found", "the result");
   expect(namesOn(person)).toEqual(["Ana"]);
+  await publishList(linky, me, { d: "a", hidden: members(await named("Ben")), at: 3 });
+  person.nostr.findLinkyContacts();
+  await shows(person, ["Ana", "Ben"]);
 
   const again = await newPerson(({ nostr }) => nostr.signInWithKey(bech32.encodeFromBytes("nsec", key)), { ...servers.config, linkyRelays: ["ws://127.0.0.1:9"] });
   await shows(again, ["Ana"]);
   again.nostr.findLinkyContacts();
   await eventually(() => again.nostr.usePrivateLists().linky === "no answer", "the problem", 25_000);
 }, 40_000);
+
+test("a relay with my circles stays unasked when my relay list names it by another path", async () => {
+  const key = newKey();
+  const me = newSigner(key);
+  const [, linky] = servers.relays as [FakeRelay, FakeRelay];
+  servers.profiles.store(await me.signEvent({ kind: 10002, created_at: 1_700_000_000, tags: [["r", `${linky.url}/inbox`]], content: "" }));
+  await follow(me, members(await named("Ana")));
+  await shows(await withKey(key), ["Ana"]);
+  expect(isKnownTo(linky, me)).toBe(false);
+});
+
+test("many lists do not push out public follows", async () => {
+  const key = newKey();
+  const me = newSigner(key);
+  await follow(me, members(await named("Ana")));
+  for (let i = 0; i < 100; i++) await publishList(servers.profiles, me, { d: `list ${i}`, at: i + 1 });
+  await shows(await withKey(key), ["Ana"]);
+});
+
+test("after a restart an extension is asked for the key once, and one that is silent hides nobody", async () => {
+  const { signer, asked: decrypted } = installExtension((decrypt) => decrypt());
+  await follow(signer, members(await named("Ana")));
+  await publishList(servers.profiles, signer, { d: "a", hidden: members(await named("Ben")) });
+  const config = { ...servers.config, extensionTimeout: 1500 };
+  const person = await newPerson(({ nostr }) => nostr.startExtension(), config);
+  let asked = 0;
+  const answerKey = (answer: () => Promise<string>) =>
+    Reflect.set(Reflect.get(globalThis, "nostr") as object, "getPublicKey", () => {
+      asked++;
+      return answer();
+    });
+
+  answerKey(() => Bun.sleep(1000).then(() => signer.publicKey));
+  await shows(await reopen(person, config), ["Ana", "Ben"]);
+  expect(asked).toBe(1);
+
+  answerKey(() => new Promise(() => {}));
+  const again = await reopen(person, config);
+  await shows(again, ["Ana"]);
+  await eventually(() => again.nostr.usePrivateLists().access === "not opened", "the end of waiting");
+  expect(asked).toBe(2);
+
+  // Another account in the extension could not open my lists, so it is not asked to.
+  const other = newSigner();
+  answerKey(async () => other.publicKey);
+  again.nostr.openPrivateLists();
+  await eventually(() => asked === 3 && again.nostr.usePrivateLists().access === "not opened", "no signer of mine");
+  expect(decrypted.length).toBe(1);
+  answerKey(async () => signer.publicKey);
+  again.nostr.openPrivateLists();
+  await shows(again, ["Ana", "Ben"]);
+});
