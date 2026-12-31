@@ -1898,6 +1898,8 @@ export const cs: Copy = {
       confirmButton: "Smazat účet",
       offersNotEnded:
         "Žádný server nepřijal zprávu, že tvoje nabídky končí. Pokud účet přesto smažeš, můžou být vidět ještě až 14 dní.",
+      numberNotWithdrawn:
+        "Některé servery neodpověděly, takže lidé s tvým číslem možná pořád uvidí, že používáš Vextr. Zkus to za chvíli znovu. Pokud účet přesto smažeš, zmizí to, až potvrzení čísla samo vyprší.",
       deleteAnyway: "Přesto smazat",
     },
     eraseAccount: {

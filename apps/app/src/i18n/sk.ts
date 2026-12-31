@@ -1897,6 +1897,8 @@ export const sk: Copy = {
       confirmButton: "Zmazať účet",
       offersNotEnded:
         "Žiadny server neprijal správu, že tvoje ponuky končia. Ak účet aj tak zmažeš, môžu ostať viditeľné ešte až 14 dní.",
+      numberNotWithdrawn:
+        "Niektoré servery neodpovedali, takže ľudia s tvojím číslom možno stále uvidia, že používaš Vextr. Skús to o chvíľu znova. Ak účet aj tak zmažeš, zmizne to, keď potvrdenie čísla samo vyprší.",
       deleteAnyway: "Aj tak zmazať",
     },
     eraseAccount: {

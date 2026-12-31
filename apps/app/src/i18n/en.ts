@@ -1844,6 +1844,8 @@ export const en = {
       confirmButton: "Delete account",
       offersNotEnded:
         "No server accepted the messages ending your offers. If you delete anyway, they can stay visible for up to 14 days.",
+      numberNotWithdrawn:
+        "Some servers did not answer, so people who have your number may still see that you use Vextr. Try again in a moment. If you delete anyway, they can see it until the confirmation of your number runs out.",
       deleteAnyway: "Delete anyway",
     },
     eraseAccount: {

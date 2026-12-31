@@ -205,6 +205,15 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       chat.messages.flatMap(({ message }) => (isMine(chat, message) ? (photoIn(message) ?? []) : [])),
     );
 
+  /** Or those I talk to would go on writing to nobody. */
+  async function leaveChats(): Promise<void> {
+    const open = () => [...parts.chatsState.chats.value.values()].filter(({ state: { phase } }) => phase === "accepted" || phase === "left");
+    batch(() => {
+      for (const { id, state: { phase, request } } of open()) if (phase === "accepted" && request) parts.chats.say(id, { type: "leave", re: request.id });
+    });
+    await until(() => open().every((chat) => parts.chats.unsent(chat).length === 0), END_TIMEOUT);
+  }
+
   /** Other devices of this account do not announce me again, because the identifiers are given up for all of them. */
   async function withdraw(): Promise<boolean> {
     const uploaded = [...tables._picture.rows().values()].map(({ file }) => file);
@@ -308,7 +317,8 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async deleteAccount(anyway: boolean) {
       const isEnded = await endOffers();
       if (!isEnded && !anyway) return fail("offers not ended");
-      await withdraw();
+      await Promise.all([withdraw(), leaveChats()]);
+      if (!discovery.isWithdrawn.peek() && !anyway) return fail("number not withdrawn");
       await leave();
       return done;
     },
@@ -320,7 +330,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     async erase(): Promise<boolean> {
       if (stage.peek().state !== "ready") run();
       const isEnded = await endOffers();
-      const isWithdrawn = await withdraw();
+      const [isWithdrawn] = await Promise.all([withdraw(), leaveChats()]);
       // Or another device of this account would go on with its offers.
       await state.requiredDatabase().saved();
       const isShared = await until(() => isSynced(syncRelays.value), END_TIMEOUT);
