@@ -126,6 +126,8 @@ const SYNCED = {
 const LOCAL = {
   /** A setting that belongs to the device. */
   _value: { key: text(), value: json<unknown>() },
+  /** Profile pictures from Nostr, only for contacts saved here. */
+  _profile: { url: text() },
   /** One valid pointer. `circle` is the key it came to. */
   _arrival: { offer: text(), circle: text(), body: json<StoredBody>(), sentAt: number() },
   /** `StoredOffer` of the core library. `seenAt` is when this device got it. `reports` have a valid pass. */

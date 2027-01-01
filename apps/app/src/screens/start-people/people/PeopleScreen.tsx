@@ -33,6 +33,7 @@ import { Screen, UNDER_HEADER } from "@/ui/Screen";
 import { SearchHeader } from "@/ui/SearchHeader";
 import { Text } from "@/ui/Text";
 import { radius, useColours, usePane, useRoom, useTextScale } from "@/ui/theme";
+import { ShowPictures } from "../parts/ContactPicture";
 import { JoinClubSheet } from "./JoinClubSheet";
 import { ClubRow, ConnectingPerson, FriendRow } from "./peopleRows";
 import { QuestionCard } from "./QuestionCard";
@@ -186,6 +187,7 @@ function Overview({
               : t("people.friendsHeading")}
         </SectionHeading>
       )}
+      {hasFriends && <ShowPictures ids={rows.map(({ id }) => id)} />}
       {rows
         .filter(({ id }, index) => index < FRIENDS_SHOWN || id === openId)
         .map((friend) => (

@@ -4,7 +4,8 @@ import { useI18n } from "@/i18n";
 import { type ClubRow as Club, type ConnectingRow, type FriendRow as Friend, model } from "@/model";
 import { useDetail } from "@/shell/navigation";
 import { PersonRow } from "@/ui/PersonRows";
-import { ClubPicture, Initials } from "@/ui/Photo";
+import { ClubPicture } from "@/ui/Photo";
+import { ContactPicture } from "../parts/ContactPicture";
 import { useRoom } from "@/ui/theme";
 import { SwitchPerson } from "../parts/SwitchPerson";
 import { useFriendNote } from "./friendWords";
@@ -19,7 +20,7 @@ export const FriendRow = memo(function FriendRow({ friend }: { readonly friend: 
   const friendNote = useFriendNote();
   return (
     <PersonRow
-      picture={<Initials name={friend.name} />}
+      picture={<ContactPicture id={friend.id} name={friend.name} />}
       name={friend.name}
       note={friendNote(friend)}
       {...useOpenRow("friend", friend.id)}

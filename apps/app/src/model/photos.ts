@@ -8,6 +8,10 @@ export type LoadedPhoto =
   | { readonly state: "failed"; readonly reason: "offline" | "gone" | "damaged" };
 
 export type PhotosModel = {
+  /** A local thumbnail, or a Nostr picture whose server I agreed to contact. */
+  useContactPicture(id: string): string | null;
+  usePendingPictures(ids: readonly string[]): readonly string[];
+  allowPictures(urls: readonly string[]): void;
   /** Loads while the component is mounted, so use it only for photos on screen. Null gives `loading`. */
   usePhoto(photo: Photo | null): LoadedPhoto;
   allow(photo: Photo): void;

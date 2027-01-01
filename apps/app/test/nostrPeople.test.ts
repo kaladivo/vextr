@@ -117,3 +117,24 @@ test("a revealed npub is proven, and is sent only when the signer agrees", async
   expect(await npubSeenBy(ben)).toEqual({ npub: toNpub(pubkeyOf(key)), verified: true });
   app.close();
 }, 20_000);
+
+test("allowing a Nostr picture does not allow the next URL from the same server", async () => {
+  const [a, b] = [newKey(), newKey()];
+  const signer = createLocalSigner(nobleSecp, b);
+  const publish = async (picture: string, at: number) =>
+    servers.profiles.store(await signer.signEvent({ kind: 0, created_at: at, tags: [], content: JSON.stringify({ name: "Ben", picture }) }));
+  await follow(a, b);
+  const first = "https://photos.example/ben";
+  const next = "https://photos.example/new";
+  await publish(first, 1_700_000_000);
+  const ana = await withKey(a);
+  const { id } = await eventually(() => rowOf(ana), "Ben");
+  const pending = () => ana.photos.usePendingPictures([id]);
+  await eventually(() => pending()[0] === first, "a picture to ask about");
+  expect(ana.photos.useContactPicture(id)).toBeNull();
+  ana.photos.allowPictures(pending());
+  expect(pending()).toEqual([]);
+  await publish(next, 1_700_000_001);
+  ana.nostr.retryFollows();
+  await eventually(() => pending()[0] === next, "a new picture to ask about");
+});

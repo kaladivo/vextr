@@ -184,7 +184,10 @@ export function createNostr(state: State, relays: Relays, friends: Friends, dire
     const wanted = toAdd.peek();
     if (wanted.length === 0) return fail("nobody chosen");
     batch(() => {
-      for (const { identifier, name } of wanted) friends.addContact(identifier, name);
+      for (const { id, identifier, name, picture } of wanted) {
+        friends.addContact(identifier, name);
+        if (picture) tables._profile.put(id, { url: picture });
+      }
     });
     try {
       await lookUp(wanted.map(({ identifier }) => identifier));

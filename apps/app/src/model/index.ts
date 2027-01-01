@@ -20,7 +20,7 @@ export const { useClubs, useClub } = model.clubs;
 export const { useMe, useBackedUp, useRecoveryKey, useNotifications, useWaking, usePreferences, useAbout } = model.account;
 export const { useNetwork } = model.network;
 export const { useRate } = model.prices;
-export const { usePhoto } = model.photos;
+export const { usePhoto, useContactPicture, usePendingPictures } = model.photos;
 export const { usePlaces } = model.places;
 
 export * from "./account";

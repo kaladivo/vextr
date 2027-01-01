@@ -4,7 +4,7 @@ import { createLocalSigner, nobleSecp, parseLink, type RelayUrl, toAppLink, toNp
 import { startFakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { readInvite } from "./support/invites";
 import { publish, titles } from "./support/offers";
-import { bringPhone, createPerson, eventually, lookAround, type Person } from "./support/person";
+import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
 let servers: Servers;
@@ -267,4 +267,27 @@ test("an app that has nothing to do writes nothing", async () => {
   const before = idle.cloud.writes();
   await Bun.sleep(3000);
   expect(idle.cloud.writes()).toBe(before);
+});
+
+test("phone thumbnails stay on the device and disappear when contact access ends", async () => {
+  let allowed = true;
+  const person = await newPerson({
+    overrides: {
+      contacts: {
+        access: async () => (allowed ? "allowed" : "denied"),
+        read: async () => ({ limited: false, people: [{ name: "Petr", numbers: ["601 500 002"], picture: "file:///petr.jpg" }] }),
+        choose: async () => {},
+      },
+    },
+  });
+  person.phone.readContacts();
+  const { id } = await eventually(() => {
+    const contacts = person.phone.useContacts("");
+    return contacts.state === "ready" && contacts.rows[0];
+  }, "Petr");
+  expect(person.photos.useContactPicture(id)).toBe("file:///petr.jpg");
+  expect((await reopen(person, servers.config)).photos.useContactPicture(id)).toBeNull();
+  allowed = false;
+  person.setActive(true);
+  await eventually(() => !person.photos.useContactPicture(id), "no access");
 });
