@@ -27,9 +27,13 @@ export async function startWeb({ site, channel, ...options }: { readonly site?: 
   const context = await browserType.launchPersistentContext(join(folder, "profile"), { locale: "cs-CZ", ...(channel && { channel }) });
   const hosts: ReturnType<typeof startHost>[] = [];
 
-  /** An origin of their own in the one browser. WebKit in Playwright shares OPFS between profiles, and other contexts have none. */
+  /**
+   * A site of their own in the one browser, because WebKit in Playwright shares OPFS between profiles, and other contexts
+   * have none. Ports of one host are one site, and when WebKit ends the process that runs the shared workers of a site,
+   * Evolu loads all its pages again (https://bugs.webkit.org/show_bug.cgi?id=318873).
+   */
   async function open(name: string) {
-    const host = startHost(pages, WEB_PORT + hosts.length);
+    const host = startHost(pages, name, WEB_PORT + hosts.length);
     hosts.push(host);
     return browserPerson(name, await context.newPage(), host);
   }

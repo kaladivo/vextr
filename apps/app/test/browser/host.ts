@@ -26,7 +26,7 @@ function answer(site: string, path: string): Response {
 }
 
 /** Serves an export the way `vercel.json` says. */
-export function startHost(site: string, port: number) {
+export function startHost(site: string, name: string, port: number) {
   let current = site;
   const asked: string[] = [];
   const start = () =>
@@ -44,7 +44,7 @@ export function startHost(site: string, port: number) {
     server = null;
   };
   return {
-    origin: `http://localhost:${port}`,
+    origin: `http://${name}.localhost:${port}`,
     /** What was asked since the last time. */
     takeAsked: () => asked.splice(0),
     deploy(next: string) {
