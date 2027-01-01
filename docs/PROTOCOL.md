@@ -204,7 +204,7 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 - Two of my friends who know different identifiers of mine can link them.
 - With fewer than five friends, "Your friend" is easy to guess. The app says so.
 - **Who asks about an offer shows its author everybody they have in common**, as the offer showed them. The names together can be enough to guess who it is. The app says so next to the text box. An author who saves many numbers can find out which of them somebody who asks has saved, too.
-- My friends learn about how many friends I have, and about when that passes 5, 10, 20 or 50. It tells them among how many people the author of an offer that says "Also a friend of" me is. Who says nothing has fewer than five friends or an older app.
+- My friends learn about how many friends I have, and about when that passes 5, 10, 20 or 50. It tells them among how many people the author of an offer that says "Also a friend of" me is. Saying nothing hints at fewer than five.
 - **The SMS provider** sees every number that asked for a code, and when the code was sent and checked. The verifier does not send it IP addresses or app keys. Public attestations only name the day, so the provider cannot match their times with its own. On a day with few new users it can still guess. So can a provider that also watches the relays and sees at which moment a new discovery event appears.
 
 ## 9. Notifications
