@@ -280,7 +280,7 @@ Photos: remove metadata and resize, `encryptFile`, upload the bytes, and put `{ 
 // Ask about an offer. The key is made for this offer only.
 const me = requestKey(secp, root, received.offerPubkey);
 const pair: ChatPair = { offer: received.offerPubkey, request: me.pk };
-const proof = proveRequest(received, me.pk, network.friends);
+const proof = proveRequest(received, me, network.friends);
 if (!proof) return;
 const content: ChatContent = { type: "request", text, relays: myRelays, proof };
 if (!fitsChat(content, me.pk, pair)) return; // The text is too long.
@@ -296,7 +296,8 @@ const state = chatState(messages, pair, me.pk);
 ```
 
 - **The author** reads requests with `offerKey(secp, root, offer.id)`. The other key of the pair is `rumor.pubkey`.
-  `checkRequest` gives every way the person is connected, `routeText` puts each into words. On `null` drop the request.
+  `checkRequest` gives every way the person is connected, `routeText` puts each into words. One `contact` and nothing
+  else can also be that contact, so say so. On `null` drop the request.
   `MAX_CIRCLE_PROOFS` of them mean that there may be more.
 - **Later messages** are made the same way, with all known messages in `known`. They go to the relays that the other
   side named: `offer.relays`, or `state.request.relays`.

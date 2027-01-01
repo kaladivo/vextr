@@ -126,16 +126,12 @@ export const reachWords = (i18n: I18n, connections: readonly Connection[]) => {
 };
 
 /** Who a hidden person in a chat is to me. The names of those we have in common are in the details. */
-export const personWords = (i18n: I18n, closest: Connection) => {
-  switch (closest.via) {
-    case "friend":
-      return i18n.t("common.connection.aDirectFriend");
-    case "friend of":
-    case "contact":
-      return i18n.t("common.connection.friendOfAFriend");
-    default:
-      return offerConnectionWords(i18n, closest);
-  }
+export const personWords = (i18n: I18n, connections: readonly Connection[]) => {
+  const ways = new Set(connections.map(({ via }) => via));
+  if (ways.has("friend")) return i18n.t("common.connection.aDirectFriend");
+  if (ways.has("friend of") || ways.has("contact")) return i18n.t("common.connection.friendOfAFriend");
+  const [closest] = connections;
+  return closest ? offerConnectionWords(i18n, closest) : i18n.t("chats.hiddenName");
 };
 
 /** For a sentence: "This is Ondřej". */

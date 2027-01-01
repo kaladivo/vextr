@@ -4,7 +4,7 @@ import { bodyKey, deriveBytes, offerKey } from "./keys";
 import type { ReceivedOffer } from "./pointer";
 import type { OwnOffer } from "./posting";
 import type { Network, Route } from "./reach";
-import { bytesToHex, randomBytes, type Hex, type Secp } from "./secp";
+import { bytesToHex, type Hex, type KeyPair, type Secp } from "./secp";
 import { byText, sorted } from "./sorted";
 
 export type CircleProof = { readonly pubkey: Hex; readonly mac: Hex };
@@ -20,7 +20,7 @@ export type RequestProof = {
 
 /** Keeps a request with a long text below the size that receivers accept. With this many there may be more. */
 export const MAX_CIRCLE_PROOFS = 20;
-/** Always this many, filled up with random ones, so that nobody can count my friends. */
+/** Always this many, filled up with made-up ones, so that nobody can count my friends. */
 export const FRIEND_PROOFS = 128;
 /** Short, because the whole list goes into one message. */
 export const FRIEND_PROOF_BYTES = 8;
@@ -30,10 +30,10 @@ const PROOF_ORDER: readonly Route["via"][] = ["friend", "club", "contact"];
 
 const readerMacKey = (bodySecret: Uint8Array) => deriveBytes(bodySecret, "request");
 
-/** `friends` are all of mine. Null only for an offer without a body. */
+/** `request` is my key for this offer, and `friends` are all of mine. Null only for an offer without a body. */
 export function proveRequest(
   { offerPubkey, bodies, readers }: ReceivedOffer,
-  requestPubkey: Hex,
+  request: KeyPair,
   friends: Network["friends"],
 ): RequestProof | null {
   const [body] = bodies;
@@ -43,12 +43,14 @@ export function proveRequest(
     readers.filter(({ route }) => PROOF_ORDER.includes(route.via)),
     (a, b) => PROOF_ORDER.indexOf(a.route.via) - PROOF_ORDER.indexOf(b.route.via),
   );
-  // My own number says the most about me, so it is only for an offer that reached me in no other way.
-  const shown = shared.length > 0 || isFromFriend ? shared : readers.filter(({ route }) => route.via === "own number");
+  // My own number says the most about me, so it is only for an offer that reached me in no other way. Two would show
+  // that both are mine.
+  const ownNumber = readers.filter(({ route }) => route.via === "own number").slice(0, 1);
+  const shown = shared.length > 0 || isFromFriend ? shared : ownNumber;
   return {
-    mac: macOf(readerMacKey(body.key.sk), [requestPubkey, offerPubkey]),
-    circles: shown.slice(0, MAX_CIRCLE_PROOFS).map(({ circle }) => circleProof(circle, offerPubkey, requestPubkey)),
-    friends: isFromFriend ? friendProofs(friends, offerPubkey, requestPubkey) : [],
+    mac: macOf(readerMacKey(body.key.sk), [request.pk, offerPubkey]),
+    circles: shown.slice(0, MAX_CIRCLE_PROOFS).map(({ circle }) => circleProof(circle, offerPubkey, request.pk)),
+    friends: isFromFriend ? friendProofs(friends, offerPubkey, request) : [],
   };
 }
 
@@ -57,9 +59,11 @@ function circleProof({ key, macKey }: Circle, offerPubkey: Hex, requestPubkey: H
 }
 
 /** I do not know which friend wrote the offer, so there is one for each. Nobody can tell whose the others are. */
-function friendProofs(friends: Network["friends"], offerPubkey: Hex, requestPubkey: Hex): Hex[] {
-  const proofs = friends.slice(0, FRIEND_PROOFS).map(({ circle }) => friendProof(circle, offerPubkey, requestPubkey));
-  while (proofs.length < FRIEND_PROOFS) proofs.push(bytesToHex(randomBytes(FRIEND_PROOF_BYTES)));
+function friendProofs(friends: Network["friends"], offerPubkey: Hex, { sk, pk }: KeyPair): Hex[] {
+  const proofs = friends.slice(0, FRIEND_PROOFS).map(({ circle }) => friendProof(circle, offerPubkey, pk));
+  // The same when I ask again, or the real ones would be those that stay.
+  const filler = bytesToHex(deriveBytes(sk, "friends", FRIEND_PROOFS * FRIEND_PROOF_BYTES));
+  for (let i = proofs.length; i < FRIEND_PROOFS; i++) proofs.push(filler.slice(i * FRIEND_PROOF_BYTES * 2, (i + 1) * FRIEND_PROOF_BYTES * 2));
   return sorted(proofs, byText);
 }
 
