@@ -24,6 +24,15 @@ export async function bringPhone(person: BrowserPerson, number: string, contacts
   await person.until("a lookup", (model) => model.phone.useLookup().state === "finished");
 }
 
+/** Gives what is left of the account in this browser. */
+export async function logOut({ page }: BrowserPerson) {
+  await page.goto(new URL("/account/log-out", page.url()).href);
+  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Odhlásit se" }).click();
+  await page.waitForURL("**/welcome", { timeout: 60_000 });
+  return page.evaluate(() => localStorage.getItem("vextr.root"));
+}
+
 export const offer: Parameters<Model["drafts"]["change"]>[1] = {
   type: "item",
   side: "sell",

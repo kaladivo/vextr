@@ -3,7 +3,7 @@ import { createECDH } from "node:crypto";
 import type { CDPSession } from "playwright-core";
 import { fetchVapidKey } from "@vextr/service-client";
 import { DISTRIBUTOR } from "../support/push";
-import { bringPhone, offer, start } from "./steps";
+import { bringPhone, logOut, offer, start } from "./steps";
 import { startWeb, type BrowserPerson } from "./web";
 
 /** Nobody has these numbers. */
@@ -143,6 +143,24 @@ try {
   await other.waitForTimeout(2000);
   expect(web.pushServer.posted.length).toBe(before);
   console.log("after the switch is off nothing comes");
+
+  await other.getByRole("switch", { name: SWITCH }).click();
+  await other.getByRole("switch", { name: SWITCH, checked: true, disabled: false }).waitFor();
+  await other.waitForTimeout(1000);
+  const askedAgain = await ben.act((model, id) => model.market.request(id, "Ahoj znovu"), row.id);
+  await eventually(async () => web.pushServer.posted.length > before, "a push after the switch is on again");
+  await other.goto(`${ana.host.origin}/account/recovery-key`);
+  await other.getByRole("button", { name: "Mám uloženo" }).click();
+  await other.waitForURL("**/account");
+  // A push that waits for its turn still comes before the count.
+  await other.waitForTimeout(2000);
+  expect(await logOut(again)).toBeNull();
+  expect(await other.evaluate(() => localStorage.getItem("test.key"))).toBeNull();
+  const atTheEnd = web.pushServer.posted.length;
+  await ben.act((model, id) => model.chats.cancelRequest(id), askedAgain.ok ? askedAgain.value : "");
+  await other.waitForTimeout(2000);
+  expect(web.pushServer.posted.length).toBe(atTheEnd);
+  console.log("after logging out the browser has no push address and nothing comes");
   process.exitCode = 0;
 } catch (error) {
   console.error(error);

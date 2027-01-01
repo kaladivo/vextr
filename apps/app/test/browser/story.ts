@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { bringPhone, offer, start } from "./steps";
+import { bringPhone, logOut, offer, start } from "./steps";
 import { startWeb, type BrowserPerson } from "./web";
 
 /** Nobody has these numbers. */
@@ -91,15 +91,6 @@ async function typeRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   await field.fill(` ${recoveryKey.toUpperCase()} `);
   await field.press("Enter");
   await page.waitForURL("**/restore/progress");
-}
-
-/** Gives what is left of the account in this browser. */
-async function logOut({ page }: BrowserPerson) {
-  await page.goto(new URL("/account/log-out", page.url()).href);
-  await page.getByRole("button", { name: "Odhlásit se" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Odhlásit se" }).click();
-  await page.waitForURL("**/welcome", { timeout: 60_000 });
-  return page.evaluate(() => localStorage.getItem("vextr.root"));
 }
 
 /** The page for people without the app, opened in the browser of somebody else. Gives what is left of the key. */
