@@ -76,7 +76,7 @@ export const sk: Copy = {
       club: "Spoločný klub: {club}",
       requestDirectFriend: "Niekto z tvojich kamarátov",
       requestSharedContact: "{name}, alebo niekto, kto má tento kontakt",
-      requestFriendOfFriend: "{name}, alebo niekto, koho {name} pozná",
+      requestFriendOfFriend: "{name}, alebo niekto, koho pozná",
       requestClub: "Spoločný klub: {club}",
       requestUnproven: "Prepojenie sa nepotvrdilo",
       nobodyVouches:
@@ -1188,6 +1188,7 @@ export const sk: Copy = {
       blocked: "Chat je zablokovaný",
       youBlocked: "Druhá strana ti sem už nenapíše. Vextr nevie, kto to je, takže sa ti môže ozvať k inej ponuke.",
       youDeclined: "Odmietnutie prišlo od teba.",
+      canAskAgain: "O ponuku môžeš znova požiadať.",
     },
     gone: {
       title: "Tento chat tu nie je",
@@ -1295,8 +1296,8 @@ export const sk: Copy = {
       blockPerson: "Zablokovať",
       blockConfirm: {
         title: "Zablokovať tohto človeka?",
-        body: "V tomto chate ti už nenapíše a jeho ponuka zmizne z tvojho trhu. Ďalšie jeho ponuky sa ti však stále môžu ukázať, lebo Vextr nespozná, že patria k sebe.",
-        bodyMine: "V tomto chate ti už nenapíše. Ak sa ozve k inej tvojej ponuke, Vextr nespozná, že ide o rovnakého človeka.",
+        body: "Chat sa tým skončí a odblokovanie ho už neotvorí. Ponuka toho človeka zmizne z tvojho trhu. Ďalšie jeho ponuky sa ti však stále môžu ukázať, lebo Vextr nespozná, že patria k sebe.",
+        bodyMine: "Chat sa tým skončí a odblokovanie ho už neotvorí. Ak sa ozve k inej tvojej ponuke, Vextr nespozná, že ide o rovnakého človeka.",
         friendToo: "Zmizne aj z tvojich kamarátov, zablokujú sa ďalšie chaty, v ktorých má overené číslo alebo npub, a tvoje ponuky prestanú chodiť cez jeho kontakt. Cez iný spoločný kontakt však ponuky stále prejsť môžu.",
         confirm: "Zablokovať",
       },

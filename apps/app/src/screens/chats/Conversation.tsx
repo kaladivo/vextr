@@ -173,7 +173,7 @@ export function Conversation({
           <ComposerArea chat={chat} draft={draft} fieldRef={field} onFocusChange={setIsTyping} setSending={setSending} />
         ) : (
           <View style={styles.closed}>
-            <ClosedStatus phase={phase} />
+            <ClosedStatus chat={chat} />
             {phase.type === "blocked" && (
               <Button kind="quiet" label={t("people.blocked.unblock")} onPress={() => model.chats.unblock(id)} />
             )}

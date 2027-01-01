@@ -91,7 +91,7 @@ export const en = {
       club: "In {club}",
       requestDirectFriend: "One of your friends",
       requestSharedContact: "Is {name}, or has {name}'s number",
-      requestFriendOfFriend: "Either {name} or a friend of {name}",
+      requestFriendOfFriend: "{name}, or a friend of theirs",
       requestClub: "In {club}",
       requestUnproven: "No proven connection",
       nobodyVouches:
@@ -1144,6 +1144,7 @@ export const en = {
       blocked: "Chat blocked",
       youBlocked: "They can no longer write to you here. Vextr does not know who they are, so they can still ask about another offer.",
       youDeclined: "You declined this request.",
+      canAskAgain: "You can send a new request on the offer.",
     },
     gone: {
       title: "This chat is not here",
@@ -1247,8 +1248,8 @@ export const en = {
       blockPerson: "Block",
       blockConfirm: {
         title: "Block this person?",
-        body: "They cannot write to you in this chat any more, and their offer disappears from your market. You may still see other offers of theirs, because Vextr cannot tell that they belong together.",
-        bodyMine: "They cannot write to you in this chat any more. Vextr cannot recognise them if they ask about another offer of yours.",
+        body: "This chat ends, and unblocking them later does not reopen it. Their offer disappears from your market. You may still see other offers of theirs, because Vextr cannot tell that they belong together.",
+        bodyMine: "This chat ends, and unblocking them later does not reopen it. Vextr cannot recognise them if they ask about another offer of yours.",
         friendToo: "They are also removed from your friends and blocked in other chats where they proved who they are, and your offers stop going through their contact. Offers can still pass through another contact you share.",
         confirm: "Block",
       },

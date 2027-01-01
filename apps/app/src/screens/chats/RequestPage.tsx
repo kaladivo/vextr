@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type I18n, keepTogether, useI18n } from "@/i18n";
-import { type Chat, type ChatPhase, model, useMessages } from "@/model";
+import { type Chat, model, useMessages } from "@/model";
 import { Button } from "@/ui/Button";
 import { Bubble } from "@/ui/chat/Bubble";
 import { Icon, type IconName } from "@/ui/Icon";
@@ -92,7 +92,7 @@ export function ClosedPage({ chat, hasAside }: PageProps) {
         )
       }
     >
-      <ClosedStatus phase={chat.phase} />
+      <ClosedStatus chat={chat} />
     </Page>
   );
 }
@@ -154,7 +154,7 @@ function Page({
 
 type StatusWords = { readonly icon: IconName; readonly title: string; readonly lines: readonly string[] };
 
-const statusWords = ({ t }: I18n, phase: ChatPhase): StatusWords | null => {
+const statusWords = ({ t }: I18n, { phase, offer }: Chat): StatusWords | null => {
   switch (phase.type) {
     case "declined": {
       const { by, reason, askAgainAt } = phase;
@@ -181,7 +181,10 @@ const statusWords = ({ t }: I18n, phase: ChatPhase): StatusWords | null => {
       return {
         icon: "close",
         title: t("chats.closed.title"),
-        lines: [t(phase.by === "me" ? "chats.chat.youLeft" : "chats.chat.otherLeft")],
+        lines: [
+          t(phase.by === "me" ? "chats.chat.youLeft" : "chats.chat.otherLeft"),
+          ...(!offer.mine && offer.status === "active" ? [t("chats.closed.canAskAgain")] : []),
+        ],
       };
     case "blocked":
       return { icon: "close", title: t("chats.closed.blocked"), lines: [t("chats.closed.youBlocked")] };
@@ -191,8 +194,8 @@ const statusWords = ({ t }: I18n, phase: ChatPhase): StatusWords | null => {
 };
 
 /** Why nothing more can be written here. */
-export function ClosedStatus({ phase }: { readonly phase: ChatPhase }) {
-  const status = statusWords(useI18n(), phase);
+export function ClosedStatus({ chat }: { readonly chat: Chat }) {
+  const status = statusWords(useI18n(), chat);
   return status && <Status {...status} />;
 }
 
