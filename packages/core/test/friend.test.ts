@@ -148,6 +148,9 @@ test("mutual friends hear about how many friends I have, and only when a step is
   const told = markSent(settled, "hello", epoch, 5);
   expect(friendMessagesDue(told, epoch, 5)).toEqual([]);
   expect(friendMessagesDue(told, epoch, null)).toEqual(["hello"]);
+  // Ben told me while I had a version that did not know about steps.
+  const heard = receiveHello(settled, "qr", hello, NOW + 1);
+  expect(receiveHello(heard, "qr", { ...hello, friendStep: 20 }, NOW + 1)).toEqual({ ...heard, friendStep: 20 });
 });
 
 test("two devices that change the epoch at once agree after a sync", () => {

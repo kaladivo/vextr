@@ -1513,7 +1513,7 @@ export const en = {
     },
     reach: {
       title: "Up to about {count} people",
-      body: "can see an offer for friends of friends through your friends. This is a rough number, and some people may count more than once.",
+      body: "can see an offer for friends of friends through your friends. This is rough, because some people count more than once and friends round their numbers down.",
     },
     seeAll: "See all",
     sources: {

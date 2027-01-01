@@ -1563,7 +1563,7 @@ export const cs: Copy = {
     },
     reach: {
       title: "Zhruba až {count} lidí",
-      body: "může přes tvoje kamarády vidět nabídku pro kamarády kamarádů. Je to hrubý odhad a někteří lidé v něm můžou být víckrát.",
+      body: "může přes tvoje kamarády vidět nabídku pro kamarády kamarádů. Je to jen hrubý odhad. Někteří lidé se počítají víckrát a kamarádi sdílejí svoje počty zaokrouhlené dolů.",
     },
     seeAll: "Zobrazit vše",
     sources: {

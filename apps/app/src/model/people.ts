@@ -61,9 +61,7 @@ export type People = {
  */
 export function reachOf(friendSteps: readonly (number | null)[]): number | null {
   if (friendSteps.every((step) => step === null)) return null;
-  const sum = friendSteps.reduce<number>((total, step) => total + (step ?? 1), 0);
-  const precision = sum < 100 ? 5 : 10;
-  return Math.ceil(sum / precision) * precision;
+  return friendSteps.reduce<number>((total, step) => total + (step ?? 1), 0);
 }
 
 export type PeopleModel = {
