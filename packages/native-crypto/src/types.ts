@@ -1,3 +1,5 @@
+import type { Ristretto } from "@vextr/service-client/wire";
+
 /**
  * Keys and shared x coordinates are 32 bytes, signatures 64. Any other length throws,
  * and so does a key that is not on the curve, except in `verify`, which returns false.
@@ -14,6 +16,7 @@ export type Secp = {
 
 export type NativeCrypto = {
   secp: Secp;
+  ristretto: Ristretto;
   /** AES-256-GCM. The nonce is 12 bytes and must never repeat under one key. The 16-byte tag ends the result. */
   aesGcmEncrypt(
     plaintext: Uint8Array,

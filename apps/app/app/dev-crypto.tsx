@@ -2,6 +2,7 @@ import * as platformCrypto from "@vextr/native-crypto";
 import {
   benchmark,
   benchmarkFiles,
+  benchmarkLookup,
   checks,
   noble,
   runCheck,
@@ -42,6 +43,15 @@ const runs = [
     start: () => runBenchmark(Platform.OS, benchmarkFiles(platformCrypto)),
   },
   {
+    title: "Measure platform lookup",
+    start: () =>
+      runBenchmark(Platform.OS, benchmarkLookup(platformCrypto.ristretto)),
+  },
+  {
+    title: "Measure @noble lookup",
+    start: () => runBenchmark("@noble", benchmarkLookup(noble.ristretto)),
+  },
+  {
     title: "Measure @noble secp (minutes)",
     start: () => runBenchmark("@noble", benchmark(noble.secp)),
   },
@@ -67,7 +77,7 @@ export default function DevCryptoScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen} edges={["bottom"]}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       {runs.map(({ title, start }) => (
         <Button
           key={title}

@@ -1,12 +1,11 @@
-import type { OPRFBlind } from "@noble/curves/abstract/oprf.js";
-import { ristretto255_oprf } from "@noble/curves/ed25519.js";
 import { utf8ToBytes } from "@noble/hashes/utils.js";
 import { fromBase64, toBase64 } from "./wire/encoding";
 import { schemeOf, type Scheme } from "./wire/identifiers";
 import type { NostrEvent } from "./wire/nostrEvent";
 import { createPacer, type Pace } from "./wire/pacer";
 import { discoveryHash, MAX_BATCH, type EvaluateResponse } from "./wire/protocol";
-import { decodeElement, isBatchProofValid, type Element } from "./wire/voprfBatch";
+import { createNobleRistretto, inPairs, type Blinding, type Ristretto } from "./wire/ristretto";
+import { finalize, hashInput, isBatchProofValid } from "./wire/voprfBatch";
 import type { DirectoryClient } from "./directory";
 import { UntrustedAnswerError } from "./http";
 import type { Signer } from "./signer";
@@ -36,11 +35,18 @@ export interface LookupOptions {
   chunkSize?: number;
   /** Longest time to hold the thread before the UI gets a turn. */
   sliceMs?: number;
+  /** A native one does the curve work on another thread. By default @noble/curves does it on this one. */
+  ristretto?: Ristretto;
 }
 
-interface BlindedContact extends OPRFBlind {
+interface BlindedContact extends Blinding {
   identifier: string;
   input: Uint8Array;
+}
+
+interface Tools {
+  ristretto: Ristretto;
+  pace: Pace;
 }
 
 interface Chunk {
@@ -60,12 +66,13 @@ interface Chunk {
 export function lookUpContacts(
   sources: LookupSource[],
   identifiers: string[],
-  { chunkSize = MAX_BATCH, sliceMs = 8 }: LookupOptions = {},
+  { chunkSize = MAX_BATCH, sliceMs, ristretto }: LookupOptions = {},
 ): AsyncIterable<ContactLookup[]> {
   const unique = [...new Set(identifiers)];
   const scheme = commonScheme(unique);
   const size = Math.max(1, Math.min(chunkSize, MAX_BATCH));
   const pace = createPacer(sliceMs);
+  const tools: Tools = { ristretto: ristretto ?? createNobleRistretto(pace), pace };
   let start = 0;
   let unfinished: Chunk | undefined;
 
@@ -75,12 +82,12 @@ export function lookUpContacts(
     await Promise.all(sources.map(({ directory }) => directory.info()));
     while (start < unique.length) {
       unfinished ??= {
-        contacts: await blindAll(unique.slice(start, start + size), pace),
+        contacts: await blindAll(unique.slice(start, start + size), tools),
         answers: [],
       };
       const { contacts, answers } = unfinished;
       for (const source of sources.slice(answers.length))
-        answers.push(await askSource(source, scheme, contacts, pace));
+        answers.push(await askSource(source, scheme, contacts, tools));
       unfinished = undefined;
       start += size;
       yield contacts.map(({ identifier }, index) => ({
@@ -100,27 +107,33 @@ function commonScheme(identifiers: string[]): Scheme | undefined {
   return first;
 }
 
-async function blindAll(identifiers: string[], pace: Pace): Promise<BlindedContact[]> {
-  const contacts: BlindedContact[] = [];
+async function blindAll(
+  identifiers: string[],
+  { ristretto, pace }: Tools,
+): Promise<BlindedContact[]> {
+  const hashes: Uint8Array[] = [];
   for (const identifier of identifiers) {
-    const input = utf8ToBytes(identifier);
-    contacts.push({ identifier, input, ...ristretto255_oprf.voprf.blind(input) });
+    hashes.push(hashInput(utf8ToBytes(identifier)));
     await pace();
   }
-  return contacts;
+  return inPairs(identifiers, await ristretto.blind(hashes)).map(([identifier, blinding]) => ({
+    identifier,
+    input: utf8ToBytes(identifier),
+    ...blinding,
+  }));
 }
 
 async function askSource(
   { directory, attestation, key }: LookupSource,
   scheme: Scheme,
   contacts: BlindedContact[],
-  pace: Pace,
+  tools: Tools,
 ): Promise<ContactLookup["answers"]> {
   const { domain } = directory;
   const { isCircle, publicKey } = directory.pinnedOprfKey(scheme);
   const blinded = contacts.map((contact) => toBase64(contact.blinded));
   const answer = await directory.evaluate({ scheme, blinded }, attestation, key);
-  const outputs = await unblindAll(domain, contacts, answer, publicKey, pace);
+  const outputs = await unblindAll(domain, contacts, answer, publicKey, tools);
   return outputs.map((output) =>
     isCircle
       ? { domain, circleSecret: output }
@@ -133,20 +146,21 @@ async function unblindAll(
   contacts: BlindedContact[],
   answer: EvaluateResponse,
   publicKey: Uint8Array,
-  pace: Pace,
+  tools: Tools,
 ): Promise<Uint8Array[]> {
   const evaluated = answer.evaluated.map((element) => fromBase64(element) ?? new Uint8Array());
   const proof = fromBase64(answer.proof) ?? new Uint8Array();
-  if (!(await isAnswerValid(contacts, evaluated, publicKey, proof, pace)))
+  if (!(await isAnswerValid(contacts, evaluated, publicKey, proof, tools)))
     throw new UntrustedAnswerError(domain, "sent a wrong proof");
 
+  const elements = await tools.ristretto.unblind(
+    evaluated,
+    contacts.map(({ blind }) => blind),
+  );
   const outputs: Uint8Array[] = [];
-  for (const [index, { input, blind }] of contacts.entries()) {
-    const element = evaluated[index];
-    if (!element) throw new UntrustedAnswerError(domain, "sent too few elements");
-    // Finalize is the same in the OPRF and VOPRF modes. The proof was checked above.
-    outputs.push(ristretto255_oprf.oprf.finalize(input, blind, element));
-    await pace();
+  for (const [{ input }, element] of inPairs(contacts, elements)) {
+    outputs.push(finalize(input, element));
+    await tools.pace();
   }
   return outputs;
 }
@@ -156,30 +170,12 @@ async function isAnswerValid(
   evaluated: Uint8Array[],
   publicKey: Uint8Array,
   proof: Uint8Array,
-  pace: Pace,
+  { ristretto, pace }: Tools,
 ): Promise<boolean> {
+  const blinded = contacts.map((contact) => contact.blinded);
   try {
-    const blinded = await decodeAll(
-      contacts.map((contact) => contact.blinded),
-      pace,
-    );
-    return await isBatchProofValid(
-      publicKey,
-      blinded,
-      await decodeAll(evaluated, pace),
-      proof,
-      pace,
-    );
+    return await isBatchProofValid(ristretto, publicKey, blinded, evaluated, proof, pace);
   } catch {
     return false;
   }
-}
-
-async function decodeAll(encoded: Uint8Array[], pace: Pace): Promise<Element[]> {
-  const elements: Element[] = [];
-  for (const bytes of encoded) {
-    elements.push(decodeElement(bytes));
-    await pace();
-  }
-  return elements;
 }

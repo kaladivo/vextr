@@ -23,7 +23,7 @@ import {
   type PassKeys,
   type Signer,
 } from "@vextr/service-client";
-import { secp } from "@vextr/native-crypto";
+import { ristretto, secp } from "@vextr/native-crypto";
 import type { CodeProblem, Lookup, SendProblem, Verification } from "@/model/phone";
 import { formatNumber } from "@/model/phoneNumbers";
 import { endsSoon, isLast } from "./checks";
@@ -248,7 +248,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     const sources = sourcesFor(scheme, questions);
     if (!sources) throw new NotVerified();
     const key = JSON.stringify([identifiers, sources.map(({ directory, attestation }) => [directory.domain, attestation.id])]);
-    const lookup = unfinished.get(key) ?? lookUpContacts(sources, [...identifiers]);
+    const lookup = unfinished.get(key) ?? lookUpContacts(sources, [...identifiers], { ristretto });
     unfinished.set(key, lookup);
     for await (const answers of lookup) storeAnswers(answers, questions);
     unfinished.delete(key);
@@ -362,7 +362,7 @@ export function createDirectories(state: State, discovery: DiscoveryLoop) {
     if (known) return known;
     const sources = sourcesFor("tel", [verifier]);
     if (!sources) return null;
-    for await (const [answer] of lookUpContacts(sources, [identifier])) return answer?.answers[0]?.discoveryHash ?? null;
+    for await (const [answer] of lookUpContacts(sources, [identifier], { ristretto })) return answer?.answers[0]?.discoveryHash ?? null;
     return null;
   }
 

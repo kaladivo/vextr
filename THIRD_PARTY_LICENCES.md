@@ -117,40 +117,41 @@ The packages, fonts and data in the Vextr app, with their licences. Many package
 | kysely | 0.29.7 | MIT | [51](#text-51) |
 | libphonenumber-js | 1.13.19 | MIT | [52](#text-52), [53](#text-53) |
 | libsecp256k1 | 0.8.0 | MIT | [54](#text-54) |
+| libsodium | 1.0.22 | ISC | [55](#text-55) |
 | math-intrinsics | 1.1.0 | MIT | [26](#text-26) |
-| memoize-one | 5.2.1 | MIT | [55](#text-55) |
-| memoize-one | 6.0.0 | MIT | [55](#text-55) |
+| memoize-one | 5.2.1 | MIT | [56](#text-56) |
+| memoize-one | 6.0.0 | MIT | [56](#text-56) |
 | metro-runtime | 0.88.2 | MIT | [11](#text-11) |
-| nanoid | 3.3.20 | MIT | [56](#text-56) |
-| nostr-tools | 2.27.0 | Unlicense | [57](#text-57) |
-| nullthrows | 1.1.1 | MIT | [58](#text-58) |
-| object-inspect | 1.14.0 | MIT | [59](#text-59) |
-| object-keys | 1.1.1 | MIT | [60](#text-60) |
+| nanoid | 3.3.20 | MIT | [57](#text-57) |
+| nostr-tools | 2.27.0 | Unlicense | [58](#text-58) |
+| nullthrows | 1.1.1 | MIT | [59](#text-59) |
+| object-inspect | 1.14.0 | MIT | [60](#text-60) |
+| object-keys | 1.1.1 | MIT | [61](#text-61) |
 | object.entries | 1.1.9 | MIT | [32](#text-32) |
-| postcss-value-parser | 4.2.0 | MIT | [61](#text-61) |
-| promise | 8.3.0 | MIT | [62](#text-62) |
+| postcss-value-parser | 4.2.0 | MIT | [62](#text-62) |
+| promise | 8.3.0 | MIT | [63](#text-63) |
 | promise.try | 2.0.2 | MIT | [43](#text-43) |
-| promise.withresolvers | 1.0.4 | MIT | [63](#text-63) |
-| random | 5.5.1 | MIT | [64](#text-64) |
+| promise.withresolvers | 1.0.4 | MIT | [64](#text-64) |
+| random | 5.5.1 | MIT | [65](#text-65) |
 | react | 19.3.0 | MIT | [11](#text-11) |
 | react-dom | 19.3.0 | MIT | [11](#text-11) |
-| react-fast-compare | 3.2.4 | MIT | [65](#text-65) |
-| react-freeze | 1.0.4 | MIT | [66](#text-66) |
+| react-fast-compare | 3.2.4 | MIT | [66](#text-66) |
+| react-freeze | 1.0.4 | MIT | [67](#text-67) |
 | react-native | 0.88.2 | MIT | [11](#text-11) |
-| react-native-gesture-handler | 3.3.0 | MIT | [67](#text-67) |
-| react-native-is-edge-to-edge | 1.3.1 | MIT | [68](#text-68) |
-| react-native-keyboard-controller | 1.22.7 | MIT | [69](#text-69) |
-| react-native-reanimated | 4.7.1 | MIT | [67](#text-67) |
-| react-native-safe-area-context | 5.11.1 | MIT | [70](#text-70) |
-| react-native-screens | 4.31.0 | MIT | [71](#text-71) |
-| react-native-svg | 15.16.0 | MIT | [72](#text-72) |
-| react-native-web | 0.21.4 | MIT | [73](#text-73) |
-| react-native-worklets | 0.13.3 | MIT | [74](#text-74) |
-| regenerator-runtime | 0.13.11 | MIT | [75](#text-75) |
+| react-native-gesture-handler | 3.3.0 | MIT | [68](#text-68) |
+| react-native-is-edge-to-edge | 1.3.1 | MIT | [69](#text-69) |
+| react-native-keyboard-controller | 1.22.7 | MIT | [70](#text-70) |
+| react-native-reanimated | 4.7.1 | MIT | [68](#text-68) |
+| react-native-safe-area-context | 5.11.1 | MIT | [71](#text-71) |
+| react-native-screens | 4.31.0 | MIT | [72](#text-72) |
+| react-native-svg | 15.16.0 | MIT | [73](#text-73) |
+| react-native-web | 0.21.4 | MIT | [74](#text-74) |
+| react-native-worklets | 0.13.3 | MIT | [75](#text-75) |
+| regenerator-runtime | 0.13.11 | MIT | [76](#text-76) |
 | safe-regex-test | 1.1.0 | MIT | [31](#text-31) |
 | scheduler | 0.28.0 | MIT | [11](#text-11) |
-| Schibsted Grotesk (font) |  | OFL-1.1 | [76](#text-76) |
-| semver | 7.8.6 | ISC | [77](#text-77) |
+| Schibsted Grotesk (font) |  | OFL-1.1 | [77](#text-77) |
+| semver | 7.8.6 | ISC | [78](#text-78) |
 | set-function-length | 1.2.2 | MIT | [45](#text-45) |
 | set-function-name | 2.0.2 | MIT | [45](#text-45) |
 | set-proto | 1.0.0 | MIT | [22](#text-22) |
@@ -165,20 +166,20 @@ The packages, fonts and data in the Vextr app, with their licences. Many package
 | side-channel-list | 1.0.1 | MIT | [22](#text-22) |
 | side-channel-map | 1.0.1 | MIT | [22](#text-22) |
 | side-channel-weakmap | 1.0.2 | MIT | [28](#text-28) |
-| stacktrace-parser | 0.1.11 | MIT | [78](#text-78) |
+| stacktrace-parser | 0.1.11 | MIT | [79](#text-79) |
 | standard-navigation | 0.0.5 | MIT | not in the package |
 | stop-iteration-iterator | 1.1.0 | MIT | [24](#text-24) |
 | string.prototype.trim | 1.2.11 | MIT | [32](#text-32) |
-| styleq | 0.1.3 | MIT | [79](#text-79) |
-| Tink (in the UnifiedPush connector) |  | Apache-2.0 | [86](#text-86) |
-| toqr | 0.1.1 | MIT | [80](#text-80) |
-| Unbounded (font) |  | OFL-1.1 | [81](#text-81) |
-| Unicode CLDR |  | Unicode-3.0 | [82](#text-82) |
-| UnifiedPush connector (Android) | 3.3.6 | Apache-2.0 | [86](#text-86) |
-| warn-once | 0.1.1 | MIT | [83](#text-83) |
-| whatwg-fetch | 3.6.20 | MIT | [84](#text-84) |
-| whatwg-url-minimum | 0.2.0 | MIT | [85](#text-85) |
-| zxing-cpp (in zxing-wasm) |  | Apache-2.0 | [86](#text-86) |
+| styleq | 0.1.3 | MIT | [80](#text-80) |
+| Tink (in the UnifiedPush connector) |  | Apache-2.0 | [81](#text-81) |
+| toqr | 0.1.1 | MIT | [82](#text-82) |
+| Unbounded (font) |  | OFL-1.1 | [83](#text-83) |
+| Unicode CLDR |  | Unicode-3.0 | [84](#text-84) |
+| UnifiedPush connector (Android) | 3.3.6 | Apache-2.0 | [81](#text-81) |
+| warn-once | 0.1.1 | MIT | [85](#text-85) |
+| whatwg-fetch | 3.6.20 | MIT | [86](#text-86) |
+| whatwg-url-minimum | 0.2.0 | MIT | [87](#text-87) |
+| zxing-cpp (in zxing-wasm) |  | Apache-2.0 | [81](#text-81) |
 | zxing-wasm | 3.1.9 | MIT | [19](#text-19) |
 
 ## Text 1
@@ -2181,6 +2182,31 @@ THE SOFTWARE.
 
 ## Text 55
 
+libsodium 1.0.22
+
+~~~~text
+/*
+ * ISC License
+ *
+ * Copyright (c) 2013-2026
+ * Frank Denis <j at pureftpd dot org>
+ *
+ * Permission to use, copy, modify, and/or distribute this software for any
+ * purpose with or without fee is hereby granted, provided that the above
+ * copyright notice and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+ * WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+ * MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ * ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ * WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ * ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+ * OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+~~~~
+
+## Text 56
+
 memoize-one 5.2.1, memoize-one 6.0.0
 
 ~~~~text
@@ -2207,7 +2233,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 56
+## Text 57
 
 nanoid 3.3.20
 
@@ -2234,7 +2260,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 57
+## Text 58
 
 nostr-tools 2.27.0
 
@@ -2265,7 +2291,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org>
 ~~~~
 
-## Text 58
+## Text 59
 
 nullthrows 1.1.1
 
@@ -2280,7 +2306,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 59
+## Text 60
 
 object-inspect 1.14.0
 
@@ -2308,7 +2334,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 60
+## Text 61
 
 object-keys 1.1.1
 
@@ -2336,7 +2362,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 61
+## Text 62
 
 postcss-value-parser 4.2.0
 
@@ -2365,7 +2391,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 62
+## Text 63
 
 promise 8.3.0
 
@@ -2391,7 +2417,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 63
+## Text 64
 
 promise.withresolvers 1.0.4
 
@@ -2419,7 +2445,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 64
+## Text 65
 
 random 5.5.1
 
@@ -2447,7 +2473,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 65
+## Text 66
 
 react-fast-compare 3.2.4
 
@@ -2476,7 +2502,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 66
+## Text 67
 
 react-freeze 1.0.4
 
@@ -2504,7 +2530,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 67
+## Text 68
 
 react-native-gesture-handler 3.3.0, react-native-reanimated 4.7.1
 
@@ -2532,7 +2558,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 68
+## Text 69
 
 react-native-is-edge-to-edge 1.3.1
 
@@ -2560,7 +2586,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 69
+## Text 70
 
 react-native-keyboard-controller 1.22.7
 
@@ -2588,7 +2614,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 70
+## Text 71
 
 react-native-safe-area-context 5.11.1
 
@@ -2616,7 +2642,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 71
+## Text 72
 
 react-native-screens 4.31.0
 
@@ -2644,7 +2670,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 72
+## Text 73
 
 react-native-svg 15.16.0
 
@@ -2672,7 +2698,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 73
+## Text 74
 
 react-native-web 0.21.4
 
@@ -2701,7 +2727,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 74
+## Text 75
 
 react-native-worklets 0.13.3
 
@@ -2728,7 +2754,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 75
+## Text 76
 
 regenerator-runtime 0.13.11
 
@@ -2756,7 +2782,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 76
+## Text 77
 
 Schibsted Grotesk (font)
 
@@ -2856,7 +2882,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ~~~~
 
-## Text 77
+## Text 78
 
 semver 7.8.6
 
@@ -2878,7 +2904,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-## Text 78
+## Text 79
 
 stacktrace-parser 0.1.11
 
@@ -2906,7 +2932,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 79
+## Text 80
 
 styleq 0.1.3
 
@@ -2934,7 +2960,69 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 80
+## Text 81
+
+Tink (in the UnifiedPush connector), UnifiedPush connector (Android) 3.3.6, zxing-cpp (in zxing-wasm)
+
+~~~~text
+Apache License
+
+Version 2.0, January 2004
+
+http://www.apache.org/licenses/ 
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
+
+"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
+
+You must give any other recipients of the Work or Derivative Works a copy of this License; and
+
+You must cause any modified files to carry prominent notices stating that You changed the files; and
+
+You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
+
+If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License. You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+~~~~
+
+## Text 82
 
 toqr 0.1.1
 
@@ -2963,7 +3051,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 81
+## Text 83
 
 Unbounded (font)
 
@@ -3063,7 +3151,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ~~~~
 
-## Text 82
+## Text 84
 
 Unicode CLDR
 
@@ -3073,7 +3161,7 @@ https://cldr.unicode.org
 https://www.unicode.org/license.txt
 ~~~~
 
-## Text 83
+## Text 85
 
 warn-once 0.1.1
 
@@ -3101,7 +3189,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 84
+## Text 86
 
 whatwg-fetch 3.6.20
 
@@ -3128,7 +3216,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 85
+## Text 87
 
 whatwg-url-minimum 0.2.0
 
@@ -3156,66 +3244,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-~~~~
-
-## Text 86
-
-Tink (in the UnifiedPush connector), UnifiedPush connector (Android) 3.3.6, zxing-cpp (in zxing-wasm)
-
-~~~~text
-Apache License
-
-Version 2.0, January 2004
-
-http://www.apache.org/licenses/ 
-
-TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-1. Definitions.
-
-"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
-
-"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
-
-"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
-
-"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
-
-"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
-
-"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
-
-"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
-
-"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
-
-"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
-
-"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
-
-2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
-
-3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
-
-4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
-
-You must give any other recipients of the Work or Derivative Works a copy of this License; and
-
-You must cause any modified files to carry prominent notices stating that You changed the files; and
-
-You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
-
-If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License. You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
-
-5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
-
-6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
-
-7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
-
-8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
-
-9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
-
-END OF TERMS AND CONDITIONS
 ~~~~

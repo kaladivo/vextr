@@ -1,4 +1,5 @@
 import { randomBytes } from "@noble/hashes/utils.js";
+import type { Ristretto } from "@vextr/service-client/wire";
 import type { NostrEvent } from "nostr-tools";
 import type { NativeCrypto, Secp } from "../types";
 import { unwrap, wrap } from "./giftWrap";
@@ -25,7 +26,10 @@ const measure = async (
   return { name, count, milliseconds };
 };
 
-const measureOnce = async (name: string, run: () => Promise<Uint8Array>) => {
+const measureOnce = async <Result>(
+  name: string,
+  run: () => Promise<Result>,
+) => {
   const start = performance.now();
   const result = await run();
   const milliseconds = performance.now() - start;
@@ -53,6 +57,25 @@ export async function* benchmark(secp: Secp): AsyncGenerator<Timing> {
   yield await measure("gift unwrap", 500, (index) =>
     unwrap(secp, events[index]!, peerSk),
   );
+}
+
+/** A lookup blinds once, and for each server takes two sums and unblinds. */
+export async function* benchmarkLookup(
+  ristretto: Ristretto,
+): AsyncGenerator<Timing> {
+  const hashes = Array.from({ length: 100 }, () => randomBytes(64));
+  const blinding = await measureOnce("blind 100", () =>
+    ristretto.blind(hashes),
+  );
+  yield blinding.timing;
+  const elements = blinding.result.map(({ blinded }) => blinded);
+  const scalars = blinding.result.map(({ blind }) => blind);
+  const runs = {
+    "weighted sum of 100": () => ristretto.weightedSum(elements, scalars),
+    "unblind 100": () => ristretto.unblind(elements, scalars),
+  };
+  for (const [name, run] of Object.entries(runs))
+    yield (await measureOnce<unknown>(name, run)).timing;
 }
 
 export async function* benchmarkFiles({

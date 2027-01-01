@@ -56,6 +56,12 @@ const others: readonly Entry[] = [
     texts: [read("packages/native-crypto/vendor/secp256k1/COPYING")],
   },
   {
+    name: "libsodium",
+    version: /^TAG=([\d.]+)/m.exec(read("packages/native-crypto/vendor/update-libsodium.sh"))?.[1],
+    licence: "ISC",
+    texts: [read("packages/native-crypto/vendor/libsodium/LICENSE")],
+  },
+  {
     name: "UnifiedPush connector (Android)",
     version: /connector:([\d.]+)/.exec(read("packages/unified-push/android/build.gradle"))?.[1],
     licence: "Apache-2.0",

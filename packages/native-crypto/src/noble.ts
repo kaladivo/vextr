@@ -1,9 +1,10 @@
 import { gcm } from "@noble/ciphers/aes.js";
 import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { createNobleRistretto, createPacer } from "@vextr/service-client/wire";
 import { withInputChecks } from "./withInputChecks";
 
-export const { secp, aesGcmEncrypt, aesGcmDecrypt, sha256 } = withInputChecks({
+export const { secp, ristretto, aesGcmEncrypt, aesGcmDecrypt, sha256 } = withInputChecks({
   secp: {
     publicKey: schnorr.getPublicKey,
     sign: (hash, sk) => schnorr.sign(hash, sk),
@@ -16,6 +17,7 @@ export const { secp, aesGcmEncrypt, aesGcmDecrypt, sha256 } = withInputChecks({
       return secp256k1.getSharedSecret(sk, compressed).slice(1);
     },
   },
+  ristretto: createNobleRistretto(createPacer()),
   aesGcmEncrypt: async (plaintext, key, nonce) =>
     gcm(key, nonce).encrypt(plaintext),
   aesGcmDecrypt: async (ciphertext, key, nonce) =>

@@ -1,11 +1,20 @@
 import { bytesToHex, hexToBytes, randomBytes } from "@noble/hashes/utils.js";
 import { extract } from "@noble/hashes/hkdf.js";
 import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import {
+  evaluateBatch,
+  decodeElement,
+  finalize,
+  hashInput,
+  isBatchProofValid,
+} from "@vextr/service-client/wire";
+import { ristretto255_oprf } from "@noble/curves/ed25519.js";
 import * as noble from "../noble";
 import type { NativeCrypto } from "../types";
 import { unwrap, wrap } from "./giftWrap";
 import bip340 from "./vectors/bip340.json";
 import nip44 from "./vectors/nip44ConversationKey.json";
+import rfc9497 from "./vectors/rfc9497.json";
 
 type Check = {
   name: string;
@@ -43,6 +52,39 @@ const assertRejects = async (
   const message = await errorOf(run);
   assert(message !== undefined, `${name} was accepted`);
   assert(message.includes(expected), `${name} failed with: ${message}`);
+};
+
+const assertBatchEqual = (
+  actual: readonly Uint8Array[],
+  expected: readonly Uint8Array[],
+  name: string,
+) => {
+  assert(actual.length === expected.length, `${name}: another length`);
+  expected.forEach((bytes, index) =>
+    assertEqual(actual[index]!, bytes, `${name} ${index}`),
+  );
+};
+
+const noPause = async () => {};
+
+/** What a lookup sends and a server with new keys answers. */
+const askOprfServer = async ({ ristretto }: NativeCrypto, size: number) => {
+  const inputs = Array.from({ length: size }, () => randomBytes(20));
+  const blindings = await ristretto.blind(inputs.map(hashInput));
+  const blinded = blindings.map((blinding) => blinding.blinded);
+  const keys = ristretto255_oprf.voprf.generateKeyPair();
+  const { evaluated, proof } = await evaluateBatch(
+    keys,
+    blinded.map(decodeElement),
+    noPause,
+  );
+  return { inputs, blindings, blinded, keys, evaluated, proof };
+};
+
+const replaceByte = (bytes: Uint8Array, index: number, value: number) => {
+  const copy = bytes.slice();
+  copy[index] = value;
+  return copy;
 };
 
 const flipBit = (bytes: Uint8Array): Uint8Array => {
@@ -154,6 +196,189 @@ export const checks: readonly Check[] = [
         assertEqual(shared, secp.sharedX(peerSk, pk), "shared x, other side");
       }
       return `${RANDOM_ROUNDS} rounds`;
+    },
+  },
+  {
+    name: "RFC 9497 vectors: unblinding, outputs and proofs",
+    run: async ({ ristretto }) => {
+      const publicKey = hexToBytes(rfc9497.publicKey);
+      for (const vector of rfc9497.vectors) {
+        const [inputs, blinds, blinded, evaluated, outputs] = [
+          vector.inputs.map(hexToBytes),
+          vector.blinds.map(hexToBytes),
+          vector.blinded.map(hexToBytes),
+          vector.evaluated.map(hexToBytes),
+          vector.outputs.map(hexToBytes),
+        ];
+        const elements = await ristretto.unblind(evaluated, blinds);
+        assertBatchEqual(
+          elements.map((element, index) => finalize(inputs[index]!, element)),
+          outputs,
+          "output",
+        );
+
+        const [blinding] = await ristretto.blind([hashInput(inputs[0]!)]);
+        assertBatchEqual(
+          await ristretto.unblind([blinding!.blinded], [blinding!.blind]),
+          await ristretto.unblind([blinded[0]!], [blinds[0]!]),
+          "element of an input",
+        );
+        assert(
+          await isBatchProofValid(
+            ristretto,
+            publicKey,
+            blinded,
+            evaluated,
+            hexToBytes(vector.proof),
+            noPause,
+          ),
+          "refused a proof",
+        );
+      }
+      return `${rfc9497.vectors.length} vectors`;
+    },
+  },
+  {
+    name: "ristretto matches @noble on random inputs",
+    run: async ({ ristretto }) => {
+      const sizes = [1, 2, 25, 100];
+      for (const size of sizes) {
+        const hashes = Array.from({ length: size }, () => randomBytes(64));
+        const ours = await ristretto.blind(hashes);
+        const theirs = await noble.ristretto.blind(hashes);
+        const elements = await ristretto.unblind(
+          theirs.map(({ blinded }) => blinded),
+          theirs.map(({ blind }) => blind),
+        );
+        assertBatchEqual(
+          elements,
+          await noble.ristretto.unblind(
+            ours.map(({ blinded }) => blinded),
+            ours.map(({ blind }) => blind),
+          ),
+          "element of a hash",
+        );
+        const weights = ours.map(({ blind }) => blind);
+        assertEqual(
+          await ristretto.weightedSum(elements, weights),
+          await noble.ristretto.weightedSum(elements, weights),
+          "weighted sum",
+        );
+        const blinds = [...ours, ...theirs].map(({ blind }) =>
+          bytesToHex(blind),
+        );
+        assert(new Set(blinds).size === 2 * size, "a blind repeated");
+      }
+      return `batches of ${sizes.join(", ")}`;
+    },
+  },
+  {
+    name: "a batch is what a whole VOPRF by @noble gives",
+    run: async (crypto) => {
+      const batch = await askOprfServer(crypto, 25);
+      const { inputs, blindings, blinded, keys, evaluated, proof } = batch;
+      const elements = await crypto.ristretto.unblind(
+        evaluated,
+        blindings.map(({ blind }) => blind),
+      );
+      assertBatchEqual(
+        elements.map((element, index) => finalize(inputs[index]!, element)),
+        ristretto255_oprf.voprf.finalizeBatch(
+          inputs.map((input, index) => ({
+            input,
+            blind: blindings[index]!.blind,
+            blinded: blinded[index]!,
+            evaluated: evaluated[index]!,
+          })),
+          keys.publicKey,
+          proof,
+        ),
+        "output",
+      );
+      return "25 outputs";
+    },
+  },
+  {
+    name: "a server that lies is refused",
+    run: async (crypto) => {
+      const batch = await askOprfServer(crypto, 5);
+      const { blinded, keys, evaluated, proof } = batch;
+      const other = await askOprfServer(crypto, 5);
+      const accepts = (change: Partial<typeof batch>, key = keys.publicKey) => {
+        const answer = { evaluated, proof, ...change };
+        return isBatchProofValid(
+          crypto.ristretto,
+          key,
+          blinded,
+          answer.evaluated,
+          answer.proof,
+          noPause,
+        ).catch(() => false);
+      };
+      assert(await accepts({}), "refused an honest answer");
+      const lies: readonly [string, Promise<boolean>][] = [
+        ["changed challenge", accepts({ proof: replaceByte(proof, 0, proof[0]! ^ 1) })],
+        ["changed response", accepts({ proof: replaceByte(proof, 32, proof[32]! ^ 1) })],
+        ["proof of zeros", accepts({ proof: new Uint8Array(64) })],
+        ["proof out of range", accepts({ proof: new Uint8Array(64).fill(255) })],
+        ["short proof", accepts({ proof: proof.slice(1) })],
+        ["proof of others", accepts({ proof: other.proof })],
+        ["answers of others", accepts({ evaluated: other.evaluated })],
+        ["other order", accepts({ evaluated: evaluated.toReversed() })],
+        ["missing answer", accepts({ evaluated: evaluated.slice(1) })],
+        ["the question as the answer", accepts({ evaluated: blinded })],
+        ["identity", accepts({ evaluated: [new Uint8Array(32), ...evaluated.slice(1)] })],
+        ["another key", accepts({}, other.keys.publicKey)],
+      ];
+      for (const [name, accepted] of lies)
+        assert(!(await accepted), `${name} was accepted`);
+      return `${lies.length} lies`;
+    },
+  },
+  {
+    name: "ristretto refuses bad input",
+    run: async ({ ristretto }) => {
+      const [good] = await noble.ristretto.blind([randomBytes(64)]);
+      const { blind, blinded } = good!;
+      const identity = new Uint8Array(32);
+      const all255 = new Uint8Array(32).fill(255);
+      const badElements = [
+        identity,
+        all255,
+        // p + 1, which is 1 in another encoding.
+        replaceByte(replaceByte(all255, 0, 0xee), 31, 0x7f),
+        // Negative.
+        replaceByte(identity, 0, 1),
+        // The base point of Ed25519 is not an encoding of ristretto255.
+        replaceByte(new Uint8Array(32).fill(0x66), 0, 0x58),
+      ];
+      for (const [index, bad] of badElements.entries()) {
+        const name = `bad element ${index}`;
+        // Also behind a good one.
+        await assertRejects(
+          () => ristretto.unblind([blinded, bad], [blind, blind]),
+          name,
+        );
+        await assertRejects(
+          () => ristretto.weightedSum([blinded, bad], [blind, blind]),
+          name,
+        );
+      }
+      await assertRejects(
+        () => ristretto.unblind([blinded], [identity]),
+        "blind of zero",
+      );
+      const cases: readonly [string, () => unknown][] = [
+        ["hash must be 64", () => ristretto.blind([blind])],
+        ["element must be 32", () => ristretto.unblind([blind.slice(1)], [blind])],
+        ["blind must be 32", () => ristretto.unblind([blinded], [new Uint8Array()])],
+        ["weight must be 32", () => ristretto.weightedSum([blinded], [randomBytes(64)])],
+        ["batch size mismatch", () => ristretto.unblind([blinded, blinded], [blind])],
+        ["batch size mismatch", () => ristretto.weightedSum([blinded], [blind, blind])],
+      ];
+      for (const [message, run] of cases)
+        await assertRejects(run, message, message);
+      return `${badElements.length} elements, ${cases.length} lengths`;
     },
   },
   {

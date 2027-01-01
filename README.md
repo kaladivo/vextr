@@ -106,7 +106,7 @@ bun run android --port 4709     # or ios, in another terminal
 |---|---|
 | [`apps/app`](apps/app) | The Expo app. Screens read from [`src/model`](apps/app/src/model/README.md). Behind it is either the demo or the real [`src/engine`](apps/app/src/engine/README.md) |
 | [`packages/core`](packages/core/README.md) | The protocol: keys, friends, offers, chats, relay connections. No UI and no storage |
-| [`packages/native-crypto`](packages/native-crypto/README.md) | secp256k1, AES and SHA-256. Native code on phones, `@noble` on the web |
+| [`packages/native-crypto`](packages/native-crypto/README.md) | secp256k1, ristretto255, AES and SHA-256. Native code on phones, `@noble` on the web |
 | [`packages/phone-numbers`](packages/phone-numbers/README.md) | Turns a phone number, however it is written, into its one spelling |
 | [`packages/service-client`](packages/service-client/README.md) | The client for the services, and their wire format |
 | [`packages/server-kit`](packages/server-kit/README.md) | What the four services share |
@@ -175,6 +175,7 @@ Vextr is under the [MIT licence](LICENSE). Some things in this repository come f
 
 - The fonts Schibsted Grotesk and Unbounded are under the SIL Open Font License 1.1. The texts are next to the fonts, for [Schibsted Grotesk](apps/app/assets/fonts/OFL-SchibstedGrotesk.txt) and [Unbounded](apps/app/assets/fonts/OFL-Unbounded.txt).
 - [libsecp256k1](packages/native-crypto/vendor/secp256k1/COPYING) is under the MIT licence of its own authors.
+- [libsodium](packages/native-crypto/vendor/libsodium/LICENSE) is under the ISC licence of its author.
 - The list of places in Czechia and Slovakia comes from [GeoNames](https://www.geonames.org), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We shortened it.
 - The names of countries in the phone apps come from [Unicode CLDR](https://cldr.unicode.org), under the [Unicode licence](https://www.unicode.org/license.txt).
 

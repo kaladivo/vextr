@@ -11,12 +11,14 @@
   "scripts": {
     "typecheck": "tsc",
     "test": "bun test",
-    "vendor:secp256k1": "sh vendor/update-secp256k1.sh"
+    "vendor:secp256k1": "sh vendor/update-secp256k1.sh",
+    "vendor:libsodium": "sh vendor/update-libsodium.sh"
   },
   "dependencies": {
     "@noble/ciphers": "2.5.0",
     "@noble/curves": "2.5.2",
     "@noble/hashes": "2.5.1",
+    "@vextr/service-client": "workspace:*",
     "nostr-tools": "^2.27.0"
   },
   "peerDependencies": {

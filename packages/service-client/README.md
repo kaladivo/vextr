@@ -26,6 +26,8 @@ Every request ends after 20 seconds, photos after 4 minutes. Refusals are a `Ser
 
 If the loop throws, for example because the phone went offline, loop over the same `lookup` again. It continues where it stopped and pays nothing twice. A new `lookUpContacts` call pays for the unfinished chunk again.
 
+The curve work of a lookup is behind the `Ristretto` interface. By default `@noble/curves` does it, with pauses for the UI. On phones that takes a third of a second per contact, so the app passes the native `ristretto` of `@vextr/native-crypto` as an option.
+
 The sources are asked in this order. Put the directories first: only they can refuse a newcomer with `verifier_daily_limit`, and whoever was asked before has already charged.
 
 `verifier_daily_limit` means that the verifier brought too many new numbers today. Wait for `retryAfter`, then loop over the same `lookup` again. Another code would not help.

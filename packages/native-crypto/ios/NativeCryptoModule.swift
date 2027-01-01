@@ -33,6 +33,32 @@ public final class NativeCryptoModule: Module {
     }
 
     // `Data` arguments are copied on the JS thread, so the bodies below may run on any thread.
+    AsyncFunction("ristrettoBlind") { (hashes: Data) throws -> Data in
+      defer { wipe(hashes) }
+      return try hashes.withBytes { hashBytes in
+        try bytes(hashes.count) { vextr_ristretto_blind($0, hashBytes, hashes.count) }
+      }
+    }
+    AsyncFunction("ristrettoUnblind") { (elements: Data, blinds: Data) throws -> Data in
+      defer { wipe(blinds) }
+      return try elements.withBytes { elementBytes in
+        try blinds.withBytes { blindBytes in
+          try bytes(elements.count) {
+            vextr_ristretto_unblind($0, elementBytes, elements.count, blindBytes, blinds.count)
+          }
+        }
+      }
+    }
+    AsyncFunction("ristrettoWeightedSum") { (elements: Data, weights: Data) throws -> Data in
+      try elements.withBytes { elementBytes in
+        try weights.withBytes { weightBytes in
+          try bytes(32) {
+            vextr_ristretto_weighted_sum(
+              $0, elementBytes, elements.count, weightBytes, weights.count)
+          }
+        }
+      }
+    }
     AsyncFunction("aesGcmEncrypt") { (plaintext: Data, key: Data, nonce: Data) throws -> Data in
       defer { wipe(key) }
       let (gcmKey, gcmNonce) = try parameters(key: key, nonce: nonce)
@@ -66,6 +92,12 @@ private final class CryptoException: GenericException<String>, @unchecked Sendab
 extension Uint8Array {
   fileprivate var bytes: UnsafePointer<UInt8> {
     UnsafePointer(rawPointer.assumingMemoryBound(to: UInt8.self))
+  }
+}
+
+extension Data {
+  fileprivate func withBytes<T>(_ body: (UnsafePointer<UInt8>?) throws -> T) rethrows -> T {
+    try withUnsafeBytes { try body($0.bindMemory(to: UInt8.self).baseAddress) }
   }
 }
 

@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import { ristretto255_oprf } from "@noble/curves/ed25519.js";
 import { hexToBytes, randomBytes, utf8ToBytes } from "@noble/hashes/utils.js";
-import { decodeElement, evaluateBatch, isBatchProofValid } from "../src/wire/voprfBatch";
 import { createPacer } from "../src/wire/pacer";
+import { createNobleRistretto, decodeElement } from "../src/wire/ristretto";
+import { evaluateBatch, finalize, hashInput, isBatchProofValid } from "../src/wire/voprfBatch";
 
 const { voprf, oprf } = ristretto255_oprf;
 const pace = createPacer(5);
+const ristretto = createNobleRistretto(pace);
 const keys = voprf.deriveKeyPair(randomBytes(32), utf8ToBytes("test"));
 const blindMany = (count: number) =>
   Array.from({ length: count }, (_, index) => {
@@ -57,16 +59,33 @@ test("noble accepts our proof, and both unblinding paths agree", async () => {
 });
 
 test("a proof only holds for its own key and elements", async () => {
-  const blinded = blindMany(25).map((item) => decodeElement(item.blinded));
-  const { evaluated, proof } = await evaluateBatch(keys, blinded, pace);
-  const elements = evaluated.map(decodeElement);
+  const blinded = blindMany(25).map((item) => item.blinded);
+  const { evaluated, proof } = await evaluateBatch(keys, blinded.map(decodeElement), pace);
   const other = voprf.generateKeyPair().publicKey;
-  const swapped = [...elements.slice(1), ...elements.slice(0, 1)];
-  expect(await isBatchProofValid(keys.publicKey, blinded, elements, proof, pace)).toBe(true);
-  expect(await isBatchProofValid(other, blinded, elements, proof, pace)).toBe(false);
-  expect(await isBatchProofValid(keys.publicKey, blinded, swapped, proof, pace)).toBe(false);
-  expect(await isBatchProofValid(keys.publicKey, blinded, elements.slice(1), proof, pace)).toBe(
-    false,
+  const swapped = [...evaluated.slice(1), ...evaluated.slice(0, 1)];
+  const isValid = (publicKey: Uint8Array, answer: Uint8Array[]) =>
+    isBatchProofValid(ristretto, publicKey, blinded, answer, proof, pace);
+  expect(await isValid(keys.publicKey, evaluated)).toBe(true);
+  expect(await isValid(other, evaluated)).toBe(false);
+  expect(await isValid(keys.publicKey, swapped)).toBe(false);
+  expect(await isValid(keys.publicKey, evaluated.slice(1))).toBe(false);
+});
+
+test("noble finalizes our blinding to the same outputs", async () => {
+  const inputs = blindMany(3).map(({ input }) => input);
+  const blindings = await ristretto.blind(inputs.map(hashInput));
+  const items = blindings.map(({ blind, blinded }, i) => {
+    const { evaluated, proof } = voprf.blindEvaluate(keys.secretKey, keys.publicKey, blinded);
+    return { input: inputs[i] ?? new Uint8Array(), blind, blinded, evaluated, proof };
+  });
+  const elements = await ristretto.unblind(
+    items.map(({ evaluated }) => evaluated),
+    items.map(({ blind }) => blind),
+  );
+  expect(items.map(({ input }, i) => finalize(input, elements[i] ?? new Uint8Array()))).toEqual(
+    items.map(({ input, blind, evaluated, blinded, proof }) =>
+      voprf.finalize(input, blind, evaluated, blinded, keys.publicKey, proof),
+    ),
   );
 });
 

@@ -11,9 +11,16 @@ const assertLength = (bytes: Uint8Array, length: number, name: string) => {
     throw new RangeError(`${name} must be ${length} bytes`);
 };
 
+const assertBatch = (
+  batch: readonly Uint8Array[],
+  length: number,
+  name: string,
+) => batch.forEach((bytes) => assertLength(bytes, length, name));
+
 /** Gives every platform the same errors. Expo on Android would otherwise pass any typed array on as bytes. */
 export const withInputChecks = ({
   secp,
+  ristretto,
   aesGcmEncrypt,
   aesGcmDecrypt,
   sha256,
@@ -38,6 +45,22 @@ export const withInputChecks = ({
       assertLength(sk, 32, "secret key");
       assertLength(pk, 32, "public key");
       return secp.sharedX(sk, pk);
+    },
+  },
+  ristretto: {
+    async blind(hashes) {
+      assertBatch(hashes, 64, "hash");
+      return ristretto.blind(hashes);
+    },
+    async unblind(elements, blinds) {
+      assertBatch(elements, 32, "element");
+      assertBatch(blinds, 32, "blind");
+      return ristretto.unblind(elements, blinds);
+    },
+    async weightedSum(elements, weights) {
+      assertBatch(elements, 32, "element");
+      assertBatch(weights, 32, "weight");
+      return ristretto.weightedSum(elements, weights);
     },
   },
   async aesGcmEncrypt(plaintext, key, nonce) {

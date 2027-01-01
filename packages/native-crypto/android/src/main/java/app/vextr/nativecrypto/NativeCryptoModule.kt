@@ -23,6 +23,16 @@ class NativeCryptoModule : Module() {
       secretKey.useAndWipe { Secp.sharedX(secretKey, publicKey) }
     }
 
+    AsyncFunction("ristrettoBlind") { hashes: ByteArray ->
+      hashes.useAndWipe { Ristretto.blind(hashes) }
+    }
+    AsyncFunction("ristrettoUnblind") { elements: ByteArray, blinds: ByteArray ->
+      blinds.useAndWipe { Ristretto.unblind(elements, blinds) }
+    }
+    AsyncFunction("ristrettoWeightedSum") { elements: ByteArray, weights: ByteArray ->
+      Ristretto.weightedSum(elements, weights)
+    }
+
     AsyncFunction("aesGcmEncrypt") { plaintext: ByteArray, key: ByteArray, nonce: ByteArray ->
       key.useAndWipe { AesGcm.encrypt(plaintext, key, nonce) }
     }
