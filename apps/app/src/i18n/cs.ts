@@ -1550,6 +1550,7 @@ export const cs: Copy = {
     noMatch: "Nikoho jsme nenašli.",
     nobodyYet: "Zatím tu nikdo není.",
     friendsHeading: "Kamarádi",
+    waitingHeading: "Zatím nepropojení",
     circleNote: {
       one: "a lidé, které zná. Kolik jich je, neví nikdo.",
       other: "a lidé, které znají. Kolik jich je, neví nikdo.",

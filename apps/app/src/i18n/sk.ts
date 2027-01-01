@@ -1549,6 +1549,7 @@ export const sk: Copy = {
     noMatch: "Nikoho sme nenašli.",
     nobodyYet: "Zatiaľ tu nikto nie je.",
     friendsHeading: "Kamaráti",
+    waitingHeading: "Zatiaľ neprepojení",
     circleNote: {
       one: "a ľudia, ktorých pozná. Koľko ich je, nevie nikto.",
       other: "a ľudia, ktorých poznajú. Koľko ich je, nevie nikto.",

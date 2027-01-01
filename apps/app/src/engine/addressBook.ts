@@ -45,11 +45,17 @@ export function createAddressBook(state: State, device: Device) {
     });
   }
 
+  const readContacts = () => {
+    const { contacts } = device;
+    if (contacts) void readBook(contacts.read);
+  };
+
   return {
     isLoading,
-    read() {
-      const { contacts } = device;
-      if (contacts) void readBook(contacts.read);
+    read: readContacts,
+    /** After a no, the settings of the system are the only place to allow it. */
+    async readIfAllowedNow() {
+      if (settings.local.get("contactAccess") === "denied" && (await device.contacts?.access()) === "allowed") readContacts();
     },
     choose() {
       const { contacts } = device;

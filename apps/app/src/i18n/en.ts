@@ -1500,6 +1500,7 @@ export const en = {
     noMatch: "Nobody matches your search.",
     nobodyYet: "Nobody here yet.",
     friendsHeading: "Friends",
+    waitingHeading: "Not connected yet",
     circleNote: {
       one: "and the people they know. Nobody can count them.",
       other: "and the people they know. Nobody can count them.",

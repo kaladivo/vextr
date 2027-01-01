@@ -179,7 +179,11 @@ function Overview({
             action: { label: t("people.seeAll"), onPress: () => router.push("/friends") },
           })}
         >
-          {isWide ? t("start.loading.found.friends", { count: friends }) : t("people.friendsHeading")}
+          {friends === 0
+            ? t("people.waitingHeading")
+            : isWide
+              ? t("start.loading.found.friends", { count: friends })
+              : t("people.friendsHeading")}
         </SectionHeading>
       )}
       {rows

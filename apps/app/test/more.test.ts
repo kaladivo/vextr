@@ -75,6 +75,26 @@ test("friends in two countries find each other, however they saved the numbers",
   expect(contacts.state === "ready" && contacts.rows[0]?.number).toBe("+420 601 500 002");
 });
 
+test("contacts that were refused are read once the settings of the system allow them", async () => {
+  let isAllowed = false;
+  const people = [{ name: "Petr", numbers: ["601 500 002"] }];
+  const person = await newPerson({
+    overrides: {
+      contacts: {
+        access: async () => (isAllowed ? "allowed" : "denied"),
+        read: async () => (isAllowed ? { limited: false, people } : null),
+        choose: async () => {},
+      },
+    },
+  });
+  const state = () => person.phone.useContacts("").state;
+  person.phone.readContacts();
+  await eventually(() => state() === "denied", "a no");
+  isAllowed = true;
+  person.setActive(true);
+  await eventually(() => state() === "ready", "the contacts");
+});
+
 test("an offer that nobody could get goes out with the first friend", async () => {
   const [host, guest] = [await newPerson(), await newPerson()];
   publish(host, "Doučování", { to: "friends" });

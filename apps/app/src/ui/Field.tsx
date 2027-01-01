@@ -212,7 +212,7 @@ export function CodeField({
   readonly value: string;
   readonly onChange: (digits: string) => void;
   readonly invalid?: boolean;
-  /** While the code is checked, or when it can no longer be used. */
+  /** While a new code is sent, or when it can no longer be used. It closes the keyboard. */
   readonly locked?: boolean;
   readonly autoFocus?: boolean;
 }) {
@@ -259,7 +259,7 @@ export function CodeField({
         textContentType="oneTimeCode"
         maxLength={invalid ? CODE_LENGTH + 1 : CODE_LENGTH}
         caretHidden
-        style={styles.codeInput}
+        style={[styles.codeInput, { color: colours.tile }]}
       />
     </View>
   );
@@ -305,6 +305,6 @@ const styles = StyleSheet.create({
   },
   digit: { fontSize: 22 },
   // At 0 neither fingers nor screen readers find it.
-  codeInput: { position: "absolute", inset: 0, opacity: 0.02, color: "transparent", fontSize: 22, ...webInput },
+  codeInput: { position: "absolute", inset: 0, opacity: 0.02, fontSize: 22, ...webInput },
   locked: { opacity: 0.6 },
 });

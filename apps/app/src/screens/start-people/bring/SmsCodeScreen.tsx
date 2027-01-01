@@ -27,7 +27,10 @@ export function SmsCodeScreen({ from }: { readonly from?: "account" | undefined 
   useEffect(() => {
     if (!isVerified) return;
     if (from === "account") router.dismissTo("/account/me");
-    else router.replace("/bring/contacts");
+    else {
+      router.dismissTo("/bring");
+      router.push("/bring/contacts");
+    }
   }, [from, isVerified, router]);
 
   if (isVerified) return null;
@@ -39,6 +42,7 @@ export function SmsCodeScreen({ from }: { readonly from?: "account" | undefined 
   const isShown = !needsAnotherDoor(problem);
 
   const change = (next: string) => {
+    if (checking) return;
     setDigits(next);
     if (next.length === LENGTH && next !== digits) model.phone.confirmCode(next);
   };
@@ -74,7 +78,7 @@ export function SmsCodeScreen({ from }: { readonly from?: "account" | undefined 
             value={isUsedUp ? "" : digits}
             onChange={change}
             invalid={isWrong}
-            locked={checking || sending || isUsedUp}
+            locked={sending || isUsedUp}
             autoFocus
           />
         )}

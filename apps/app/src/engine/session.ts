@@ -94,6 +94,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     state.root.value = root;
     database.value = opened;
     await loadTables(tables, opened);
+    void parts.addressBook.readIfAllowedNow();
   }
 
   /** From here on messages go out. */
@@ -290,6 +291,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   // The app comes and goes
 
   device.onActive((isActive) => {
+    if (isActive) void parts.addressBook.readIfAllowedNow();
     if (stage.peek().state !== "ready") return;
     if (isActive) {
       minute.value = unixNow();

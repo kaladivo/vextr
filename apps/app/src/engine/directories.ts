@@ -37,8 +37,8 @@ import { rowId, type RowOf } from "./storage/tables";
 const SEND_AGAIN = 60;
 /** At most, between two renewals. */
 const RENEWAL_PAUSE = 5 * DAY;
-/** What a directory answers at most at once. */
-const BATCH = 100;
+/** Small enough that a slow phone soon shows how far it got. A server takes 60 questions a minute. */
+const BATCH = 25;
 /** Relays and the apps of others refuse messages from the future. */
 const MAX_CLOCK_ERROR = 10 * MINUTE;
 type LookupProblem = { readonly type: "no answer" } | { readonly type: "limit"; readonly isMine: boolean; readonly moreAt: number | null } | { readonly type: "verify again" };
