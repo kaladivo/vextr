@@ -438,7 +438,7 @@ export const sk: Texts = {
     },
     verifier: {
       title: "Overovací server a adresáre",
-      text: "Používajú sa len vtedy, keď potvrdíš telefónne číslo alebo npub. Overovací server ho pri kontrole vidí a na disk ho neukladá. Oba adresáre ho nikdy nedostanú. Každý z týchto serverov vidí tvoju IP adresu a koľko kontaktov kontroluješ, ale nie ktoré. Kvôli kvótam a limitom ukladajú len hashe: pri IP adresách na jeden deň, pri číslach a npuboch najviac na 2 roky od posledného potvrdenia. Raz za mesiac overovací server podpíše preukaz, vďaka ktorému sa tvoje nahlásenia ponúk počítajú. Nevidí, čo podpisuje, a najviac 3 mesiace si pamätá, že číslo preukaz dostalo, tiež len ako hash.",
+      text: "Používajú sa len vtedy, keď potvrdíš telefónne číslo alebo npub. Overovací server ho pri kontrole vidí a na disk ho neukladá. Oba adresáre ho nikdy nedostanú. Každý z týchto serverov vidí tvoju IP adresu a koľko kontaktov kontroluješ, ale nie ktoré. Kvôli kvótam a limitom ukladajú len hashe: pri IP adresách na jeden deň, pri číslach a npuboch najviac na 2 roky od posledného potvrdenia. Raz za mesiac overovací server podpíše token, vďaka ktorému sa tvoje nahlásenia ponúk počítajú. Nevidí, čo podpisuje, a najviac 3 mesiace si pamätá, že číslo token dostalo, tiež len ako hash.",
     },
     sms: {
       title: "Poskytovateľ SMS: Prelude",
