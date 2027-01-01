@@ -317,6 +317,8 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
     },
     /** False on every device but the one that added it. */
     hasUploaded: (id: string) => (pictureOf(id)?.uploads.length ?? 0) > 0,
+    /** Every picture of mine is on a server, or none takes it. */
+    isUploaded: computed(() => waitingPictures().every(({ uploads }) => uploads.length > 0)),
     discard,
     prolong,
     /** No server has a picture that was given up. */

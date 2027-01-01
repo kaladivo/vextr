@@ -151,6 +151,7 @@ export const icons = {
   }),
   back: picture({ d: "M20 12H4.5M11 5l-7 7 7 7", width: 2.2, stroke: "icon" }),
   reply: picture({ d: "M9.500 5.500L4 11l5.500 5.500M4 11h9.500a6 6 0 0 1 6 6v1.500", width: 2.2, stroke: "icon" }),
+  leave: picture({ d: "M12 4H4.5v16H12M9.5 12H20M15.5 7l5 5-5 5", width: 2.2, stroke: "icon" }),
   next: picture({ d: "M9 5.5l6.5 6.5L9 18.5", width: 2.2, stroke: "icon" }),
   close: picture({
     d: "M5.5 5.5l13 13M18.5 5.5l-13 13",

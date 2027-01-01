@@ -89,6 +89,7 @@ export function createAccount(parts: Parts, session: Session) {
 
     useAbout: () => ({ version: device.version }),
     exportDiagnostics: async () => succeed(diagnosticsOf(parts)),
+    logOut: (options) => session.logOut(options?.anyway ?? false),
     deleteAccount: (options) => session.deleteAccount(options?.anyway ?? false),
   };
   return { model };

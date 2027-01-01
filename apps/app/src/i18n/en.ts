@@ -1983,6 +1983,22 @@ export const en = {
       body: "Write to us if you need help, want to report something illegal, or have a question about Vextr. Email is not end-to-end encrypted, and we will see your email address.",
       openMail: "Write email",
     },
+    logOut: {
+      action: "Log out",
+      title: "Only from this device",
+      body:
+        "Vextr removes your account from this device. Your offers, friends, chats, and confirmed number stay, and your recovery key brings them back, here or anywhere else.",
+      offers: "Offers run out 2 to 4 weeks after you last open Vextr.",
+      drafts: "Drafts are only on this device, so they will be gone.",
+      keyNotSaved:
+        "You have not saved your recovery key yet. Without it, nobody can bring your account back. Save it first.",
+      saveKey: "Save recovery key",
+      confirmTitle: "Log out of this device?",
+      confirmBody: "You can only get back in with your recovery key.",
+      notSynced:
+        "Your newest changes are not on the servers yet. Check your connection and try again. If you log out anyway, you could lose them.",
+      anyway: "Log out anyway",
+    },
     deleteAccount: {
       action: "Delete account",
       confirmTitle: "Delete your account?",

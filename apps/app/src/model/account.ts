@@ -82,6 +82,11 @@ export type AccountModel = {
   /** Text without personal data, ready to share. */
   exportDiagnostics(): Promise<Outcome<Reason<"failed">, string>>;
   /**
+   * Removes the account from this device only. `not synced`: something is not sent yet, or not on a sync server.
+   * Ask, then call it with `anyway`, and that is lost.
+   */
+  logOut(options?: { readonly anyway: boolean }): Promise<Outcome<Reason<"not synced">>>;
+  /**
    * Ends the offers, leaves the clubs and removes everything here. `offers not ended`: no server took the last message.
    * `number not withdrawn`: some server goes on showing that my number or npub is on Vextr.
    * Ask, then call it with `anyway`, and the offers stay visible until they expire, at most 28 days.

@@ -187,7 +187,10 @@ export function AccountScreen() {
         <SettingsRow {...page("check", t("account.safety.title"), "/account/safety")} />
         <SettingsRow {...page("message", t("account.contact.title"), "/account/contact")} />
       </Joined>
-      <SettingsRow danger {...page("trash", t("account.deleteAccount.action"), "/account/delete")} />
+      <Joined>
+        <SettingsRow {...page("leave", t("account.logOut.action"), "/account/log-out")} />
+        <SettingsRow danger {...page("trash", t("account.deleteAccount.action"), "/account/delete")} />
+      </Joined>
       <Text variant="meta" colour="ink2" centred>
         {t("account.about.version", { version })}
       </Text>

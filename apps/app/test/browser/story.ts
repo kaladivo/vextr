@@ -93,6 +93,15 @@ async function typeRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   await page.waitForURL("**/restore/progress");
 }
 
+/** Gives what is left of the account in this browser. */
+async function logOut({ page }: BrowserPerson) {
+  await page.goto(new URL("/account/log-out", page.url()).href);
+  await page.getByRole("button", { name: "Odhlásit se" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Odhlásit se" }).click();
+  await page.waitForURL("**/welcome", { timeout: 60_000 });
+  return page.evaluate(() => localStorage.getItem("vextr.root"));
+}
+
 /** The page for people without the app, opened in the browser of somebody else. Gives what is left of the key. */
 async function eraseAccount({ page }: BrowserPerson, recoveryKey: string) {
   const address = new URL("/delete-account", page.url()).href;
@@ -263,6 +272,14 @@ try {
   for (const person of [ana, cyril])
     await person.until("the message of the second device", (model, id) => model.chats.useMessages(id).some(({ content }) => content.type === "text" && content.text === "Píšu z notebooku"), chat);
   step("a second device was restored from the recovery key and both devices work");
+
+  expect(await logOut(second)).toBeNull();
+  await second.load();
+  await second.until("no account", (model) => model.session.useSession().state === "none");
+  await ana.act((model, id) => model.chats.sendText(id, "Píšu z telefonu", null), chat);
+  await cyril.until("the message of the first device", (model, id) => model.chats.useMessages(id).some(({ content }) => content.type === "text" && content.text === "Píšu z telefonu"), chat);
+  await ben.until("still one offer", (model) => model.market.useMarket().rows.length === 1);
+  step("the second device logged out, and nothing changed for anybody else");
 
   await Promise.all([ana, second].map(({ page }) => page.close()));
   const cyrilsRoot = await cyril.page.evaluate(() => localStorage.getItem("vextr.root"));

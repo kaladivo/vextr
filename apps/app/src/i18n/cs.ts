@@ -2038,6 +2038,22 @@ export const cs: Copy = {
       body: "Napiš nám, pokud potřebuješ pomoc, chceš nahlásit něco nezákonného nebo máš otázku k aplikaci Vextr. E-mail není end-to-end šifrovaný a uvidíme tvoji e-mailovou adresu.",
       openMail: "Napsat e-mail",
     },
+    logOut: {
+      action: "Odhlásit se",
+      title: "Jen z tohoto zařízení",
+      body:
+        "Vextr odebere tvůj účet z tohoto zařízení. Nabídky, kamarádi, chaty i potvrzené číslo zůstanou a obnovovacím klíčem se k nim vrátíš, tady i kdekoliv jinde.",
+      offers: "Nabídky skončí 2 až 4 týdny od chvíle, kdy Vextr naposledy otevřeš.",
+      drafts: "Koncepty jsou jen v tomto zařízení, takže zmizí.",
+      keyNotSaved:
+        "Obnovovací klíč ještě nemáš uložený. Bez něj ti účet nikdo nevrátí, tak si ho nejdřív ulož.",
+      saveKey: "Uložit obnovovací klíč",
+      confirmTitle: "Odhlásit se z tohoto zařízení?",
+      confirmBody: "Zpátky se dostaneš jen s obnovovacím klíčem.",
+      notSynced:
+        "Poslední změny ještě nejsou na serverech. Zkontroluj připojení a zkus to znovu. Když se přesto odhlásíš, můžeš o ně přijít.",
+      anyway: "Přesto se odhlásit",
+    },
     deleteAccount: {
       action: "Smazat účet",
       confirmTitle: "Smazat tvůj účet?",

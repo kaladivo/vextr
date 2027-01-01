@@ -69,6 +69,12 @@ export const account: AccountModel = {
 
   useAbout: () => useDemo(({ about }) => about),
   exportDiagnostics: async () => succeed("vextr 0.1.0 (demo)\nrelays 3 of 3\ndirectories 2 of 2\nqueued 0"),
+  async logOut(options) {
+    await wait(800);
+    if (getState().status.offline && !options?.anyway) return fail("not synced");
+    update(SCENARIOS.welcome());
+    return done;
+  },
   async deleteAccount(options) {
     await wait(800);
     if (getState().status.offline && !options?.anyway) return fail("offers not ended");

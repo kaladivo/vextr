@@ -6,8 +6,9 @@ import { createTables, loadTables, rowId } from "@/engine/storage/tables";
 import type { Database } from "@/engine/storage/database";
 import { createEvoluDevice, startHoldableConnection, startSyncRelay } from "./support/evolu";
 import { readInvite } from "./support/invites";
-import { createClub, isSent, meet, publish, titles } from "./support/offers";
-import { createPerson, eventually, lookAround, reopen } from "./support/person";
+import { chatOf, createClub, isSent, meet, openChat, publish, titles } from "./support/offers";
+import { createPerson, eventually, lookAround, recoveryKeyOf, reopen } from "./support/person";
+import { DISTRIBUTOR } from "./support/push";
 import { startServers, type Servers } from "./support/servers";
 
 const before = process.cwd();
@@ -202,3 +203,66 @@ test.each(["is woken", "is opened"])("a phone that %s before it knows of a block
   connection.stop();
   await servers.stop();
 }, 60_000);
+
+test("logging out of a phone keeps the account, which comes back with the recovery key, and the tablet goes on", async () => {
+  const [servers, { url }] = [await startServers(), await startSyncRelay()];
+  const connection = await startHoldableConnection(url);
+  const newPhone = (address: string) => ({ ...newDevice(servers, address), push: servers.pushServer.createPhone() });
+  const [phone, tablet] = [newPhone(connection.url), newPhone(url)];
+  const [ana, ben] = [createPerson(phone.config, phone), createPerson(servers.config)];
+  await Promise.all([ana, ben].map(lookAround));
+  const key = recoveryKeyOf(ana);
+  await meet(ana, ben, { host: "Ana", guest: "Ben" });
+  const chat = await openChat(ana, ben);
+  const onTablet = await reopen(ana, tablet.config, tablet);
+  for (const device of [ana, onTablet]) {
+    await device.account.setNotifications(true);
+    device.account.setWaking(DISTRIBUTOR);
+  }
+  const addressesOf = ({ push }: typeof phone) => Object.values(push.addresses()).map((address) => address.url);
+  await eventually(() => addressesOf(phone).length > 0 && addressesOf(tablet).length > 0, "addresses for pushes");
+  await Bun.sleep(1000);
+  const addresses = addressesOf(phone);
+
+  connection.hold(true);
+  ana.chats.sendText(chat, "Hned jsem tam", null);
+  expect(await ana.account.logOut()).toEqual({ ok: false, reason: "not synced" });
+  expect(ana.session.useSession().state).toBe("ready");
+  expect(addressesOf(phone)).toEqual(addresses);
+  connection.hold(false);
+  expect((await ana.account.logOut()).ok).toBe(true);
+  expect(ana.session.useSession().state).toBe("none");
+  expect(ana.secrets.size).toBe(0);
+  expect(addressesOf(phone)).toEqual([]);
+
+  const pushes = servers.pushServer.posted.length;
+  ben.chats.sendText(chat, "Čekám", null);
+  const count = await eventually(() => {
+    const { length } = onTablet.chats.useMessages(chat);
+    return onTablet.chats.useMessages(chat).some(({ content }) => content.type === "text" && content.text === "Čekám") && length;
+  }, "the message on the tablet");
+  await eventually(() => servers.pushServer.posted.length > pushes, "a push for the tablet");
+  expect(servers.pushServer.posted.slice(pushes).filter((address) => addresses.includes(address))).toEqual([]);
+
+  expect((await ana.session.restore(key)).ok).toBe(true);
+  await eventually(() => {
+    const session = ana.session.useSession();
+    return session.state === "restoring" && session.step.type === "found";
+  }, "the account");
+  ana.session.finishRestore();
+  for (const device of [ana, onTablet]) {
+    expect(device.people.useFriends("")).toMatchObject([{ name: "Ben" }]);
+    expect(device.offers.useMyOffers().active).toMatchObject([{ title: "Kolo" }]);
+    expect(chatOf(device, chat)?.phase.type).toBe("open");
+    await eventually(() => device.chats.useMessages(chat).length === count, "all messages");
+  }
+  expect(titles(ben)).toEqual(["Kolo"]);
+
+  connection.hold(true);
+  ana.account.setName("Anna");
+  expect((await ana.account.logOut()).ok).toBe(false);
+  expect((await ana.account.logOut({ anyway: true })).ok).toBe(true);
+  expect(ana.session.useSession().state).toBe("none");
+  connection.stop();
+  await servers.stop();
+}, 90_000);

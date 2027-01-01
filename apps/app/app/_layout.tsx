@@ -98,6 +98,7 @@ const pages = [
   "account/help",
   "account/index",
   "account/install",
+  "account/log-out",
   "account/me",
   "account/network/index",
   "account/network/operator",

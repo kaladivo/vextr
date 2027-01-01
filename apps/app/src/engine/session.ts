@@ -259,6 +259,16 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     return until(() => discovery.isWithdrawn.value && photos.isDiscarded.value, END_TIMEOUT);
   }
 
+  /** Everything that only this device has is sent, and on a sync server that a new device asks. */
+  async function canComeBack(): Promise<boolean> {
+    const isSent = () => photos.isUploaded.value && [...parts.chatsState.chats.value.values()].every((chat) => parts.chats.unsent(chat).length === 0);
+    const opened = state.requiredDatabase();
+    if (!(await until(isSent, END_TIMEOUT)) || !(await opened.saved())) return false;
+    opened.syncAgain();
+    await until(() => isSynced(syncRelays.value), SYNC_PATIENCE);
+    return until(() => config.syncRelays.some((address) => isSynced([address])), END_TIMEOUT);
+  }
+
   function endWakes(): Promise<boolean> {
     wakes.choose(null);
     return until(() => wakes.isEnded.value, END_TIMEOUT);
@@ -380,6 +390,14 @@ export function createSession(parts: Parts, startViews: () => () => void) {
       if (tables.contact.rows().size > 0) directories.resumeLookup();
     },
     cancelRestore: leave,
+    /** From this device only. */
+    async logOut(anyway: boolean) {
+      if (!anyway && !(await canComeBack())) return fail("not synced");
+      await endWakes();
+      // Another tab may have taken over, and the account goes on there.
+      if (database.peek()) await leave();
+      return done;
+    },
     async deleteAccount(anyway: boolean) {
       const isEnded = await endOffers();
       if (!isEnded && !anyway) return fail("offers not ended");

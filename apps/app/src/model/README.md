@@ -95,7 +95,7 @@ What to type to get a certain answer:
 | Notifications | `useNotifications` | `account`: `setNotifications`, `setNoticeType`; `app.openSystemSettings` |
 | Network, directories | `useNetwork`, `useLookup` | `network`: `add`, `remove`, `reset`, `planDirectories`, `changeDirectories` |
 | Appearance, currency, language | `usePreferences` | `account.setPreferences` |
-| About, delete account | `useAbout` | `account`: `exportDiagnostics`, `deleteAccount` |
+| About, log out, delete account | `useAbout`, `useBackedUp` | `account`: `exportDiagnostics`, `logOut`, `deleteAccount` |
 | `/delete-account`, which no page leads to | | `session.erase` |
 
 ## For the engine
