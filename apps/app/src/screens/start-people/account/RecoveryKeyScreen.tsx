@@ -1,8 +1,7 @@
-import { useRouter } from "expo-router";
-import { Platform, StyleSheet } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { model, useBackedUp, useRecoveryKey } from "@/model";
-import { useDetailBack } from "@/shell/navigation";
+import { useDetailBack, useGoBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
 import { Intro } from "@/ui/Notes";
@@ -14,12 +13,12 @@ import { SaveToManager } from "./SaveToManager";
 
 function SaveButtons({ recoveryKey }: { readonly recoveryKey: string }) {
   const { t } = useI18n();
-  const router = useRouter();
+  const goBack = useGoBack("/account");
   const isBackedUp = useBackedUp();
   const { copied, copy } = useShare();
   const finish = () => {
     model.account.markBackedUp();
-    router.dismissTo("/account");
+    goBack();
   };
   return (
     <>
@@ -28,21 +27,25 @@ function SaveButtons({ recoveryKey }: { readonly recoveryKey: string }) {
         kind={SaveToManager ? "quiet" : "main"}
         {...(copied && { icon: "check" })}
         label={t(copied ? "common.actions.copied" : "common.actions.copy")}
-        onPress={() => void copy(recoveryKey)}
+        onPress={() => void copy(recoveryKey, { isSensitive: true })}
       />
       {!isBackedUp && <Button kind="text" label={t("account.recovery.savedConfirm")} onPress={finish} />}
     </>
   );
 }
 
+/** Android covers the bottom of the screen for a while after something was copied. */
+const COPY_COVERS_FOOTER = Platform.OS === "android";
+
 export function RecoveryKeyScreen() {
   const { t } = useI18n();
   const goBack = useDetailBack("/account");
   const recoveryKey = useRecoveryKey();
+  const buttons = recoveryKey && <SaveButtons recoveryKey={recoveryKey} />;
   return (
     <Screen
       header={<BackHeader title={t("account.recovery.title")} onBack={goBack} />}
-      footer={recoveryKey && <SaveButtons recoveryKey={recoveryKey} />}
+      footer={!COPY_COVERS_FOOTER && buttons}
     >
       <Intro level={2} title={t("account.recovery.introTitle")}>{t("account.recovery.introBody")}</Intro>
       {recoveryKey && (
@@ -52,11 +55,13 @@ export function RecoveryKeyScreen() {
           </Text>
         </Tile>
       )}
+      {COPY_COVERS_FOOTER && <View style={styles.buttons}>{buttons}</View>}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  buttons: { paddingTop: 14, gap: 4 },
   tile: { alignItems: "center", paddingVertical: 20, paddingHorizontal: 14, marginBottom: 4 },
   key: {
     ...Platform.select({

@@ -15,8 +15,10 @@ import { openApp } from "@/ui/openApp";
 import { Screen } from "@/ui/Screen";
 import { SheetScreen, useCloseSheet } from "@/ui/sheet";
 import { Text } from "@/ui/Text";
+import { useIsInFront } from "@/ui/sheet/removal";
 import { useRoom } from "@/ui/theme";
 import { Tile } from "@/ui/Tile";
+import { useAndroidBack } from "@/ui/useAndroidBack";
 import { usesMouse } from "@/ui/usesMouse";
 import { AfterFriend } from "../parts/AfterFriend";
 import { inviteRoute, openedInvite } from "../parts/openedInvite";
@@ -227,11 +229,15 @@ function FriendInvitePage({ invite, onClose }: { readonly invite: FriendInvite; 
 /** An opened link. Nothing is joined and nobody is added before the button. */
 export function InviteScreen({ link: given }: { readonly link?: string | undefined }) {
   const { t } = useI18n();
-  const hasAccount = useSession().state === "ready";
-  const close = useGoBack(hasAccount ? "/market" : "/welcome");
+  const { state } = useSession();
+  const close = useGoBack(state === "ready" ? "/market" : "/welcome");
+  const isInFront = useIsInFront();
+  useAndroidBack(close, Platform.OS !== "web" && isInFront && state !== "rules");
   // Read once. After joining, the same link would say that I am a member.
   const [{ link, invite }] = useState(() => {
-    const opened = given ?? openedInvite();
+    // Android may close the page and open it again without its address.
+    if (given) inviteRoute(given);
+    const opened = openedInvite();
     return { link: opened, invite: model.invites.read(opened) };
   });
 

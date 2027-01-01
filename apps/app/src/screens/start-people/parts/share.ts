@@ -1,4 +1,4 @@
-import { setStringAsync } from "expo-clipboard";
+import { type SetStringAndroidOptions, setStringAsync } from "expo-clipboard";
 import { useEffect, useState } from "react";
 import { Platform, Share } from "react-native";
 
@@ -15,7 +15,7 @@ export const useShare = () => {
     const timer = setTimeout(() => setCopied(false), COPIED_TIME);
     return () => clearTimeout(timer);
   }, [copied]);
-  const copy = async (text: string) => setCopied(await setStringAsync(text));
+  const copy = async (text: string, android?: SetStringAndroidOptions) => setCopied(await setStringAsync(text, { android }));
   return {
     copied,
     copy,

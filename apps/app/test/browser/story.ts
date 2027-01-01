@@ -48,7 +48,7 @@ async function saveRecoveryKey({ page }: BrowserPerson, recoveryKey: string) {
   await press("Uložit do správce hesel");
   const asked = { entry: await entry, path: new URL(page.url()).pathname, forms: await page.locator("form").count() };
   await press("Mám uloženo");
-  await page.waitForURL("**/account");
+  await page.waitForURL("**/market");
   return asked;
 }
 

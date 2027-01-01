@@ -161,7 +161,7 @@ try {
   await eventually(async () => web.pushServer.posted.length > before, "a push after the switch is on again");
   await other.goto(`${ana.host.origin}/account/recovery-key`);
   await other.getByRole("button", { name: "Mám uloženo" }).click();
-  await other.waitForURL("**/account");
+  await other.waitForURL("**/market");
   // A push that waits for its turn still comes before the count.
   await other.waitForTimeout(2000);
   expect(await logOut(again)).toBeNull();
