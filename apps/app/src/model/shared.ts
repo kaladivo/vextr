@@ -37,9 +37,8 @@ export type Language = "cs" | "sk" | "en" | "other";
 export type Currency = "CZK" | "EUR" | "USD";
 
 /**
- * How an offer reached me, or how somebody who asked about my offer is connected to me. The words differ: `contact` is
- * "You both have Eva's number" on an offer and "Is Eva, or has Eva's number" on a request, because the proof cannot tell
- * the two apart. Nobody vouches for anybody.
+ * How an offer reached me, or how somebody who asked about my offer is connected to me. A request with nothing but one
+ * `contact` can also come from that contact, because the proof cannot tell the two apart. Nobody vouches for anybody.
  */
 export type Connection =
   /** One of my friends. The app does not know which one. */

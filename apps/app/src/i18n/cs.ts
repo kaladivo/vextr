@@ -73,12 +73,11 @@ export const cs: Copy = {
       friendOfFriend: "Společný kamarád: {name}",
       friendsInCommon: "Společní kamarádi: {first}, {second}",
       directFriend: "Tvůj kamarád",
+      aDirectFriend: "Přímý kamarád",
       club: "Společný klub: {club}",
-      requestDirectFriend: "Někdo z tvých kamarádů",
-      requestSharedContact: "{name}, nebo někdo, kdo má tento kontakt",
-      requestFriendOfFriend: "{name}, nebo někdo, koho zná",
-      requestClub: "Společný klub: {club}",
-      requestUnproven: "Bez prokázaného propojení",
+      friendOfAFriend: "Kamarád kamaráda",
+      throughContact: "Přes kontakt: {name}",
+      unproven: "Bez prokázaného propojení",
       nobodyVouches:
         "Ukazuje to jen, kudy se k tobě nabídka dostala. Nikdo se za tohoto člověka nezaručuje.",
       more: {
@@ -899,7 +898,7 @@ export const cs: Copy = {
     footer: {
       writeRequest: "Napsat žádost",
       whatTheySee:
-        "Druhá strana uvidí zprávu a jedno vaše propojení, ne tvoje jméno.",
+        "Druhá strana uvidí zprávu a vaše společné kamarády, kontakty a kluby. Tvoje jméno neuvidí, ale může ho uhodnout.",
       requestPlaceholder: "Napiš krátkou zprávu na úvod",
       sendRequest: "Poslat žádost",
       requestEmptyError: "Před odesláním napiš alespoň krátkou zprávu.",
@@ -1221,6 +1220,9 @@ export const cs: Copy = {
       acceptNote: "Přijetím se otevře chat. Identity zůstanou skryté.",
       nobodyVouches:
         "Ukazuje to jen, jak jste propojení. Nikdo se za tohoto člověka nezaručuje.",
+      contactNote:
+        "Je to {name}, nebo někdo, kdo má tento kontakt. Nikdo se za tohoto člověka nezaručuje.",
+      mayBeMore: "Možná máte společného víc, než je v seznamu.",
       unprovenNote:
         "Žádné propojení se neprokázalo. Vextr ví jen to, že druhá strana měla přístup k nabídce.",
       decline: "Odmítnout",

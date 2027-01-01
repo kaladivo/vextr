@@ -4,7 +4,7 @@ import type { Reveal } from "./reveal";
 import type { AvatarSeed, Connection, Id, OfferSummary, Photo, PhotoProblem, PickedPhoto, Seconds } from "./shared";
 import type { SafetyTip, Trade, TradeTerms } from "./trade";
 
-export { MAX_TEXT } from "@vextr/core";
+export { MAX_CIRCLE_PROOFS, MAX_TEXT } from "@vextr/core";
 
 /** Hidden until they show themselves. `known.name` stays null when they showed only a phone number or an npub. */
 export type ChatPerson = {

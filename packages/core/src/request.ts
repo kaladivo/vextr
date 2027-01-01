@@ -1,48 +1,76 @@
 import { macOf, sameMac, type Circle } from "./circle";
-import type { Identifier } from "./identifier";
+import { currentEpoch } from "./epoch";
 import { bodyKey, deriveBytes, offerKey } from "./keys";
 import type { ReceivedOffer } from "./pointer";
-import { currentEpoch } from "./epoch";
 import type { OwnOffer } from "./posting";
 import type { Network, Route } from "./reach";
-import type { Hex, Secp } from "./secp";
-import { sorted } from "./sorted";
+import { bytesToHex, randomBytes, type Hex, type Secp } from "./secp";
+import { byText, sorted } from "./sorted";
 
-/** Shows the author that I could read the offer, and at most one circle it came through. */
+export type CircleProof = { readonly pubkey: Hex; readonly mac: Hex };
+
+/** Shows the author that I could read the offer, and what we have in common. */
 export type RequestProof = {
   readonly mac: Hex;
-  /** Null when the offer came to my mailbox, because the mailbox would name me. */
-  readonly circle: { readonly pubkey: Hex; readonly mac: Hex } | null;
+  /** Circles it came through. Never my mailbox, because it would name me. */
+  readonly circles: readonly CircleProof[];
+  /** Empty unless the author is one of my friends, who then finds the circle of their own among these. */
+  readonly friends: readonly Hex[];
 };
 
-/** Circles that say more about me come later. */
-const PROOF_ORDER: readonly Route["via"][] = ["contact", "friend", "club", "own number", "own"];
+/** Keeps a request with a long text below the size that receivers accept. With this many there may be more. */
+export const MAX_CIRCLE_PROOFS = 20;
+/** Always this many, filled up with random ones, so that nobody can count my friends. */
+export const FRIEND_PROOFS = 128;
+/** Short, because the whole list goes into one message. */
+export const FRIEND_PROOF_BYTES = 8;
+
+/** Friends come first, and numbers last, because there are the most of them. */
+const PROOF_ORDER: readonly Route["via"][] = ["friend", "club", "contact"];
 
 const readerMacKey = (bodySecret: Uint8Array) => deriveBytes(bodySecret, "request");
 
-/** Null only for an offer without a body. */
-export function proveRequest(received: ReceivedOffer, requestPubkey: Hex): RequestProof | null {
-  const { offerPubkey, bodies, readers } = received;
+/** `friends` are all of mine. Null only for an offer without a body. */
+export function proveRequest(
+  { offerPubkey, bodies, readers }: ReceivedOffer,
+  requestPubkey: Hex,
+  friends: Network["friends"],
+): RequestProof | null {
   const [body] = bodies;
   if (!body) return null;
-  const [best] = sorted(
-    readers.filter(({ type }) => type !== "mailbox"),
+  const isFromFriend = readers.some(({ route }) => route.via === "own");
+  const shared = sorted(
+    readers.filter(({ route }) => PROOF_ORDER.includes(route.via)),
     (a, b) => PROOF_ORDER.indexOf(a.route.via) - PROOF_ORDER.indexOf(b.route.via),
   );
+  // My own number says the most about me, so it is only for an offer that reached me in no other way.
+  const shown = shared.length > 0 || isFromFriend ? shared : readers.filter(({ route }) => route.via === "own number");
   return {
     mac: macOf(readerMacKey(body.key.sk), [requestPubkey, offerPubkey]),
-    circle: best ? circleProof(best.circle, offerPubkey, requestPubkey) : null,
+    circles: shown.slice(0, MAX_CIRCLE_PROOFS).map(({ circle }) => circleProof(circle, offerPubkey, requestPubkey)),
+    friends: isFromFriend ? friendProofs(friends, offerPubkey, requestPubkey) : [],
   };
 }
 
-function circleProof({ key, macKey }: Circle, offerPubkey: Hex, requestPubkey: Hex) {
+function circleProof({ key, macKey }: Circle, offerPubkey: Hex, requestPubkey: Hex): CircleProof {
   return { pubkey: key.pk, mac: macOf(macKey, [offerPubkey, requestPubkey, key.pk]) };
+}
+
+/** I do not know which friend wrote the offer, so there is one for each. Nobody can tell whose the others are. */
+function friendProofs(friends: Network["friends"], offerPubkey: Hex, requestPubkey: Hex): Hex[] {
+  const proofs = friends.slice(0, FRIEND_PROOFS).map(({ circle }) => friendProof(circle, offerPubkey, requestPubkey));
+  while (proofs.length < FRIEND_PROOFS) proofs.push(bytesToHex(randomBytes(FRIEND_PROOF_BYTES)));
+  return sorted(proofs, byText);
+}
+
+function friendProof({ key, macKey }: Circle, offerPubkey: Hex, requestPubkey: Hex): Hex {
+  return macOf(macKey, [offerPubkey, requestPubkey, key.pk], "direct").slice(0, FRIEND_PROOF_BYTES * 2);
 }
 
 /** `unproven`: the person could read the offer, and nothing more is certain. */
 export type RequestRoute = Exclude<Route, { via: "own number" }> | { readonly via: "unproven" };
 
-/** How the person who sent a request is connected to me. Null when they never had the offer. */
+/** All ways in which the person who sent a request is connected to me. Null when they never had the offer. */
 export function checkRequest(
   secp: Secp,
   root: Uint8Array,
@@ -50,7 +78,7 @@ export function checkRequest(
   requestPubkey: Hex,
   { offer, audience, generations }: OwnOffer,
   network: Network,
-): RequestRoute | null {
+): readonly RequestRoute[] | null {
   const offerPubkey = offerKey(secp, root, offer.id).pk;
   const read = generations.find(({ id }) => {
     const macKey = readerMacKey(bodyKey(secp, root, offer.id, id).sk);
@@ -59,32 +87,21 @@ export function checkRequest(
   if (!read) return null;
   // Everyone who has the current body key of a friends-only offer is a friend. An older key may belong to a removed one,
   // and a club member could leave the club out.
-  const isFriend = audience.to === "friends" && audience.clubs.length === 0 && read === currentEpoch(generations);
-  if (!proof.circle) return { via: isFriend ? "own" : "unproven" };
+  const isReaderFriend = audience.to === "friends" && audience.clubs.length === 0 && read === currentEpoch(generations);
+  // A removed friend may still have an older circle of mine.
+  const [current] = network.own;
+  const isFriend = isReaderFriend || (current && proof.friends.includes(friendProof(current.circle, offerPubkey, requestPubkey)));
 
-  const { pubkey, mac } = proof.circle;
-  const circles: { circle: Circle; route: RequestRoute }[] = [
-    ...network.contacts.map(({ circle, identifier }) => ({ circle, route: { via: "contact", identifier } as const })),
-    ...network.friends.map(({ circle, peer }) => ({ circle, route: { via: "friend", peer } as const })),
-    ...network.clubs.map(({ circle }) => ({ circle, route: { via: "club", club: circle.key.pk } as const })),
+  const macs = new Map(proof.circles.map(({ pubkey, mac }) => [pubkey, mac]));
+  const isProven = ({ circle }: { readonly circle: Circle }) => {
+    const mac = macs.get(circle.key.pk);
+    return mac !== undefined && sameMac(mac, circleProof(circle, offerPubkey, requestPubkey).mac);
+  };
+  const routes: RequestRoute[] = [
+    ...(isFriend ? [{ via: "own" } as const] : []),
+    ...network.friends.filter(isProven).map(({ peer }) => ({ via: "friend", peer }) as const),
+    ...network.contacts.filter(isProven).map(({ identifier }) => ({ via: "contact", identifier }) as const),
+    ...network.clubs.filter(isProven).map(({ circle }) => ({ via: "club", club: circle.key.pk }) as const),
   ];
-  const match = circles.find(({ circle }) => circle.key.pk === pubkey);
-  const valid = match && sameMac(mac, circleProof(match.circle, offerPubkey, requestPubkey).mac);
-  return valid ? match.route : { via: "unproven" };
-}
-
-/** English wording of the spec. The proof cannot tell the owner of a number from those who saved it. */
-export function requestText(route: RequestRoute, nameOf: (id: Identifier | Hex) => string): string {
-  switch (route.via) {
-    case "own":
-      return "One of your friends";
-    case "contact":
-      return `Is ${nameOf(route.identifier)}, or has ${nameOf(route.identifier)}'s number`;
-    case "friend":
-      return `Is ${nameOf(route.peer)}, or a friend of ${nameOf(route.peer)}`;
-    case "club":
-      return `Member of ${nameOf(route.club)}`;
-    case "unproven":
-      return "No proven connection";
-  }
+  return routes.length > 0 ? routes : [{ via: "unproven" }];
 }

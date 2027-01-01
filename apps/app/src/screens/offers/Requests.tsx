@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { requestConnectionWords } from "@/i18n/words";
 import type { ChatRow } from "@/model";
 import { sorted } from "@/model/list";
+import { chatName } from "@/screens/chats/words";
 import { PersonPicture } from "@/screens/shared/PersonPicture";
 import { useFolded } from "@/screens/shared/useFolded";
 import { Button } from "@/ui/Button";
@@ -45,10 +45,7 @@ export function Requests({ chats }: { readonly chats: readonly ChatRow[] }) {
   );
 }
 
-const useWho = ({ person, connections: [closest] }: ChatRow) => {
-  const i18n = useI18n();
-  return person.known?.name ?? (closest ? requestConnectionWords(i18n, closest) : i18n.t("chats.hiddenName"));
-};
+const useWho = (chat: ChatRow) => chatName(useI18n(), chat);
 
 const useOpenChat = ({ id }: ChatRow) => {
   const router = useRouter();

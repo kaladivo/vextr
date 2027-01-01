@@ -3,7 +3,7 @@ import { bech32 } from "@scure/base";
 import { createLocalSigner, nobleSecp, parseLink, type RelayUrl, toAppLink, toNpub } from "@vextr/core";
 import { startFakeRelay } from "../../../packages/core/test/net/fake-relay";
 import { readInvite } from "./support/invites";
-import { publish, titles } from "./support/offers";
+import { meet as introduce, offersFor, publish, titles } from "./support/offers";
 import { bringPhone, createPerson, eventually, lookAround, reopen, type Person } from "./support/person";
 import { startServers, type Servers } from "./support/servers";
 
@@ -150,6 +150,20 @@ test("a removed friend comes back with a new code from either side, a blocked on
   expect(host.people.useBlocked()).toEqual([]);
   await openAgain(guest, host);
   await eventually(() => friendsOf(host) === 1, "a return after unblocking");
+});
+
+test("the author sees everybody in common with a friend who asks, and not who it is", async () => {
+  const [host, guest, both] = [await newPerson(), await newPerson(), await newPerson()];
+  await introduce(host, guest);
+  await introduce(host, both, { host: "Host", guest: "Marek" });
+  await introduce(guest, both, { host: "Guest", guest: "Marek" });
+  publish(host, "Sekačka", { to: "friends of friends" });
+  const offer = await eventually(() => offersFor(guest).find(({ connections }) => connections.length === 2), "the offer in both ways");
+  const inCommon = [{ via: "friend" }, { via: "friend of", person: { name: "Marek" } }];
+  expect(offer.connections).toMatchObject(inCommon);
+  expect(guest.market.request(offer.id, "Beru").ok).toBe(true);
+  const request = await eventually(() => host.chats.useChats("").requests[0], "the request");
+  expect(request).toMatchObject({ person: { known: null }, connections: inCommon });
 });
 
 test("a declined request can be sent again later", async () => {

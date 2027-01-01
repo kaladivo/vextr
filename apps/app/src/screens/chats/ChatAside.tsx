@@ -49,7 +49,7 @@ export function ChatAside({
       {!isOpen && chat.connections.length > 0 && (
         <>
           <SectionHeading>{t("market.filters.connection.label")}</SectionHeading>
-          <ChatConnections chat={chat} onAsk={setAsked} />
+          <ChatConnections chat={chat} limit={3} onAsk={setAsked} />
           <AskFriendSheet friend={asked} about={chat.person.known?.name ?? null} onClose={() => setAsked(null)} />
         </>
       )}

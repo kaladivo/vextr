@@ -158,7 +158,7 @@ export function closestFirst<R extends Route | RequestRoute>(routes: readonly R[
 }
 
 /** English wording of the spec. `nameOf` returns the name from my own contacts, friends or clubs. */
-export function routeText(route: Route, nameOf: (id: Identifier | Hex) => string): string {
+export function routeText(route: Route | RequestRoute, nameOf: (id: Identifier | Hex) => string): string {
   switch (route.via) {
     case "own":
       return "Your friend";
@@ -170,5 +170,7 @@ export function routeText(route: Route, nameOf: (id: Identifier | Hex) => string
       return `Also a friend of ${nameOf(route.peer)}`;
     case "club":
       return `Member of ${nameOf(route.club)}`;
+    case "unproven":
+      return "No proven connection";
   }
 }

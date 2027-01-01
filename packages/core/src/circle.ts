@@ -53,7 +53,7 @@ export function epochKeys(secp: Secp, root: Uint8Array, epochId: Hex): EpochKeys
 }
 
 /** Binds keys together. `type` keeps one kind of proof from serving as another. */
-export function macOf(macKey: Uint8Array, keys: readonly Hex[], type: TargetType | "grant" | "" = ""): Hex {
+export function macOf(macKey: Uint8Array, keys: readonly Hex[], type: TargetType | "grant" | "direct" | "" = ""): Hex {
   return bytesToHex(hmac(sha256, macKey, concatBytes(...keys.map(hexToBytes), utf8ToBytes(type))));
 }
 

@@ -88,12 +88,11 @@ export const en = {
       friendOfFriend: "Also a friend of {name}",
       friendsInCommon: "Friends in common: {first}, {second}",
       directFriend: "Your friend",
+      aDirectFriend: "Direct friend",
       club: "In {club}",
-      requestDirectFriend: "One of your friends",
-      requestSharedContact: "Is {name}, or has {name}'s number",
-      requestFriendOfFriend: "{name} or a friend of theirs",
-      requestClub: "In {club}",
-      requestUnproven: "No proven connection",
+      friendOfAFriend: "Friend of a friend",
+      throughContact: "Through {name}",
+      unproven: "No proven connection",
       nobodyVouches:
         "This only shows how the offer reached you. Nobody vouches for this person.",
       more: {
@@ -871,7 +870,7 @@ export const en = {
     footer: {
       writeRequest: "Write a request",
       whatTheySee:
-        "They see your message and one way you are connected, not your name.",
+        "They see your message and the friends, contacts and clubs you have in common. They do not see your name, but may guess it.",
       requestPlaceholder: "Write a short note to start talking",
       sendRequest: "Send request",
       requestEmptyError: "Write a short message before sending.",
@@ -1175,6 +1174,9 @@ export const en = {
       acceptNote: "Accepting opens the chat. You both stay hidden.",
       nobodyVouches:
         "This only shows how you are connected. Nobody vouches for this person.",
+      contactNote:
+        "This is {name}, or someone who has {name}'s number. Nobody vouches for this person.",
+      mayBeMore: "You may have more in common than this list shows.",
       unprovenNote:
         "No connection was proven. All Vextr knows is that they could read your offer.",
       decline: "Decline",

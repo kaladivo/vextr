@@ -496,21 +496,21 @@ export function goOnline(store: Storage, { directories, roles }: World) {
       const { pk } = requestKey(nobleSecp, root, offerPubkey);
       store.requests.set(offerPubkey, version.offer.relays);
       const pair = { offer: offerPubkey, request: pk };
-      const proof = required(proveRequest(received, pk));
+      const proof = required(proveRequest(received, pk, network().friends));
       const sending = chat(pair).say({ type: "request", text, relays: myRelays, proof });
       follow(); // The request is stored by now and names the relays.
       await sending;
       return pair;
     },
     /** People who asked about one of my offers, and how they are connected to me. */
-    requestsFor(offerId: Hex): { readonly pair: ChatPair; readonly route: RequestRoute }[] {
+    requestsFor(offerId: Hex): { readonly pair: ChatPair; readonly routes: readonly RequestRoute[] }[] {
       const own = required(store.offers.get(offerId));
       const { pk } = keyOf(offerId);
       return [...new Set(rumorsTo(pk).map(({ pubkey }) => pubkey))].flatMap((pubkey) => {
         const pair = { offer: pk, request: pubkey };
         const { request } = chat(pair);
-        const route = request && checkRequest(nobleSecp, root, request.proof, pubkey, own, network());
-        return route ? [{ pair, route }] : [];
+        const routes = request && checkRequest(nobleSecp, root, request.proof, pubkey, own, network());
+        return routes ? [{ pair, routes }] : [];
       });
     },
   };

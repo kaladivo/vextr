@@ -1,7 +1,7 @@
 import { useI18n } from "@/i18n";
 import { agreeWords, termLines, tradeState } from "@/i18n/tradeWords";
-import { requestConnectionWords } from "@/i18n/words";
 import { type ChatRow as Chat, useChat, useChats, useMarket, useRate } from "@/model";
+import { chatName } from "@/screens/chats/words";
 import { ModelOfferCard } from "@/screens/shared/ModelOfferCard";
 import { PersonPicture } from "@/screens/shared/PersonPicture";
 import { TradeBlock } from "@/ui/chat/Trade";
@@ -32,11 +32,10 @@ function Trade({ id }: { readonly id: string }) {
 
 function Person({ chat }: { readonly chat: Chat }) {
   const i18n = useI18n();
-  const [closest] = chat.connections;
   return (
     <PersonRow
       picture={<PersonPicture person={chat.person} />}
-      name={chat.person.known?.name ?? (closest ? requestConnectionWords(i18n, closest) : "")}
+      name={chatName(i18n, chat)}
       note={i18n.format.when(chat.at)}
       onPress={nothing}
     />

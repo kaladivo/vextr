@@ -86,8 +86,9 @@ export const offerConnectionWords = ({ t }: I18n, connection: Connection) => {
     case "friend":
       return t("common.connection.directFriend");
     case "my number":
-    case "unproven":
       return t("common.connection.hasYourNumber");
+    case "unproven":
+      return t("common.connection.unproven");
     case "contact":
       return t("common.connection.sharedContact", { name: connection.person.name });
     case "friend of":
@@ -124,21 +125,16 @@ export const reachWords = (i18n: I18n, connections: readonly Connection[]) => {
   };
 };
 
-/** How somebody who asked about my offer is connected to me. The proof is weaker, so the words are, too. */
-export const requestConnectionWords = ({ t }: I18n, connection: Connection) => {
-  switch (connection.via) {
+/** Who a hidden person in a chat is to me. The names of those we have in common are in the details. */
+export const personWords = (i18n: I18n, closest: Connection) => {
+  switch (closest.via) {
     case "friend":
-      return t("common.connection.requestDirectFriend");
-    case "my number":
-      return t("common.connection.hasYourNumber");
-    case "contact":
-      return t("common.connection.requestSharedContact", { name: connection.person.name });
+      return i18n.t("common.connection.aDirectFriend");
     case "friend of":
-      return t("common.connection.requestFriendOfFriend", { name: connection.person.name });
-    case "club":
-      return t("common.connection.requestClub", { club: connection.name });
-    case "unproven":
-      return t("common.connection.requestUnproven");
+    case "contact":
+      return i18n.t("common.connection.friendOfAFriend");
+    default:
+      return offerConnectionWords(i18n, closest);
   }
 };
 

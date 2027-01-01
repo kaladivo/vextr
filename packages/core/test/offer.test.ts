@@ -25,7 +25,6 @@ import {
   planPosting,
   proveRequest,
   readersFor,
-  requestText,
   reviseOffer,
   startEpoch,
   storeBody,
@@ -298,41 +297,62 @@ test("routes merge, closest first, and never tell circle from mailbox", () => {
   ]);
 });
 
-test("a request proves one circle and prefers one that does not name me", () => {
+test("a request proves everything in common and never names me", () => {
   const me = key(60);
-  const [ownCircle, ownMailbox, ownNumber] = readersFor(network).map(required);
-  const prove = (...readers: (Reader | undefined)[]) =>
-    required(proveRequest({ ...received, readers: readers.map(required) }, me.pk));
+  const [ownCircle, ownMailbox, ownNumber, evaNumber, , friend, , inClub] = readersFor(network).map(required);
+  const [mine] = network.own.map(({ circle }) => circle);
+  const friendOfAuthor = [{ peer: key(70).pk, identifier: null, circle: required(mine), mailbox: key(71).pk, relays: RELAYS }];
+  const prove = (readers: readonly (Reader | undefined)[], friends: Network["friends"] = friendOfAuthor) =>
+    required(proveRequest({ ...received, readers: readers.map(required) }, me.pk, friends));
   const own: OwnOffer = { offer: bike, audience: { to: "friends of friends", clubs: [] }, generations: [generation] };
-  const check = (proof: RequestProof, from = me.pk, about = own) =>
-    checkRequest(nobleSecp, root, proof, from, about, network);
+  const check = (proof: RequestProof, from = me.pk, about = own, byWhom = network) =>
+    checkRequest(nobleSecp, root, proof, from, about, byWhom);
+  const unproven = [{ via: "unproven" } as const];
 
-  const proof = prove(ownNumber, reader, ownCircle);
-  const route = required(check(proof));
-  expect(route).toEqual({ via: "contact", identifier: eva });
-  expect(requestText(route, () => "Eva")).toBe("Is Eva, or has Eva's number");
+  const inCommon = [
+    { via: "friend", peer: key(50).pk },
+    { via: "contact", identifier: eva },
+    { via: "club", club: club.key.pk },
+  ] as const;
+  const proof = prove([ownNumber, evaNumber, inClub, friend]);
+  expect(proof).toMatchObject({ circles: { length: 3 }, friends: [] });
+  expect(check(proof)).toEqual(inCommon);
+  // My own number only when there is nothing else.
+  expect(prove([ownNumber]).circles).toMatchObject([{ pubkey: ownNumber?.circle.key.pk }]);
   // Not a reader of this offer.
   expect(check(proof, key(61).pk)).toBeNull();
   expect(check({ ...proof, mac: "0".repeat(64) })).toBeNull();
   // A reader, but the circle does not hold.
-  const circle = required(proof.circle);
-  expect(check({ ...proof, circle: { ...circle, mac: "0".repeat(64) } })).toEqual({ via: "unproven" });
-  expect(check({ ...proof, circle: { ...circle, pubkey: key(9).pk } })).toEqual({ via: "unproven" });
-  const pointerMac = macOf(contact.macKey, [author.pk, me.pk, contact.key.pk], "contact");
-  expect(check({ ...proof, circle: { ...circle, mac: pointerMac } })).toEqual({ via: "unproven" });
+  const circle = required(prove([evaNumber]).circles[0]);
+  const claim = (changes: Partial<typeof circle>) => check({ ...proof, circles: [{ ...circle, ...changes }] });
+  expect(claim({})).toEqual([{ via: "contact", identifier: eva }]);
+  expect(claim({ mac: "0".repeat(64) })).toEqual(unproven);
+  expect(claim({ pubkey: key(9).pk })).toEqual(unproven);
+  expect(claim({ mac: macOf(contact.macKey, [author.pk, me.pk, contact.key.pk], "contact") })).toEqual(unproven);
 
-  // A mailbox would name me, so it is never shown. Only a friends-only offer makes the reader a friend.
-  const silent = prove(ownMailbox);
-  expect(silent.circle).toBeNull();
+  // A friend is one without saying which, and nobody can count the friends of a friend.
+  const fromFriend = prove([ownCircle, ownNumber, evaNumber, friend]);
+  expect(fromFriend.circles.map(({ pubkey }) => pubkey)).toEqual([friendCircle.key.pk, contact.key.pk]);
+  expect(fromFriend.friends.length).toBe(128);
+  expect(check(fromFriend)).toEqual([{ via: "own" }, ...inCommon.slice(0, 2)]);
+  expect(prove([ownCircle], []).friends.length).toBe(128);
+  expect(check(prove([ownCircle], []))).toEqual(unproven);
+  const [current] = network.own.map(required);
+  const renewed = { ...network, own: [{ ...required(current), ...epochKeys(nobleSecp, root, "cd".repeat(16)) }, required(current)] };
+  expect(check(prove([ownCircle]), me.pk, own, renewed)).toEqual(unproven);
+
+  // For a friends-only offer no list is needed.
+  const silent = { ...prove([ownMailbox]), friends: [] };
+  expect(silent.circles).toEqual([]);
   const friendsOnly: OwnOffer = { ...own, audience: { to: "friends", clubs: [] } };
-  expect(check(silent, me.pk, friendsOnly)).toEqual({ via: "own" });
-  expect(check(silent)).toEqual({ via: "unproven" });
+  expect(check(silent, me.pk, friendsOnly)).toEqual([{ via: "own" }]);
+  expect(check(silent)).toEqual(unproven);
   // With a club in the audience, a silent request could come from a member who hides the club.
   const alsoInClub: OwnOffer = { ...friendsOnly, audience: { to: "friends", clubs: [club.key.pk] } };
-  expect(check(silent, me.pk, alsoInClub)).toEqual({ via: "unproven" });
+  expect(check(silent, me.pk, alsoInClub)).toEqual(unproven);
   // Somebody I removed still has the old body key.
   const narrowed = { ...friendsOnly, generations: [generation, startEpoch([generation], RELAYS, NOW)] };
-  expect(check(silent, me.pk, narrowed)).toEqual({ via: "unproven" });
+  expect(check(silent, me.pk, narrowed)).toEqual(unproven);
 });
 
 const offersIn = (count: number, by = reader) =>

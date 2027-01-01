@@ -284,8 +284,8 @@ export function createIntake(
     const chatId = rowId(pair.offer, pair.request);
     const own = mineByPubkey.value.get(pair.offer);
     const isRequest = own !== undefined && message.type === "request" && message.from === pair.request;
-    const route = isRequest ? checkRequest(secp, state.requiredRoot(), message.proof, pair.request, own, network.value) : null;
-    if (isRequest && !route) return null;
+    const routes = isRequest ? checkRequest(secp, state.requiredRoot(), message.proof, pair.request, own, network.value) : null;
+    if (isRequest && !routes) return null;
     return () => {
       const id = rowId(message.id);
       const chat = tables.chat.get(chatId);
@@ -298,8 +298,8 @@ export function createIntake(
       const isAccepted = !own || known.some((other) => other.message.type === "accept" && other.message.from === pair.offer);
       if (!isAccepted && !count(chatId, MAX_MESSAGES, known.length)) return;
       tables.message.put(id, { chat: chatId, message });
-      if (own && route && message.type === "request") {
-        tables.chat.put(chatId, { ...pair, snapshot: own.offer, relays: message.relays, routes: [route] });
+      if (own && routes && message.type === "request") {
+        tables.chat.put(chatId, { ...pair, snapshot: own.offer, relays: message.relays, routes });
       }
       news.push({ chatId, message });
     };

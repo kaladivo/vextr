@@ -284,7 +284,7 @@ function More({
   return (
     <>
       <View style={styles.actions}>
-        {friendship === "friends" && <InfoRow icon="check">{t(isFriend ? "common.connection.requestDirectFriend" : "chats.reveal.alreadyFriends")}</InfoRow>}
+        {friendship === "friends" && <InfoRow icon="check">{t(isFriend ? "common.connection.directFriend" : "chats.reveal.alreadyFriends")}</InfoRow>}
         {friend && (
           <Button
             icon="message"
