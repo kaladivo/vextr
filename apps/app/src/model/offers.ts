@@ -47,6 +47,8 @@ export type AudienceFacts = {
   readonly friends: number;
   /** Saved numbers that are not left out. */
   readonly contacts: number;
+  /** Like `People.reach`. */
+  readonly reach: number | null;
   /** People could guess that an offer is mine. */
   readonly hasFewFriends: boolean;
   readonly clubs: readonly { readonly circle: Id; readonly name: string }[];

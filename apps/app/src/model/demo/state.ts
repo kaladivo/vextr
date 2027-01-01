@@ -41,7 +41,7 @@ export type StoredPerson = NamedPerson & {
   /** The number was looked up, so it connects me to others. */
   readonly connects: boolean;
   /** Null for a contact who is not on Vextr. */
-  readonly friend: { readonly sources: readonly FriendSource[]; readonly isWaiting: boolean } | null;
+  readonly friend: { readonly sources: readonly FriendSource[]; readonly isWaiting: boolean; readonly friendStep: number | null } | null;
 };
 
 export type DemoState = {

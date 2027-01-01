@@ -1094,6 +1094,8 @@ export const sk: Copy = {
           other: "{count} kamarátov a ľudia, ktorých poznajú.",
         },
         reachContactsOnly: "Ľudia, ktorí majú rovnaké kontakty ako ty.",
+        reachCounted: "Zhruba až {count} ľudí cez tvojich kamarátov.",
+        reachCountedWithContacts: "Zhruba až {count} ľudí cez tvojich kamarátov, plus ľudia s rovnakými kontaktmi ako ty.",
       },
       nobody: "Zatiaľ nikto.",
       toNobody: "Nikomu",
@@ -1555,8 +1557,12 @@ export const sk: Copy = {
     friendsHeading: "Kamaráti",
     waitingHeading: "Zatiaľ neprepojení",
     circleNote: {
-      one: "a ľudia, ktorých pozná. Koľko ich je, nevie nikto.",
-      other: "a ľudia, ktorých poznajú. Koľko ich je, nevie nikto.",
+      one: "a ľudia, ktorých pozná.",
+      other: "a ľudia, ktorých poznajú.",
+    },
+    reach: {
+      title: "Zhruba až {count} ľudí",
+      body: "môže cez tvojich kamarátov vidieť ponuku pre kamarátov kamarátov. Je to hrubý odhad a niektorí ľudia v ňom môžu byť viackrát.",
     },
     seeAll: "Zobraziť všetko",
     sources: {
@@ -1994,7 +2000,7 @@ export const sk: Copy = {
           title: "Ostatní ľudia používajúci Vextr",
           body: "Ostatní vidia len to, kadiaľ sa k nim ponuka dostala, nikdy tvoje meno, fotku ani číslo, kým si ich obe strany neodhalia. Spoločné kontakty alebo menej než 5 kamarátov však môžu stačiť na to, aby spoznali, kto ju pridal.",
           extra:
-            "Dvaja kamaráti, ktorí ťa poznajú pod rôznymi údajmi, napríklad podľa čísla a podľa npubu, môžu zistiť, že oba patria tebe. Kto ešte nevyčerpal svoj limit dopytov, môže zistiť, či je nejaké číslo v aplikácii Vextr potvrdené, a čítať ponuky v okruhu ľubovoľného čísla, aj nepotvrdeného.",
+            "Dvaja kamaráti, ktorí ťa poznajú pod rôznymi údajmi, napríklad podľa čísla a podľa npubu, môžu zistiť, že oba patria tebe. Kto ešte nevyčerpal svoj limit dopytov, môže zistiť, či je nejaké číslo v aplikácii Vextr potvrdené, a čítať ponuky v okruhu ľubovoľného čísla, aj nepotvrdeného. Aplikácie tvojich kamarátov sa dozvedia, koľko máš zhruba kamarátov, v stupňoch 5, 10, 20 a 50.",
         },
         smsProvider: {
           title: "Poskytovateľ SMS (Prelude)",

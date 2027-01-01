@@ -364,7 +364,7 @@ test("hellos that anybody can make take no place", async () => {
   await lookAround(ana);
   await confirmPhone(ana, "601300091");
   const to = (await insideOf(ana, servers.config)).keys.discovery("tel:+420601300091").pk;
-  const message = { type: "hello", relays: servers.config.roles.inbox, attestations: [], token: null, name: null, holds: null } as const;
+  const message = { type: "hello", relays: servers.config.roles.inbox, attestations: [], token: null, name: null, holds: null, friendStep: null } as const;
   for (let i = 0; i < 300; i++) servers.relays[0]?.store(friendWrap(secp, message, { author: newKey(), to, now: unixNow() }));
   await Bun.sleep(2000);
   expect(local.get("_hello")?.size ?? 0).toBe(0);
@@ -377,4 +377,31 @@ test("hellos that anybody can make take no place", async () => {
   await ana.phone.typeContacts("601300092, Eva");
   ana.phone.startLookup();
   await eventually(() => ana.people.usePeople().friends === 2, "a friendship");
+}, 30_000);
+
+test("friends learn about how many friends I have, and somebody who has not added me does not", async () => {
+  const ana = await newPerson();
+  await confirmPhone(ana, "601300093");
+  const friends = await Promise.all(Array.from({ length: 5 }, newPerson));
+  const [ben] = friends;
+  const reachOfBen = () => ben?.people.usePeople().reach;
+  for (const friend of friends) {
+    expect(reachOfBen()).toBe(null);
+    await meet(ana, friend);
+  }
+  await eventually(() => friends.every(({ people }) => people.usePeople().reach === 5), "the number of friends");
+  expect(ana.people.usePeople().reach).toBe(null);
+
+  const local = new Map();
+  const eva = createPerson(servers.config, { local });
+  await lookAround(eva);
+  await confirmPhone(eva, "601300094");
+  await ana.phone.typeContacts("601300094, Eva");
+  ana.phone.startLookup();
+  const hello = await eventually(() => [...(local.get("_hello")?.values() ?? [])][0], "the hello of Ana");
+  expect(String(hello.rumor)).toContain('"hello"');
+  expect(String(hello.rumor)).not.toContain('"friends"');
+
+  ana.people.remove(ana.people.useFriends("")[4]?.id ?? "");
+  await eventually(() => friends.filter(({ people }) => people.usePeople().reach === null).length === 4, "a smaller number");
 }, 30_000);

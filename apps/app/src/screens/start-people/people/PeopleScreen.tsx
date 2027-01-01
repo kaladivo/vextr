@@ -77,6 +77,20 @@ function FriendsTile({ friends }: { readonly friends: number }) {
   );
 }
 
+/** How far an offer gets through them. */
+function Reach({ people }: { readonly people: number }) {
+  const { t } = useI18n();
+  const colours = useColours();
+  return (
+    <View style={[styles.reach, { backgroundColor: colours.tile }]}>
+      <Text variant="trade">{t("people.reach.title", { count: people })}</Text>
+      <Text variant="meta" colour="ink2" style={styles.note}>
+        {t("people.reach.body")}
+      </Text>
+    </View>
+  );
+}
+
 function NoFriends() {
   const { t } = useI18n();
   const router = useRouter();
@@ -149,7 +163,7 @@ function UncheckedContacts({ done, total, moreAt }: Extract<Lookup, { state: "li
 }
 
 function Overview({
-  people: { friends, connecting, questions },
+  people: { friends, connecting, reach, questions },
   onKeptOld,
 }: {
   readonly people: People;
@@ -165,7 +179,11 @@ function Overview({
   const hasFriends = rows.length > 0;
   return (
     <>
-      {hasFriends ? !isWide && <FriendsTile friends={friends} /> : <NoFriends />}
+      {!hasFriends && <NoFriends />}
+      <View style={styles.top}>
+        {hasFriends && !isWide && <FriendsTile friends={friends} />}
+        {reach !== null && <Reach people={reach} />}
+      </View>
       {questions.length > 0 && <SectionHeading>{t("people.keyChange.heading")}</SectionHeading>}
       {questions.map((question) => (
         <QuestionCard
@@ -387,11 +405,13 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: 16, paddingBottom: 8 },
   overview: { paddingBottom: 22 },
   results: { paddingHorizontal: 16, paddingTop: UNDER_HEADER, paddingBottom: 22 },
-  tile: { borderRadius: radius.art, overflow: "hidden", padding: 16, minHeight: 150 },
+  top: { borderRadius: radius.art, overflow: "hidden", gap: 2 },
+  tile: { padding: 16, minHeight: 150 },
   art: { position: "absolute", right: -14, bottom: 0 },
   besideArt: { paddingRight: 118, alignItems: "flex-start" },
   note: { marginTop: 2 },
   add: { marginTop: 12, alignSelf: "flex-start" },
+  reach: { paddingHorizontal: 16, paddingVertical: 14 },
   noFriends: { gap: 14, paddingBottom: 8 },
   emptyWords: { gap: 6, paddingHorizontal: 6, paddingTop: 14 },
   group: { paddingTop: 12 },

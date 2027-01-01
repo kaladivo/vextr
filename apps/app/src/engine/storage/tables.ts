@@ -79,6 +79,8 @@ const SYNCED = {
     sentEpochId: maybe(text()),
     lostCircle: maybe(flag()),
     grant: maybe(json<StoredGrant>()),
+    friendStep: maybe(number()),
+    sentFriendStep: maybe(number()),
     removed: maybe(flag()),
     blocked: maybe(flag()),
     name: maybe(text()),

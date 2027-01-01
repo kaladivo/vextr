@@ -49,8 +49,22 @@ export type People = {
   readonly friends: number;
   /** Without the ones I left out. */
   readonly connecting: number;
+  /** See `reachOf`. */
+  readonly reach: number | null;
   readonly questions: readonly FriendQuestion[];
 };
+
+/**
+ * About how many people an offer for friends of friends can reach through my friends. Each friend tells how many friends
+ * they have, which counts me but not them, so the number also stands for them and their friends without me. Friends in
+ * common count more than once. Null while no friend told a number.
+ */
+export function reachOf(friendSteps: readonly (number | null)[]): number | null {
+  if (friendSteps.every((step) => step === null)) return null;
+  const sum = friendSteps.reduce<number>((total, step) => total + (step ?? 1), 0);
+  const precision = sum < 100 ? 5 : 10;
+  return Math.ceil(sum / precision) * precision;
+}
 
 export type PeopleModel = {
   usePeople(): People;

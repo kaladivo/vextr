@@ -17,7 +17,7 @@ export function AudienceStep({ draft: { audience }, change, problems }: StepProp
   const { t } = i18n;
   const router = useRouter();
   const facts = useAudience();
-  const { friends, contacts, clubs, hasFewFriends, hasOneOperator, leftOut } = facts;
+  const { friends, clubs, hasFewFriends, hasOneOperator, leftOut } = facts;
   const hasNobody = !hasReceivers(audience, facts);
   const set = (changes: Partial<AudienceChoice>) => change({ audience: { ...audience, ...changes } });
   /** With a club, the offer does not need friends, so a second tap takes the choice back. */
@@ -38,7 +38,7 @@ export function AudienceStep({ draft: { audience }, change, problems }: StepProp
         />
         <ChoiceCard
           title={t("newOffer.audience.friendsOfFriends.label")}
-          note={reachOf(i18n, friends, contacts)}
+          note={reachOf(i18n, facts)}
           chosen={isWide}
           onChoose={() => choose("friends of friends")}
         />
@@ -83,7 +83,9 @@ export function AudienceStep({ draft: { audience }, change, problems }: StepProp
   );
 }
 
-const reachOf = ({ t }: I18n, friends: number, contacts: number) => {
+const reachOf = ({ t }: I18n, { friends, contacts, reach }: AudienceFacts) => {
+  if (reach !== null)
+    return t(`newOffer.audience.friendsOfFriends.${contacts > 0 ? "reachCountedWithContacts" : "reachCounted"}`, { count: reach });
   if (friends === 0)
     return t(contacts > 0 ? "newOffer.audience.friendsOfFriends.reachContactsOnly" : "newOffer.audience.nobody");
   return contacts > 0

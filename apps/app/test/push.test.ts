@@ -256,7 +256,7 @@ test("whoever wakes a phone through one key does not see which other keys are it
   const answers = () => servers.relays.flatMap((relay) => [...relay.stored.values()]).filter(({ kind, tags }) => kind === KIND.wrap && tags.some(([, to]) => to === me.pk)).length;
   /** A hello that wakes nobody, and has to be answered with the circle. */
   let sentAt = unixNow();
-  const hello = { type: "hello", relays: servers.config.roles.inbox, attestations: [], token: null, name: null, holds: null } as const;
+  const hello = { type: "hello", relays: servers.config.roles.inbox, attestations: [], token: null, name: null, holds: null, friendStep: null } as const;
   const helloTo = (to: string) => friendWrap(secp, hello, { author: me, to, now: ++sentAt });
   const sayHello = () => unwatched?.store(helloTo(evaByQr));
   const wakeThrough = async (key: string) => {

@@ -199,7 +199,9 @@ async function send(friend: Friend, type: "hello" | "circle") {
 await Promise.all(friends.flatMap((friend) => friendMessagesDue(friend, epoch).map((type) => send(friend, type))));
 ```
 
-`helloTo` puts `friend.invite` (token and name) into every hello, also into repeated ones.
+`helloTo` puts `friend.invite` (token and name) into every hello, also into repeated ones. For a mutual friend it adds
+`friendStep(number of mutual friends)`, and for nobody else. Pass the same step to `friendMessagesDue` and `markSent`, so
+that friends hear when it changes.
 
 Pass `publish` a **function** for every wrap. It runs when the event is really sent, which can be hours later. A wrap
 with an old date would be missed by receivers that are online.

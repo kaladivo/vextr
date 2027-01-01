@@ -1054,6 +1054,8 @@ export const en = {
           other: "{count} friends and the people they know.",
         },
         reachContactsOnly: "People who share your contacts.",
+        reachCounted: "Up to about {count} people through your friends.",
+        reachCountedWithContacts: "Up to about {count} people through your friends, and people who share your contacts.",
       },
       nobody: "Nobody yet.",
       toNobody: "Nobody",
@@ -1506,8 +1508,12 @@ export const en = {
     friendsHeading: "Friends",
     waitingHeading: "Not connected yet",
     circleNote: {
-      one: "and the people they know. Nobody can count them.",
-      other: "and the people they know. Nobody can count them.",
+      one: "and the people they know.",
+      other: "and the people they know.",
+    },
+    reach: {
+      title: "Up to about {count} people",
+      body: "can see an offer for friends of friends through your friends. This is a rough number, and some people may count more than once.",
     },
     seeAll: "See all",
     sources: {
@@ -1940,7 +1946,7 @@ export const en = {
           title: "Other people on Vextr",
           body: "Others see how an offer reached them, never your name, photo, or number unless you both reveal it. Shared contacts or having fewer than 5 friends may still be enough to guess who posted it.",
           extra:
-            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with lookup quota can check whether a number is confirmed in Vextr, and can read any number's circle, confirmed or not.",
+            "Two friends who know you by different details, such as your phone number and your npub, can work out that both belong to you. Anyone with lookup quota can check whether a number is confirmed in Vextr, and can read any number's circle, confirmed or not. Your friends' apps learn roughly how many friends you have, in steps of 5, 10, 20 and 50.",
         },
         smsProvider: {
           title: "SMS provider (Prelude)",

@@ -30,6 +30,7 @@ export function createPeople({ state, friends, checks }: Parts, { blockFriend }:
   const overview = view((): People => ({
     friends: friendRows.value.filter(({ isWaiting }) => !isWaiting).length,
     connecting: connectingRows.value.filter(({ leftOut }) => !leftOut).length,
+    reach: state.reach.value,
     questions: [...checks.questions.value, ...friends.questions.value],
   }));
   const friendsOf = viewOf((search: string) => friendRows.value.filter(({ name }) => matches(search, [name])));

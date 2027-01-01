@@ -25,7 +25,7 @@ function person(id: string, name: string, index: number, sources: readonly Frien
     npub: sources.includes("nostr") ? npub(id) : null,
     leftOut: false,
     connects: isKnownByPhone,
-    friend: sources.length > 0 ? { sources, isWaiting: false } : null,
+    friend: sources.length > 0 ? { sources, isWaiting: false, friendStep: [5, 10, 20, null][index % 4] ?? null } : null,
     ...change,
   };
 }
@@ -41,7 +41,7 @@ const NAMED: readonly StoredPerson[] = [
   person("lucie", "Lucie Benešová", 6, ["phone"]),
   person("kuba", "Kuba z lezení", 7, ["qr"]),
   person("sam", "Sam Whitfield", 8, ["nostr"]),
-  person("ema", "Ema Balážová", 9, ["phone"], { friend: { sources: ["phone"], isWaiting: true } }),
+  person("ema", "Ema Balážová", 9, ["phone"], { friend: { sources: ["phone"], isWaiting: true, friendStep: null } }),
 ];
 
 function madeUp(count: number, sources: readonly FriendSource[], from: number): StoredPerson[] {

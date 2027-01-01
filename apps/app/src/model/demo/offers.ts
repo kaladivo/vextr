@@ -4,6 +4,7 @@ import type { Page } from "../market";
 import type { Id } from "../shared";
 import { now } from "./data/make";
 import { rowOf } from "./chats";
+import { reach } from "./people";
 import type { DemoState, StoredMyOffer } from "./state";
 import { getState, later, update, useDemo } from "./store";
 
@@ -40,11 +41,13 @@ function myOffer(state: DemoState, id: Id): Page<"offer", MyOffer> {
   };
 }
 
-export function audienceFacts({ people, clubs, network }: DemoState): AudienceFacts {
+export function audienceFacts(state: DemoState): AudienceFacts {
+  const { people, clubs, network } = state;
   const friends = people.filter(({ friend, leftOut }) => friend && !friend.isWaiting && !leftOut).length;
   return {
     friends,
     contacts: people.filter(({ connects, leftOut }) => connects && !leftOut).length,
+    reach: reach(state),
     hasFewFriends: friends < 5,
     clubs: clubs.map(({ id, name }) => ({ circle: id, name })),
     leftOut: people.filter(({ leftOut }) => leftOut).map(({ id, name }) => ({ id, name })),
