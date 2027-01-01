@@ -828,6 +828,10 @@ export const en = {
         body: "You will not see this offer again, and they cannot write to you about it. Vextr cannot tell which other offers are theirs, because offers do not say who wrote them. They only see that a chat about it has ended.",
       },
       hideCircle: "Hide everything from this circle",
+      hideCircleChoice: {
+        title: "Which circle do you want to hide?",
+        body: "A circle is everyone connected through one shared contact, friend or club. An offer that also reaches you another way stays visible.",
+      },
       hideCircleConfirm: {
         title: "Hide everything from this circle?",
         body: "Offers arriving through {circle} will stay hidden on your device. Nobody is notified or reported.",

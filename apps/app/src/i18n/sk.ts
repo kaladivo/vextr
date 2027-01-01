@@ -853,6 +853,10 @@ export const sk: Copy = {
         body: "Túto ponuku už neuvidíš a autor ti k nej nenapíše. Vextr nespozná, ktoré ďalšie ponuky sú jeho, lebo ponuky nehovoria, kto ich pridal. Autor uvidí len to, že sa chat k nej skončil.",
       },
       hideCircle: "Skryť všetko z tohto okruhu",
+      hideCircleChoice: {
+        title: "Ktorý okruh chceš skryť?",
+        body: "Okruh sú všetci, ktorých spája jeden spoločný kontakt, kamarát alebo klub. Ponuka, ktorá k tebe príde aj inokadiaľ, zostane viditeľná.",
+      },
       hideCircleConfirm: {
         title: "Skryť všetko z tohto okruhu?",
         body: "Okruh: {circle}. Ponuky z neho sa ti v tomto zariadení prestanú ukazovať. Nikto sa to nedozvie a nikoho tým nenahlásiš.",

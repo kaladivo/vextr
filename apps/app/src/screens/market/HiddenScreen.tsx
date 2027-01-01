@@ -14,7 +14,7 @@ import { ClubPicture, Initials } from "@/ui/Photo";
 import { Row, RowText } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
-import { circleOf } from "./offer/HideCircleSheet";
+import { capital, circlesOf } from "./offer/HideCircleSheet";
 
 export function HiddenScreen() {
   const { t } = useI18n();
@@ -53,7 +53,7 @@ export function HiddenScreen() {
 
 function Circle({ hidden: { connection, offers } }: { readonly hidden: HiddenCircle }) {
   const { t } = useI18n();
-  const circle = circleOf(connection, t);
+  const [circle] = circlesOf([connection], t);
   if (!circle) return null;
   const hasName = connection.via === "contact" || connection.via === "friend of";
   return (
@@ -67,7 +67,7 @@ function Circle({ hidden: { connection, offers } }: { readonly hidden: HiddenCir
           <Icon name="people" size={24} colour="ink2" />
         )
       }
-      trailing={<ShowAgain name={circle.name} onPress={() => model.market.hideCircle(circle.id, false)} />}
+      trailing={<ShowAgain name={circle.name} onPress={() => circle.ids.forEach((id) => model.market.hideCircle(id, false))} />}
     >
       <RowText title={capital(circle.name)} note={t("market.resultCount", { count: offers })} />
     </Row>
@@ -96,6 +96,3 @@ function ShowAgain({ name, onPress }: { readonly name: string; readonly onPress:
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 4, paddingBottom: 10 },
 });
-
-/** "your number" also stands in the middle of a sentence. */
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

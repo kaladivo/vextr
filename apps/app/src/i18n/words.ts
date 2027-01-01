@@ -105,11 +105,15 @@ const pairWords = ({ t }: I18n, [first, second]: readonly Connection[]) => {
   return null;
 };
 
+/** The number of a friend in common is not one more person. */
+export const withoutDoubles = (connections: readonly Connection[]) => {
+  const friends = new Set(connections.flatMap((item) => (item.via === "friend of" ? item.person.id : [])));
+  return connections.filter((item) => item.via !== "contact" || !friends.has(item.person.id));
+};
+
 /** All ways an offer reached me in two lines: the closest, with up to two names, and how many `more` there are. */
 export const reachWords = (i18n: I18n, connections: readonly Connection[]) => {
-  const friends = new Set(connections.flatMap((item) => (item.via === "friend of" ? item.person.id : [])));
-  // The number of a friend in common is not one more person.
-  const people = connections.filter((item) => item.via !== "contact" || !friends.has(item.person.id));
+  const people = withoutDoubles(connections);
   const [closest] = people;
   const pair = pairWords(i18n, people);
   const rest = people.slice(pair === null ? 1 : 2);

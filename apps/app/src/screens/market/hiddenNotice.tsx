@@ -4,7 +4,7 @@ import { type Id, model, useHiddenCircles, useHiddenOffers } from "@/model";
 import { Snack } from "@/ui/Messages";
 
 /** What was hidden last. It outlives the page that hid it, so that the market can offer to take it back. */
-type Hidden = { readonly what: "offer" | "circle"; readonly id: Id };
+type Hidden = { readonly what: "offer" | "circle"; readonly ids: readonly Id[] };
 
 let hidden: Hidden | null = null;
 const listeners = new Set<() => void>();
@@ -23,17 +23,19 @@ const forget = () => show(null);
 
 export const hideOffer = (id: Id) => {
   model.market.hide(id, true);
-  show({ what: "offer", id });
+  show({ what: "offer", ids: [id] });
 };
 
-export const hideCircle = (id: Id) => {
-  model.market.hideCircle(id, true);
-  show({ what: "circle", id });
+export const hideCircle = (ids: readonly Id[]) => {
+  for (const id of ids) model.market.hideCircle(id, true);
+  show({ what: "circle", ids });
 };
 
-const takeBack = ({ what, id }: Hidden) => {
-  if (what === "offer") model.market.hide(id, false);
-  else model.market.hideCircle(id, false);
+const takeBack = ({ what, ids }: Hidden) => {
+  for (const id of ids) {
+    if (what === "offer") model.market.hide(id, false);
+    else model.market.hideCircle(id, false);
+  }
   forget();
 };
 
@@ -48,7 +50,7 @@ export function HiddenSnack() {
   if (!last) return null;
   return (
     <Snack
-      key={last.id}
+      key={last.ids.join()}
       text={last.what === "offer" ? t("market.card.hiddenToast") : t("market.circleHiddenToast")}
       action={{ label: t("market.card.undo"), onPress: () => takeBack(last) }}
       onEnd={forget}

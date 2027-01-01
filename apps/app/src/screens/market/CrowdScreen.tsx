@@ -100,7 +100,7 @@ function Top({
       </Text>
       {circle && (
         <HideCircleSheet
-          circle={{ id: circle.circle, name: person.name }}
+          circle={{ ids: [circle.circle], name: person.name }}
           open={isAsking}
           onClose={() => setIsAsking(false)}
           onHidden={onHidden}

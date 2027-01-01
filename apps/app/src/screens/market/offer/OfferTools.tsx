@@ -9,7 +9,7 @@ import { useGoBack } from "@/shell/navigation";
 import { IconButton } from "@/ui/IconButton";
 import { type Anchor, Menu, type MenuItem, useAnchor } from "@/ui/Menu";
 import { hideOffer } from "../hiddenNotice";
-import { type Circle, circleOf, HideCircleSheet } from "./HideCircleSheet";
+import { ChooseCircleSheet, type Circle, circlesOf, HideCircleSheet } from "./HideCircleSheet";
 
 /** Star and more. On a picture they need a background. */
 export function OfferTools({
@@ -29,13 +29,18 @@ export function OfferTools({
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [circle, setCircle] = useState<Circle | null>(null);
-  const [asking, setAsking] = useState<"circle" | "report" | "block" | null>(null);
+  const [asking, setAsking] = useState<"which circle" | "circle" | "report" | "block" | null>(null);
   if (mine) return null;
 
-  const circles = connections.map((connection) => circleOf(connection, t)).filter((item) => item !== null);
-  const hideLabel = t("offerDetail.actions.hideCircle");
+  const circles = circlesOf(connections, t);
+  const [onlyCircle, ...otherCircles] = circles;
+  const hasOneCircle = otherCircles.length === 0;
   const isHidden = footer.state === "hidden";
   const stopAsking = () => setAsking(null);
+  const askAbout = (item: Circle) => {
+    setCircle(item);
+    setAsking("circle");
+  };
   const items: readonly (MenuItem | false)[] = [
     {
       icon: "star",
@@ -50,14 +55,11 @@ export function OfferTools({
         goBack();
       },
     },
-    ...circles.map((item) => ({
-      icon: "people" as const,
-      label: circles.length > 1 ? `${hideLabel}: ${item.name}` : hideLabel,
-      onPress: () => {
-        setCircle(item);
-        setAsking("circle");
-      },
-    })),
+    onlyCircle !== undefined && {
+      icon: "people",
+      label: t(hasOneCircle ? "offerDetail.actions.hideCircle" : "offerDetail.actions.hideCircleConfirm.confirm"),
+      onPress: () => (hasOneCircle ? askAbout(onlyCircle) : setAsking("which circle")),
+    },
     { icon: "alert", label: t("offerDetail.actions.reportOffer"), danger: true, onPress: () => setAsking("report") },
     !isHidden && {
       icon: "close",
@@ -93,6 +95,12 @@ export function OfferTools({
         anchor={anchor}
         open={isOpen}
         onClose={() => setIsOpen(false)}
+      />
+      <ChooseCircleSheet
+        circles={circles}
+        open={asking === "which circle"}
+        onClose={stopAsking}
+        onChoose={askAbout}
       />
       {circle && (
         <HideCircleSheet circle={circle} open={asking === "circle"} onClose={stopAsking} onHidden={goBack} />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { offerConnectionWords } from "@/i18n/words";
+import { offerConnectionWords, withoutDoubles } from "@/i18n/words";
 import type { Connection } from "@/model";
 import { AskFriendSheet, type FriendToAsk } from "@/screens/shared/AskFriendSheet";
 import { Connections } from "@/screens/shared/Connections";
@@ -11,7 +11,7 @@ import { Text } from "@/ui/Text";
 
 /** How the offer reached me, whom I can ask about its author, and what to think of it. */
 export function OfferConnections({
-  connections,
+  connections: all,
   limit,
   hasPictures = true,
 }: {
@@ -24,6 +24,7 @@ export function OfferConnections({
   const { t } = i18n;
   const [asked, setAsked] = useState<FriendToAsk | null>(null);
   const [showsAll, setShowsAll] = useState(false);
+  const connections = withoutDoubles(all);
   const isFriend = connections.some(({ via }) => via === "friend");
   const rest = connections.length - limit;
   const isFolded = !showsAll && rest > 1;
