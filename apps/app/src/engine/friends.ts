@@ -156,6 +156,8 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
   // Sending
 
   const myStep = computed(() => friendStep(friends.value.filter(isMutual).length));
+  /** Somebody who has not added me learns nothing about my friends. */
+  const stepFor = (friend: Friend) => (isMutual(friend) ? myStep.value : null);
   const sending = new Set<string>();
   /** When news goes to a friend who does not wait for it: a new circle, or how many friends I have. */
   let newsTimes: ReadonlyMap<string, number> = new Map();
@@ -187,19 +189,14 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
     const own = attestations.value.filter(({ identifier }) => identifier === friend.own).map(({ attestation }) => attestation.event);
     // Without a valid confirmation the friend could not know who it is.
     if (friend.own !== "qr" && own.length === 0) return null;
-    const hello = { type, relays: namedInbox.value, attestations: own, holds: friend.grant?.epoch.id ?? null };
-    // Somebody who has not added me learns nothing about my friends.
-    if (isMutual(friend)) return { ...hello, token: null, name: null, friendStep: myStep.value };
     const { token = null, name = null } = friend.invite ?? {};
-    return { ...hello, token, name, friendStep: null };
+    return { type, relays: namedInbox.value, attestations: own, token, name, holds: friend.grant?.epoch.id ?? null, friendStep: stepFor(friend) };
   }
 
-  /** The friend needs a hello with another token, so this one does not count. */
-  const hasNewInvite = ({ helloSent, invite }: Friend, message: FriendMessage) =>
-    message.type === "hello" && !helloSent && (invite?.token ?? null) !== message.token;
-
-  const isOutdated = (message: FriendMessage) =>
-    message.type === "circle" ? epoch.value?.id !== message.epoch.id : message.friendStep !== null && message.friendStep !== myStep.value;
+  const isOutdated = (friend: Friend, message: FriendMessage) =>
+    message.type === "circle"
+      ? message.epoch.id !== epoch.value?.id
+      : message.token !== (friend.invite?.token ?? null) || message.friendStep !== stepFor(friend);
 
   function friendNow(peer: Hex): Friend | undefined {
     const row = tables.friend.get(rowId(peer));
@@ -226,12 +223,15 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
     /** Not to somebody I removed while it waited for its turn, and nothing that has changed since. */
     const isWanted = () => {
       const now = friendNow(friend.peer);
-      return relays.maySend(author.pk) && now !== undefined && !now.removed && !hasNewInvite(now, message) && !isOutdated(message);
+      return relays.maySend(author.pk) && now !== undefined && !now.removed && !isOutdated(now, message);
     };
     const isSent = await takenByOne(relays.publish(to, wrap, { lane: "discovery", isWanted }));
     sending.delete(id);
     const now = friendNow(friend.peer);
-    if (isSent && now && !now.removed && !hasNewInvite(now, message)) save(markSent(now, type, current, message.type === "hello" ? message.friendStep : null));
+    if (isSent && now && !now.removed) {
+      if (message.type === "circle") save(markSent(now, type, current));
+      else if (!isOutdated(now, message)) save(markSent(now, type, current, message.friendStep));
+    }
     if (!isSent && relays.pool()) setTimeout(loop.wake, RETRY);
   }
 
@@ -241,11 +241,11 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
     const current = epoch.value;
     if (!current || needsNewEpoch(friends.value, current, sentTo(current.id), myRelays.value)) newCircle();
     const latest = epoch.value;
-    const answered = friends.value.filter(({ own }) => relays.maySend(keys.discovery(own).pk));
     const times = new Map<string, number>();
-    const due = latest ? answered.flatMap((friend) => friendMessagesDue(friend, latest, myStep.value).map((type) => ({ friend, type, wait: waitFor(friend, type, latest, times) }))) : [];
+    const planned = latest ? friends.value.flatMap((friend) => friendMessagesDue(friend, latest, myStep.value).map((type) => ({ friend, type, wait: waitFor(friend, type, latest, times) }))) : [];
     // Without what is no longer due. A step can come back, and then everybody needs a new time.
     newsTimes = times;
+    const due = planned.filter(({ friend }) => relays.maySend(keys.discovery(friend.own).pk));
     for (const { friend, type, wait } of due) if (wait === 0) void send(friend, type);
     const waits = due.map(({ wait }) => wait).filter((wait) => wait > 0);
     clearTimeout(spreadTimer);
