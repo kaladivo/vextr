@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type { Access, AppModel, AppStatus } from "@/model/app";
 import type { Model } from "@/model/model";
 import { done, fail } from "@/model/outcome";
-import type { PhotosModel } from "@/model/photos";
+import type { LoadedPhoto, PhotosModel } from "@/model/photos";
 import { RULES, type Session } from "@/model/session";
 import type { Config } from "./config";
 import type { Device } from "./device/device";
@@ -11,6 +11,7 @@ import { eraseAccount } from "./erase";
 import { createParts } from "./parts";
 import { useValue, view, viewOf } from "./reactive";
 import { createSession } from "./session";
+import { rowId } from "./storage/tables";
 import { createAccount } from "./views/account";
 import { createChatsView } from "./views/chats";
 import { createClubs } from "./views/clubs";
@@ -85,11 +86,38 @@ export function createModel(config: Config, device: Device): Model {
     },
   };
 
+  const noPicture = signal<LoadedPhoto>({ state: "loading" });
+  const { follows } = parts.nostr;
+  const pictureOf = viewOf((id: string) => {
+    const url = follows.pictures.value.get(id);
+    return url && follows.allowed.value.has(url) ? url : null;
+  });
+  const thumbnailOf = viewOf((id: string) => parts.addressBook.pictures.value?.get(id) ?? null);
+
   const photosModel: PhotosModel = {
+    useContactPicture(id) {
+      const url = useValue(pictureOf(id));
+      const thumbnail = useValue(thumbnailOf(id));
+      const key = url ? rowId(url) : "";
+      useEffect(() => (url ? photos.watch(key, url) : undefined), [key, url]);
+      const loaded = useValue(key ? photos.loadedOf(key) : noPicture);
+      return url && loaded.state === "ready" ? loaded.uri : thumbnail;
+    },
+    usePendingPictures(ids) {
+      const pictures = useValue(follows.pictures);
+      const allowed = useValue(follows.allowed);
+      return ids.flatMap((id) => {
+        const url = pictures.get(id);
+        return url && !allowed.has(url) ? [url] : [];
+      });
+    },
+    allowPictures(urls) {
+      follows.allowed.value = new Set([...follows.allowed.peek(), ...urls]);
+    },
     usePhoto(photo) {
       const id = photo?.id ?? "";
       useEffect(() => (id ? photos.watch(id) : undefined), [id]);
-      return useValue(photos.loadedOf(id));
+      return useValue(id ? photos.loadedOf(id) : noPicture);
     },
     allow: ({ id }) => photos.allow(id),
     retry: ({ id }) => photos.retry(id),

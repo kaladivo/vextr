@@ -181,6 +181,7 @@ export function createSession(parts: Parts, startViews: () => () => void) {
   function forget() {
     batch(() => {
       database.value = null;
+      parts.addressBook.pictures.value = null;
       clearTables(tables);
       state.keys.forget();
       state.root.value = null;

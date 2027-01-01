@@ -7,7 +7,7 @@ import type { Database } from "../storage/database";
 export type AddressBook = {
   /** The system shows only some of them. */
   readonly limited: boolean;
-  readonly people: readonly { readonly name: string; readonly numbers: readonly string[] }[];
+  readonly people: readonly { readonly name: string; readonly picture?: string | undefined; readonly numbers: readonly string[] }[];
 };
 
 /** A new file without location, camera model, or anything else about the original. */
@@ -49,9 +49,9 @@ export type Device = {
   isOffline(): boolean;
   /** Null on the web. */
   readonly contacts: {
-    access(): Promise<Access>;
+    access(): Promise<Access | "limited">;
     /** Asks the system when it was never asked. Null when it says no. */
-    read(): Promise<AddressBook | null>;
+    read(ask?: boolean): Promise<AddressBook | null>;
     choose(): Promise<void>;
   } | null;
   readonly camera: { access(): Promise<Access>; ask(): Promise<Access> };

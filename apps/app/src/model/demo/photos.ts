@@ -37,6 +37,9 @@ export function keepPhoto({ uri, width, height }: PickedPhoto) {
 }
 
 export const photos: PhotosModel = {
+  useContactPicture: () => null,
+  usePendingPictures: () => [],
+  allowPictures() {},
   usePhoto: (photo) => useDemo(load, photo?.id ?? null),
   allow(photo) {
     setLoaded(photo, LOADING);

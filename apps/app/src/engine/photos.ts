@@ -2,7 +2,7 @@ import { computed, effect, signal, type ReadonlySignal, type Signal } from "@pre
 import { base64 } from "@scure/base";
 import { bytesToHex, DAY, hexToBytes, MAX_FILE_BYTES, unixNow, type MediaFile } from "@vextr/core";
 import { aesGcmDecrypt, aesGcmEncrypt, sha256 } from "@vextr/native-crypto";
-import { BlossomClient, download, secretKeySigner, ServerError } from "@vextr/service-client";
+import { BlossomClient, download, readBytes, secretKeySigner, ServerError } from "@vextr/service-client";
 import type { LoadedPhoto } from "@/model/photos";
 import { fail, succeed } from "@/model/outcome";
 import type { Photo, PickedPhoto } from "@/model/shared";
@@ -234,11 +234,13 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
     return known;
   }
 
-  async function load(id: string) {
+  async function load(id: string, profile?: string) {
     const target = loadedOf(id);
     const file = files.get(id);
     const { state } = target.peek();
-    if (!file || state === "ready" || busy.has(id)) return;
+    if (state === "ready" || busy.has(id)) return;
+    if (profile) return loadPicture(id, target, profilesInTurn, () => loadProfile(id, profile));
+    if (!file) return;
     const named = file.urls.map(urlNow);
     const [first = ""] = named;
     // The user allows the one server that was named, and no other.
@@ -247,14 +249,39 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
       target.value = { state: "asks first", server: hostOf(first) };
       return;
     }
+    await loadPicture(id, target, loadInTurn, () => loadFrom(urls, id, file));
+  }
+
+  async function loadPicture(id: string, target: Signal<LoadedPhoto>, queue: ReturnType<typeof createQueue>, read: () => Promise<LoadedPhoto>) {
     busy.add(id);
     target.value = LOADING;
-    target.value = await loadInTurn(() => loadFrom(urls, id, file));
+    target.value = await queue(read);
     busy.delete(id);
     forgetOld();
   }
   const busy = new Set<string>();
   const loadInTurn = createQueue(MAX_LOADING);
+  const profilesInTurn = createQueue(MAX_LOADING);
+
+  async function loadProfile(id: string, url: string): Promise<LoadedPhoto> {
+    if (!watched.has(id)) return LOADING;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const response = await fetch(url, { signal: controller.signal, credentials: "omit", redirect: "error", referrerPolicy: "no-referrer" });
+      const type = response.headers.get("content-type")?.split(";")[0]?.toLowerCase();
+      if (response.ok && type && PICTURE_TYPES.includes(type)) {
+        const bytes = await readBytes(response, MAX_FILE_BYTES);
+        if (bytes && watched.has(id)) return { state: "ready", uri: device.photos.keep(id, bytes, type) };
+      }
+      return { state: "failed", reason: "damaged" };
+    } catch {
+      return { state: "failed", reason: "offline" };
+    } finally {
+      clearTimeout(timer);
+      controller.abort();
+    }
+  }
 
   async function loadFrom(urls: readonly string[], id: string, file: MediaFile): Promise<LoadedPhoto> {
     let reason: "offline" | "gone" | "damaged" = "gone";
@@ -296,9 +323,9 @@ export function createPhotos({ tables, settings, config, keys }: State, { mine }
     pictureOf,
     loadedOf,
     /** Returns the end of it. */
-    watch(id: string): () => void {
+    watch(id: string, profile?: string): () => void {
       watched.set(id, (watched.get(id) ?? 0) + 1);
-      void load(id);
+      void load(id, profile);
       return () => {
         const left = (watched.get(id) ?? 1) - 1;
         if (left > 0) watched.set(id, left);

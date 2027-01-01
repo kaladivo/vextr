@@ -11,7 +11,7 @@ import { SearchField } from "@/ui/Field";
 import { BackHeader } from "@/ui/Header";
 import { ErrorLine, Intro } from "@/ui/Notes";
 import { PersonRow } from "@/ui/PersonRows";
-import { Initials } from "@/ui/Photo";
+import { ContactPicture, ShowPictures } from "../parts/ContactPicture";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
 import { PickPeople } from "../parts/PickPeople";
@@ -27,7 +27,7 @@ function FollowRow({ item: { id, name, npub, chosen, isAdded, isFriend } }: List
   if (isFriend || isAdded)
     return (
       <PersonRow
-        picture={<Initials name={name} />}
+        picture={<ContactPicture id={id} name={name} />}
         name={name}
         note={t(isFriend ? "common.connection.directFriend" : "people.friendDetail.noAnswerYet")}
       />
@@ -173,6 +173,7 @@ export function FollowsScreen() {
       intro={
         <>
           {intro}
+          <ShowPictures ids={follows.rows.map(({ id }) => id)} />
           <PrivateLists />
         </>
       }

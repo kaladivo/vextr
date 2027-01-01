@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { PersonRow } from "@/ui/PersonRows";
-import { Initials } from "@/ui/Photo";
+import { ContactPicture } from "./ContactPicture";
 
 /** A person of a long list that can be turned on and off. Memoized, so give it texts and one function for all rows. */
 export const SwitchPerson = memo(function SwitchPerson({
@@ -20,7 +20,7 @@ export const SwitchPerson = memo(function SwitchPerson({
 }) {
   return (
     <PersonRow
-      picture={<Initials name={name} />}
+      picture={<ContactPicture id={id} name={name} />}
       name={name}
       note={note}
       on={on}

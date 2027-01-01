@@ -61,14 +61,22 @@ export const device: Device = {
   /** The connections tell it soon enough. */
   isOffline: () => false,
   contacts: {
-    access: async () => accessOf(await Contacts.getPermissionsAsync()),
-    async read() {
-      const permission = await Contacts.requestPermissionsAsync();
+    async access() {
+      const permission = await Contacts.getPermissionsAsync();
+      return permission.accessPrivileges === "limited" ? "limited" : accessOf(permission);
+    },
+    async read(ask = true) {
+      const permission = await (ask ? Contacts.requestPermissionsAsync() : Contacts.getPermissionsAsync());
       if (!permission.granted) return null;
-      const { data } = await Contacts.getContactsAsync({ fields: [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers] });
+      const fields = [Contacts.Fields.Name, Contacts.Fields.PhoneNumbers];
+      const { data } = await Contacts.getContactsAsync({ fields: [...fields, Contacts.Fields.Image] }).catch(() => Contacts.getContactsAsync({ fields }));
       return {
         limited: permission.accessPrivileges === "limited",
-        people: data.map(({ name, phoneNumbers = [] }) => ({ name, numbers: phoneNumbers.flatMap(({ number }) => number ?? []) })),
+        people: data.map(({ name, image, phoneNumbers = [] }) => ({
+          name,
+          picture: image?.uri,
+          numbers: phoneNumbers.flatMap(({ number }) => number ?? []),
+        })),
       };
     },
     async choose() {

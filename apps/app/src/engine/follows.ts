@@ -43,7 +43,7 @@ const TIMEOUT = 10_000;
 const NAMES_INTERVAL = 250;
 const [PROFILE, RELAY_LIST] = [0, 10002];
 
-export type KnownFollow = { readonly id: string; readonly name: string; readonly npub: string; readonly identifier: NostrIdentifier };
+export type KnownFollow = { readonly id: string; readonly name: string; readonly picture: string | null; readonly npub: string; readonly identifier: NostrIdentifier };
 
 /** As long as there is nobody to show. */
 type Nobody = { readonly state: "loading" | "none" } | { readonly state: "failed"; readonly reason: "offline" | "no answer" };
@@ -57,6 +57,7 @@ type Me = {
 /** Whom I follow on nostr or keep in a list there. Only read, never written. */
 export function createFollows({ config, apart, tables }: State, relays: Relays, me: Me) {
   const people = signal<readonly KnownFollow[]>([]);
+  const allowed = signal<ReadonlySet<string>>(new Set());
   const nobody = signal<Nobody>({ state: "loading" });
   const access = signal<PrivateLists["access"]>("open");
   const linky = signal<PrivateLists["linky"]>("not asked");
@@ -66,7 +67,7 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
   const refused = new Set<Hex>();
   const askedNames = new Set<Hex>();
   /** From the newest profile of each. */
-  const names = new Map<Hex, { readonly name: string | null; readonly at: number }>();
+  const profiles = new Map<Hex, ReturnType<typeof profileOf>>();
   let namesTimer: ReturnType<typeof setTimeout> | undefined;
   /** What the relays of Linky answered. */
   let linkyAnswer: { readonly ids: ReadonlySet<Hex>; readonly isComplete: boolean } | null = null;
@@ -120,7 +121,7 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
     for (const pubkey of missing) askedNames.add(pubkey);
     const current = round;
     for (const relay of asked) {
-      const nameless = missing.filter((pubkey) => !names.has(pubkey));
+      const nameless = missing.filter((pubkey) => !profiles.has(pubkey));
       if (current !== round || nameless.length === 0) return;
       await askProfiles(relay, nameless, lane);
     }
@@ -139,8 +140,8 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
         onEvent(profile) {
           clearTimeout(silence);
           silence = setTimeout(resolve, PATIENCE);
-          if (current !== round || (names.get(profile.pubkey)?.at ?? -1) >= profile.created_at) return;
-          names.set(profile.pubkey, { name: nameIn(profile), at: profile.created_at });
+          if (current !== round || (profiles.get(profile.pubkey)?.at ?? -1) >= profile.created_at) return;
+          profiles.set(profile.pubkey, profileOf(profile));
           namesTimer ??= setTimeout(show, NAMES_INTERVAL);
         },
         onDone: resolve,
@@ -160,17 +161,22 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
       const identifier = nostrIdentifier(pubkey);
       if (!identifier) return [];
       const npub = toNpub(pubkey);
-      return [{ id: rowId(identifier), identifier, npub, name: names.get(pubkey)?.name ?? petname ?? shortNpub(npub) }];
+      const id = rowId(identifier);
+      const profile = profiles.get(pubkey);
+      const picture = profile ? profile.picture : tables._profile.get(id)?.url ?? null;
+      return [{ id, identifier, npub, picture, name: profile?.name ?? petname ?? shortNpub(npub) }];
     });
-    nameContacts();
-  }
-
-  /** Somebody may be added before their name has arrived. */
-  function nameContacts() {
-    for (const { id, npub, name } of people.peek()) {
-      const isNameless = tables.contact.get(id)?.name === shortNpub(npub);
-      if (isNameless && name !== shortNpub(npub)) tables.contact.change(id, { name });
-    }
+    batch(() => {
+      for (const { id, npub, name, picture } of people.peek()) {
+        const contact = tables.contact.get(id);
+        if (!contact) continue;
+        if (contact.name === shortNpub(npub) && name !== contact.name) tables.contact.change(id, { name });
+        if (picture !== (tables._profile.get(id)?.url ?? null)) {
+          if (picture) tables._profile.put(id, { url: picture });
+          else tables._profile.remove(id);
+        }
+      }
+    });
   }
 
   async function decrypt(content: string): Promise<string> {
@@ -220,7 +226,7 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
   async function load() {
     const pubkey = me.pubkey();
     if (!pubkey || !relays.pool()) return;
-    reset();
+    reset(true);
     isAsked = true;
     const current = round;
     const mine = { kinds: [RELAY_LIST, ...Object.values(CONTACT_KIND)], authors: [pubkey] };
@@ -250,17 +256,18 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
     if (isPageOpen && !isAsked) void load();
   }
 
-  function reset() {
+  function reset(keepPermissions = false) {
     round++;
     clearTimeout(namesTimer);
     namesTimer = undefined;
     isAsked = false;
     events = sources = [];
     linkyAnswer = null;
-    for (const known of [privateTags, refused, askedNames, names]) known.clear();
+    for (const known of [privateTags, refused, askedNames, profiles]) known.clear();
     opening = Promise.resolve();
     batch(() => {
       people.value = [];
+      if (!keepPermissions) allowed.value = new Set();
       nobody.value = { state: "loading" };
       access.value = "open";
       linky.value = "not asked";
@@ -268,6 +275,12 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
   }
 
   return {
+    allowed,
+    pictures: computed(() => {
+      const pictures = new Map([...tables._profile.rows()].map(([id, row]) => [id, row.url]));
+      for (const { id, picture } of people.value) if (picture) pictures.set(id, picture);
+      return pictures;
+    }),
     list: computed(() => {
       if (people.value.length > 0) return { state: "ready", all: people.value } as const;
       return access.value === "opening" ? ({ state: "loading" } as const) : nobody.value;
@@ -308,13 +321,19 @@ export function createFollows({ config, apart, tables }: State, relays: Relays, 
 /** Two versions of one second are told apart by their ids, as NIP-01 says. */
 const newest = (events: readonly NostrEvent[]): NostrEvent | undefined => sorted(events, (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1))[0];
 
-function nameIn(profile: NostrEvent): string | null {
+function profileOf({ content, created_at: at }: NostrEvent) {
+  let name = null;
   try {
-    const { display_name: display, name } = JSON.parse(profile.content) as { display_name?: unknown; name?: unknown };
-    return readName(display) ?? readName(name);
+    const profile = JSON.parse(content) as { display_name?: unknown; name?: unknown; picture?: unknown };
+    name = readName(profile.display_name) ?? readName(profile.name);
+    if (typeof profile.picture === "string" && profile.picture.length <= 2048) {
+      const url = new URL(profile.picture);
+      if (url.protocol === "https:" && !url.username && !url.password) return { at, name, picture: url.href };
+    }
   } catch {
-    return null;
+    // A bad picture does not spoil the name.
   }
+  return { at, name, picture: null };
 }
 
 const shortNpub = (npub: string) => `${npub.slice(0, 10)}…${npub.slice(-4)}`;

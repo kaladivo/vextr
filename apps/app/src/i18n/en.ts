@@ -473,6 +473,8 @@ export const en = {
         },
         addSelected: "Add selected",
         noAnswer: "The Nostr relays did not answer. Try again.",
+        showPictures: "Show Nostr photos",
+        picturePrivacy: "These servers will see your IP address and which photos you load, including photos of people on private lists.",
         privateLists: {
           opening: "If your signer asks, let it open your private lists.",
           notOpened: "Your private lists could not be opened.",

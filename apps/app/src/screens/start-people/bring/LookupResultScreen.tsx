@@ -11,7 +11,7 @@ import { BackHeader } from "@/ui/Header";
 import { Joined } from "@/ui/Joined";
 import { Intro } from "@/ui/Notes";
 import { AvatarStack, HiddenAvatar } from "@/ui/people/HiddenPerson";
-import { Initials } from "@/ui/Photo";
+import { ContactPicture } from "../parts/ContactPicture";
 import { Row, RowText } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { useColours, useRoom } from "@/ui/theme";
@@ -71,7 +71,7 @@ export function LookupResultScreen() {
               <Faces>
                 <AvatarStack round background={colours.tile}>
                   {onVextr.slice(0, MAX_FACES).map(({ id, name }) => (
-                    <Initials key={id} name={name} size={34} />
+                    <ContactPicture key={id} id={id} name={name} size={34} />
                   ))}
                 </AvatarStack>
               </Faces>

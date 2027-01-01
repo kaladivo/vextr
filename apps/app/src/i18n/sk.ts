@@ -485,6 +485,8 @@ export const sk: Copy = {
         },
         addSelected: "Pridať vybraných",
         noAnswer: "Nostr relaye neodpovedali. Skús to znova.",
+        showPictures: "Zobraziť fotky z Nostru",
+        picturePrivacy: "Tieto servery uvidia tvoju IP adresu a ktoré fotky načítavaš, aj pri ľuďoch zo súkromných zoznamov.",
         privateLists: {
           opening: "Keď sa signer opýta, povoľ mu otvoriť tvoje súkromné zoznamy.",
           notOpened: "Súkromné zoznamy sa nepodarilo otvoriť.",

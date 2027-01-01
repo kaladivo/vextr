@@ -11,7 +11,7 @@ import { IconButton } from "@/ui/IconButton";
 import { Joined } from "@/ui/Joined";
 import { Snack } from "@/ui/Messages";
 import { InfoRow } from "@/ui/Notes";
-import { Initials } from "@/ui/Photo";
+import { ContactPicture, ShowPictures } from "../parts/ContactPicture";
 import { Row, SwitchRow } from "@/ui/Row";
 import { Screen } from "@/ui/Screen";
 import { Text } from "@/ui/Text";
@@ -142,12 +142,13 @@ function FriendPage({ friend }: { readonly friend: Friend }) {
         {...(!isWide && { footer: <Leaving friend={friend} /> })}
       >
         <DetailHead
-          picture={<Initials name={name} size={94} />}
+          picture={<ContactPicture id={id} name={name} size={94} />}
           name={name}
           note={isWaiting ? t(waitingKey(friend.sources)) : t("common.connection.directFriend")}
           onEdit={rename}
           editLabel={t("people.friendDetail.rename")}
         />
+        <ShowPictures ids={[id]} />
         {question && <QuestionCard question={question} onAnswer={(isYes) => setHasKeptOld(!isYes)} />}
         <Columns rowGap={16}>
           <>

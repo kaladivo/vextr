@@ -6,31 +6,35 @@ import type { AddressBook, Device } from "./device/device";
 import { ownCountry, telIdentifier } from "./phoneNumbers";
 import type { State } from "./state";
 import { rowId } from "./storage/tables";
-import { readCards, type Card } from "./vcf";
+import { readCards } from "./vcf";
 
 /** Brings saved numbers in: from the phone, from a file, or typed. */
 export function createAddressBook(state: State, device: Device) {
   const { tables, settings, identities } = state;
   const isLoading = signal(false);
+  const pictures = signal<ReadonlyMap<string, string> | null>(null);
 
   const read = (typed: string, plans: NumberPlans) => plans.readPersonal(typed, ownCountry(state, device, plans));
 
-  /** Says how many numbers can be used. */
-  function add(cards: readonly Card[], plans: NumberPlans): number {
+  function add(cards: AddressBook["people"], plans: NumberPlans, mode: "import" | "book" | "pictures" = "import"): number {
     const mine = new Set(identities.peek().map(({ identifier }) => identifier));
-    const found = new Map<Identifier, string>();
-    for (const { name, numbers } of cards) {
+    const found = new Map<Identifier, { name: string; picture: string | undefined }>();
+    for (const { name, numbers, picture } of cards) {
       for (const typed of numbers) {
         const number = read(typed, plans);
         const identifier = number && telIdentifier(number);
-        if (identifier && !mine.has(identifier)) found.set(identifier, name || formatNumber(number));
+        if (!identifier || mine.has(identifier)) continue;
+        found.set(identifier, { name: name || formatNumber(number), picture });
       }
     }
     batch(() => {
-      for (const [identifier, name] of found) {
-        const known = tables.contact.get(rowId(identifier));
-        if (known?.name !== name) tables.contact.put(rowId(identifier), { identifier, name });
+      const images = new Map<string, string>();
+      for (const [identifier, { name, picture }] of found) {
+        const id = rowId(identifier);
+        if (picture) images.set(id, picture);
+        if (mode !== "pictures" && tables.contact.get(id)?.name !== name) tables.contact.put(id, { identifier, name });
       }
+      if (mode !== "import") pictures.value = images;
     });
     return found.size;
   }
@@ -41,7 +45,8 @@ export function createAddressBook(state: State, device: Device) {
     batch(() => {
       isLoading.value = false;
       settings.local.set("contactAccess", book ? (book.limited ? "limited" : "all") : "denied");
-      if (book && plans) add(book.people, plans);
+      if (book && plans) add(book.people, plans, "book");
+      else pictures.value = null;
     });
   }
 
@@ -51,11 +56,25 @@ export function createAddressBook(state: State, device: Device) {
   };
 
   return {
+    pictures,
     isLoading,
     read: readContacts,
     /** After a no, the settings of the system are the only place to allow it. */
     async readIfAllowedNow() {
-      if (settings.local.get("contactAccess") === "denied" && (await device.contacts?.access()) === "allowed") readContacts();
+      const access = settings.local.get("contactAccess");
+      const { contacts } = device;
+      if (!contacts || !access || isLoading.peek() || !device.isActive()) return;
+      const permission = await contacts.access().catch(() => "denied");
+      if (permission !== "allowed" && permission !== "limited") {
+        pictures.value = null;
+        return;
+      }
+      if (access === "denied") return readContacts();
+      // Refresh thumbnails without importing new numbers or changing names.
+      if (permission === "allowed" && pictures.peek()) return;
+      const [book, plans] = await Promise.all([contacts.read(false).catch(() => null), loadNumberPlans()]);
+      if (book && plans) add(book.people, plans, "pictures");
+      else pictures.value = null;
     },
     choose() {
       const { contacts } = device;
