@@ -1188,7 +1188,7 @@ export const cs: Copy = {
       blocked: "Chat je zablokovaný",
       youBlocked: "Druhá strana ti sem už nenapíše. Vextr neví, kdo to je, takže se ti může ozvat k jiné nabídce.",
       youDeclined: "Odmítnutí přišlo od tebe.",
-      canAskAgain: "O nabídku můžeš znovu požádat.",
+      canAskAgain: "Na nabídku můžeš znovu napsat.",
     },
     gone: {
       title: "Tenhle chat tu není",
@@ -1296,8 +1296,8 @@ export const cs: Copy = {
       blockPerson: "Zablokovat",
       blockConfirm: {
         title: "Zablokovat tohoto člověka?",
-        body: "Chat tím skončí a odblokování ho už neotevře. Nabídka toho člověka zmizí z tvého trhu. Další jeho nabídky se ti ale pořád můžou ukázat, protože Vextr nepozná, že patří k sobě.",
-        bodyMine: "Chat tím skončí a odblokování ho už neotevře. Pokud se ozve k jiné tvojí nabídce, Vextr nepozná, že jde o stejného člověka.",
+        body: "Chat tím natrvalo skončí a tahle nabídka zmizí. Odblokování chat už neotevře. Další nabídky toho člověka můžeš vidět dál, Vextr nepozná, že jsou od něj.",
+        bodyMine: "Chat tím natrvalo skončí a odblokování ho už neotevře. U jiné tvojí nabídky toho člověka Vextr nepozná.",
         friendToo: "Zmizí i z tvých kamarádů, zablokují se další chaty, ve kterých má ověřené číslo nebo npub, a tvoje nabídky přestanou chodit přes jeho kontakt. Přes jiný společný kontakt ale nabídky pořád projít můžou.",
         confirm: "Zablokovat",
       },

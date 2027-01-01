@@ -855,7 +855,7 @@ export const sk: Copy = {
       hideCircle: "Skryť všetko z tohto okruhu",
       hideCircleChoice: {
         title: "Ktorý okruh chceš skryť?",
-        body: "Okruh sú všetci, ktorých spája jeden spoločný kontakt, kamarát alebo klub. Ponuka, ktorá k tebe príde aj inokadiaľ, zostane viditeľná.",
+        body: "Okruh sú všetci, ktorých spája jeden spoločný kontakt, kamarát alebo klub. Ponuka, ktorá k tebe príde aj inak, zostane viditeľná.",
       },
       hideCircleConfirm: {
         title: "Skryť všetko z tohto okruhu?",
@@ -1188,7 +1188,7 @@ export const sk: Copy = {
       blocked: "Chat je zablokovaný",
       youBlocked: "Druhá strana ti sem už nenapíše. Vextr nevie, kto to je, takže sa ti môže ozvať k inej ponuke.",
       youDeclined: "Odmietnutie prišlo od teba.",
-      canAskAgain: "O ponuku môžeš znova požiadať.",
+      canAskAgain: "Na ponuku môžeš znova napísať.",
     },
     gone: {
       title: "Tento chat tu nie je",
@@ -1296,8 +1296,8 @@ export const sk: Copy = {
       blockPerson: "Zablokovať",
       blockConfirm: {
         title: "Zablokovať tohto človeka?",
-        body: "Chat sa tým skončí a odblokovanie ho už neotvorí. Ponuka toho človeka zmizne z tvojho trhu. Ďalšie jeho ponuky sa ti však stále môžu ukázať, lebo Vextr nespozná, že patria k sebe.",
-        bodyMine: "Chat sa tým skončí a odblokovanie ho už neotvorí. Ak sa ozve k inej tvojej ponuke, Vextr nespozná, že ide o rovnakého človeka.",
+        body: "Chat sa tým natrvalo skončí a táto ponuka zmizne. Odblokovanie chat už neotvorí. Ďalšie ponuky toho človeka môžeš vidieť ďalej, Vextr nespozná, že sú od neho.",
+        bodyMine: "Chat sa tým natrvalo skončí a odblokovanie ho už neotvorí. Pri inej tvojej ponuke toho človeka Vextr nespozná.",
         friendToo: "Zmizne aj z tvojich kamarátov, zablokujú sa ďalšie chaty, v ktorých má overené číslo alebo npub, a tvoje ponuky prestanú chodiť cez jeho kontakt. Cez iný spoločný kontakt však ponuky stále prejsť môžu.",
         confirm: "Zablokovať",
       },
