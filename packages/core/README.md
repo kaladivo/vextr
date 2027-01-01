@@ -184,6 +184,7 @@ Then, after every change:
 
 ```ts
 if (needsNewEpoch(friends, epoch, sentTo(epoch.id), myRelays)) saveEpoch(startEpoch(epochs, myRelays, now));
+const step = friendStep(friends.filter(isMutual).length);
 
 async function send(friend: Friend, type: "hello" | "circle") {
   const author = discoveryKey(secp, root, friend.own);
@@ -194,14 +195,13 @@ async function send(friend: Friend, type: "hello" | "circle") {
   const relays = inboxRelaysFor(friend.relays, roles.inbox);
   const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: unixNow() });
   const results = await Promise.all(pool.publish(relays, wrap, { lane: "discovery" }));
-  if (results.some(({ status }) => status === "accepted")) saveFriend(markSent(friend, type, epoch));
+  if (results.some(({ status }) => status === "accepted")) saveFriend(markSent(friend, type, epoch, step));
 }
-await Promise.all(friends.flatMap((friend) => friendMessagesDue(friend, epoch).map((type) => send(friend, type))));
+await Promise.all(friends.flatMap((friend) => friendMessagesDue(friend, epoch, step).map((type) => send(friend, type))));
 ```
 
-`helloTo` puts `friend.invite` (token and name) into every hello, also into repeated ones. For a mutual friend it adds
-`friendStep(number of mutual friends)`, and for nobody else. Pass the same step to `friendMessagesDue` and `markSent`, so
-that friends hear when it changes.
+`helloTo` puts `friend.invite` (token and name) into every hello until the friendship is mutual, also into repeated ones.
+After that it puts `step` there instead. `markSent` takes the step that was really in the hello, and null before.
 
 Pass `publish` a **function** for every wrap. It runs when the event is really sent, which can be hours later. A wrap
 with an old date would be missed by receivers that are online.
