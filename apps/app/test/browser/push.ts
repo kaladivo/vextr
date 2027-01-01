@@ -14,7 +14,10 @@ const SWITCH = /^I když je Vextr zavřený/;
 /** The small Chromium that tests use otherwise never allows notifications. */
 const web = await startWeb({ site: Bun.argv[2], channel: "chromium" });
 
-/** A browser of a test has no push server of its own, so it gets an address at ours. */
+/** Chrome waits so long and more before it asks Google again. */
+const SLOW = 20_000;
+
+/** A browser of a test has no push server of its own, so it gets an address at ours: none at first, then a late one. */
 async function givePushAddress({ page }: BrowserPerson) {
   const phone = web.pushServer.createPhone();
   phone.use(DISTRIBUTOR);
@@ -23,7 +26,7 @@ async function givePushAddress({ page }: BrowserPerson) {
   const { url = "" } = phone.addresses()["browser"] ?? {};
   const keys = { p256dh: createECDH("prime256v1").generateKeys("base64url"), auth: Buffer.alloc(16, 1).toString("base64url") };
   await page.context().addInitScript(
-    ({ endpoint, keys: own, origin }) => {
+    ({ endpoint, keys: own, origin, slow }) => {
       if (location.origin !== origin) return;
       const read = () => {
         const key = localStorage.getItem("test.key");
@@ -39,12 +42,16 @@ async function givePushAddress({ page }: BrowserPerson) {
         subscribe: async ({ applicationServerKey }: { applicationServerKey: string }) => {
           const before = localStorage.getItem("test.key");
           if (before && before !== applicationServerKey) throw new DOMException("Another key", "InvalidStateError");
+          const asked = Number(localStorage.getItem("test.asked"));
+          localStorage.setItem("test.asked", `${asked + 1}`);
+          if (asked === 0) throw new DOMException("Registration failed", "AbortError");
+          if (asked === 1) await new Promise((resolve) => setTimeout(resolve, slow));
           localStorage.setItem("test.key", applicationServerKey);
           return read();
         },
       });
     },
-    { endpoint: url, keys, origin: new URL(page.url()).origin },
+    { endpoint: url, keys, origin: new URL(page.url()).origin, slow: SLOW },
   );
   return { url, key: () => page.evaluate(() => localStorage.getItem("test.key")) };
 }
@@ -99,8 +106,11 @@ try {
   await ana.page.waitForTimeout(1000);
   expect(await key()).toBeNull();
   await closed.click();
-  await eventually(async () => (await key()) !== null, "a push address");
-  await ana.page.getByRole("switch", { name: SWITCH, checked: true, disabled: false }).waitFor();
+  const failed = ana.page.getByText("Nepodařilo se to zapnout");
+  await failed.waitFor({ timeout: 5000 });
+  await closed.click();
+  await ana.page.getByRole("switch", { name: SWITCH, checked: true, disabled: false }).waitFor({ timeout: SLOW + 10_000 });
+  expect(await failed.isVisible()).toBe(false);
   expect(await key()).toBe(await fetchVapidKey(web.config.pushService));
   if (process.env.SHOT) await ana.page.screenshot({ path: process.env.SHOT });
   console.log("the browser subscribes after a tap on the switch, and not before");

@@ -61,6 +61,7 @@ export const webPush: UnifiedPush | null =
         onAddresses(listener) {
           tell = listener;
         },
+        settled: () => last,
         lastWake: () => null,
         woken: () => [],
         forgetWoken() {},

@@ -16,6 +16,8 @@ export type UnifiedPush = {
   /** By channel. One is missing until the distributor has answered. */
   addresses(): Readonly<Record<string, PushAddress>>;
   onAddresses(listener: () => void): void;
+  /** Only of a browser: ends when it has given an address or refused one. */
+  settled?(): Promise<void>;
   /** In seconds since 1970. */
   lastWake(): number | null;
   /** The channels that got a push since the last `forgetWoken`. The app may start only after it. */

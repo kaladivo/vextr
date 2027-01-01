@@ -19,6 +19,8 @@ const CHAT_REST = 14 * DAY;
 /** The push service forgets after 15 days. */
 const REGISTER_EVERY = 3 * DAY;
 const TRY_TIMEOUT = 15_000;
+/** Google often refuses the first address of a Chrome that never had one, and Chrome asks again only 20 to 30 seconds later. */
+const BROWSER_TIMEOUT = 60_000;
 
 type Address = Parameters<typeof sealLetter>[1] & { readonly url: string };
 
@@ -155,8 +157,14 @@ export function createWakes(
      */
     async try(): Promise<boolean> {
       const startedAt = unixNow();
-      const hasAddress = await until(() => Object.keys(addresses.value).length > 0, TRY_TIMEOUT);
-      if (showsLetters) return hasAddress;
+      const hasAddress = () => Object.keys(addresses.value).length > 0;
+      if (showsLetters) {
+        const isSettled = signal(false);
+        void push?.settled?.().then(() => (isSettled.value = true));
+        await until(() => hasAddress() || isSettled.value, BROWSER_TIMEOUT);
+        return hasAddress();
+      }
+      await until(hasAddress, TRY_TIMEOUT);
       const [address] = Object.values(addresses.peek());
       const isKnown = await until(() => Object.keys(stored().registered).length > 0, TRY_TIMEOUT);
       if (!isKnown || !address || !(await post(address.url, letterFor(address)))) return false;
