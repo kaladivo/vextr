@@ -230,7 +230,8 @@ export function createFriends(state: State, relays: Relays, onFriend: () => void
     const now = friendNow(friend.peer);
     if (isSent && now && !now.removed) {
       if (message.type === "circle") save(markSent(now, type, current));
-      else if (!isOutdated(now, message)) save(markSent(now, type, current, message.friendStep));
+      // Also with a step that has changed since, because then the friend needs another hello.
+      else if (message.token === (now.invite?.token ?? null)) save(markSent(now, type, current, message.friendStep));
     }
     if (!isSent && relays.pool()) setTimeout(loop.wake, RETRY);
   }
