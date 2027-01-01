@@ -10,6 +10,37 @@ The Expo app for iOS, Android and the web. How to run it is in the [README of th
 | [`src/engine`](src/engine/README.md) | The real app behind the model |
 | `vercel.json` | How the web app is built and served |
 
+## Pushes through Google and Apple
+
+Without the two settings below the app builds and works without them, and nobody sees the choice. With them the notification settings offer Google next to the push apps of UnifiedPush, and Apple on an iPhone. Nothing is chosen for anybody, and neither company learns of a phone before. The push service needs no setting, but it has to be the version that knows `expo:` addresses ([how it works](../../docs/SERVICES.md#push)).
+
+| Variable at build time | |
+|---|---|
+| `EAS_PROJECT_ID` | The ID of the project at Expo |
+| `GOOGLE_SERVICES_FILE` | The absolute path of `google-services.json`. Only for Android |
+
+What the owner does once, by hand. Keep the files and keys outside of this repository and out of chats with agents:
+
+1. Update the push service first: `deploy/deploy.sh root@HOST vextr-push`.
+2. Make an account at [expo.dev](https://expo.dev), then run `bunx eas-cli@latest login` and `bunx eas-cli@latest init` in `apps/app`. It shows the project ID. If it writes something into `app.json`, take that out again. Set `EAS_PROJECT_ID` in your shell instead.
+3. In the [Firebase console](https://console.firebase.google.com) make a project without Analytics and add an Android app with the package `app.vextr`. Download `google-services.json` and set `GOOGLE_SERVICES_FILE` to its path.
+4. In Firebase, open Settings > Service accounts and generate a private key. Upload it with `bunx eas-cli@latest credentials`: Android > production > Google Service Account > Push Notifications (FCM V1).
+5. For iPhones you need a paid Apple developer account. Run `bunx eas-cli@latest credentials` again, pick iOS and the profile `iphone`, and let it make the app ID `app.vextr` with push notifications and a push key. `bunx eas-cli@latest device:create` adds the iPhone that you test with.
+6. Build. On your own computer, in the same shell:
+
+   ```sh
+   bun run prebuild
+   bun run android --variant release
+   ```
+
+   Or at Expo, with the profiles in `eas.json`. For that, save both variables in the environment `production` with `bunx eas-cli@latest env:create`, the second one as a file, and then run `bunx eas-cli@latest build --profile apk` or `--profile iphone`. The APK must be signed with the same key as the one that people have.
+7. Install it on one Android phone and one iPhone. Turn on notifications, choose Google or Apple under "When Vextr is closed" and press "Try it". Then close the app and let a friend write to you.
+8. If nothing arrives, look at the page of the project at Expo, which shows errors of Google and Apple. The log of the push service shows `"push ok"` when Expo took the push.
+9. Optional: turn on the enhanced push security at Expo, make an access token and set `EXPO_ACCESS_TOKEN` in `/etc/vextr/push.env` on the server.
+10. Before the next version goes into a store, say in the privacy forms of Google and Apple that the app uses a device ID for its push notifications, when somebody turns them on.
+
+What to expect: on Android about the same as with UnifiedPush. Apple wakes an app two or three times an hour at best, and never after it was swiped away. `IPHONE_TEXT` of the push service can change the second part for requests and chats.
+
 ## Hosting on the web
 
 The web app runs at <https://web.vextr.app>. On Vercel, set the root directory to `apps/app` and include files outside of it. The rest is in `vercel.json`:

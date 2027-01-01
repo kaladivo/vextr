@@ -10,6 +10,8 @@ Wakes the closed app on Android through [UnifiedPush](https://unifiedpush.org), 
 
 `unifiedPush` is `null` on the web and on iOS. `src/types.ts` describes each function.
 
+Google is another way, in builds that have a project at Expo ([how to set it up](../../apps/app/README.md#pushes-through-google-and-apple)). Its pushes arrive in JavaScript, in `apps/app/src/engine/device/expoPush.ts`. Nothing keeps the app alive after them, so `googlePush.onPush(channel)` starts the same job as a push of a distributor. The library of Firebase asks Google for an address only when somebody chooses this.
+
 ## From a push to the engine
 
 1. A distributor, another app such as Sunup or ntfy, keeps a connection to its push server. It hands a push to `WakeService`. Android then gives our app a few seconds.

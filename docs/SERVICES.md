@@ -69,6 +69,8 @@ Push:
 | Variable | Default | |
 |---|---|---|
 | `RELAY` | required | The one relay it watches, `wss://nostr.linky.fit` for the default app. It must carry the inboxes and chats of the app and show new gift wraps to anybody |
+| `EXPO_ACCESS_TOKEN` | none | Only when the project at Expo asks for one ("enhanced push security"). It belongs to the operator, and anybody who has it can send pushes in the name of the app |
+| `IPHONE_TEXT` | `off` | `on` lets an iPhone show "Something new in Vextr" for requests and chats, in the language of the app. Apple shows it also when the app was swiped away. When the app runs as well, its own notification comes on top |
 
 A bad setting ends the process with one line that names it.
 
@@ -175,14 +177,15 @@ The photo is gone at once, without a restart. Its empty file stays on purpose: t
 
 ## Push
 
-The service reads every new gift wrap from `RELAY`. When one is for a registered key, it posts a letter to the push address of that phone or browser, at the server of ntfy, Mozilla, Google or Apple. The phone wakes up, reads its relays and writes the notification itself. Senders do nothing and do not know the service, so an operator can be replaced at any time.
+The service reads every new gift wrap from `RELAY`. When one is for a registered key, it posts a letter to the push address of that phone or browser, at the server of ntfy, Mozilla, Google or Apple. The apps for phones can also be woken by Google or Apple through [Expo](https://docs.expo.dev/push-notifications/overview/). The phone wakes up, reads its relays and writes the notification itself. Senders do nothing and do not know the service, so an operator can be replaced at any time.
 
 It asks the relay for all wraps, so the relay does not learn who uses push. If the relay is away for a minute or answers something else than wraps, the log says `{"alert":"relay_away"}`, and `{"alert":"relay_refuses"}` when it wants a login. The service keeps trying. There is no push in the meantime, and nothing is sent later for what it missed.
 
 `POST /v1/wakes` with `{url, letter}` asks for pushes for the key that signs the request:
 
-- `url` is `https` with a domain name, up to 1,000 characters, without a port, a user, an IP address or a part after `#`.
+- `url` is `https` with a domain name, up to 1,000 characters, without a port, a user, an IP address or a part after `#`. Or it is `expo:<token>/<name>`, see below.
 - `letter` is the base64 of 1 to 512 bytes, which are posted unchanged. The app seals it for itself by RFC 8291 (`sealLetter` in `packages/service-client`), so neither this service nor the push server can read it. A phone seals the word `wake`. A page seals the fixed text that its worker shows, because a worker cannot read relays, and browsers want a notification for every push.
+- `now: true` also posts the letter at once, or after the rest of the address. The app uses it to try whether a phone wakes through Expo.
 - `letter: null` ends it for this key and address. The answer is then `{}`.
 - Otherwise the answer is `{expires_at}`, the start of the day plus 15 days. The app registers again every few days.
 - The request is signed as above, **without** `challenge`, because repeating it changes nothing. `created_at` should be the time of the verifier, which the app knows.
@@ -191,6 +194,16 @@ It asks the relay for all wraps, so the relay does not learn who uses push. If t
 `GET /v1/vapid` answers `{public_key}` in base64url. A browser needs it as `applicationServerKey`, and has to subscribe again when it is no longer the one in `subscription.options`.
 
 A push is a `POST` with `Content-Encoding: aes128gcm`, `TTL: 86400`, `Topic: wake`, `Urgency: high`, and signed as in RFC 8292 (VAPID) with `sub` `https://vextr.app`. Every address gets the signature. Apple and Google refuse a push without it, ntfy and Mozilla take both. After 404 or 410 the address is deleted. After any other failure the push is not repeated, because the app also looks by itself. The log counts the answers, such as `"push 201"`. Many `push 429` mean that a push server limits us: ntfy.sh allows 60 requests in 5 minutes.
+
+**Google and Apple, through Expo.** For `expo:<token>/<name>` the token is one that Expo made, such as `ExponentPushToken[…]`, and the name is random. The phone made it for one of its channels (PROTOCOL.md section 9). Here `letter` is the base64 of one of these words, and the service writes the push itself, so nobody can use it to send a text of their own:
+
+| Word | What goes to `https://exp.host/--/api/v2/push/send` |
+|---|---|
+| `android` | `{to, data: {wake: <name>}, ttl: 86400, priority: "high"}` |
+| `ios` | `{to, data: {wake: <name>}, ttl: 86400, priority: "normal", contentAvailable: true}` |
+| `ios:en`, `ios:cs`, `ios:sk` | The same. With `IPHONE_TEXT=on` also the fixed text as `title`, `collapseId: "chats"` and `priority: "high"` |
+
+`DeviceNotRegistered` in the answer deletes the address. The log counts `"push ok"`, the errors that Expo names, such as `"push DeviceNotRegistered"`, and the status when Expo took nothing. We do not ask for receipts. So wrong credentials for Google or Apple do not show in the log, only on the page of the project at Expo. Registrations end after 15 days, and nothing else uses them.
 
 **Strangers choose where the service connects to.** So it only connects to port 443, and only to public IP addresses. It checks the addresses that a name leads to and connects to exactly these. It follows no redirects, does not read answers and tells nobody how a push went. After 5 seconds it gives up.
 
@@ -235,13 +248,13 @@ Closing this for good would need a second party that checks numbers, which means
 
 Counters under keyed hashes (a daily random salt for IPs, a key from the seed for numbers), lookup quotas and the day of the last verification under a keyed hash of the attestation's hash, used challenge ids until they expire, finished sessions and answered batches, for each month a number asked for its pass the hash of that request under a keyed hash of the attestation's hash, and blobs with a keyed hash of their uploader. Expired rows are overwritten every ten minutes. What belongs to the passes of a month goes when the third month after it begins. Never a number, an npub, an IP, a discovery hash, or a link between identifier and key, on disk or in logs. Logs hold totals per minute and alerts, both without personal data.
 
-The push service is the only exception. It keeps app keys, each with a push address and a sealed letter, for up to 15 days, because that is its job. It stores the keys as keyed hashes and encrypts the addresses, both with keys from the seed, rounds the end to a day and stores no IP address. So a stolen database without the seed shows how many registrations there are and which share an address, but no key and no address. With the seed it shows both, and then more than the app wants: it gives each `D` key an address of its own and one more to all chats, but Mozilla writes into its addresses in which second they were made, and all those of one phone are made together. A browser has a single address, and only its chats are here.
+The push service is the only exception. It keeps app keys, each with a push address and a sealed letter, for up to 15 days, because that is its job. It stores the keys as keyed hashes and encrypts the addresses, both with keys from the seed, rounds the end to a day and stores no IP address. So a stolen database without the seed shows how many registrations there are and which share an address, but no key and no address. The names keep the addresses at Expo apart in the same way. With the seed it shows both, and then more than the app wants: it gives each `D` key an address of its own and one more to all chats, but Mozilla writes into its addresses in which second they were made, and all those of one phone are made together. A browser has a single address, and only its chats are here. All addresses of a phone that Google or Apple wakes hold the same token.
 
 There is nothing to back up except the seeds.
 
 What an operator can still do with the seed: the verifier sees the numbers it verifies while that happens and can attest a wrong key. It can also compute the discovery hash of every possible number within hours and compare them with the public discovery events. That gives it the phone numbers of all users and the app key of each. A directory can compute its part of any circle, and sees with every lookup an IP, the time, an app key, the hash of that person's number and how many contacts were asked for. The verifier sees the same, and knows the number behind the hash. A directory can learn whose hash that is by looking the number up at the verifier like any user. Both can find out which IPs their current counters belong to by trying them all, and the verifier can do the same with numbers.
 
-The operator of the push service sees which address belongs to which key, when something arrives for it, and the IP address at registration. From IP address and time they can guess that several addresses are one phone. When two people both use push, they can tell that two chat keys write to each other. The operator of the relay sees the same today, but here somebody keeps the list for two weeks. So a different operator than that of the verifier is better, because together they know the phone number behind a `D` key. The push server, such as Mozilla or Apple, learns the IP address of the phone, that it has Vextr and when it is woken.
+The operator of the push service sees which address belongs to which key, when something arrives for it, and the IP address at registration. From IP address and time they can guess that several addresses are one phone, and with Google or Apple they know it. When two people both use push, they can tell that two chat keys write to each other. The operator of the relay sees the same today, but here somebody keeps the list for two weeks. So a different operator than that of the verifier is better, because together they know the phone number behind a `D` key. The push server, such as Mozilla or Apple, learns the IP address of the phone, that it has Vextr and when it is woken. With Google or Apple, Expo learns this, too.
 
 ## Memory
 

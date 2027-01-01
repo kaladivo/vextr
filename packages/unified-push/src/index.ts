@@ -1,2 +1,2 @@
-export type { PushAddress, UnifiedPush } from "./types";
-export { unifiedPush } from "./unifiedPush";
+export type { ExpoAddress, GooglePush, PushAddress, UnifiedPush } from "./types";
+export { googlePush, unifiedPush } from "./unifiedPush";

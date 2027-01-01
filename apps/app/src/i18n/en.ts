@@ -1730,6 +1730,12 @@ export const en = {
         distributorTitle: "Wake through {name}",
         distributorHelper:
           "Its server sees your IP address and when something arrives. Our push server learns which keys belong to this phone, and which of them chat with each other when both sides use push. Neither sees names, numbers or messages.",
+        expoHelper:
+          "The signal goes through Expo and {name}. Both see your IP address, that you use Vextr and when something arrives. Our push server learns that all your keys belong to this phone, and which of them chat with each other when both sides use push. None of them sees names, numbers or messages.",
+        appleLimits:
+          "This works a few times an hour at best, and not at all after you swipe Vextr away.",
+        withoutGoogle:
+          "Without Google, a push app like Sunup or ntfy can wake Vextr.",
         noneInstalled:
           "For faster wake-ups while Vextr is closed, install a push app like Sunup or ntfy.",
         sunupLink: "Sunup, nothing to set up",
@@ -1743,6 +1749,8 @@ export const en = {
         tryOk: "It worked. Vextr woke up.",
         tryFailed:
           "No wake-up arrived. Check {name} and battery settings for Vextr, then try again.",
+        tryFailedExpo:
+          "No wake-up arrived. Check your connection and battery settings for Vextr, then try again.",
       },
       browser: {
         title: "Also when Vextr is closed",
@@ -1957,6 +1965,8 @@ export const en = {
         push: {
           title: "Push servers",
           body: "Only when you let another app wake Vextr, or your browser tell you about news while Vextr is closed. The server of that app or browser sees your IP address and when something arrives. Our push server keeps a list of your keys for up to 15 days, and can tell which keys chat with each other when both sides use push. Neither sees names, numbers, or messages. But the same person runs the verifier today, and could connect the keys with your number.",
+          extra:
+            "If you let {name} wake Vextr, the signal goes through Expo as well. Both see your IP address, that you use Vextr, and when something arrives. Our push server then knows for certain that all your keys belong to one phone.",
         },
         sync: {
           title: "Sync relays",

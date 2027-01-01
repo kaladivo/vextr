@@ -54,17 +54,17 @@ export async function fetchVapidKey(address: ServerAddress): Promise<string> {
 }
 
 /**
- * Asks for `letter` at `url` whenever something arrives for the key of `signer`. Null ends that.
+ * Asks for `letter` at `url` whenever something arrives for the key of `signer`, and once more when `isNow`. Null ends that.
  * `now` is the time of a server, because the clock of this device may be wrong.
  */
 export async function registerWake(
   address: ServerAddress,
-  { url, letter }: { readonly url: string; readonly letter: Uint8Array | null },
+  { url, letter, isNow }: { readonly url: string; readonly letter: Uint8Array | null; readonly isNow?: boolean },
   signer: Signer,
   now: number,
 ): Promise<void> {
   const { domain, baseUrl, fetch } = resolveAddress(address);
-  const body = JSON.stringify({ url, letter: letter && toBase64(letter) } satisfies Wake);
+  const body = JSON.stringify({ url, letter: letter && toBase64(letter), now: isNow } satisfies Wake);
   const event = await signer.signEvent({
     kind: KIND_HTTP_AUTH,
     created_at: now,

@@ -1,8 +1,10 @@
 import { requireNativeModule } from "expo";
-import type { UnifiedPush } from "./types";
+import type { GooglePush, UnifiedPush } from "./types";
 
 type VextrUnifiedPush = Omit<UnifiedPush, "onAddresses"> & {
   addListener(event: "onAddresses", listener: () => void): void;
+  hasGoogle(): boolean;
+  onPush(channel: string): void;
 };
 
 const native = requireNativeModule<VextrUnifiedPush>("VextrUnifiedPush");
@@ -17,3 +19,5 @@ export const unifiedPush: UnifiedPush | null = {
   woken: native.woken,
   forgetWoken: native.forgetWoken,
 };
+
+export const googlePush: GooglePush | null = { isAvailable: native.hasGoogle, onPush: native.onPush };

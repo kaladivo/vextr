@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
+import { isGoogleOrApple, useWaking } from "@/model";
 import { useDetailBack } from "@/shell/navigation";
 import { Button } from "@/ui/Button";
 import { BackHeader } from "@/ui/Header";
@@ -13,6 +14,7 @@ export function PrivacyScreen() {
   const { t } = useI18n();
   const goBack = useDetailBack("/account");
   const openPolicy = usePrivacyPolicy();
+  const company = useWaking()?.distributors.find(isGoogleOrApple);
   const words = "account.about.privacyParties";
   return (
     <Screen header={<BackHeader title={t("account.about.privacyTitle")} onBack={goBack} />}>
@@ -34,7 +36,10 @@ export function PrivacyScreen() {
       />
       <Article title={t(`${words}.relays.title`)} paragraphs={[t(`${words}.relays.body`)]} />
       <Article title={t(`${words}.photoServers.title`)} paragraphs={[t(`${words}.photoServers.body`)]} />
-      <Article title={t(`${words}.push.title`)} paragraphs={[t(`${words}.push.body`)]} />
+      <Article
+        title={t(`${words}.push.title`)}
+        paragraphs={[t(`${words}.push.body`), ...(company ? [t(`${words}.push.extra`, { name: company.name })] : [])]}
+      />
       <Article title={t(`${words}.sync.title`)} paragraphs={[t(`${words}.sync.body`)]} />
       <Button kind="quiet" label={t("start.rules.privacyLink")} onPress={openPolicy} />
     </Screen>

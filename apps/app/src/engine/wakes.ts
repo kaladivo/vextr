@@ -1,6 +1,8 @@
+import { utf8ToBytes } from "@noble/hashes/utils.js";
 import { computed, effect, signal, type ReadonlySignal } from "@preact/signals-core";
 import { DAY, HOUR, unixNow, type Hex, type KeyPair } from "@vextr/core";
 import { registerWake, sealLetter, secretKeySigner, ServerError } from "@vextr/service-client";
+import type { ExpoAddress, PushAddress } from "@vextr/unified-push";
 import { sorted } from "@/model/list";
 import { newestAt, type ChatsState } from "./chatsState";
 import type { Device } from "./device/device";
@@ -8,6 +10,7 @@ import type { Intake } from "./intake";
 import type { Notices } from "./notices";
 import type { OffersState } from "./offersState";
 import { createLoop, remember, share, until, view } from "./reactive";
+import { languageOf, preferencesOf } from "./settings";
 import type { State } from "./state";
 
 /** One address for all chats. Each inbox has its own, so that the push service gets no list of my numbers. */
@@ -21,8 +24,11 @@ const REGISTER_EVERY = 3 * DAY;
 const TRY_TIMEOUT = 15_000;
 /** Google often refuses the first address of a Chrome that never had one, and Chrome asks again only 20 to 30 seconds later. */
 const BROWSER_TIMEOUT = 60_000;
+/** The push service lets an address rest for 20 seconds after a push. */
+const ARRIVAL_TIMEOUT = 30_000;
 
-type Address = Parameters<typeof sealLetter>[1] & { readonly url: string };
+type Address = PushAddress | ExpoAddress;
+type Wanted = { readonly key: KeyPair; readonly address: Address; readonly channel: string };
 
 /** Has this phone woken when something arrives for one of my keys. The app works the same when all of this fails. */
 export function createWakes(
@@ -32,7 +38,7 @@ export function createWakes(
   { inboxes }: Intake,
   notices: Notices,
   { clockError }: { readonly clockError: ReadonlySignal<number | null> },
-  { push, showsLetters, onActive }: Device,
+  { push, showsLetters, onActive, languages }: Device,
 ) {
   const { settings, keys, tables, minute, config } = state;
   const stored = () => settings.local.get("push") ?? { distributor: null, registered: {} };
@@ -77,10 +83,10 @@ export function createWakes(
   /** What the push service should know, by key and address. */
   const wanted = computed(
     () =>
-      new Map<string, { readonly key: KeyPair; readonly address: Address }>(
+      new Map<string, Wanted>(
         channels.value.flatMap(({ name, keys: own }) => {
           const address = addresses.value[name];
-          return address ? own.map((key) => [`${key.pk} ${address.url}`, { key, address }] as const) : [];
+          return address ? own.map((key) => [`${key.pk} ${address.url}`, { key, address, channel: name }] as const) : [];
         }),
       ),
   );
@@ -97,9 +103,19 @@ export function createWakes(
   }
 
   const letterText = () => (showsLetters && notices.textOf({ type: "something new" })?.title) || "wake";
-  const letterFor = remember((address: Address) => sealLetter(letterText(), address));
-  const tell = (key: KeyPair, url: string, letter: Uint8Array | null) =>
-    registerWake(config.pushService, { url, letter }, secretKeySigner(key.sk), unixNow() + (clockError.peek() ?? 0));
+  const sealedFor = remember((address: PushAddress) => sealLetter(letterText(), address));
+  /** An iPhone may show a fixed text for chats, if the push service sends one. */
+  const nameOf = ({ platform }: ExpoAddress, channel: string) =>
+    platform === "ios" && channel === CHATS ? `ios:${languageOf(preferencesOf(settings.shared.get("preferences")), languages)}` : platform;
+  const letterFor = ({ address, channel }: Wanted) => ("platform" in address ? utf8ToBytes(nameOf(address, channel)) : sealedFor(address));
+  const tell = (key: KeyPair, url: string, letter: Uint8Array | null, isNow?: boolean) =>
+    registerWake(config.pushService, { url, letter, isNow }, secretKeySigner(key.sk), unixNow() + (clockError.peek() ?? 0));
+  /** Only the push service can send something through Expo. */
+  async function send(one: Wanted): Promise<boolean> {
+    const { key, address } = one;
+    if (!("platform" in address)) return post(address.url, sealedFor(address));
+    return tell(key, address.url, letterFor(one), true).then(() => true, () => false);
+  }
 
   function note(id: string, at: number | null) {
     const { [id]: _before, ...registered } = stored().registered;
@@ -110,11 +126,11 @@ export function createWakes(
   async function register(): Promise<boolean> {
     const current = wanted.peek();
     let isDone = true;
-    for (const [id, { key, address }] of current) {
+    for (const [id, one] of current) {
       // Also again when the clock was ahead at that time.
       if (Math.abs(unixNow() - (stored().registered[id] ?? 0)) < REGISTER_EVERY) continue;
       try {
-        await tell(key, address.url, letterFor(address));
+        await tell(one.key, one.address.url, letterFor(one));
         note(id, unixNow());
       } catch (error) {
         if (!(error instanceof ServerError)) throw error;
@@ -152,8 +168,8 @@ export function createWakes(
     look,
     choose: (next: string | null) => settings.local.set("push", { ...stored(), distributor: next }),
     /**
-     * Sends a push to this phone, past the push service, which has to know its address for the real ones. A browser
-     * cannot do that, so there an address is enough.
+     * Sends a push to this phone, if possible past the push service, which has to know its address for the real ones. A
+     * browser cannot do that, so there an address is enough.
      */
     async try(): Promise<boolean> {
       const startedAt = unixNow();
@@ -165,10 +181,10 @@ export function createWakes(
         return hasAddress();
       }
       await until(hasAddress, TRY_TIMEOUT);
-      const [address] = Object.values(addresses.peek());
+      const [one] = wanted.peek().values();
       const isKnown = await until(() => Object.keys(stored().registered).length > 0, TRY_TIMEOUT);
-      if (!isKnown || !address || !(await post(address.url, letterFor(address)))) return false;
-      return until(() => (lastWake.value ?? 0) >= startedAt, TRY_TIMEOUT);
+      if (!isKnown || !one || !(await send(one))) return false;
+      return until(() => (lastWake.value ?? 0) >= startedAt, ARRIVAL_TIMEOUT);
     },
     start() {
       if (!push) return () => {};

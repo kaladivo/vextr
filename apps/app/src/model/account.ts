@@ -27,9 +27,12 @@ export type Notifications = {
 };
 
 /** What wakes the closed app. */
+export type Distributor = { readonly id: string; readonly name: string };
+export const isGoogleOrApple = ({ id }: Distributor): boolean => id === "google" || id === "apple";
+
 export type Waking = {
-  /** Installed apps that can do it, such as Sunup. */
-  readonly distributors: readonly { readonly id: string; readonly name: string }[];
+  /** Installed apps that can do it, such as Sunup, and Google or Apple where this build can use them. */
+  readonly distributors: readonly Distributor[];
   /** Null: only the system, from time to time. */
   readonly chosen: string | null;
   /** When one of them last did it. */

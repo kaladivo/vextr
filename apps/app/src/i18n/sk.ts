@@ -1783,6 +1783,12 @@ export const sk: Copy = {
         distributorTitle: "Budiť cez {name}",
         distributorHelper:
           "Server tejto aplikácie vidí tvoju IP adresu a kedy niečo príde. Náš push server zistí, ktoré kľúče patria k tomuto telefónu, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Ani jeden nevidí mená, čísla ani správy.",
+        expoHelper:
+          "Signál ide cez Expo a {name}. Obe firmy vidia tvoju IP adresu, že používaš Vextr a kedy niečo príde. Náš push server zistí, že všetky tvoje kľúče patria k tomuto telefónu, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Mená, čísla ani správy nevidí nikto z nich.",
+        appleLimits:
+          "Funguje to najviac párkrát za hodinu. Keď Vextr zavrieš potiahnutím prsta, nefunguje to vôbec.",
+        withoutGoogle:
+          "Bez Googlu môže Vextr budiť push aplikácia, napríklad Sunup alebo ntfy.",
         noneInstalled:
           "Na rýchlejšie upozornenia pri zatvorenej aplikácii si nainštaluj push aplikáciu, napríklad Sunup alebo ntfy.",
         sunupLink: "Sunup, bez nastavovania",
@@ -1796,6 +1802,8 @@ export const sk: Copy = {
         tryOk: "Funguje to. Vextr sa zobudil.",
         tryFailed:
           "Zobudenie neprišlo. Skontroluj {name} a nastavenia batérie pre Vextr, potom to skús znova.",
+        tryFailedExpo:
+          "Zobudenie neprišlo. Skontroluj pripojenie a nastavenia batérie pre Vextr, potom to skús znova.",
       },
       browser: {
         title: "Aj keď je Vextr zatvorený",
@@ -2011,6 +2019,8 @@ export const sk: Copy = {
         push: {
           title: "Push servery",
           body: "Len keď necháš Vextr budiť inou aplikáciou, alebo keď ti prehliadač smie dať vedieť, aj keď je Vextr zatvorený. Server tej aplikácie alebo prehliadača vidí tvoju IP adresu a kedy niečo príde. Náš push server si necháva zoznam tvojich kľúčov až 15 dní, a ak push používajú obe strany, spozná, ktoré kľúče si spolu píšu. Mená, čísla ani správy nevidí ani jeden. Overovací server však dnes prevádzkuje ten istý človek a mohol by si kľúče spojiť s tvojím číslom.",
+          extra:
+            "Keď Vextr necháš budiť cez {name}, ide signál aj cez Expo. Obe firmy vidia tvoju IP adresu, že používaš Vextr a kedy niečo príde. Náš push server potom s istotou vie, že všetky tvoje kľúče patria k jednému telefónu.",
         },
         sync: {
           title: "Synchronizačné servery",

@@ -1,5 +1,5 @@
 import { p256 } from "@noble/curves/nist.js";
-import type { PushAddress, UnifiedPush } from "@vextr/unified-push";
+import type { ExpoAddress, PushAddress, UnifiedPush } from "@vextr/unified-push";
 
 export const DISTRIBUTOR = "org.example.distributor";
 
@@ -18,8 +18,25 @@ export function createPushServer() {
     auth: base64url(crypto.getRandomValues(new Uint8Array(16))),
   });
 
+  const newExpoAddress = (): ExpoAddress => ({ url: `expo:ExponentPushToken[phone]/${++count}`, platform: "android" });
+  async function post(url: string, letter: Uint8Array): Promise<number> {
+    posted.push(url);
+    const receive = listeners.get(url);
+    receive?.(letter);
+    return receive ? 201 : 410;
+  }
+  /** What the push service sends to Expo arrives here, and right after that at the phone. */
+  const expo = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      const [{ to, data }] = (await request.json()) as [{ readonly to: string; readonly data: { readonly wake: string } }];
+      await post(`expo:${to}/${data.wake}`, new Uint8Array());
+      return Response.json({ data: [{ status: "ok" }] });
+    },
+  });
+
   /** Outlives the app, like what the native module stores. */
-  function createPhone(): Phone {
+  function createPhone(makeAddress: () => PushAddress | ExpoAddress = newAddress): Phone {
     let chosen: string | null = null;
     let lastWake: number | null = null;
     const woken = new Set<string>();
@@ -27,7 +44,7 @@ export function createPushServer() {
     let isDue = false;
     let isRunning = false;
     let tell = () => {};
-    const addresses = new Map<string, PushAddress>();
+    const addresses = new Map<string, PushAddress | ExpoAddress>();
     /** Like `WakeWorker`: whatever arrives during a run starts one more after it. */
     async function wake(channel: string) {
       woken.add(channel);
@@ -57,7 +74,7 @@ export function createPushServer() {
         if (!chosen) return;
         for (const channel of channels.filter((name) => !addresses.has(name))) {
           setTimeout(() => {
-            const address = newAddress();
+            const address = makeAddress();
             addresses.set(channel, address);
             listeners.set(address.url, () => {
               lastWake = Math.floor(Date.now() / 1000);
@@ -82,13 +99,12 @@ export function createPushServer() {
 
   return {
     createPhone,
+    /** One that Google wakes, through Expo. */
+    createGooglePhone: () => createPhone(newExpoAddress),
+    expoServer: expo.url.href,
     /** Where a letter went, in this order. */
     posted,
-    async post(url: string, letter: Uint8Array): Promise<number> {
-      posted.push(url);
-      const receive = listeners.get(url);
-      receive?.(letter);
-      return receive ? 201 : 410;
-    },
+    post,
+    stop: () => expo.stop(true),
   };
 }

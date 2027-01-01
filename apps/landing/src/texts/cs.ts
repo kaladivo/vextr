@@ -214,7 +214,7 @@ export const cs: Texts = {
       waker: {
         title: "Server prohlížeče nebo aplikace, která Vextr budí",
         holds: "Adresa, přes kterou se tvoje zařízení budí. Jak dlouho, záleží na tom, kdo server provozuje.",
-        sees: "Tvoji IP adresu, že používáš Vextr a kdy něco přijde.",
+        sees: "Tvoji IP adresu, že používáš Vextr a kdy něco přijde. Když telefon budí Google nebo Apple, vidí to i Expo.",
         cannot: "Co přišlo ani od koho, žádné jméno ani telefonní číslo.",
       },
       verifier: {
@@ -460,7 +460,7 @@ export const cs: Texts = {
     },
     push: {
       title: "Push servery",
-      text: "Používají se jen tehdy, když necháš Vextr budit jinou aplikací, nebo když ti prohlížeč smí dát vědět, i když je Vextr zavřený. Když něco přijde, náš push server push.vextr.app pošle zašifrovaný signál přes server té aplikace nebo prohlížeče, třeba od Googlu, Mozilly, Applu nebo ntfy. Ten vidí tvoji IP adresu, že používáš Vextr a kdy něco přijde. Náš server vidí tvoji IP adresu, které klíče patří k tvému zařízení, a když push používají obě strany, i to, které klíče si spolu píšou. Jména, čísla ani zprávy nevidí ani jeden.",
+      text: "Používají se jen tehdy, když necháš Vextr budit jinou aplikací, Googlem nebo Applem, nebo když ti prohlížeč smí dát vědět, i když je Vextr zavřený. Když něco přijde, náš push server push.vextr.app pošle zašifrovaný signál přes server té aplikace nebo prohlížeče, třeba od Googlu, Mozilly, Applu nebo ntfy. Ten vidí tvoji IP adresu, že používáš Vextr a kdy něco přijde. Když aplikaci v telefonu budí Google nebo Apple, jde signál i přes Expo. Zašifrovaný pak není, ale neříká, co přišlo. Expo vidí totéž co Google nebo Apple. Náš server vidí tvoji IP adresu, které klíče patří k tvému zařízení, a když push používají obě strany, i to, které klíče si spolu píšou. Jména, čísla ani zprávy nevidí nikdo z nich.",
       time: "Náš server si seznam klíčů a adresu, na kterou signál posílá, nechává nejvýše 15 dní od chvíle, kdy je aplikace naposledy obnovila. Když to vypneš nebo v tom zařízení smažeš účet, aplikace požádá o smazání hned. IP adresy ukládá jen jako hashe, na jeden den. Ostatní servery mají vlastní pravidla. Ověřovací server dnes běží u stejného provozovatele, který by si klíče mohl spojit s tvým číslem.",
     },
     others: {

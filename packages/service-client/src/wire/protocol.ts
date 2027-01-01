@@ -88,8 +88,10 @@ export interface PassResponse {
 /** Something for `key` arrived, so post `letter` to `url`. Without a letter this ends. */
 export interface Wake {
   url: string;
-  /** Base64. The phone or the page sealed it for itself, see `sealLetter`. */
+  /** Base64. The phone or the page sealed it for itself, see `sealLetter`. An `expo:` address has a name instead. */
   letter: string | null;
+  /** Also post it right now, to see whether it arrives. */
+  now?: boolean;
 }
 
 export interface VapidResponse {

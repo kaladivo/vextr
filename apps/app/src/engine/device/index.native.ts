@@ -18,22 +18,28 @@ import { run } from "@/evolu/run";
 import type { Access, Notice } from "@/model/app";
 import type { PickedPhoto } from "@/model/shared";
 import type { CleanPhoto, Device } from "./device";
+import { createExpoPush } from "./expoPush";
+import { SECRET } from "./keychain";
 import { linkLanguage } from "./linkLanguage";
 import { versionOf } from "./version";
 
-/** Not in backups and not on other devices of the same Apple account. Readable while the phone is locked, for background work. */
-const SECRET = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
 const TASK = "vextr-check";
 const CHANNEL = "default";
 const EVENT_LENGTH = 3_600_000;
+/** An iPhone gives the app 30 seconds after a push. */
+const TIME_AFTER_PUSH = 25_000;
+/** `EAS_PROJECT_ID` at the time of the build. */
+const projectId: string | undefined = Constants.expoConfig?.extra?.eas?.projectId;
 
-let backgroundWork: () => Promise<void> = async () => {};
+let backgroundWork: (time?: number) => Promise<void> = async () => {};
 
 // The system may start only this code, without any screen, so it has to be known as soon as the bundle runs.
 TaskManager.defineTask(TASK, async () => {
   await backgroundWork();
   return BackgroundTask.BackgroundTaskResult.Success;
 });
+
+const push = projectId ? createExpoPush(projectId, () => backgroundWork(TIME_AFTER_PUSH)) : unifiedPush;
 
 const pictures = new Directory(Paths.cache, "pictures");
 // Photos that were picked and not sent before the app ended last time. They still have the place where they were taken.
@@ -153,7 +159,7 @@ export const device: Device = {
     });
     return "added";
   },
-  push: unifiedPush,
+  push,
   showsLetters: false,
   runInBackground(work) {
     backgroundWork = work;

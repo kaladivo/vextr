@@ -18,6 +18,7 @@ import {
 } from "@vextr/server-kit";
 import { fromBase64, type VapidResponse } from "@vextr/service-client/wire";
 import type { PushConfig } from "./config";
+import { checkExpoLetter, isExpoAddress, postToExpo } from "./expo";
 import type { PostLetter } from "./postLetter";
 import { Vapid } from "./vapid";
 import { watchWraps } from "./watchWraps";
@@ -34,6 +35,8 @@ const MAX_ADDRESS_LENGTH = 1000;
 const MAX_LETTER_BYTES = 512;
 const MAX_POSTS = 100;
 const MAX_WAITING_POSTS = 1000;
+/** Answers that mean that nobody is there any more. */
+const GONE: readonly (number | string)[] = [404, 410, "DeviceNotRegistered"];
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS wakes (
@@ -112,7 +115,10 @@ export class Push implements Service {
       this.context.db.query("DELETE FROM wakes WHERE key = ? AND address = ?").run(key, this.hash(url));
       return Response.json({});
     }
-    return Response.json({ expires_at: this.save(key, url, readLetter(wake.letter)) });
+    const letter = readLetter(wake.letter);
+    const expiresAt = this.save(key, url, isExpoAddress(url) ? checkExpoLetter(letter) : letter);
+    if (wake.now === true) this.wake(key, this.hash(url));
+    return Response.json({ expires_at: expiresAt });
   }
 
   private save(key: string, url: string, letter: Uint8Array): number {
@@ -192,27 +198,34 @@ export class Push implements Service {
 
   /** Not repeated when it fails: the app looks by itself from time to time. Returns how many seconds the server took. */
   private async post(address: string, { url: sealed, letter }: Stored): Promise<number> {
-    const { db, clock, metrics } = this.context;
+    const { db, metrics } = this.context;
     const url = bytesToUtf8(this.cipher.decrypt(sealed));
     let startedAt = performance.now();
     try {
-      const status = await this.posts.run(() => {
-        const authorization = this.vapid.authorization(url, clock());
+      const answer = await this.posts.run(() => {
+        const send = this.prepare(url, letter);
         startedAt = performance.now();
-        return this.postLetter(url, letter, authorization);
+        return send();
       });
-      metrics.count(`push ${status}`);
-      if (status === 404 || status === 410) db.query("DELETE FROM wakes WHERE address = ?").run(address);
+      metrics.count(`push ${answer}`);
+      if (GONE.includes(answer)) db.query("DELETE FROM wakes WHERE address = ?").run(address);
     } catch {
       metrics.count("push failed");
     }
     return (performance.now() - startedAt) / 1000;
+  }
+
+  private prepare(url: string, letter: Uint8Array): () => Promise<number | string> {
+    if (isExpoAddress(url)) return () => postToExpo(this.config.expo, url, letter);
+    const authorization = this.vapid.authorization(url, this.context.clock());
+    return () => this.postLetter(url, letter, authorization);
   }
 }
 
 const sealedWith = managedNonce(gcm);
 
 function readAddress(value: unknown): string {
+  if (typeof value === "string" && isExpoAddress(value)) return value;
   const url = typeof value === "string" ? URL.parse(value) : null;
   // `URL` turns every spelling of an IP address into numbers, and no domain ends with a number.
   const hasDomain = /\.[a-z][a-z0-9-]*$/.test(url?.hostname ?? "");

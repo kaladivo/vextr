@@ -214,7 +214,7 @@ export const sk: Texts = {
       waker: {
         title: "Server prehliadača alebo aplikácie, ktorá Vextr budí",
         holds: "Adresa, cez ktorú sa tvoje zariadenie budí. Ako dlho, záleží na tom, kto server prevádzkuje.",
-        sees: "Tvoju IP adresu, že používaš Vextr a kedy niečo príde.",
+        sees: "Tvoju IP adresu, že používaš Vextr a kedy niečo príde. Keď telefón budí Google alebo Apple, vidí to aj Expo.",
         cannot: "Čo prišlo ani od koho, žiadne meno ani telefónne číslo.",
       },
       verifier: {
@@ -460,7 +460,7 @@ export const sk: Texts = {
     },
     push: {
       title: "Push servery",
-      text: "Používajú sa len vtedy, keď necháš Vextr budiť inou aplikáciou, alebo keď ti prehliadač smie dať vedieť, aj keď je Vextr zatvorený. Keď niečo príde, náš push server push.vextr.app pošle zašifrovaný signál cez server tej aplikácie alebo prehliadača, napríklad od Googlu, Mozilly, Applu alebo ntfy. Ten vidí tvoju IP adresu, že používaš Vextr a kedy niečo príde. Náš server vidí tvoju IP adresu, ktoré kľúče patria k tvojmu zariadeniu, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Mená, čísla ani správy nevidí ani jeden.",
+      text: "Používajú sa len vtedy, keď necháš Vextr budiť inou aplikáciou, Googlom alebo Applom, alebo keď ti prehliadač smie dať vedieť, aj keď je Vextr zatvorený. Keď niečo príde, náš push server push.vextr.app pošle zašifrovaný signál cez server tej aplikácie alebo prehliadača, napríklad od Googlu, Mozilly, Applu alebo ntfy. Ten vidí tvoju IP adresu, že používaš Vextr a kedy niečo príde. Keď aplikáciu v telefóne budí Google alebo Apple, ide signál aj cez Expo. Zašifrovaný potom nie je, ale nehovorí, čo prišlo. Expo vidí to isté čo Google alebo Apple. Náš server vidí tvoju IP adresu, ktoré kľúče patria k tvojmu zariadeniu, a ak push používajú obe strany, aj to, ktoré kľúče si spolu píšu. Mená, čísla ani správy nevidí nikto z nich.",
       time: "Náš server si zoznam kľúčov a adresu, na ktorú signál posiela, necháva najviac 15 dní od chvíle, keď ich aplikácia naposledy obnovila. Keď to vypneš alebo v tom zariadení zmažeš účet, aplikácia požiada o zmazanie hneď. IP adresy ukladá len ako hashe, na jeden deň. Ostatné servery majú vlastné pravidlá. Overovací server dnes beží u toho istého prevádzkovateľa, ktorý by si kľúče mohol spojiť s tvojím číslom.",
     },
     others: {

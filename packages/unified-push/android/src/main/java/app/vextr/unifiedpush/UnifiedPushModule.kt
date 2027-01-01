@@ -50,6 +50,13 @@ class UnifiedPushModule : Module() {
       store.channels.mapNotNull { channel -> store.addressOf(channel)?.let { channel to it } }.toMap()
     }
 
+    Function("hasGoogle") {
+      // The build makes this string from google-services.json.
+      val isConfigured = context.resources.getIdentifier("google_app_id", "string", context.packageName) != 0
+      isConfigured && runCatching { context.packageManager.getPackageInfo("com.google.android.gms", 0) }.isSuccess
+    }
+    Function("onPush") { channel: String -> WakeWorker.onPush(context, channel) }
+
     Function("lastWake") { store.lastWake }
     Function("woken") { store.woken.toList() }
     Function("forgetWoken") { store.woken = emptySet() }
