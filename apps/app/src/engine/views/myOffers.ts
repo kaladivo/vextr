@@ -64,6 +64,7 @@ export function createMyOffers({ state, posting, relays, photos }: Parts, { mine
     return {
       friends,
       contacts: people.value.filter(({ connects, leftOut }) => connects && !leftOut).length,
+      reach: state.reach.value,
       hasFewFriends: friends < FEW_FRIENDS,
       clubs: clubRows.value,
       leftOut: people.value.filter(({ leftOut }) => leftOut).map(({ id, name }) => ({ id, name })),

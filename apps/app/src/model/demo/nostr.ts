@@ -109,7 +109,7 @@ export const nostr: NostrModel = {
           number: null,
           leftOut: false,
           connects: false,
-          friend: { sources: ["nostr"] as const, isWaiting: true },
+          friend: { sources: ["nostr"] as const, isWaiting: true, friendStep: null },
         })),
       ],
     });

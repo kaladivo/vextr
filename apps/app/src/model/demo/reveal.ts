@@ -103,7 +103,7 @@ export const reveal: RevealModel = {
           npub: npub?.npub ?? null,
           leftOut: false,
           connects: phone !== null,
-          friend: { sources: [phone ? "phone" : "nostr"], isWaiting: true },
+          friend: { sources: [phone ? "phone" : "nostr"], isWaiting: true, friendStep: null },
         },
       ],
     }));

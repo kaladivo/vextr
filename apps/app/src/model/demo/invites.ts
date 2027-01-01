@@ -66,7 +66,7 @@ export const invites: InvitesModel = {
     update(({ people }) => ({
       people: [
         ...people,
-        { ...friend, number: null, npub: null, leftOut: false, connects: false, friend: { sources: ["qr"], isWaiting: true } },
+        { ...friend, number: null, npub: null, leftOut: false, connects: false, friend: { sources: ["qr"], isWaiting: true, friendStep: null } },
       ],
     }));
     if (!link.endsWith("used")) later(4000, () => befriend(friend.id));

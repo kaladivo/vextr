@@ -62,6 +62,7 @@ export {
 } from "./friend";
 export {
   circleGrant,
+  friendStep,
   friendWrap,
   parseFriendMessage,
   type CircleGrant,

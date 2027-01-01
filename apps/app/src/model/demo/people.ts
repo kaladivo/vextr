@@ -1,6 +1,6 @@
 import { byName, sorted } from "../list";
 import type { Page } from "../market";
-import { type ConnectingRow, type Friend, type FriendRow, friendsFirst, type People, type PeopleModel } from "../people";
+import { type ConnectingRow, type Friend, type FriendRow, friendsFirst, type People, type PeopleModel, reachOf } from "../people";
 import { matches } from "../search";
 import type { Id } from "../shared";
 import { newId } from "./data/make";
@@ -13,10 +13,14 @@ const friendRow = ({ id, name, leftOut, friend }: StoredPerson): FriendRow[] =>
 const connectingRow = ({ id, name, number, leftOut, connects, friend }: StoredPerson): ConnectingRow[] =>
   connects && !friend && number !== null ? [{ id, name, number, leftOut }] : [];
 
-const overview = ({ people: all, questions }: DemoState): People => ({
-  friends: all.flatMap(friendRow).filter(({ isWaiting }) => !isWaiting).length,
-  connecting: all.flatMap(connectingRow).filter(({ leftOut }) => !leftOut).length,
-  questions,
+export const reach = ({ people: all }: DemoState) =>
+  reachOf(all.flatMap(({ friend, leftOut }) => (friend && !friend.isWaiting && !leftOut ? [friend.friendStep] : [])));
+
+const overview = (state: DemoState): People => ({
+  friends: state.people.flatMap(friendRow).filter(({ isWaiting }) => !isWaiting).length,
+  connecting: state.people.flatMap(connectingRow).filter(({ leftOut }) => !leftOut).length,
+  reach: reach(state),
+  questions: state.questions,
 });
 
 function friends({ people: all }: DemoState, search: string) {
@@ -66,7 +70,7 @@ export const people: PeopleModel = {
     if (question?.type === "new key" && !yes) remove(question.friend.id);
     if (question?.type !== "late code" || !yes) return;
     const { name } = question;
-    const friend = { sources: ["qr"] as const, isWaiting: false };
+    const friend = { sources: ["qr"] as const, isWaiting: false, friendStep: null };
     update(({ people: all }) => ({
       people: [...all, { id: newId("friend"), name, number: null, npub: null, leftOut: false, connects: false, friend }],
     }));

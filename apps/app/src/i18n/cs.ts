@@ -1094,6 +1094,8 @@ export const cs: Copy = {
           other: "{count} kamarádů a lidé, které znají.",
         },
         reachContactsOnly: "Lidé, kteří mají stejné kontakty jako ty.",
+        reachCounted: "Zhruba až {count} lidí přes tvoje kamarády.",
+        reachCountedWithContacts: "Zhruba až {count} lidí přes tvoje kamarády, plus lidé se stejnými kontakty jako ty.",
       },
       nobody: "Zatím nikdo.",
       toNobody: "Nikomu",
@@ -1556,8 +1558,12 @@ export const cs: Copy = {
     friendsHeading: "Kamarádi",
     waitingHeading: "Zatím nepropojení",
     circleNote: {
-      one: "a lidé, které zná. Kolik jich je, neví nikdo.",
-      other: "a lidé, které znají. Kolik jich je, neví nikdo.",
+      one: "a lidé, které zná.",
+      other: "a lidé, které znají.",
+    },
+    reach: {
+      title: "Zhruba až {count} lidí",
+      body: "může přes tvoje kamarády vidět nabídku pro kamarády kamarádů. Je to hrubý odhad a někteří lidé v něm můžou být víckrát.",
     },
     seeAll: "Zobrazit vše",
     sources: {
@@ -1994,7 +2000,7 @@ export const cs: Copy = {
           title: "Ostatní lidé používající Vextr",
           body: "Ostatní vidí jen to, kudy se k nim nabídka dostala, nikdy tvoje jméno, fotku ani číslo, dokud si je obě strany neodhalí. Společné kontakty nebo méně než 5 kamarádů ale můžou stačit k tomu, aby poznali, kdo ji přidal.",
           extra:
-            "Dva kamarádi, kteří tě znají pod různými údaji, třeba podle čísla a podle npubu, můžou zjistit, že oba patří tobě. Kdo ještě nevyčerpal svůj limit dotazů, může zjistit, jestli je nějaké číslo v aplikaci Vextr potvrzené, a číst nabídky v okruhu libovolného čísla, i nepotvrzeného.",
+            "Dva kamarádi, kteří tě znají pod různými údaji, třeba podle čísla a podle npubu, můžou zjistit, že oba patří tobě. Kdo ještě nevyčerpal svůj limit dotazů, může zjistit, jestli je nějaké číslo v aplikaci Vextr potvrzené, a číst nabídky v okruhu libovolného čísla, i nepotvrzeného. Aplikace tvých kamarádů se dozví, kolik máš zhruba kamarádů, ve stupních 5, 10, 20 a 50.",
         },
         smsProvider: {
           title: "Poskytovatel SMS (Prelude)",

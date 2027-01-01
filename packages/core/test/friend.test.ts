@@ -6,6 +6,7 @@ import {
   epochKeys,
   epochsToRead,
   friendMessagesDue,
+  friendStep,
   type FriendContext,
   inboxRelaysFor,
   isMutual,
@@ -47,6 +48,7 @@ const hello: Hello = {
   token: null,
   name: null,
   holds: null,
+  friendStep: null,
 };
 const bensRoot = new Uint8Array(16).fill(2);
 const grantOf = (time: number, from = ben, root = bensRoot): CircleGrant => {
@@ -56,7 +58,7 @@ const grantOf = (time: number, from = ben, root = bensRoot): CircleGrant => {
 const friend = newFriend({ peer: ben.pk, own: "qr", relays: RELAYS, identifier: benNumber, verifiedAt: NOW });
 
 test("messages round trip and hide the number", () => {
-  for (const message of [hello, { ...hello, token: "ab".repeat(16), name: "Ben", holds: epoch.id }, grantOf(NOW)]) {
+  for (const message of [hello, { ...hello, token: "ab".repeat(16), name: "Ben", holds: epoch.id, friendStep: 20 }, grantOf(NOW)]) {
     const rumor = toRumor(friendTemplate(message, NOW), ben.pk);
     expect(parseFriendMessage(nobleSecp, rumor, me)).toEqual(message);
     expect(JSON.stringify(rumor)).not.toContain("777222222");
@@ -135,6 +137,17 @@ test("a friend who lost everything gets the circle again, once", () => {
   expect(friendMessagesDue(again, epoch)).toEqual(["circle"]);
   expect(friendMessagesDue(markSent(again, "circle", epoch), epoch)).toEqual([]);
   expect(friendMessagesDue(receiveHello(settled, "qr", { ...hello, holds: epoch.id }, NOW + 100), epoch)).toEqual([]);
+});
+
+test("mutual friends hear about how many friends I have, and only when a step is passed", () => {
+  expect([0, 4, 5, 19, 20, 5000].map(friendStep)).toEqual([null, null, 5, 10, 20, 50]);
+  const greeted = markSent(friend, "hello", epoch);
+  const settled = markSent(receiveGrant(greeted, "qr", grantOf(NOW), NOW), "circle", epoch);
+  expect(friendMessagesDue(greeted, epoch, 5)).toEqual([]);
+  expect(friendMessagesDue(settled, epoch, 5)).toEqual(["hello"]);
+  const told = markSent(settled, "hello", epoch, 5);
+  expect(friendMessagesDue(told, epoch, 5)).toEqual([]);
+  expect(friendMessagesDue(told, epoch, null)).toEqual(["hello"]);
 });
 
 test("two devices that change the epoch at once agree after a sync", () => {

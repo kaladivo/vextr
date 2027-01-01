@@ -36,6 +36,10 @@ export type Friend = {
   readonly lostCircle: boolean;
   /** The newest circle the friend gave me. */
   readonly grant: CircleGrant | null;
+  /** How many friends the friend has, as told in the newest hello. */
+  readonly friendStep: number | null;
+  /** What I told this friend last about the number of mine. */
+  readonly sentFriendStep: number | null;
   /** Holds none of my new keys. Comes back only when I accept a new code or add the person again. */
   readonly removed: boolean;
   /** Set together with `removed`. Not even a new code brings the person back. */
@@ -53,6 +57,8 @@ export function newFriend(
     sentEpochId: null,
     lostCircle: false,
     grant: null,
+    friendStep: null,
+    sentFriendStep: null,
     removed: false,
     blocked: false,
   };
@@ -63,20 +69,21 @@ export function isMutual(friend: Friend): friend is Friend & { readonly grant: C
   return friend.helloSent && friend.heardAt !== null && friend.grant !== null && !friend.removed;
 }
 
-/** What to send now. Run it after every change and after every sync. */
-export function friendMessagesDue(friend: Friend, current: Epoch): ("hello" | "circle")[] {
+/** What to send now. Run it after every change and after every sync. `step` is the `friendStep` of my mutual friends. */
+export function friendMessagesDue(friend: Friend, current: Epoch, step: number | null = null): ("hello" | "circle")[] {
   if (friend.removed) return [];
-  const hello = friend.helloSent ? [] : (["hello"] as const);
+  const hasNews = isMutual(friend) && friend.sentFriendStep !== step;
+  const hello = friend.helloSent && !hasNews ? [] : (["hello"] as const);
   const outdated = friend.sentEpochId !== current.id || friend.lostCircle;
   // Whoever made the code gets my circle anyway. Together with the first hello, their app has to run only once.
   const mayHoldCircle = friend.heardAt !== null || friend.invite !== null;
   return [...hello, ...(outdated && mayHoldCircle ? (["circle"] as const) : [])];
 }
 
-/** Call it once a relay accepted the message. */
-export function markSent(friend: Friend, message: "hello" | "circle", current: Epoch): Friend {
+/** Call it once a relay accepted the message. `step` is the one in the hello. */
+export function markSent(friend: Friend, message: "hello" | "circle", current: Epoch, step: number | null = null): Friend {
   return message === "hello"
-    ? { ...friend, helloSent: true }
+    ? { ...friend, helloSent: true, sentFriendStep: step }
     : { ...friend, sentEpochId: current.id, lostCircle: false };
 }
 
@@ -118,7 +125,7 @@ export function epochsToRead(
 /** `inbox` is my key that received the message, here and in `receiveGrant`. */
 export function receiveHello(friend: Friend, inbox: OwnKey, hello: Hello, sentAt: number): Friend {
   if (friend.removed || friend.own !== inbox || (friend.heardAt !== null && sentAt <= friend.heardAt)) return friend;
-  return { ...friend, relays: hello.relays, heardAt: sentAt, lostCircle: hello.holds !== friend.sentEpochId };
+  return { ...friend, relays: hello.relays, heardAt: sentAt, lostCircle: hello.holds !== friend.sentEpochId, friendStep: hello.friendStep };
 }
 
 /** A circle also counts as a hello, because the two can arrive in any order. */

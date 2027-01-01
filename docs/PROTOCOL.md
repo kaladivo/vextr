@@ -103,6 +103,7 @@ Deriving `C` from the seed and `M`, and proving `M`, stops a friend from passing
 - **Coming back after a removal** takes a decision of mine: I show a new QR code or link and they use it, I scan theirs, or I add them again after a reveal. An old hello, a used token, a new discovery event or a new key for the same identifier changes nothing. The friendship then starts over with a new hello. If the person never noticed the removal, their app still sees a friend, so it answers a scan of my code with a hello that carries the new token.
 - **Blocking someone** is a removal that no code, scan or hello can undo. The user has to unblock them first, in a list of blocked people, and that alone does not make them a friend again. Blocking covers the key and the identifier of that person. Someone who comes back with a key I cannot tie to either, such as `D_qr` instead of a phone number, is a stranger to the app.
 - **New key for a known friend**: ask once before replacing it. A stolen SIM must not silently receive a circle.
+- **How many friends**: a `hello` to a mutual friend says how many mutual friends the sender has, as the highest of the steps 5, 10, 20 and 50 they reach. Below 5 it says nothing, and neither does a `hello` to anybody who is not a mutual friend yet. When the step changes, every mutual friend gets another `hello`, at random times within 3 minutes. The app adds the steps up, one for each friend who said nothing, and shows about how many people an offer for friends of friends reaches through friends. Friends in common count more than once, and nobody can count who shares a saved number.
 - `hello` and `circle` wraps carry no expiry.
 - A new circle goes to friends who hold the one before at random times within 3 minutes. Somebody who waits for a first or a lost one gets it at once.
 - **After a restore** nothing is sent until every configured sync relay has finished a full round, so friends cannot arrive before the removals and exclusions do. One relay may hold older data than another. If any relay does not finish, or no data comes, the user reviews the contact list first. Otherwise an old hello from a removed person would let them back in. Changes that a lost device never synced cannot be recovered.
@@ -203,6 +204,7 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 - Two of my friends who know different identifiers of mine can link them.
 - With fewer than five friends, "Your friend" is easy to guess. The app says so.
 - **Who asks about an offer shows its author everybody they have in common**, as the offer showed them. The names together can be enough to guess who it is. The app says so next to the text box. An author who saves many numbers can find out which of them somebody who asks has saved, too.
+- My friends learn about how many friends I have, and about when that passes 5, 10, 20 or 50. It tells them among how many people the author of an offer that says "Also a friend of" me is. Who says nothing has fewer than five friends or an older app.
 - **The SMS provider** sees every number that asked for a code, and when the code was sent and checked. The verifier does not send it IP addresses or app keys. Public attestations only name the day, so the provider cannot match their times with its own. On a day with few new users it can still guess. So can a provider that also watches the relays and sees at which moment a new discovery event appears.
 
 ## 9. Notifications
@@ -238,7 +240,7 @@ Kinds, all provisional: discovery 31599 and attestation 1599 are public. Friend 
 
 | `type` | Tags |
 |---|---|
-| `hello` | `["attestation", json]` for the key that writes (none for `D_qr`), `["token", 16 bytes]` and `["name", …]` after a scan, `["holds", epoch id]`, `[relay, …]` |
+| `hello` | `["attestation", json]` for the key that writes (none for `D_qr`), `["token", 16 bytes]` and `["name", …]` after a scan, `["holds", epoch id]`, `["friends", "5" \| "10" \| "20" \| "50"]` only to a mutual friend, `[relay, …]` |
 | `circle` | `["epoch", id, time]`, `["seed", 32 bytes]`, `["mailbox", M pubkey]`, `["proof", mac]`, `[relay, …]` |
 
 The proof is HMAC with the NIP-44 conversation key of `M` and the receiver's `D`, over sender `D`, receiver `D`, `"grant"`. The secret of the circle is `bytes("circle/<M pubkey hex>")` with the seed as input.

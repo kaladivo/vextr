@@ -23,7 +23,15 @@ export type Hello = {
   readonly name: string | null;
   /** The epoch of the receiver that the sender holds. A device that lost its data sends null and gets the circle again. */
   readonly holds: Hex | null;
+  /** How many friends the sender has, from `friendStep`. Only mutual friends are told. */
+  readonly friendStep: number | null;
 };
+
+/** Counts are told in steps, so that one friend more or less does not show. */
+const FRIEND_STEPS = [50, 20, 10, 5];
+
+/** The step a number of friends reaches. Null below the first one, where the count would show who posted an offer. */
+export const friendStep = (friends: number): number | null => FRIEND_STEPS.find((step) => friends >= step) ?? null;
 
 /** Gives the receiver my friend circle and the address of my mailbox. */
 export type CircleGrant = {
@@ -73,6 +81,7 @@ export function friendTemplate(message: FriendMessage, now: number): EventTempla
           ...(message.token ? [["token", message.token]] : []),
           ...(message.name ? [["name", message.name]] : []),
           ...(message.holds ? [["holds", message.holds]] : []),
+          ...(message.friendStep ? [["friends", String(message.friendStep)]] : []),
         ]
       : [
           ["epoch", message.epoch.id, String(message.epoch.time)],
@@ -114,6 +123,7 @@ function readHello(rumor: Rumor): Hello {
     token: optionalTag(rumor, "token", (value) => readHex(value, "token", ID_BYTES)),
     name: optionalTag(rumor, "name", (value) => readText(value, "name", MAX_NAME)),
     holds: optionalTag(rumor, "holds", (value) => readHex(value, "holds", ID_BYTES)),
+    friendStep: optionalTag(rumor, "friends", (value) => friendStep(readIntText(value, "friends"))),
   };
 }
 

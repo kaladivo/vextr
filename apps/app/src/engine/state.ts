@@ -5,6 +5,7 @@ import {
   currentEpoch,
   epochsToRead,
   hexToBytes,
+  isMutual,
   networkFriends,
   parseAttestation,
   pubkeyOf,
@@ -26,6 +27,7 @@ import {
 } from "@vextr/core";
 import { secp } from "@vextr/native-crypto";
 import { sorted } from "@/model/list";
+import { reachOf } from "@/model/people";
 import type { Config, DirectoryConfig } from "./config";
 import { createKeys } from "./keys";
 import { groups, remember } from "./reactive";
@@ -197,6 +199,9 @@ export function createState(config: Config) {
   const peopleByIdentifier = computed(() => new Map(people.value.flatMap((person) => (person.identifier ? [[person.identifier, person]] : []))));
   const peopleByPeer = computed(() => new Map(people.value.flatMap((person) => (person.friend ? [[person.friend.peer, person]] : []))));
 
+  /** How many people my friends can pass an offer on to. */
+  const reach = computed(() => reachOf(people.value.flatMap(({ friend, leftOut }) => (friend && isMutual(friend) && !leftOut ? [friend.friendStep] : []))));
+
   // My circle
 
   const epochs = computed((): readonly OwnEpoch[] =>
@@ -272,6 +277,7 @@ export function createState(config: Config) {
     peopleById,
     peopleByIdentifier,
     peopleByPeer,
+    reach,
     epochs,
     epoch,
     sentTo,

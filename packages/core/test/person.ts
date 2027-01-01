@@ -293,6 +293,7 @@ export function goOnline(store: Storage, { directories, roles }: World) {
       token: friend.invite?.token ?? null,
       name: friend.invite?.name ?? null,
       holds: friend.grant?.epoch.id ?? null,
+      friendStep: null,
     };
   }
 
