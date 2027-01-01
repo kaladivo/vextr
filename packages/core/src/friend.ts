@@ -126,7 +126,7 @@ export function epochsToRead(
 export function receiveHello(friend: Friend, inbox: OwnKey, hello: Hello, sentAt: number): Friend {
   if (friend.removed || friend.own !== inbox || (friend.heardAt !== null && sentAt < friend.heardAt)) return friend;
   // Read already, but maybe by a version that did not know about steps.
-  if (sentAt === friend.heardAt) return hello.friendStep === friend.friendStep ? friend : { ...friend, friendStep: hello.friendStep };
+  if (sentAt === friend.heardAt) return friend.friendStep === null && hello.friendStep !== null ? { ...friend, friendStep: hello.friendStep } : friend;
   return { ...friend, relays: hello.relays, heardAt: sentAt, lostCircle: hello.holds !== friend.sentEpochId, friendStep: hello.friendStep };
 }
 
