@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
 import { IconButton } from "./IconButton";
+import { useKeyboardIsOpen } from "./keyboard";
 import { type Anchor, useAnchor } from "./Menu";
 import { HiddenAvatar } from "./people/HiddenPerson";
 import type { Look } from "./people/look";
@@ -99,7 +100,7 @@ export function BackHeader({
   );
 }
 
-/** Who you talk to and about what. Both lines take two lines at most. */
+/** Who you talk to and about what. The name is shorter when the keyboard of a small phone needs the room. */
 export function ChatHeader({
   look,
   photo,
@@ -122,11 +123,13 @@ export function ChatHeader({
 }) {
   const { t } = useI18n();
   const { ref, measure } = useAnchor();
+  const { isShort } = useRoom();
+  const isCut = useKeyboardIsOpen() && isShort;
   const content = (
     <>
       {photo ?? <HiddenAvatar look={look} size={44} />}
       <View style={styles.grow}>
-        <Text variant="large" strong cap={1.3} numberOfLines={3}>
+        <Text variant="large" strong cap={1.3} numberOfLines={isCut ? 1 : 3}>
           {name}
         </Text>
         <Text variant="meta" colour="ink2" cap={1.3} numberOfLines={1}>

@@ -360,10 +360,11 @@ export function TradeStrip({
   const isTheirTurn = state === "youProposed" || state === "agreed" || state === "done";
   const action = isTheirTurn ? "waitingAction" : state === "nothingYet" ? "proposeAction" : "reviewAction";
   const [term] = changed;
+  const textWidth = 100 * useTextScale();
   return (
     <Tile style={styles.strip}>
       <Title />
-      <View style={[styles.stripText, { flexBasis: 100 * useTextScale() }]}>
+      <View style={[styles.stripText, { flexBasis: state === "nothingYet" ? 0 : textWidth }]}>
         {state === "theyProposed" && term !== undefined ? (
           <View style={styles.state}>
             <TodoDot />

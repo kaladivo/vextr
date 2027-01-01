@@ -24,6 +24,7 @@ import { IconButton } from "@/ui/IconButton";
 import { chatScroll, OnKeyboard, useCovered } from "@/ui/keyboard";
 import { Snack } from "@/ui/Messages";
 import { underHeader } from "@/ui/Screen";
+import { Badge } from "@/ui/TabBar";
 import { space, useColours, usePane, useRoom } from "@/ui/theme";
 import { SendingPhoto } from "./ChatPhoto";
 import { ComposerArea } from "./ComposerArea";
@@ -40,8 +41,6 @@ import { chatName } from "./words";
 
 /** Messages closer together than this share one time. */
 const PAUSE = 10 * 60;
-/** Pixels are rounded, so the end is a little more than nothing. */
-const END = 4;
 /** Scrolled up on purpose, and so far up that the way back needs a button. */
 const AWAY = 60;
 const FAR = 500;
@@ -76,6 +75,7 @@ export function Conversation({
   const draft = useDraft(id);
   const [isTyping, setIsTyping] = useState(false);
   const [distance, setDistance] = useState<"end" | "away" | "far">("end");
+  const [isAtGap, setIsAtGap] = useState(false);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [sending, setSending] = useState<readonly PickedPhoto[]>([]);
@@ -83,9 +83,10 @@ export function Conversation({
   const last = messages.at(-1);
   const lastId = last?.id;
   const isMine = last?.mine ?? false;
+  const isSeen = isFocused && distance === "end";
   useEffect(() => {
-    if (isFocused && unread > 0) model.chats.markRead(id);
-  }, [id, isFocused, unread]);
+    if (isSeen && unread > 0) model.chats.markRead(id);
+  }, [id, isSeen, unread]);
 
   const seen = useRef(lastId);
   useEffect(() => {
@@ -124,16 +125,17 @@ export function Conversation({
   const covered = useCovered();
   const isAtEnd = useRef(true);
   const lastScroll = useRef({ y: 0, height: 0 });
-  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>, gap: number) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     const { y } = contentOffset;
     const left = contentSize.height + covered() - layoutMeasurement.height - y;
     const { height } = contentSize;
     // Only a scroll up leaves the end. When the trade or a new message changes the height, the list may move by itself.
-    if (left <= END) isAtEnd.current = true;
+    if (left <= AWAY) isAtEnd.current = true;
     else if (y < lastScroll.current.y && height === lastScroll.current.height) isAtEnd.current = false;
     lastScroll.current = { y, height };
-    setDistance(isAtEnd.current || left <= AWAY ? "end" : left > FAR ? "far" : "away");
+    setDistance(isAtEnd.current ? "end" : left > FAR ? "far" : "away");
+    setIsAtGap(y < gap);
   };
   const keepEnd = () => {
     if (!isAtEnd.current) return;
@@ -148,8 +150,8 @@ export function Conversation({
   return (
     <>
       <View ref={page} style={[styles.column, styles.fill]}>
-        <Dock chat={chat} trade={trade} hasAside={hasAside} folded={isTyping || distance !== "end"}>
-          {(paddingTop, pinned) => (
+        <Dock chat={chat} trade={trade} hasAside={hasAside} folded={isTyping || (distance !== "end" && !isAtGap)}>
+          {(paddingTop, gap, pinned) => (
             <Messages
               list={list}
               messages={messages}
@@ -157,6 +159,7 @@ export function Conversation({
               chat={chat}
               actions={isOpen ? actions : undefined}
               paddingTop={paddingTop}
+              gap={gap}
               pinned={pinned}
               onScroll={onScroll}
               onResize={keepEnd}
@@ -166,7 +169,9 @@ export function Conversation({
       </View>
       <OnKeyboard style={[styles.column, { backgroundColor: colours.page }]}>
         <View pointerEvents="box-none" style={styles.above}>
-          {distance === "far" && <ToNewest onPress={() => list.current?.scrollToEnd({ animated: true })} />}
+          {(distance === "far" || (distance === "away" && unread > 0)) && (
+            <ToNewest unread={unread} onPress={() => list.current?.scrollToEnd({ animated: true })} />
+          )}
           {trade.notice && <Snack key={trade.notice.text} text={trade.notice.text} onEnd={trade.forgetNotice} />}
         </View>
         {isOpen ? (
@@ -199,7 +204,7 @@ function Dock({
   readonly trade: TradeActions;
   readonly hasAside: boolean;
   readonly folded: boolean;
-  readonly children: (paddingTop: number, pinned: ReactNode) => ReactNode;
+  readonly children: (paddingTop: number, gap: number, pinned: ReactNode) => ReactNode;
 }) {
   const { height } = useWindowDimensions();
   const { hasRail } = useRoom();
@@ -250,6 +255,7 @@ function Messages({
   chat,
   actions,
   paddingTop,
+  gap,
   pinned,
   onScroll,
   onResize,
@@ -260,8 +266,9 @@ function Messages({
   readonly chat: Chat;
   readonly actions: MessageActions | undefined;
   readonly paddingTop: number;
+  readonly gap: number;
   readonly pinned: ReactNode;
-  readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  readonly onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>, gap: number) => void;
   readonly onResize: () => void;
 }) {
   const i18n = useI18n();
@@ -301,10 +308,10 @@ function Messages({
         </View>
       }
       maintainVisibleContentPosition={position}
-      onScroll={onScroll}
+      onScroll={(event) => onScroll(event, gap)}
       scrollEventThrottle={32}
-      onContentSizeChange={onResize}
       // A frame later Android has the new height, too.
+      onContentSizeChange={() => requestAnimationFrame(onResize)}
       onLayout={() => requestAnimationFrame(onResize)}
       drawDistance={600}
       keyboardDismissMode="interactive"
@@ -317,7 +324,7 @@ function Messages({
 
 const position = { startRenderingFromBottom: true };
 
-function ToNewest({ onPress }: { readonly onPress: () => void }) {
+function ToNewest({ unread, onPress }: { readonly unread: number; readonly onPress: () => void }) {
   const colours = useColours();
   const { t } = useI18n();
   return (
@@ -327,8 +334,18 @@ function ToNewest({ onPress }: { readonly onPress: () => void }) {
       style={[styles.newest, { backgroundColor: colours.raised, borderColor: colours.page }]}
     >
       <View style={styles.down}>
-        <IconButton icon="back" size={22} label={t("common.a11y.newestMessage")} onPress={onPress} />
+        <IconButton
+          icon="back"
+          size={22}
+          label={[t("common.a11y.newestMessage"), unread > 0 && t("chats.unreadA11y", { count: unread })].filter(Boolean).join(", ")}
+          onPress={onPress}
+        />
       </View>
+      {unread > 0 && (
+        <View pointerEvents="none" style={styles.unread}>
+          <Badge count={unread} />
+        </View>
+      )}
     </Animated.View>
   );
 }
@@ -345,4 +362,5 @@ const styles = StyleSheet.create({
   inStrip: { marginHorizontal: space.margin },
   newest: { position: "absolute", right: 12, bottom: 8, borderRadius: 26, borderWidth: 4 },
   down: { transform: [{ rotate: "-90deg" }] },
+  unread: { position: "absolute", top: -8, left: 0, right: 0, alignItems: "center" },
 });

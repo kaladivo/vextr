@@ -15,8 +15,8 @@ const useHeight = () => {
 };
 
 /**
- * The messages with the trade over them. The block folds into the strip while you type or scroll, and it never comes
- * when it would leave too little room. Only position and opacity move, so the list below never lays itself out again.
+ * The messages with the trade over them. The block folds into the strip while you type or read older messages, and it
+ * never comes when it would leave too little room. Only position and opacity move, so the list below never lays itself out again.
  */
 export function TradeDock({
   block,
@@ -27,8 +27,11 @@ export function TradeDock({
   readonly block: ReactNode;
   readonly strip: ReactNode;
   readonly folded: boolean;
-  /** The list of messages. It keeps this much free at the top, and what is pinned comes first in what it scrolls. */
-  readonly children: (paddingTop: number, pinned: ReactNode) => ReactNode;
+  /**
+   * The list of messages. It keeps `paddingTop` free at the top. Of that, `gap` is empty while the strip is there. What is
+   * pinned comes first in what it scrolls.
+   */
+  readonly children: (paddingTop: number, gap: number, pinned: ReactNode) => ReactNode;
 }) {
   const [room, onRoom] = useHeight();
   const [blockHeight, onBlock] = useHeight();
@@ -63,6 +66,7 @@ export function TradeDock({
     <View style={styles.fill} onLayout={onRoom}>
       {children(
         paddingTop,
+        fits ? blockHeight - stripHeight : 0,
         isWeb && (
           <View style={[pinned, { height: room, marginTop: -paddingTop, marginBottom: paddingTop - room }]}>{layers}</View>
         ),
