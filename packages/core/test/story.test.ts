@@ -112,7 +112,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
   await until(() => ana.requestsFor(deal.id).length === 1);
   const [asked] = ana.requestsFor(deal.id);
   expect(asked?.pair).toEqual(pair);
-  expect(asked?.routes.map((route) => routeText(route, nameOf))).toEqual(["You both have Eva's number"]);
+  expect(asked?.routes).toEqual([{ via: "contact", identifier: eva }]);
   await ana.chat(pair).say({ type: "accept", re: required(ana.chat(pair).request).id });
   await until(() => ben.chat(pair).phase === "accepted");
 

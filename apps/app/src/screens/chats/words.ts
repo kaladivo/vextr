@@ -5,8 +5,8 @@ import { type Chat, type ChatEvent, type ChatNote, type ChatOffer, model, type P
 import type { ChatRowState } from "@/ui/PersonRows";
 
 /** Their name after they showed it, who they are to me until then. */
-export const chatName = (i18n: I18n, { person, connections: [closest] }: Pick<Chat, "person" | "connections">) =>
-  person.known?.name || (closest ? personWords(i18n, closest) : i18n.t("chats.hiddenName"));
+export const chatName = (i18n: I18n, { person, connections }: Pick<Chat, "person" | "connections">) =>
+  person.known?.name || personWords(i18n, connections);
 
 /** "Sells bitcoin", or the title of a thing or a service. */
 const offerName = (i18n: I18n, offer: ChatOffer) =>

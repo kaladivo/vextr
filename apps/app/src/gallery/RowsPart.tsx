@@ -170,7 +170,7 @@ export function RowsPart() {
             </Row>
           ))}
         </Joined>
-        <Note>They see your message and the friends, contacts and clubs you have in common. They do not see your name, but may guess it.</Note>
+        <Note>They see your message and the friends, contacts and clubs you have in common, or that you may be in their contacts. They do not see your name, but may guess it.</Note>
       </Example>
     </>
   );

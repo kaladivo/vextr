@@ -21,7 +21,7 @@ export function ChatConnections({
   const onlyContact = offer.mine && connections.length === 1 && closest?.via === "contact" ? closest.person : null;
   const wordsOf = (connection: Connection) => {
     if (onlyContact) return t("common.connection.throughContact", { name: onlyContact.name });
-    return connection.via === "friend" ? personWords(i18n, connection) : offerConnectionWords(i18n, connection);
+    return connection.via === "friend" ? personWords(i18n, [connection]) : offerConnectionWords(i18n, connection);
   };
   const noteOf = () => {
     if (closest?.via === "friend") return person.known ? null : t("offerDetail.connection.friendStaysHidden");

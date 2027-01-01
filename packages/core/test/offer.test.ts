@@ -303,7 +303,7 @@ test("a request proves everything in common and never names me", () => {
   const [mine] = network.own.map(({ circle }) => circle);
   const friendOfAuthor = [{ peer: key(70).pk, identifier: null, circle: required(mine), mailbox: key(71).pk, relays: RELAYS }];
   const prove = (readers: readonly (Reader | undefined)[], friends: Network["friends"] = friendOfAuthor) =>
-    required(proveRequest({ ...received, readers: readers.map(required) }, me.pk, friends));
+    required(proveRequest({ ...received, readers: readers.map(required) }, me, friends));
   const own: OwnOffer = { offer: bike, audience: { to: "friends of friends", clubs: [] }, generations: [generation] };
   const check = (proof: RequestProof, from = me.pk, about = own, byWhom = network) =>
     checkRequest(nobleSecp, root, proof, from, about, byWhom);
@@ -318,7 +318,8 @@ test("a request proves everything in common and never names me", () => {
   expect(proof).toMatchObject({ circles: { length: 3 }, friends: [] });
   expect(check(proof)).toEqual(inCommon);
   // My own number only when there is nothing else.
-  expect(prove([ownNumber]).circles).toMatchObject([{ pubkey: ownNumber?.circle.key.pk }]);
+  const secondNumber = { ...required(ownNumber), circle: circleFromSecret(nobleSecp, key(49).sk) };
+  expect(prove([ownNumber, secondNumber]).circles).toMatchObject([{ pubkey: ownNumber?.circle.key.pk }]);
   // Not a reader of this offer.
   expect(check(proof, key(61).pk)).toBeNull();
   expect(check({ ...proof, mac: "0".repeat(64) })).toBeNull();
@@ -334,6 +335,7 @@ test("a request proves everything in common and never names me", () => {
   const fromFriend = prove([ownCircle, ownNumber, evaNumber, friend]);
   expect(fromFriend.circles.map(({ pubkey }) => pubkey)).toEqual([friendCircle.key.pk, contact.key.pk]);
   expect(fromFriend.friends.length).toBe(128);
+  expect(prove([ownCircle]).friends).toEqual(fromFriend.friends);
   expect(check(fromFriend)).toEqual([{ via: "own" }, ...inCommon.slice(0, 2)]);
   expect(prove([ownCircle], []).friends.length).toBe(128);
   expect(check(prove([ownCircle], []))).toEqual(unproven);

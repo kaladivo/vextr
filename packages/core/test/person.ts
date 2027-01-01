@@ -493,10 +493,10 @@ export function goOnline(store: Storage, { directories, roles }: World) {
     },
     async ask({ received, version }: SeenOffer, text: string): Promise<ChatPair> {
       const { offerPubkey } = received;
-      const { pk } = requestKey(nobleSecp, root, offerPubkey);
+      const me = requestKey(nobleSecp, root, offerPubkey);
       store.requests.set(offerPubkey, version.offer.relays);
-      const pair = { offer: offerPubkey, request: pk };
-      const proof = required(proveRequest(received, pk, network().friends));
+      const pair = { offer: offerPubkey, request: me.pk };
+      const proof = required(proveRequest(received, me, network().friends));
       const sending = chat(pair).say({ type: "request", text, relays: myRelays, proof });
       follow(); // The request is stored by now and names the relays.
       await sending;

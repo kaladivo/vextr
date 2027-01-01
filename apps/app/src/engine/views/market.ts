@@ -200,8 +200,9 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
       if (chatId) return fail("already talking");
       if (offer?.hiddenBy) return fail("hidden");
       if (askAgainAt !== null) return fail("cooling down");
-      const { pk: request } = state.keys.request(offerId);
-      const proof = offer?.card.status === "active" ? proveRequest(offer.received, request, state.network.peek().friends) : null;
+      const me = state.keys.request(offerId);
+      const request = me.pk;
+      const proof = offer?.card.status === "active" ? proveRequest(offer.received, me, state.network.peek().friends) : null;
       if (!offer || !proof) return fail("offer ended");
       const content = { type: "request", text: trimmed, relays: state.offerRelays.peek(), proof } as const;
       if (!fitsChat(content, request, { offer: offerId, request })) return fail("too long");

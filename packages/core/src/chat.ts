@@ -5,7 +5,7 @@ import { check } from "./parse";
 import { REVEAL_FIELDS, type Reveal, type RevealField } from "./reveal";
 import type { Hex, KeyPair, Secp } from "./secp";
 import { byText, sorted } from "./sorted";
-import { DAY } from "./time";
+import { DAY, unixNow } from "./time";
 import { fitsWrap, wrapRumor } from "./wrap";
 
 /** How long relays are asked to keep a chat message for a device that is offline. */
@@ -114,7 +114,7 @@ export function chatWrap(secp: Secp, message: ChatMessage, me: KeyPair, pair: Ch
 
 /** Receivers drop a message that is larger. Only a request can be, because it has many proofs next to its text. */
 export function fitsChat(content: ChatContent, me: Hex, pair: ChatPair): boolean {
-  return fitsWrap(toMyRumor(content, me, pair, 0));
+  return fitsWrap(toMyRumor(content, me, pair, unixNow()));
 }
 
 function toMyRumor(content: ChatContent, me: Hex, pair: ChatPair, at: number): Rumor {

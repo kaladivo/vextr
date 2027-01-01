@@ -64,11 +64,11 @@ test("circles, MACs and discovery hashes match the vectors", () => {
   const [offer, body, request] = [required(keys[4]), required(keys[5]), required(keys[6])].map(
     ({ secretKey }) => keyPair(nobleSecp, hexToBytes(secretKey)),
   );
-  const [offerPk, bodyPk, requestPk] = [required(offer).pk, required(body).pk, required(request).pk];
+  const [offerPk, bodyPk] = [required(offer).pk, required(body).pk];
   expect(macOf(circle.macKey, [offerPk, bodyPk, circle.key.pk], "contact")).toBe(contactCircle.pointerMac);
   const reader: Reader = { type: "contact", circle, relays: [], route: { via: "own number" } };
   const bodies = [{ key: required(body), relays: [], expiresAt: 0 }];
-  expect(proveRequest({ offerPubkey: offerPk, bodies, readers: [reader] }, requestPk, [])).toEqual({
+  expect(proveRequest({ offerPubkey: offerPk, bodies, readers: [reader] }, required(request), [])).toEqual({
     mac: vectors.readerMac,
     circles: [{ pubkey: circle.key.pk, mac: contactCircle.requestMac }],
     friends: [],

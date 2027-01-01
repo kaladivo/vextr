@@ -870,7 +870,7 @@ export const en = {
     footer: {
       writeRequest: "Write a request",
       whatTheySee:
-        "They see your message and the friends, contacts and clubs you have in common. They do not see your name, but may guess it.",
+        "They see your message and the friends, contacts and clubs you have in common, or that you may be in their contacts. They do not see your name, but may guess it.",
       requestPlaceholder: "Write a short note to start talking",
       sendRequest: "Send request",
       requestEmptyError: "Write a short message before sending.",

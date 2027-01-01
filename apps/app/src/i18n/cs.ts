@@ -898,7 +898,7 @@ export const cs: Copy = {
     footer: {
       writeRequest: "Napsat žádost",
       whatTheySee:
-        "Druhá strana uvidí zprávu a vaše společné kamarády, kontakty a kluby. Tvoje jméno neuvidí, ale může ho uhodnout.",
+        "Druhá strana uvidí zprávu a vaše společné kamarády, kontakty a kluby, nebo to, že tě možná má v kontaktech. Tvoje jméno neuvidí, ale může ho uhodnout.",
       requestPlaceholder: "Napiš krátkou zprávu na úvod",
       sendRequest: "Poslat žádost",
       requestEmptyError: "Před odesláním napiš alespoň krátkou zprávu.",
