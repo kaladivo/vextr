@@ -74,8 +74,8 @@ test("one push at once, and one more for everything that comes in the pause", as
 });
 
 test("the relay is asked for everything and never for a key", () => {
-  expect(new Set(push.relay.asked)).toEqual(
-    new Set(['["REQ","wraps",{"kinds":[1059],"limit":0}]']),
+  expect(new Set(push.relay.asked.map((question) => question.replace(/\d{10}/, "tomorrow")))).toEqual(
+    new Set(['["REQ","wraps",{"kinds":[1059],"limit":0},{"kinds":[1059],"since":tomorrow}]']),
   );
 });
 

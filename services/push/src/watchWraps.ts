@@ -1,6 +1,12 @@
+import { DAY, systemClock } from "@vextr/server-kit";
 import { isHexKey } from "@vextr/service-client/wire";
 
-const REQUEST = JSON.stringify(["REQ", "wraps", { kinds: [1059], limit: 0 }]);
+/**
+ * Only new wraps. The second filter finds nothing, but nostr-rs-relay never confirms a question with just `limit: 0`,
+ * nor the same question twice.
+ */
+const question = () =>
+  JSON.stringify(["REQ", "wraps", { kinds: [1059], limit: 0 }, { kinds: [1059], since: systemClock() + DAY }]);
 
 export interface WatchOptions {
   onKey(key: string): void;
@@ -28,7 +34,7 @@ export function watchWraps(
     // The tests of the app see the type of a browser here, which has no `terminate`.
     const opened = new WebSocket(url) as Bun.WebSocket;
     socket = opened;
-    opened.addEventListener("open", () => opened.send(REQUEST));
+    opened.addEventListener("open", () => opened.send(question()));
     opened.addEventListener("message", ({ data }) => {
       if (socket === opened) read(String(data));
     });
@@ -58,7 +64,7 @@ export function watchWraps(
     if (problem) {
       onProblem(problem);
       connect();
-    } else if (socket?.readyState === WebSocket.OPEN) socket.send(REQUEST);
+    } else if (socket?.readyState === WebSocket.OPEN) socket.send(question());
     problem = "relay_away";
   }
 
