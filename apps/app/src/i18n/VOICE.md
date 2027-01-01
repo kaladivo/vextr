@@ -34,7 +34,7 @@ A calm, practical friend who knows local markets and bitcoin, and respects your 
    - Good: `Trade complete!`
    - Bad: `Awesome!! You're live — happy trading!`
 
-8. **No outside names.** Leave out the name of any person or company except Prelude, which sends the verification SMS, and Linky, where people look for their contacts. The notification settings also name the push apps that can wake Vextr, Sunup and ntfy.
+8. **No outside names.** Leave out the name of any person or company except Prelude, which sends the verification SMS, and Linky, where people look for their contacts. The notification settings also name the push apps that can wake Vextr, Sunup and ntfy, and where Google or Apple can do it, them and Expo. So do the privacy details.
 
 ## Word list
 

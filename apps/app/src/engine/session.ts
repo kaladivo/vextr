@@ -309,8 +309,9 @@ export function createSession(parts: Parts, startViews: () => () => void) {
 
   /** One after the other, or the first to end would close the connections of the next. */
   let check: Promise<void> = Promise.resolve();
-  device.runInBackground(() => {
-    check = check.catch(() => {}).then(checkInBackground);
+  device.runInBackground((time = BACKGROUND_TIME) => {
+    const end = Date.now() + time;
+    check = check.catch(() => {}).then(() => checkInBackground(end));
     return check;
   });
 
@@ -328,12 +329,11 @@ export function createSession(parts: Parts, startViews: () => () => void) {
     clearTimeout(timer);
   }
 
-  async function checkInBackground() {
+  async function checkInBackground(end: number) {
     wakes.look();
     if (device.isActive()) return relays.resume();
-    const end = Date.now() + BACKGROUND_TIME;
     // The system may have started the app only for this.
-    await until(() => stage.value.state !== "opening" || blocked.value !== null, BACKGROUND_TIME);
+    await until(() => stage.value.state !== "opening" || blocked.value !== null, end - Date.now());
     if (stage.peek().state !== "ready" || blocked.peek()) return;
     await parts.notices.readAccess();
     // Unless the system started the app for this.

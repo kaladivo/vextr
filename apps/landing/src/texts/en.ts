@@ -213,7 +213,7 @@ export const en = {
       waker: {
         title: "The server of your browser or push app",
         holds: "The address that wakes your device. How long it stays is up to whoever runs the server.",
-        sees: "Your internet address, that you use Vextr, and when something arrives.",
+        sees: "Your internet address, that you use Vextr, and when something arrives. If Google or Apple wakes the app on your phone, Expo sees this, too.",
         cannot: "What arrived, who it is from, or any name or phone number.",
       },
       verifier: {
@@ -459,7 +459,7 @@ export const en = {
     },
     push: {
       title: "Push servers",
-      text: "Used only if you let another app wake Vextr, or let your browser tell you about news while Vextr is closed. When something arrives, our push server, push.vextr.app, sends an encrypted signal through the server of that app or browser, for example from Google, Mozilla, Apple, or ntfy. That server sees your IP address, that you use Vextr, and when something arrives. Ours sees your IP address, which keys belong to your device, and which of them chat with each other when both sides use push. Neither sees names, numbers, or messages.",
+      text: "Used only if you let another app, Google, or Apple wake Vextr, or let your browser tell you about news while Vextr is closed. When something arrives, our push server, push.vextr.app, sends an encrypted signal through the server of that app or browser, for example from Google, Mozilla, Apple, or ntfy. That server sees your IP address, that you use Vextr, and when something arrives. If Google or Apple wakes the app on your phone, the signal goes through Expo as well. It is not encrypted then, but it does not say what arrived. Expo sees the same as Google or Apple. Ours sees your IP address, which keys belong to your device, and which of them chat with each other when both sides use push. None of them sees names, numbers, or messages.",
       time: "Our server keeps the list of keys, with the address that the signal goes to, for up to 15 days after the app last renewed it. When you turn this off or delete your account on that device, the app asks for it to be deleted right away. IP addresses are stored only as hashes, for a day. The other servers follow their own rules. The same operator runs the verifier today, and could connect the keys with your number.",
     },
     others: {

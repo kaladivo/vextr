@@ -110,7 +110,11 @@ export async function startServers({ port, host = "127.0.0.1", folder: kept, eve
   // Only that of the stack for development posts to the internet.
   const push = kept ? realPush : createPush(pushServer.post);
   /** The real one takes only `wss://` relays and pauses for 20 seconds. */
-  const loadConfig = (env: Record<string, string | undefined>) => ({ ...push.loadConfig({ ...env, RELAY: "wss://relay.test" }), relay: pushRelay ?? urls[0] ?? "", pause: 0.5 });
+  function loadConfig(env: Record<string, string | undefined>) {
+    const real = push.loadConfig({ ...env, RELAY: "wss://relay.test" });
+    const expo = kept ? real.expo : { ...real.expo, server: pushServer.expoServer };
+    return { ...real, relay: pushRelay ?? urls[0] ?? "", pause: 0.5, expo };
+  }
   const pushService = start({ ...push, loadConfig }, "push.localhost", 21, {});
 
   const config: Config = {
@@ -153,7 +157,7 @@ export async function startServers({ port, host = "127.0.0.1", folder: kept, eve
       };
     },
     async stop() {
-      await Promise.all([...relays, profiles, ...running].map((server) => server.stop()));
+      await Promise.all([...relays, profiles, pushServer, ...running].map((server) => server.stop()));
       if (!kept) rmSync(folder, { recursive: true, force: true });
     },
   };

@@ -42,7 +42,13 @@ class WakeWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
     @Volatile
     private var isDue = false
 
-    fun enqueue(context: Context) {
+    fun onPush(context: Context, channel: String) {
+      WakeStore(context).lastWake = System.currentTimeMillis() / 1000
+      wake(context, channel)
+    }
+
+    fun wake(context: Context, channel: String) {
+      WakeStore(context).woken += channel
       isDue = true
       val work = OneTimeWorkRequestBuilder<WakeWorker>()
         .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())

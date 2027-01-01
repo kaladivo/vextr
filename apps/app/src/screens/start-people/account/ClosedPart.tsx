@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
 import { useI18n } from "@/i18n";
-import { model, type Seconds, type Waking } from "@/model";
+import { type Distributor, isGoogleOrApple, model, type Seconds, type Waking } from "@/model";
 import { Button } from "@/ui/Button";
 import { Joined } from "@/ui/Joined";
 import { ErrorLine, InfoRow, SectionHeading } from "@/ui/Notes";
@@ -9,6 +9,7 @@ import { ChoiceCard, SettingsRow } from "@/ui/Row";
 import { Text } from "@/ui/Text";
 import { Tile } from "@/ui/Tile";
 
+const isIos = Platform.OS === "ios";
 const SUNUP = "https://f-droid.org/packages/org.unifiedpush.distributor.sunup/";
 const NTFY = "https://f-droid.org/packages/io.heckel.ntfy/";
 
@@ -27,7 +28,7 @@ function useLastWoken() {
 }
 
 /** Whether the chosen app really wakes this one. */
-function Check({ name, lastWake }: { readonly name: string; readonly lastWake: Seconds | null }) {
+function Check({ distributor, lastWake }: { readonly distributor: Distributor; readonly lastWake: Seconds | null }) {
   const { t } = useI18n();
   const lastWoken = useLastWoken();
   const [state, setState] = useState<"idle" | "trying" | "ok" | "failed">("idle");
@@ -50,39 +51,52 @@ function Check({ name, lastWake }: { readonly name: string; readonly lastWake: S
         />
       </View>
       {state === "ok" && <InfoRow icon="check">{t("account.notifications.closed.tryOk")}</InfoRow>}
-      {state === "failed" && <ErrorLine>{t("account.notifications.closed.tryFailed", { name })}</ErrorLine>}
+      {state === "failed" && (
+        <ErrorLine>
+          {isGoogleOrApple(distributor)
+            ? t("account.notifications.closed.tryFailedExpo")
+            : t("account.notifications.closed.tryFailed", { name: distributor.name })}
+        </ErrorLine>
+      )}
     </Tile>
   );
 }
 
-/** Who wakes the closed app: the system from time to time, or an app that keeps a connection for it. */
+/** Who wakes the closed app: the system from time to time, Google or Apple, or an app that keeps a connection for it. */
 export function ClosedPart({ waking: { distributors, chosen, lastWake } }: { readonly waking: Waking }) {
   const { t } = useI18n();
   const current = distributors.find(({ id }) => id === chosen);
+  const helperOf = (distributor: Distributor) => {
+    if (!isGoogleOrApple(distributor)) return t("account.notifications.closed.distributorHelper");
+    const helper = t("account.notifications.closed.expoHelper", { name: distributor.name });
+    return isIos ? `${t("account.notifications.closed.appleLimits")} ${helper}` : helper;
+  };
   return (
     <View style={styles.part}>
       <SectionHeading>{t("account.notifications.closed.heading")}</SectionHeading>
       <View role="radiogroup" aria-label={t("account.notifications.closed.heading")} style={styles.choices}>
         <ChoiceCard
           title={t("account.notifications.closed.selfTitle")}
-          note={t("account.notifications.closed.selfHelper")}
+          note={t(isIos ? "account.notifications.lateNote" : "account.notifications.closed.selfHelper")}
           chosen={!current}
           onChoose={() => model.account.setWaking(null)}
         />
-        {distributors.map(({ id, name }) => (
+        {distributors.map((distributor) => (
           <ChoiceCard
-            key={id}
-            title={t("account.notifications.closed.distributorTitle", { name })}
-            note={t("account.notifications.closed.distributorHelper")}
-            chosen={id === chosen}
-            onChoose={() => model.account.setWaking(id)}
+            key={distributor.id}
+            title={t("account.notifications.closed.distributorTitle", { name: distributor.name })}
+            note={helperOf(distributor)}
+            chosen={distributor.id === chosen}
+            onChoose={() => model.account.setWaking(distributor.id)}
           />
         ))}
       </View>
-      {current && <Check key={current.id} name={current.name} lastWake={lastWake} />}
-      {distributors.length === 0 && (
+      {current && <Check key={current.id} distributor={current} lastWake={lastWake} />}
+      {!isIos && distributors.every(isGoogleOrApple) && (
         <>
-          <InfoRow icon="bolt">{t("account.notifications.closed.noneInstalled")}</InfoRow>
+          <InfoRow icon="bolt">
+            {t(distributors.length === 0 ? "account.notifications.closed.noneInstalled" : "account.notifications.closed.withoutGoogle")}
+          </InfoRow>
           <Joined>
             <SettingsRow icon="open" label={t("account.notifications.closed.sunupLink")} onPress={() => void Linking.openURL(SUNUP)} />
             <SettingsRow icon="open" label={t("account.notifications.closed.ntfyLink")} onPress={() => void Linking.openURL(NTFY)} />

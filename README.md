@@ -110,7 +110,7 @@ bun run android --port 4709     # or ios, in another terminal
 | [`packages/phone-numbers`](packages/phone-numbers/README.md) | Turns a phone number, however it is written, into its one spelling |
 | [`packages/service-client`](packages/service-client/README.md) | The client for the services, and their wire format |
 | [`packages/server-kit`](packages/server-kit/README.md) | What the four services share |
-| [`packages/unified-push`](packages/unified-push/README.md) | Wakes the closed app on Android, without Google |
+| [`packages/unified-push`](packages/unified-push/README.md) | Wakes the closed app on Android, without Google, and after a push of Google |
 | [`services/verifier`](services/verifier/README.md) | Checks a phone number or an npub once and signs that it did |
 | [`services/directory`](services/directory/README.md) | Holds one part of the secret behind contact circles |
 | [`services/media`](services/media/README.md) | Stores encrypted photos |

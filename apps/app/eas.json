@@ -1,0 +1,7 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "apk": { "environment": "production", "distribution": "internal", "bun": "1.4.5", "android": { "buildType": "apk" } },
+    "iphone": { "environment": "production", "distribution": "internal", "bun": "1.4.5" }
+  }
+}

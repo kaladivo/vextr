@@ -1,6 +1,6 @@
 # Push
 
-Wakes a phone or a browser when something arrives for one of its keys. It reads all new gift wraps from one relay and posts a letter that the phone sealed for itself. It never learns who wrote or what.
+Wakes a phone or a browser when something arrives for one of its keys. It reads all new gift wraps from one relay and posts a letter that the phone sealed for itself. For phones that Google or Apple wakes it writes a push without a text and sends it through Expo. It never learns who wrote or what.
 
 ```sh
 openssl rand -hex 32 > /tmp/push.seed

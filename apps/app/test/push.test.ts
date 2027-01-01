@@ -299,3 +299,32 @@ test("whoever wakes a phone through one key does not see which other keys are it
   await eventually(() => announced().join() !== shown.join(), "the withdrawal");
 }, 60_000);
 
+test("a phone that Google wakes is registered, tries itself through the push service and hears about a request", async () => {
+  const ana = await newPhone(undefined, servers.pushServer.createGooglePhone());
+  expect(await ana.person.account.tryWaking()).toEqual({ ok: true, value: undefined });
+  expect(ana.person.account.useWaking()?.lastWake).toBeGreaterThan(unixNow() - 5);
+  const nova = createPerson(servers.config);
+  await lookAround(nova);
+  await meet(ana.person, nova);
+  publish(ana.person, "Kolo", { to: "friends" });
+  const offer = await eventually(() => offersFor(nova)[0], "the offer");
+  await isRegistered(ana, 2);
+  ana.person.setActive(false);
+  const asked = nova.market.request(offer.id, "Ahoj");
+  if (!asked.ok) throw new Error(asked.reason);
+  await eventually(() => ana.person.shown.some(({ type }) => type === "request"), "the request");
+}, 60_000);
+
+test("runs end in the time that the system gives", async () => {
+  const silent = Bun.serve({ port: 0, fetch: (request, server) => (server.upgrade(request) ? undefined : new Response()), websocket: { message() {} } });
+  let run: (time?: number) => Promise<void> = async () => {};
+  const config = { ...servers.config, roles: { inbox: [`ws://localhost:${silent.port}`], market: servers.config.roles.market } };
+  const person = createPerson(config, { overrides: { sleepsInBackground: true, runInBackground: (work) => void (run = work) } });
+  await lookAround(person);
+  person.setActive(false);
+  const startedAt = Date.now();
+  // The time of the second runs while it waits for the first.
+  await Promise.all([run(3000), run(3000)]);
+  expect(Date.now() - startedAt).toBeLessThan(5500);
+  await silent.stop(true);
+}, 60_000);

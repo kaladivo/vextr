@@ -10,8 +10,7 @@ class WakeService : PushService() {
   private val store by lazy { WakeStore(this) }
 
   override fun onMessage(message: PushMessage, instance: String) {
-    store.lastWake = System.currentTimeMillis() / 1000
-    wake(instance)
+    WakeWorker.onPush(this, instance)
   }
 
   override fun onNewEndpoint(endpoint: PushEndpoint, instance: String) {
@@ -21,12 +20,7 @@ class WakeService : PushService() {
     if (store.addressOf(instance) == address) return
     store.setAddress(instance, address)
     onAddresses?.invoke()
-    wake(instance)
-  }
-
-  private fun wake(channel: String) {
-    store.woken += channel
-    WakeWorker.enqueue(this)
+    WakeWorker.wake(this, instance)
   }
 
   override fun onUnregistered(instance: String) {
