@@ -2042,7 +2042,7 @@ export const cs: Copy = {
       action: "Odhlásit se",
       title: "Jen z tohoto zařízení",
       body:
-        "Vextr odebere tvůj účet z tohoto zařízení. Nabídky, kamarádi, chaty i potvrzené číslo zůstanou a obnovovacím klíčem se k nim vrátíš, tady i kdekoliv jinde.",
+        "Vextr odebere tvůj účet z tohoto zařízení. Na ostatních zůstane a obnovovacím klíčem se vrátíš k nabídkám, kamarádům i chatům, tady i kdekoliv jinde.",
       offers: "Nabídky skončí 2 až 4 týdny od chvíle, kdy Vextr naposledy otevřeš.",
       drafts: "Koncepty jsou jen v tomto zařízení, takže zmizí.",
       keyNotSaved:

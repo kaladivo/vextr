@@ -174,7 +174,7 @@ export const en = {
       label: "Recovery key",
       placeholder: "vextr1...",
       helper: "Nothing is sent to anyone until your saved data finishes loading.",
-      lostDevice: "A lost device keeps your account. Vextr cannot sign it out remotely.",
+      lostDevice: "A lost device keeps your account. Vextr cannot log it out remotely.",
       show: "Show",
       hide: "Hide",
       paste: "Paste",
@@ -1987,8 +1987,8 @@ export const en = {
       action: "Log out",
       title: "Only from this device",
       body:
-        "Vextr removes your account from this device. Your offers, friends, chats, and confirmed number stay, and your recovery key brings them back, here or anywhere else.",
-      offers: "Offers run out 2 to 4 weeks after you last open Vextr.",
+        "Vextr removes your account from this device. It stays on your other devices, and your recovery key brings back your offers, friends, and chats, here or anywhere else.",
+      offers: "Offers end 2 to 4 weeks after you last opened Vextr.",
       drafts: "Drafts are only on this device, so they will be gone.",
       keyNotSaved:
         "You have not saved your recovery key yet. Without it, nobody can bring your account back. Save it first.",
