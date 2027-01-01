@@ -180,6 +180,8 @@ export function createWakes(
         await until(() => hasAddress() || isSettled.value, BROWSER_TIMEOUT);
         return hasAddress();
       }
+      // Google and Apple give no address while the phone is offline, and do not try again by themselves.
+      push?.use(distributor.peek());
       await until(hasAddress, TRY_TIMEOUT);
       const [one] = wanted.peek().values();
       const isKnown = await until(() => Object.keys(stored().registered).length > 0, TRY_TIMEOUT);

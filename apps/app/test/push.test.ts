@@ -315,7 +315,7 @@ test("a phone that Google wakes is registered, tries itself through the push ser
   await eventually(() => ana.person.shown.some(({ type }) => type === "request"), "the request");
 }, 60_000);
 
-test("a run ends in the time that the system gives", async () => {
+test("runs end in the time that the system gives", async () => {
   const silent = Bun.serve({ port: 0, fetch: (request, server) => (server.upgrade(request) ? undefined : new Response()), websocket: { message() {} } });
   let run: (time?: number) => Promise<void> = async () => {};
   const config = { ...servers.config, roles: { inbox: [`ws://localhost:${silent.port}`], market: servers.config.roles.market } };
@@ -323,7 +323,8 @@ test("a run ends in the time that the system gives", async () => {
   await lookAround(person);
   person.setActive(false);
   const startedAt = Date.now();
-  await run(3000);
-  expect(Date.now() - startedAt).toBeLessThan(6500);
+  // The time of the second runs while it waits for the first.
+  await Promise.all([run(3000), run(3000)]);
+  expect(Date.now() - startedAt).toBeLessThan(5500);
   await silent.stop(true);
 }, 60_000);

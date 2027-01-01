@@ -11,7 +11,7 @@ const address = `expo:${TOKEN}/a1b2`;
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 const asked: { authorization: string | null; messages: unknown }[] = [];
-let answer: () => Response;
+let answer: () => Response | Promise<Response>;
 beforeEach(() => {
   asked.length = 0;
   answer = () => Response.json({ data: [{ status: "ok", id: "1" }] });
@@ -88,8 +88,14 @@ test("the access token goes along", async () => {
 
 test("a phone can ask for a push right now", async () => {
   const push = await startPush();
+  // Expo may be slow, but no stranger chose its server, so the address rests no longer for that.
+  answer = async () => {
+    await Bun.sleep(50);
+    return Response.json({ data: [{ status: "ok" }] });
+  };
   await push.register("android", { isNow: true });
-  await until(() => asked.length === 1);
+  await push.register("android", { isNow: true });
+  await until(() => asked.length === 2);
 });
 
 test("a phone that is gone is forgotten, and after another error it is not", async () => {

@@ -136,7 +136,6 @@ function many(): DemoState {
   });
   return {
     ...state,
-    waking: { distributors: [{ id: "google", name: "Google" }], chosen: "google", lastWake: now() - 2 * HOUR },
     people: MANY_PEOPLE,
     offers: [...manyOffers(1500), ...taxiOffers()],
     capped: new Set(["contact-taxi"]),

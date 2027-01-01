@@ -25,7 +25,7 @@ export function checkExpoLetter(letter: Uint8Array): Uint8Array {
   return letter;
 }
 
-export function messageFor(address: string, letter: Uint8Array, showsText: boolean) {
+function messageFor(address: string, letter: Uint8Array, showsText: boolean) {
   const [, to, wake] = ADDRESS.exec(address) ?? [];
   const message = { to, data: { wake }, ttl: DAY };
   const [platform, language = ""] = Buffer.from(letter).toString().split(":");

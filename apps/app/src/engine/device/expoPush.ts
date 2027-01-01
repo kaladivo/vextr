@@ -54,9 +54,11 @@ export function createExpoPush(projectId: string, runNow: () => Promise<void>): 
       change({ token });
       tell();
     } else if (read()) {
+      // Whoever chooses it again in the meantime needs a new one.
+      change({ token: null });
       await Notifications.setAutoServerRegistrationEnabledAsync(false);
       await Notifications.unregisterForNotificationsAsync();
-      await SecureStore.deleteItemAsync(STORED, SECRET);
+      if (!isChosen) await SecureStore.deleteItemAsync(STORED, SECRET);
       await Notifications.unregisterTaskAsync(TASK);
     }
   }
@@ -67,7 +69,7 @@ export function createExpoPush(projectId: string, runNow: () => Promise<void>): 
     use(distributor) {
       isChosen = distributor === service.id;
       unifiedPush?.use(isChosen ? null : distributor);
-      // What failed is tried again with the next change or start.
+      // What failed is tried again with the next change, start or "Try it".
       last = last.then(update).catch(() => {});
     },
     register(channels) {

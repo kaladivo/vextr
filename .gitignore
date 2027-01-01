@@ -12,3 +12,4 @@ apps/app/android/
 .env
 .env.*
 *.seed
+google-services.json

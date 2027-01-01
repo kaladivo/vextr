@@ -213,7 +213,7 @@ export const en = {
       waker: {
         title: "The server of your browser or push app",
         holds: "The address that wakes your device. How long it stays is up to whoever runs the server.",
-        sees: "Your internet address, that you use Vextr, and when something arrives. If Google or Apple wakes your phone, Expo sees this, too.",
+        sees: "Your internet address, that you use Vextr, and when something arrives. If Google or Apple wakes the app on your phone, Expo sees this, too.",
         cannot: "What arrived, who it is from, or any name or phone number.",
       },
       verifier: {

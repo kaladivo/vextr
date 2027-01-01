@@ -8,6 +8,7 @@ const keychain = new Map<string, string>();
 const called: string[] = [];
 const note = (name: string) => async () => void called.push(name);
 let runTask: (payload: object) => Promise<unknown> = async () => {};
+let isOffline = false;
 let platform: "ios" | "android" = "ios";
 
 mock.module("react-native", () => ({
@@ -36,6 +37,7 @@ mock.module("expo-notifications", () => ({
   unregisterForNotificationsAsync: note("give up the address"),
   async getExpoPushTokenAsync() {
     called.push("get a token");
+    if (isOffline) throw new Error("offline");
     return { type: "expo", data: "ExponentPushToken[a]" };
   },
 }));
@@ -112,6 +114,28 @@ test("whoever turns it off is unknown to Expo, Apple and this phone", async () =
   await Bun.sleep(0);
   expect(called).toEqual(["no updates to Expo", "give up the address", "unregister the task"]);
   expect(keychain.size).toBe(0);
+});
+
+test("whoever turns it off and on again at once has an address", async () => {
+  const push = await startChosen();
+  called.length = 0;
+  push.use(null);
+  await Promise.resolve();
+  push.use("apple");
+  push.register([CHATS]);
+  await Bun.sleep(0);
+  expect(called.slice(-2)).toEqual(["register the task", "get a token"]);
+  expect(Object.keys(push.addresses())).toEqual([CHATS]);
+});
+
+test("without a network it asks for an address again when it is used again", async () => {
+  isOffline = true;
+  const push = await startChosen();
+  expect(push.addresses()).toEqual({});
+  isOffline = false;
+  push.use("apple");
+  await Bun.sleep(0);
+  expect(Object.keys(push.addresses())).toEqual([FRIEND, CHATS]);
 });
 
 test("on Android a job does the work, and Google is offered only where it is", async () => {

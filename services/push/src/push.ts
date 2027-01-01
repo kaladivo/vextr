@@ -196,7 +196,10 @@ export class Push implements Service {
     return !exceeded;
   }
 
-  /** Not repeated when it fails: the app looks by itself from time to time. Returns how many seconds the server took. */
+  /**
+   * Not repeated when it fails: the app looks by itself from time to time. Returns how many seconds the server took, if
+   * it is one that a stranger chose.
+   */
   private async post(address: string, { url: sealed, letter }: Stored): Promise<number> {
     const { db, metrics } = this.context;
     const url = bytesToUtf8(this.cipher.decrypt(sealed));
@@ -212,7 +215,7 @@ export class Push implements Service {
     } catch {
       metrics.count("push failed");
     }
-    return (performance.now() - startedAt) / 1000;
+    return isExpoAddress(url) ? 0 : (performance.now() - startedAt) / 1000;
   }
 
   private prepare(url: string, letter: Uint8Array): () => Promise<number | string> {

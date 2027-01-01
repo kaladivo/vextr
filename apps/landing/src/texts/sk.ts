@@ -214,7 +214,7 @@ export const sk: Texts = {
       waker: {
         title: "Server prehliadača alebo aplikácie, ktorá Vextr budí",
         holds: "Adresa, cez ktorú sa tvoje zariadenie budí. Ako dlho, záleží na tom, kto server prevádzkuje.",
-        sees: "Tvoju IP adresu, že používaš Vextr a kedy niečo príde. Keď telefón budí Google alebo Apple, vidí to aj Expo.",
+        sees: "Tvoju IP adresu, že používaš Vextr a kedy niečo príde. Keď aplikáciu v telefóne budí Google alebo Apple, vidí to aj Expo.",
         cannot: "Čo prišlo ani od koho, žiadne meno ani telefónne číslo.",
       },
       verifier: {

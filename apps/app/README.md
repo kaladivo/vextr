@@ -12,7 +12,7 @@ The Expo app for iOS, Android and the web. How to run it is in the [README of th
 
 ## Pushes through Google and Apple
 
-Without the two settings below the app builds and works without them, and nobody sees the choice. With them the notification settings offer Google next to the push apps of UnifiedPush, and Apple on an iPhone. Nothing is chosen for anybody, and neither company learns of a phone before. The push service needs no setting, but it has to be the version that knows `expo:` addresses ([how it works](../../docs/SERVICES.md#push)).
+Without the two settings below the app builds as before, and nobody sees the choice. With them the notification settings offer Google next to the push apps of UnifiedPush, and Apple on an iPhone. Nothing is chosen for anybody, and neither company learns of a phone before. The push service needs no setting, but it has to be the version that knows `expo:` addresses ([how it works](../../docs/SERVICES.md#push)).
 
 | Variable at build time | |
 |---|---|
