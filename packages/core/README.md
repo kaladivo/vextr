@@ -195,13 +195,13 @@ async function send(friend: Friend, type: "hello" | "circle") {
   const relays = inboxRelaysFor(friend.relays, roles.inbox);
   const wrap = () => friendWrap(secp, message, { author, to: friend.peer, now: unixNow() });
   const results = await Promise.all(pool.publish(relays, wrap, { lane: "discovery" }));
-  if (results.some(({ status }) => status === "accepted")) saveFriend(markSent(friend, type, epoch, step));
+  if (results.some(({ status }) => status === "accepted")) saveFriend(markSent(friend, type, epoch, message.type === "hello" ? message.friendStep : null));
 }
 await Promise.all(friends.flatMap((friend) => friendMessagesDue(friend, epoch, step).map((type) => send(friend, type))));
 ```
 
-`helloTo` puts `friend.invite` (token and name) into every hello until the friendship is mutual, also into repeated ones.
-After that it puts `step` there instead. `markSent` takes the step that was really in the hello, and null before.
+`helloTo` puts `friend.invite` (token and name) into every hello, also into repeated ones. To a mutual friend it also tells
+`step`, and to nobody else.
 
 Pass `publish` a **function** for every wrap. It runs when the event is really sent, which can be hours later. A wrap
 with an old date would be missed by receivers that are online.
