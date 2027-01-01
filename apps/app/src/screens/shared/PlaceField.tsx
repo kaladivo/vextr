@@ -61,8 +61,10 @@ export function PlaceField({
   };
 
   const choose = (place: Place) => {
+    const { name, region } = place;
+    const isNamesake = places.some((other) => other !== place && other.name === name);
     setTyped(null);
-    onChoose(place);
+    onChoose(isNamesake ? { ...place, name: `${name}, ${region}` } : place);
     if (Platform.OS !== "web") Keyboard.dismiss();
   };
   const type = (text: string) => {

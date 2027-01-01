@@ -96,6 +96,14 @@ test("a request that I declined or that nobody can answer any more is not unread
   expect(ana.app.useBadges().chats).toBe(0);
 }, 20_000);
 
+test("a chat shows what the offer says now", async () => {
+  const { ana, ben, chat } = await startChat();
+  ana.drafts.change(chatOf(ana, chat)?.offer.id ?? "", { title: "Kolo se slevou" });
+  ana.drafts.publish(chatOf(ana, chat)?.offer.id ?? "");
+  expect(chatOf(ana, chat)?.offer.title).toBe("Kolo se slevou");
+  await eventually(() => chatOf(ben, chat)?.offer.title === "Kolo se slevou", "the edit");
+});
+
 test("somebody can ask again after their chat is unblocked", async () => {
   const { ana, chat } = await startChat();
   ana.chats.block(chat);

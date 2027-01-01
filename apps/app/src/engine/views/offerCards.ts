@@ -180,7 +180,8 @@ export function createOfferCards({ state, offers, chatsState, photos, reports }:
       connections: [],
       // Readers do not see it anyway, and I may want it back after months.
       status: offer.status === "paused" ? "paused" : statusOf(offer, minute.value),
-      photo: first ? photos.photoOf(first) : null,
+      // The end deletes its photos from the servers.
+      photo: first && offer.status !== "ended" ? photos.photoOf(first) : null,
       age: ageOf(offer.publishedAt, today.value),
       saved: false,
       chatId: null,

@@ -1,5 +1,6 @@
 import { type RefObject, useState } from "react";
 import type { TextInputInstance } from "react-native";
+import { useI18n } from "@/i18n";
 import { Field } from "@/ui/Field";
 
 const NBSP = "\u00a0";
@@ -31,12 +32,14 @@ type Props = {
 
 /** A field for money. It groups the digits, but not while the middle of a number is edited, or the caret would jump. */
 export function AmountField({ value, onChange, next, onEnter, placeholder = "", ...rest }: Props) {
+  const { t } = useI18n();
   const [typed, setTyped] = useState(() => groupDigits(value));
   return (
     <Field
       {...rest}
       placeholder={groupDigits(placeholder)}
       enterKeyHint={next ? "next" : "done"}
+      inputAccessoryViewButtonLabel={t(next ? "common.actions.continue" : "common.actions.done")}
       submitBehavior={next || onEnter ? "submit" : "blurAndSubmit"}
       onSubmitEditing={() => (next ? next.current?.focus() : onEnter?.())}
       value={plain(typed) === plain(value) ? typed : groupDigits(value)}

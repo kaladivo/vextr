@@ -30,9 +30,10 @@ export function createChatsView({ state, offers, chatsState, chats: sending, pho
 
   function offerOf({ row, isAuthor, pair }: OpenChat): ChatOffer {
     const own = offers.mineByPubkey.value.get(row.offer);
+    const theirs = cards.theirs.value.get(pair.offer);
+    const offer = own?.offer ?? theirs?.version.offer ?? row.snapshot;
     const id = isAuthor && own ? own.offer.id : pair.offer;
-    const status = own ? statusOf(own.offer, minute.value) : (cards.theirs.value.get(pair.offer)?.card.status ?? statusOf(row.snapshot, minute.value));
-    return { ...summaryOf(row.snapshot), id, mine: isAuthor, status };
+    return { ...summaryOf(offer), id, mine: isAuthor, status: theirs?.card.status ?? statusOf(offer, minute.value) };
   }
 
   const isFull = () => state.database.value?.health.value === "full";

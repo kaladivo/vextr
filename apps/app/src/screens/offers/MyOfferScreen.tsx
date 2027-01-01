@@ -103,9 +103,11 @@ function Loaded({ offer }: { readonly offer: MyOffer }) {
     );
   return (
     <Screen header={header}>
-      <Progress offer={offer} />
       <Requests chats={offer.chats} />
-      <View style={offer.chats.length > 0 && styles.after}>{lines}</View>
+      <View style={offer.chats.length > 0 && styles.after}>
+        <Progress offer={offer} />
+        {lines}
+      </View>
       {rest}
     </Screen>
   );
