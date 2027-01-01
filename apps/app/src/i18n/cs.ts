@@ -1511,10 +1511,10 @@ export const cs: Copy = {
       other: "proti pravidlům",
     },
     whatHappens: {
-      others: "Zmizí z tvého trhu. Když ji nahlásí 3 lidé, přestane se ukazovat i ostatním. Uvidí důvod, ne kdo ji nahlásil. Pokud nabídku vidí jen málo lidí, autor to může i tak uhodnout.",
-      nobody: "Zmizí z tvého trhu. Přidal ji někdo z tvých kamarádů, takže nikomu dalšímu nic neposíláme. Mohlo by ho napadnout, že je to od tebe.",
-      noNumber: "Zmizí z tvého trhu. Pro ostatní se tvoje nahlášení započítá, jen když do 7 dní potvrdíš telefonní číslo.",
-      numberUsed: "Zmizí z tvého trhu. Tohle číslo se tenhle měsíc už počítá pro jiný účet, takže se tvoje nahlášení pro ostatní nezapočítá.",
+      others: "Z tvého trhu zmizí. Když ji nahlásí 3 lidé, přestane se ukazovat i ostatním. Uvidí důvod, ne kdo ji nahlásil. Pokud nabídku vidí jen málo lidí, autor to může i tak uhodnout.",
+      nobody: "Z tvého trhu zmizí. Přidal ji někdo z tvých kamarádů, takže ji dál nehlásíme. Jinak by snadno poznal, že je to od tebe.",
+      noNumber: "Z tvého trhu zmizí. Pro ostatní se nahlášení započítá, jen když do 7 dní potvrdíš telefonní číslo.",
+      numberUsed: "Z tvého trhu zmizí. Tohle číslo už tento měsíc používá jiný účet, takže se nahlášení pro ostatní nezapočítá.",
     },
     whatHappensToPerson: "Zablokuje toho člověka v tomhle chatu. Vextr ho v jiných chatech nepozná, takže nikomu dalšímu nic neposíláme.",
     done: {

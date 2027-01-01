@@ -59,6 +59,13 @@ test("reports a connection that says nothing any more, and opens another one", a
   await until(() => keys.length === 1);
 });
 
+test("never asks the same twice, because nostr-rs-relay would not answer", async () => {
+  const relay = startRelay();
+  watch(relay);
+  await Bun.sleep(1200);
+  expect(new Set(relay.asked).size).toBeGreaterThan(1);
+});
+
 test("reports a relay that wants a login", async () => {
   const relay = startRelay();
   relay.answer = ["CLOSED", "wraps", "auth-required: we only serve gift wraps to their recipient"];
