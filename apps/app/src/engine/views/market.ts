@@ -1,5 +1,5 @@
 import { batch, computed, effect, signal } from "@preact/signals-core";
-import { isMutual, MAX_TEXT, proveRequest } from "@vextr/core";
+import { fitsChat, isMutual, MAX_TEXT, proveRequest } from "@vextr/core";
 import { activeFilters, applyFilters, knownFilters, noFilters, type Filters } from "@/model/filters";
 import { crowdOf, toRows, type Crowd, type HiddenCircle, type HiddenOffer, type Market, type MarketEmpty, type MarketModel, type OfferDetail, type OfferFooter, type Page, type SetupCard } from "@/model/market";
 import { fail, succeed } from "@/model/outcome";
@@ -201,8 +201,10 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
       if (offer?.hiddenBy) return fail("hidden");
       if (askAgainAt !== null) return fail("cooling down");
       const { pk: request } = state.keys.request(offerId);
-      const proof = offer?.card.status === "active" ? proveRequest(offer.received, request) : null;
+      const proof = offer?.card.status === "active" ? proveRequest(offer.received, request, state.network.peek().friends) : null;
       if (!offer || !proof) return fail("offer ended");
+      const content = { type: "request", text: trimmed, relays: state.offerRelays.peek(), proof } as const;
+      if (!fitsChat(content, request, { offer: offerId, request })) return fail("too long");
       const id = rowId(offerId, request);
       batch(() => {
         tables.chat.put(id, {
@@ -212,7 +214,7 @@ export function createMarket(parts: Parts, cards: OfferCards, { blockOffer }: Ch
           relays: offer.version.offer.relays,
           routes: offer.received.readers.map(({ route }) => route),
         });
-        chats.say(id, { type: "request", text: trimmed, relays: state.offerRelays.value, proof });
+        chats.say(id, content);
       });
       relays.follow();
       return succeed(id);

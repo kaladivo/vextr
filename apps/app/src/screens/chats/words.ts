@@ -1,29 +1,12 @@
 import type { I18n } from "@/i18n";
-import {
-  offerConnectionWords,
-  offerPaymentWords,
-  placeWords,
-  priceWords,
-  reachWords,
-  requestConnectionWords,
-  sideWord,
-} from "@/i18n/words";
+import { offerPaymentWords, personWords, placeWords, priceWords, sideWord } from "@/i18n/words";
 import { termWords } from "@/i18n/tradeWords";
-import { type Chat, type ChatEvent, type ChatNote, type ChatOffer, type Connection, model, type Preview, type RevealField, type Seconds } from "@/model";
+import { type Chat, type ChatEvent, type ChatNote, type ChatOffer, model, type Preview, type RevealField, type Seconds } from "@/model";
 import type { ChatRowState } from "@/ui/PersonRows";
 
-type Side = Pick<Chat, "person" | "connections" | "offer">;
-
-export const connectionWords = (i18n: I18n, { mine }: ChatOffer, connection: Connection) =>
-  mine ? requestConnectionWords(i18n, connection) : offerConnectionWords(i18n, connection);
-
-/** Their name after they showed it, how we are connected until then. */
-export const chatName = (i18n: I18n, { person, connections, offer }: Side) => {
-  const [closest] = connections;
-  if (person.known?.name) return person.known.name;
-  if (!closest) return i18n.t("chats.hiddenName");
-  return offer.mine ? requestConnectionWords(i18n, closest) : reachWords(i18n, connections).connection;
-};
+/** Their name after they showed it, who they are to me until then. */
+export const chatName = (i18n: I18n, { person, connections: [closest] }: Pick<Chat, "person" | "connections">) =>
+  person.known?.name || (closest ? personWords(i18n, closest) : i18n.t("chats.hiddenName"));
 
 /** "Sells bitcoin", or the title of a thing or a service. */
 const offerName = (i18n: I18n, offer: ChatOffer) =>

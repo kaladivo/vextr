@@ -73,12 +73,11 @@ export const sk: Copy = {
       friendOfFriend: "Spoločný kamarát: {name}",
       friendsInCommon: "Spoloční kamaráti: {first}, {second}",
       directFriend: "Tvoj kamarát",
+      aDirectFriend: "Priamy kamarát",
       club: "Spoločný klub: {club}",
-      requestDirectFriend: "Niekto z tvojich kamarátov",
-      requestSharedContact: "{name}, alebo niekto, kto má tento kontakt",
-      requestFriendOfFriend: "{name}, alebo niekto, koho pozná",
-      requestClub: "Spoločný klub: {club}",
-      requestUnproven: "Prepojenie sa nepotvrdilo",
+      friendOfAFriend: "Kamarát kamaráta",
+      throughContact: "Cez kontakt: {name}",
+      unproven: "Prepojenie sa nepotvrdilo",
       nobodyVouches:
         "Ukazuje to len, kadiaľ sa k tebe ponuka dostala. Nikto sa za tohto človeka nezaručuje.",
       more: {
@@ -899,7 +898,7 @@ export const sk: Copy = {
     footer: {
       writeRequest: "Napísať žiadosť",
       whatTheySee:
-        "Druhá strana uvidí správu a jedno vaše prepojenie, nie tvoje meno.",
+        "Druhá strana uvidí správu a vašich spoločných kamarátov, kontakty a kluby. Tvoje meno neuvidí, ale môže ho uhádnuť.",
       requestPlaceholder: "Napíš krátku správu na úvod",
       sendRequest: "Poslať žiadosť",
       requestEmptyError: "Pred odoslaním napíš aspoň krátku správu.",
@@ -1221,6 +1220,9 @@ export const sk: Copy = {
       acceptNote: "Prijatím sa otvorí chat. Identity ostanú skryté.",
       nobodyVouches:
         "Ukazuje to len, ako ste prepojení. Nikto sa za tohto človeka nezaručuje.",
+      contactNote:
+        "Je to {name}, alebo niekto, kto má tento kontakt. Nikto sa za tohto človeka nezaručuje.",
+      mayBeMore: "Možno máte spoločného viac, než je v zozname.",
       unprovenNote:
         "Žiadne prepojenie sa nepotvrdilo. Vextr vie len to, že druhá strana mala prístup k ponuke.",
       decline: "Odmietnuť",

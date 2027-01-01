@@ -123,7 +123,7 @@ function Page({
         {!hasAside && isForMe && chat.connections.length > 0 && (
           <View>
             <SectionHeading>{t("market.filters.connection.label")}</SectionHeading>
-            <ChatConnections chat={chat} onAsk={setAsked} />
+            <ChatConnections chat={chat} limit={3} onAsk={setAsked} />
           </View>
         )}
         <View style={styles.messages}>

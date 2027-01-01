@@ -9,7 +9,6 @@ import {
   nobleSecp,
   parseEvent,
   proveReveal,
-  requestText,
   reviseOffer,
   routeText,
   unixNow,
@@ -113,7 +112,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
   await until(() => ana.requestsFor(deal.id).length === 1);
   const [asked] = ana.requestsFor(deal.id);
   expect(asked?.pair).toEqual(pair);
-  expect(requestText(required(asked).route, nameOf)).toBe("Is Eva, or has Eva's number");
+  expect(asked?.routes.map((route) => routeText(route, nameOf))).toEqual(["You both have Eva's number"]);
   await ana.chat(pair).say({ type: "accept", re: required(ana.chat(pair).request).id });
   await until(() => ben.chat(pair).phase === "accepted");
 
@@ -198,7 +197,7 @@ test("Ana, Ben, Cyril and Dana", async () => {
   }
   const bensRequest = await dana.ask(required(find(dana, old.id)), "Ještě je?");
   await until(() => ana.requestsFor(old.id).length === 1);
-  expect(required(ana.requestsFor(old.id)[0])).toEqual({ pair: bensRequest, route: { via: "own" } });
+  expect(required(ana.requestsFor(old.id)[0])).toEqual({ pair: bensRequest, routes: [{ via: "own" }] });
 
   // Ben loses his connection. Ana edits both offers, removes Dana, and posts another one.
   const { store } = ben;

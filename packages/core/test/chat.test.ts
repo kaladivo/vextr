@@ -3,6 +3,8 @@ import {
   answerWithOtherFields,
   chatState,
   chatWrap,
+  fitsChat,
+  MAX_CIRCLE_PROOFS,
   DAY,
   newChatMessage,
   nobleSecp,
@@ -22,7 +24,7 @@ const [owner, guest, stranger] = [key(1), key(2), key(3)];
 const pair = { offer: owner.pk, request: guest.pk };
 const nothing: Reveal["values"] = { name: null, photo: null, phone: null, npub: null };
 const reveal = (name: string): Reveal => ({ values: { ...nothing, name }, proofs: [], attestation: null });
-const bare = { mac: "ab".repeat(32), circle: null };
+const bare = { mac: "ab".repeat(32), circles: [], friends: [] };
 const trade: Trade = {
   sats: 100_000,
   price: { amount: "2500", currency: "CZK" },
@@ -48,7 +50,7 @@ const request = say(guest, 0, {
   type: "request",
   text: "Je ještě volné?",
   relays: RELAYS,
-  proof: { mac: "ab".repeat(32), circle: { pubkey: key(5).pk, mac: "cd".repeat(32) } },
+  proof: { mac: "ab".repeat(32), circles: [{ pubkey: key(5).pk, mac: "cd".repeat(32) }], friends: [] },
 });
 const accept = say(owner, 1, { type: "accept", re: request.id });
 
@@ -58,6 +60,19 @@ test("a trade that an older version stored is read like one from a relay, and st
   const stored: ChatMessage = { ...content, id, from: owner.pk, at };
   expect(state([request, accept, stored]).trade?.trade.payments).toEqual(["cash", "other"]);
   expect(() => chatWrap(nobleSecp, stored, owner, pair, NOW)).not.toThrow();
+});
+
+test("a request that an older version stored is still sent as it was", () => {
+  const old = { ...request, proof: { mac: "ab".repeat(32), circle: { pubkey: key(5).pk, mac: "cd".repeat(32) } } } as unknown as ChatMessage;
+  expect(() => chatWrap(nobleSecp, old, guest, pair, NOW)).not.toThrow();
+});
+
+test("a request with everything in common has room for a long text", () => {
+  const circles = Array.from({ length: MAX_CIRCLE_PROOFS }, () => ({ pubkey: "ab".repeat(32), mac: "cd".repeat(32) }));
+  const proof = { mac: "ab".repeat(32), circles, friends: Array.from({ length: 128 }, () => "ab".repeat(8)) };
+  const fits = (text: string) => fitsChat({ type: "request", text, relays: RELAYS, proof }, guest.pk, pair);
+  expect(fits("Ž".repeat(5000))).toBe(true);
+  expect(fits("好".repeat(5000))).toBe(false);
 });
 
 test("a deletion names the kind of what it deletes", () => {
@@ -76,6 +91,7 @@ test("every message type round trips", () => {
     { type: "reaction", re: id, emoji: "👍" },
     { type: "delete", ids: [id], kind: 14 },
     { type: "request", text: "", relays: RELAYS, proof: bare },
+    { type: "request", text: "", relays: RELAYS, proof: { mac: id, circles: [{ pubkey: id, mac: id }, { pubkey: key(5).pk, mac: id }], friends: ["ab".repeat(8), "cd".repeat(8)] } },
     { type: "accept", re: id },
     { type: "decline", re: id, reason: "Už je pryč" },
     { type: "cancel", re: id },
@@ -110,7 +126,7 @@ test("bad messages are rejected", () => {
   expect(parse({ type: "request", text: "", relays: [], proof: bare })).toBeNull();
   expect(parse({ type: "trade", re: request.id, n: 1, trade: { ...trade, sats: 1.5 } })).toBeNull();
   expect(parse({ type: "trade", re: request.id, n: 0, trade })).toBeNull();
-  expect(parse({ type: "request", text: "", relays: RELAYS, proof: { mac: "", circle: null } })).toBeNull();
+  expect(parse({ type: "request", text: "", relays: RELAYS, proof: { ...bare, mac: "" } })).toBeNull();
   expect(parse({ type: "reveal-ask", re: request.id, fields: [] })).toBeNull();
   expect(
     parse({ type: "reveal-ok", re: request.id, reveal: { values: nothing, proofs: [], attestation: null } }),

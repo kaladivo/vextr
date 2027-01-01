@@ -130,7 +130,7 @@ export function chats(
   return [
     chat("request-contact", {
       offerId: "my-bitcoin",
-      connections: [through.contact("eva"), through.bitcoiners],
+      connections: [through.friendOf("tomas"), through.friendOf("marek"), through.contact("eva"), through.contact("jana"), through.contact("lucie"), through.bitcoiners],
       phase: { type: "asked me" },
       lines: [request("them", 4 * MINUTE, "Dobrý den, vzal bych 20 000 Kč. Hodí se vám čtvrtek po šesté u nádraží?")],
       unread: 1,
@@ -169,7 +169,7 @@ export function chats(
     }),
     chat("request-friend", {
       offerId: "my-chairs",
-      connections: [through.friend],
+      connections: [through.friend, through.friendOf("marek"), through.contact("eva")],
       phase: { type: "asked me" },
       lines: [request("them", 50 * MINUTE, "Ahoj! Sú tie lyže aj pre niekoho, kto má 182 cm?")],
       unread: 1,

@@ -5,7 +5,7 @@ import { readCurrency, readDecimal, type Money } from "./money";
 import type { RelayUrl } from "./net/url";
 import { OFFER_LIMITS, readPayments, type Payment } from "./offer";
 import { check, parsed, readHex, readIntText, readOneOf, readText } from "./parse";
-import type { RequestProof } from "./request";
+import { FRIEND_PROOF_BYTES, FRIEND_PROOFS, MAX_CIRCLE_PROOFS, type CircleProof, type RequestProof } from "./request";
 import { REVEAL_FIELDS, readReveal, revealTags, type Reveal, type RevealField } from "./reveal";
 import type { Hex } from "./secp";
 import { listTag, optionalTag, readRelays, relayTags } from "./tags";
@@ -87,11 +87,8 @@ function encode(content: ChatContent): { kind: number; tags: Tag[]; text: string
       return { kind: KIND.reaction, tags: [["e", content.re]], text: content.emoji };
     case "delete":
       return { kind: KIND.delete, tags: [...content.ids.map((id) => ["e", id]), ["k", String(content.kind)]], text: "" };
-    case "request": {
-      const { mac, circle } = content.proof;
-      const proof = [["proof", mac], ...(circle ? [["circle", circle.pubkey, circle.mac]] : [])];
-      return control([...relayTags(content.relays), ...proof], content.text);
-    }
+    case "request":
+      return control([...relayTags(content.relays), ...proofTags(content.proof)], content.text);
     case "decline":
       return control([["e", content.re]], content.reason);
     case "trade":
@@ -160,11 +157,25 @@ function readBody(rumor: Rumor): string {
   return readText(rumor.content, "text", MAX_TEXT);
 }
 
+/** What an older version stored. Such a request can still wait to be sent, and it must keep its tags, or its id changes. */
+type OldProof = { readonly mac: Hex; readonly circle: CircleProof | null };
+
+function proofTags(proof: RequestProof | OldProof): Tag[] {
+  const { circles, friends } = "circles" in proof ? proof : { circles: proof.circle ? [proof.circle] : [], friends: [] };
+  return [
+    ["proof", proof.mac],
+    ...circles.map(({ pubkey, mac }) => ["circle", pubkey, mac]),
+    ...(friends.length > 0 ? [["friends", ...friends]] : []),
+  ];
+}
+
 function readProof(rumor: Rumor): RequestProof {
-  const circle = findTag(rumor, "circle");
+  const circles = rumor.tags.filter(([name]) => name === "circle").slice(0, MAX_CIRCLE_PROOFS);
+  const [, ...friends] = findTag(rumor, "friends") ?? [];
   return {
     mac: readHex(tagValue(rumor, "proof"), "proof"),
-    circle: circle ? { pubkey: readHex(circle[1], "circle"), mac: readHex(circle[2], "circle") } : null,
+    circles: circles.map(([, pubkey, mac]) => ({ pubkey: readHex(pubkey, "circle"), mac: readHex(mac, "circle") })),
+    friends: friends.slice(0, FRIEND_PROOFS).map((mac) => readHex(mac, "friends", FRIEND_PROOF_BYTES)),
   };
 }
 

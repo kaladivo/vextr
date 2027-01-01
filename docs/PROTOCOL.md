@@ -135,7 +135,11 @@ Deriving `C` from the seed and `M`, and proving `M`, stops a friend from passing
 
 NIP-17 between `R` and `O`: kind 14 text, 15 file, 7 reaction, 5 delete. Two things differ on purpose: the sender gets no wrap of their own, because it would show which two keys belong together and Evolu already syncs it, and the seal has no `expiration`, because NIP-59 wants its tags empty. Control messages share one kind with a `type` tag: `request`, `accept`, `decline`, `cancel`, `leave`, `trade`, `trade-ok`, `reveal-ask`, `reveal-ok`, `reveal-no`.
 
-- `request` has the text, inbox relays, and a MAC over `(R, O)` with a request key derived from the `B` secret. That proves the sender could read the offer. If the offer came through a contact circle or a friend's `C`, the request also carries one MAC proof for one such circle, over `(O, R, circle pubkey)`. **If it came through `M`, it carries nothing else**, because each `M` belongs to one friend and a proof would name them. For a friends-only offer the owner then sees "One of your friends", if the request was made with the current `B`. In every other case without a circle proof the owner sees "No proven connection". For a contact circle the owner sees "Is Eva, or has Eva's number", because the proof cannot tell the two apart.
+- `request` has the text, inbox relays, and a MAC over `(R, O)` with a request key derived from the `B` secret. That proves the sender could read the offer. It also shows what the two have in common, which the sender already sees on the offer: one MAC proof over `(O, R, circle pubkey)` for each friend's `C`, club and contact circle that the offer came through, in this order and at most 20, because a message has a size limit. With 20 the app says that there may be more. The owner recognizes only circles they have, too, and learns nothing about the others.
+  - **The sender's own number** is proven only when the offer came in no other way. So a request with nothing but one contact circle is from Eva or from somebody who has Eva's number, and the app says so. Next to anything else it is always a number that both have.
+  - **Direct friends.** An offer that came through my own `C` or `M` is from one of my friends, but I do not know from which. So I send one short MAC for the `C` of every friend of mine, and the owner looks for the one of their own current `C`. The list always has 128 entries, filled up with random ones and sorted, so it does not show how many friends I have. An owner can also test it with the `C` of other friends and learn which of them we share. My own `C` and `M` are never named, because that would name me.
+  - For a friends-only offer everybody who has the current `B` is a friend, also without that list. In every other case without a valid proof the owner sees "No proven connection".
+  - In a chat the other person is called "Direct friend" or "Friend of a friend", and the details list everybody in common.
 - Relays for `O` and `R` travel inside messages. They are not published as kind 10050, because that would announce every disposable key. This deviates from NIP-17 on purpose.
 - `decline` may say why. `leave` wins over every other answer, then `cancel`, then the last `accept` or `decline`.
 - `trade` is a full proposal with an id: amount, price, rate, place, time and ways to pay, which for bitcoin include how it is sent. The id is the rumor id of the message that proposes it, which covers all its terms. Each proposal carries `n`, one more than the highest `n` its sender has seen in the chat. Proposals whose `n` is more than 100 above the number of proposals known for the request are ignored, so nobody can block the counter. The current proposal has the highest `n`, then the lowest id, whatever order messages arrive in. `trade-ok` names an id and counts only for the current proposal. `n` counts per request, and proposals ignored for a too high `n` are judged again when more arrive.
@@ -198,6 +202,7 @@ Subscriptions ask for kind 1059 alone, 200 keys per filter and more only when a 
 - A friend can leak `C`. Resetting the circle ends it.
 - Two of my friends who know different identifiers of mine can link them.
 - With fewer than five friends, "Your friend" is easy to guess. The app says so.
+- **Who asks about an offer shows its author everybody they have in common**, as the offer showed them. The names together can be enough to guess who it is. The app says so next to the text box. An author who saves many numbers can find out which of them somebody who asks has saved, too.
 - **The SMS provider** sees every number that asked for a code, and when the code was sent and checked. The verifier does not send it IP addresses or app keys. Public attestations only name the day, so the provider cannot match their times with its own. On a day with few new users it can still guess. So can a provider that also watches the relays and sees at which moment a new discovery event appears.
 
 ## 9. Notifications
@@ -277,7 +282,7 @@ A reader drops it when `O` has no body at this `B`, when the reason is unknown, 
 
 | `type` | `e` | Other tags and content |
 |---|---|---|
-| `request` | none | `[relay, …]`, `["proof", mac]`, `["circle", pubkey, mac]` unless it came through `M` only. Content is the text |
+| `request` | none | `[relay, …]`, `["proof", mac]`, up to 20 `["circle", pubkey, mac]`, and `["friends", mac, …]` with 128 entries if it came through my own `C` or `M`. Content is the text |
 | `accept`, `cancel`, `leave` | request | |
 | `decline` | request | Content is the reason, up to 5,000 characters. May be empty |
 | `trade` | request | `["n", number]`, and each that is agreed on: `["sats", amount]`, `["price", amount, currency]`, `["rate", amount, currency]`, `["location", place]`, `["time", seconds]`, `pm` as in offers |
@@ -286,7 +291,7 @@ A reader drops it when `O` has no body at this `B`, when the reason is unknown, 
 | `reveal-ok` | reveal-ask | `name`, `phone` (`tel:+…`), `npub` (`nostr:<hex>`), `imeta`, up to two `["proof", pubkey, ciphertext]`, `["attestation", json]` |
 | `reveal-no` | reveal-ask | |
 
-- The `proof` of a request is HMAC with `bytes("request")`, with the body secret as input, over `R`, `O`. The MAC in `circle` uses the MAC key of that circle, over `O`, `R`, circle key.
+- The `proof` of a request is HMAC with `bytes("request")`, with the body secret as input, over `R`, `O`. The MAC in `circle` uses the MAC key of that circle, over `O`, `R`, circle key. One in `friends` is the first 8 bytes of the same with `"direct"` after the keys. Versions before this read only the first `circle` and ignore `friends`.
 - The proof of a reveal encrypts the hex SHA-256 of the JSON array `["vextr/reveal/v1", sender key, receiver key, ask id, name, ox of the photo, phone, npub]`, with `null` for what is not revealed.
 - A deletion (kind 5) has one `e` for each message and a `k` with their kind.
 - Texts have up to 5,000 characters. Relays are asked to keep chat messages for 90 days.

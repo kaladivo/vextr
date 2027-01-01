@@ -156,12 +156,13 @@ export {
 } from "./report";
 
 // Chat
-export { checkRequest, proveRequest, requestText, type RequestProof, type RequestRoute } from "./request";
+export { checkRequest, MAX_CIRCLE_PROOFS, proveRequest, type RequestProof, type RequestRoute } from "./request";
 export { kindOf, MAX_TEXT, parseChatMessage, type ChatContent, type ChatMessage, type ChatPair, type Trade } from "./chat-message";
 export {
   answerWithOtherFields,
   chatState,
   chatWrap,
+  fitsChat,
   newChatMessage,
   type ChatState,
   type Decision,
